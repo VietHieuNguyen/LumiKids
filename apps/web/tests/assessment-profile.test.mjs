@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AssessmentProfileContent } from "../src/features/evaluation-profile/assessment-profile-content.tsx";
+import { AssessmentProfileContent, SkillDetail } from "../src/features/evaluation-profile/assessment-profile-content.tsx";
 
 const ruleVersions = { criterionState: "cs-score-v1", skillState: "ss-score-v1", childDevelopmentProfile: "cdp-score-v1" };
 const empty = { childId: "00000000-0000-4000-8000-000000000001", scopeVersion: "cognitive-games-v1", ruleVersions, contexts: ["SCHOOL"], profiles: [] };
@@ -25,21 +25,32 @@ test("renders a reason for an empty scope without fabricating a zero score", () 
   assert.match(html, /Giáo viên nhận xét, không tính tự động/);
 });
 
-test("renders a valid zero as LEVEL_1 and leaves insufficient scores absent", () => {
+test("shows the level as Mức N and keeps rule versions out of visible text", () => {
   const html = render({ ...empty, profiles: [profile] });
-  for (const label of ["LEVEL_1", "0%", "chỉ có 2 phiên", "3 phiên", "2 ngày", "5–6 tuổi", "cs-score-v1", "ss-score-v1", "cdp-score-v1"]) {
+  for (const label of ["Mức 0", "5–6 tuổi", "chỉ có 2 phiên"]) {
+    assert.ok(html.includes(label), label);
+  }
+  assert.doesNotMatch(html.replace(/title="[^"]*"/g, ""), /score-v1/);
+  assert.equal(html.match(/<article/g)?.length, 3);
+  assert.doesNotMatch(html, /0%/);
+});
+
+test("the criteria detail shows a valid zero as Mức 1 with its evidence and rule version", () => {
+  const html = renderToStaticMarkup(createElement(SkillDetail, { skillCode: "15", profile }));
+  for (const label of ["Mức 1", "0%", "3 phiên", "2 ngày", "15 nhiệm vụ"]) {
     assert.ok(html.includes(label), label);
   }
   assert.equal(html.match(/0%/g)?.length, 1);
-  assert.equal(html.match(/<th scope="row"/g)?.length, 3);
 });
 
-test("renders only the granted contexts and preserves expiry reasons", () => {
+test("renders only the granted contexts and keeps expiry reasons in the detail", () => {
   const home = { ...profile, context: "HOME", criteria: [{
     ...criterion, ...unavailable, scoreCS: null, insufficientEvidenceReasons: ["hết cửa sổ bằng chứng"],
   }] };
   const html = render({ ...empty, contexts: ["SCHOOL", "HOME"], profiles: [profile, home] });
   assert.match(html, /Ở nhà/);
-  assert.match(html, /hết cửa sổ bằng chứng/);
-  assert.doesNotMatch(render({ ...empty, profiles: [profile, home] }), /Ở nhà|hết cửa sổ bằng chứng/);
+  assert.doesNotMatch(html, /hết cửa sổ bằng chứng/);
+  const detail = renderToStaticMarkup(createElement(SkillDetail, { skillCode: "15", profile: home }));
+  assert.match(detail, /hết cửa sổ bằng chứng/);
+  assert.doesNotMatch(render({ ...empty, profiles: [profile, home] }), /Ở nhà/);
 });
