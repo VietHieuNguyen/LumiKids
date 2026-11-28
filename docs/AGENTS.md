@@ -95,6 +95,9 @@ When writing Prisma schemas, DTOs, Entities, or queries, AI Agents **must use th
 | `users` | `Teacher` | Extends/links `User`, `specialization: String` |
 | `users` | `Guardian` | Extends/links `User`, `relationship: ENUM` |
 | `users` | `Child` | `childId: String`, `dob: DateTime`, `fullName: String`, `gender: Gender` |
+| `users` | `SupportGrant` (privacy) | `grantId: String`, `childId: String`, `guardianId: String`, `expiresAt: DateTime`, `revokedAt: DateTime?` — guardian's time-limited support access |
+| `users` | `ChildLoginLock` (privacy) | `lockId: String`, `childId: String`, `reason: String`, `lockedById: String`, `unlockedAt: DateTime?` — Admin's sign-in lock on a child in a class |
+| `users` | `AuditLog` (privacy) | `auditId: String`, `actorUserId: String`, `action: String`, `targetType: String`, `targetId: String`, `detail: Json?` — append-only |
 | `classrooms` | `Classroom` | `classId: String`, `className: String`, `schoolYear: SchoolYear`, `ageGroup: AgeGroup`, `teachers: List<Teacher>`, `childs: List<Child>` |
 | `classrooms` | `SchoolYear` | `schoolYearId: String`, `name: String` |
 | `classrooms` | `AgeGroup` | `ageGroupId: String`, `name: String` |

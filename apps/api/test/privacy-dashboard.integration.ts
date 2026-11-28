@@ -16,7 +16,7 @@ describe.skipIf(!testUrl)('Admin dashboard privacy filter (explicit test DB only
     const database = decodeURIComponent(url.pathname.slice(1));
     if (!['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) || !database.endsWith('_test') || database === 'lumikids_db')
       throw new Error('Integration tests require a local dedicated database whose name ends in _test.');
-    prisma = new PrismaService({ url: testUrl });
+    prisma = new PrismaService({ url: testUrl }, { key: Buffer.alloc(32, 7) });
     repository = new AdminOverviewRepository(prisma);
     await prisma.onModuleInit();
   });
@@ -30,10 +30,10 @@ describe.skipIf(!testUrl)('Admin dashboard privacy filter (explicit test DB only
   it('runs the dashboard queries and does not count family-only children as unassigned school children', async () => {
     const before = await repository.unassignedChildren();
     const family = await prisma.child.create({
-      data: { fullName: 'Bé Nhà', dob: new Date('2021-01-01'), gender: 'MALE', origin: 'FAMILY' },
+      data: { fullName: 'Bé Nhà', dob: '2021-01-01', gender: 'MALE', origin: 'FAMILY' },
     });
     const school = await prisma.child.create({
-      data: { fullName: 'Bé Trường', dob: new Date('2021-02-01'), gender: 'FEMALE', origin: 'SCHOOL' },
+      data: { fullName: 'Bé Trường', dob: '2021-02-01', gender: 'FEMALE', origin: 'SCHOOL' },
     });
     cleanups.push(async () => {
       await prisma.child.deleteMany({ where: { childId: { in: [family.childId, school.childId] } } });

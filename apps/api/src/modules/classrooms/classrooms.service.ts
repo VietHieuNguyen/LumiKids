@@ -129,7 +129,7 @@ function childProfile(row: ChildRow) {
   return {
     childId: row.childId,
     fullName: row.fullName,
-    dob: fromDate(row.dob),
+    dob: row.dob,
     gender: row.gender,
     status: row.status,
     loginCodeIssuedAt: row.loginCodeIssuedAt?.toISOString() ?? null,
@@ -377,7 +377,7 @@ export class ClassroomsService {
     const created = await this.repository.createChild(
       {
         fullName: input.fullName,
-        dob: toDate(input.dob),
+        dob: input.dob,
         gender: input.gender,
       },
       classId,
@@ -390,7 +390,7 @@ export class ClassroomsService {
       throw new NotFoundException('Không tìm thấy trẻ.');
     await this.repository.updateChild(childId, {
       fullName: input.fullName,
-      dob: input.dob ? toDate(input.dob) : undefined,
+      dob: input.dob ?? undefined,
       gender: input.gender,
       status: input.status,
     });

@@ -130,7 +130,7 @@ describe('Gameplay HTTP contract (offline; database mocked)', () => {
       .useValue({
         findRecipientGame: (childId: string, requestedAssignment: string, requestedVersion: string) =>
           Promise.resolve(childId === child.childId && requestedAssignment === assignmentId ? {
-            child: { dob: new Date('2021-06-01T00:00:00.000Z') },
+            child: { dob: '2021-06-01' },
             extendedUntil: null,
             assignment: {
               classId,

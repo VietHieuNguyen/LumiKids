@@ -1,3 +1,4 @@
+import { childDataKeyFromEnv } from '../../common/crypto/child-data-cipher.js';
 import { config } from 'dotenv';
 import { apiEnvFiles } from '../../common/config/env-files.js';
 import databaseConfig from '../../common/config/database.config.js';
@@ -87,7 +88,7 @@ try {
       return { ...account, passwordHash: await passwords.hash(password) };
     }),
   );
-  prisma = new PrismaService(database);
+  prisma = new PrismaService(database, { key: childDataKeyFromEnv() });
   await prisma.onModuleInit();
   const result = await prisma.$transaction(async (tx) => {
     const permissions = new Map<PermissionCode, string>();

@@ -157,3 +157,202 @@ Quy tắc chung:
 | 29/11/2026 | Quy tắc lớp và cấp mã (người dùng xác nhận): chỉ Admin tạo lớp; lớp phải có ít nhất một giáo viên phụ trách (tạo lớp bắt buộc chọn, không gỡ giáo viên cuối cùng, `CLASSROOM_NEEDS_TEACHER`); hồ sơ trẻ tạo không cần lớp (`classId` tùy chọn); cấp mã ở lớp: Admin và giáo viên; cấp mã ở nhà: phụ huynh và Admin (phụ huynh chỉ khi trẻ chưa có lớp). Admin cấp mã qua `POST /admin/children/:childId/login-code`, ghi audit kênh `ADMIN`. | VERIFIED/RUN: unit API 350/350 (có 3 test quy tắc giáo viên), e2e 89/89, integration 21/21; web typecheck sạch, test 10/10 file. Kiểm tra API dev: tạo lớp thiếu giáo viên trả 400; Admin cấp mã cho trẻ ở nhà trả 201. UNKNOWN: form tạo lớp và nút cấp mã của Admin chưa xem bằng trình duyệt; CLAUDE.md chưa cập nhật (chờ bạn cho phép). |
 | 29/11/2026 | Dev mode (`APP_MODE=dev`, mặc định `standard`): khi bật trên máy local, Admin xem dashboard, danh sách trẻ và hồ sơ hỗ trợ gồm cả dữ liệu ở nhà, không cần quyền hỗ trợ; mỗi lượt xem vẫn ghi AuditLog với `devMode: true`. Server từ chối khởi động nếu `NODE_ENV=production` hoặc `DATABASE_URL` không trỏ localhost. Thao tác hàng loạt (chuyển lớp, đổi trạng thái) vẫn giới hạn trong phạm vi trường. | VERIFIED/RUN: unit API 351/351 (có 5 test an toàn cấu hình, 1 test dev mode hỗ trợ), e2e 89/89, integration 21/21; `APP_MODE=dev NODE_ENV=production` thoát với lỗi (exit 1); instance dev trên cổng 4999 trả 200 cho dashboard, danh sách (3 trẻ) và hồ sơ trẻ ở nhà, có audit `devMode: true`. UNKNOWN: nhánh dev không có quyền hỗ trợ chỉ kiểm tra bằng unit test vì quyền cũ vẫn còn hạn; giao diện chưa có banner báo dev mode. |
 | 29/11/2026 | Khóa đăng nhập của trẻ (FR-1.5, đã xác nhận): Admin khóa khi trẻ đang học lớp, bắt buộc lý do (3–500 ký tự); khóa chỉ chặn đăng nhập bằng mã và thu hồi mọi phiên đang chạy, không ẩn hồ sơ hay dữ liệu. Giáo viên của lớp thấy danh sách trẻ bị khóa và lý do. Mở khóa giữ lịch sử. Bảng mới `ChildLoginLock` (migration `20261129000200_child_login_lock`). Ghi AuditLog `CHILD_LOGIN_LOCKED` / `CHILD_LOGIN_UNLOCKED`. | VERIFIED/RUN: migration áp dụng lên dev và `lumikids_test`, `migrate diff` không lệch; unit API 361/361 (5 test khóa), e2e 89/89, integration 21/21; API dev: khóa trả 201, trạng thái đúng, mở khóa trả `loginLocked: false` (trẻ đã được mở lại). Ảnh panel Admin trên trang chi tiết trẻ đã kiểm tra. UNKNOWN: panel giáo viên chưa xem bằng trình duyệt vì chưa có trẻ bị khóa trong lớp của giáo viên; thông báo chỉ là danh sách trên trang lớp, chưa có email hay đánh dấu đã đọc. |
+| 29/11/2026 | Hồ sơ đánh giá Nhận thức, Phase 0 · đặc tả ScoreCE, ScoreCS, ScoreSS, ScoreCDP, điều kiện đủ bằng chứng, phạm vi chấm theo nhóm tuổi và bảng LEVEL trong [kế hoạch hồ sơ](./ASSESSMENT_PROFILE_PLAN.md#quy-tắc-tính). | VERIFIED/RUN: đối chiếu thủ công với `system.md` dòng 509–530 và mục 6.1.2, 6.2.2; khớp công thức, ngưỡng, điều kiện đủ bằng chứng, mẫu số và chỉ số ngoài phạm vi. Kiểm tra tài liệu bằng `python3` (exit 0): 3 công thức tổng hợp, 6 điều kiện bằng chứng, 9 ô phạm vi theo chuẩn/nhóm tuổi, 5 mức LEVEL và 7 câu hỏi đều có người quyết định. Tính lại ví dụ mục 6.4 cho ScoreCE 79,17%, ScoreCS 72,22%, ScoreSS 82,67% / 77,44% / 82,50% và ScoreCDP 80,87%, khớp đặc tả. Phase 0 chỉ quy định kiểm tra tài liệu; typecheck, unit và integration không áp dụng trong phase này. Phase 1 chờ người dùng quyết định các mục [Chưa chốt](./ASSESSMENT_PROFILE_PLAN.md#chưa-chốt). |
+| 29/11/2026 | Kiểm tra lại tiêu chí hoàn thành Phase 0 trước khi bàn giao. | VERIFIED/RUN: đối chiếu thủ công từng dòng với `system.md` 509–530 và kiểm tra phạm vi theo mục 6.1.2. `python3` exit 0, xác nhận 4 công thức, 4 ngưỡng đủ bằng chứng và 3 điều kiện lọc của CriterionState, 9 ô chấm tự động và 3 ô nhận xét của giáo viên, 5 mức LEVEL, cùng 7 mục chưa chốt do người dùng quyết định. Tính lại mục 6.4, cả 6 điểm hiển thị đều khớp và đều thuộc LEVEL_3 (CDP 80,87%). Phase 1 chờ các [quyết định của người dùng](./ASSESSMENT_PROFILE_PLAN.md#chưa-chốt). |
+
+### 29/11/2026 · Hồ sơ đánh giá Nhận thức, Phase 1–2
+
+- **Phase 1:** Thêm ba bảng snapshot bằng migration SQL viết tay `20261129000400_assessment_profile_snapshots`. Khóa duy nhất gồm trẻ, chỉ số hoặc chuẩn nếu có, nhóm tuổi, ngữ cảnh, độ khó, phiên bản quy tắc, phiên bản phạm vi và `computedAt`. Cùng phạm vi vẫn lưu được các lần tính khác thời điểm. Bản có `computedAt` lớn nhất là bản hiện hành. Hai lần ghi cùng khóa và cùng mili giây sẽ va khóa duy nhất.
+- **Phase 2:** Engine thuần trong `apps/api/src/modules/evaluation-profile/domain` tính ScoreCS, ScoreSS và ScoreCDP. Phiên đủ dữ liệu được xét trong 30 × 24 giờ tính lùi từ `computedAt`, lấy cả đúng thời điểm biên. Ngày bằng chứng theo `Asia/Ho_Chi_Minh`. `windowEnd` là ngày địa phương của phiên hợp lệ gần nhất cộng 30 ngày, tính hết ngày đó. Chuẩn và hồ sơ đủ điểm kế thừa ngày hết hạn sớm nhất của các kết quả thành phần. Các tầng giữ riêng SCHOOL/HOME, độ khó và phiên bản. Phiên thiếu nhóm tuổi bị loại và ghi lý do, kể cả phiên theo quy tắc cũ.
+- **Kiểm tra DB:** Chạy lại SQL trong PGlite bộ nhớ với dữ liệu thử. Chưa xác minh drift trên DB dev/test. Không chạy `migrate deploy` và chưa bắt đầu Phase 3.
+
+**VERIFIED/RUN** — Trích kết quả lệnh thực tế. `baseline.prisma` là bản schema của worktree trước khi thêm ba model.
+
+```text
+$ pnpm --filter api exec prisma validate
+Prisma schema loaded from prisma/schema.prisma.
+The schema at prisma/schema.prisma is valid 🚀
+[exit 0]
+
+$ ./node_modules/.bin/prisma migrate diff --from-schema /tmp/lumikids-assessment.DXNeEb/baseline.prisma --to-schema prisma/schema.prisma --exit-code
+[+] Added tables
+  - CriterionState
+  - SkillState
+  - ChildDevelopmentProfile
+
+[*] Changed the `ChildDevelopmentProfile` table
+  [+] Added unique index on columns (childId, ageGroup, context, difficulty, ruleVersion, scopeVersion, computedAt)
+  [+] Added foreign key on columns (childId)
+
+[*] Changed the `CriterionState` table
+  [+] Added unique index on columns (childId, criterionCode, ageGroup, context, difficulty, ruleVersion, scopeVersion, computedAt)
+  [+] Added foreign key on columns (childId)
+  [+] Added foreign key on columns (criterionCode)
+
+[*] Changed the `SkillState` table
+  [+] Added unique index on columns (childId, skillCode, ageGroup, context, difficulty, ruleVersion, scopeVersion, computedAt)
+  [+] Added foreign key on columns (childId)
+  [+] Added foreign key on columns (skillCode)
+[exit 2, có thay đổi schema đúng dự kiến]
+
+$ pnpm --filter api exec prisma migrate diff --from-schema /tmp/lumikids-assessment.DXNeEb/baseline.prisma --to-schema prisma/schema.prisma --script
+[exit 0, ghi SQL vào schema-diff.sql để đối chiếu với migration viết tay]
+
+$ node /tmp/lumikids-assessment.DXNeEb/verify-migration.mjs
+Replayed 28 SQL migrations in fresh in-memory PGlite.
+All three assessment snapshot tables exist.
+Columns, defaults, primary/foreign keys and indexes match Prisma diff SQL; migration also enforces non-null arrays.
+Snapshot history, latest ordering, scope isolation and duplicate rejection (SQLSTATE 23505) passed.
+CriterionState score check distinguishes missing evidence from a valid zero score.
+[exit 0]
+
+$ pnpm --filter api exec vitest run src/modules/evaluation-profile/domain/assessment-profile.spec.ts
+ Test Files  1 passed (1)
+      Tests  35 passed (35)
+[exit 0]
+
+$ pnpm --filter api test
+ Test Files  47 passed (47)
+      Tests  400 passed (400)
+[exit 0, gồm 35 ca mới trong assessment-profile.spec.ts]
+
+$ pnpm --filter api typecheck
+✔ Generated Prisma Client (7.10.1) to ./src/generated/prisma in 278ms
+[exit 0]
+
+$ pnpm --filter api lint
+test/privacy-dashboard.integration.ts:1:10: warning eslint(no-unused-vars)
+src/modules/family/family.service.ts:31:7: warning eslint(no-unused-vars)
+src/modules/token-usage/token-usage.service.spec.ts:117:68: warning typescript(unbound-method)
+src/modules/token-usage/token-usage.service.spec.ts:122:40: warning typescript(unbound-method)
+[exit 0, 4 cảnh báo ngoài các file sửa trong Phase 1–2]
+```
+
+### 29/11/2026 · Hồ sơ đánh giá Nhận thức, Phase 3
+
+- Phiên và CriterionEvaluation được ghi cùng giao dịch. Giao dịch này ghi cờ nội bộ `assessmentProfilePending` vào JSON performance khi dùng quy tắc nguồn hiện hành. Giao dịch tổng hợp chạy ngay sau khi commit, theo quyết định đã chốt. Thành công thì xóa cờ cùng giao dịch snapshot. Lỗi giữ cờ và chỉ log `ASSESSMENT_PROFILE_REFRESH_FAILED`. Giao dịch ghi phiên vẫn thành công.
+- Dùng lịch sử snapshot theo quyết định đã chốt. Khóa advisory PostgreSQL theo trẻ, nhóm tuổi, ngữ cảnh và độ khó tuần tự hóa ghi. Timestamp của cả ba tầng lấy giá trị lớn nhất giữa đồng hồ, mốc kết thúc phiên và timestamp snapshot hiện hành cộng 1 ms. Hai lần tính cùng mili giây tạo hai snapshot khác timestamp, chỉ một bản hiện hành cho mỗi khóa. Không cần migration cho cờ nội bộ.
+- Test mới tách biệt commit phiên và giao dịch snapshot, mô phỏng hai writer cùng mili giây, kiểm tra số phiên và nội dung log, bỏ qua phiên bỏ dở và quy tắc nguồn cũ. Mô phỏng khóa trong unit test. PostgreSQL test qua TCP chưa xác minh vì sandbox trả `EPERM` khi kết nối.
+
+```text
+$ pnpm --filter api test
+ Test Files  48 passed (48)
+      Tests  402 passed (402)
+[exit 0, 2 ca mới trong prisma-assessment-snapshots.spec.ts]
+
+$ pnpm --filter api typecheck
+✔ Generated Prisma Client (7.10.1) to ./src/generated/prisma in 270ms
+[exit 0]
+
+$ pnpm --filter api lint
+test/privacy-dashboard.integration.ts:1:10: warning eslint(no-unused-vars)
+src/modules/family/family.service.ts:31:7: warning eslint(no-unused-vars)
+src/modules/token-usage/token-usage.service.spec.ts:117:68: warning typescript(unbound-method)
+src/modules/token-usage/token-usage.service.spec.ts:122:40: warning typescript(unbound-method)
+[exit 0]
+
+$ node --input-type=module [PGlite, kiểm tra SQL khóa và cờ]
+PGlite: scope lock SQL and pending marker removal passed.
+[exit 0]
+```
+
+### 29/11/2026 · Hồ sơ đánh giá Nhận thức, Phase 4
+
+- API đọc theo vai trò, cùng đuôi `children/:childId/assessment-profile` trong các nhánh `teacher/classrooms/:classId`, `admin`, `family` và `gameplay`. Nhận bộ lọc `ageGroup` tùy chọn. Kiểm tra quyền và đọc cả ba tầng trong cùng snapshot giao dịch.
+- Giáo viên cần lớp đang theo học và quyền phụ trách. Hồ sơ liên kết gia đình cần đồng ý `ASSESSMENT` còn hiệu lực. Phụ huynh cần quan hệ chăm sóc xác nhận và, khi trẻ đang học lớp, đồng ý còn hiệu lực. Admin chỉ đọc dữ liệu trường của trẻ trường hoặc trẻ gia đình đang chia sẻ với trường. Mã đăng nhập trẻ chỉ đọc hồ sơ của chính trẻ. API bỏ ID phiên bằng chứng và đặt `Cache-Control: private, no-store`.
+- Ngày hết hạn là ngày Việt Nam và bao gồm hết ngày. Kết quả hết hạn trả LEVEL_0, điểm null và lý do “hết cửa sổ bằng chứng”. Giữ số bằng chứng đã ghi trong CriterionState để đối chiếu snapshot.
+- Đã kiểm tra bộ lọc Prisma và dữ liệu thử bằng PGlite. HTTP và DB test qua socket chưa xác minh trong sandbox này.
+
+```text
+$ pnpm --filter api test
+ Test Files  49 passed (49)
+      Tests  407 passed (407)
+[exit 0, 5 ca mới trong prisma-assessment-profile-reader.spec.ts]
+
+$ pnpm --filter api typecheck
+✔ Generated Prisma Client (7.10.1) to ./src/generated/prisma in 294ms
+[exit 0]
+
+$ pnpm --filter api lint
+[exit 0, cùng 4 cảnh báo đã ghi ở Phase 3]
+
+$ pnpm --filter api build
+✔ Generated Prisma Client (7.10.1) to ./src/generated/prisma in 276ms
+[exit 0]
+
+$ node /tmp/lumikids-profile-verification/phase4.mjs
+PGlite via Prisma: school/home filtering, enrollment, ownership, consent revocation and expiry passed.
+[exit 0]
+```
+
+### 29/11/2026 · Hồ sơ đánh giá Nhận thức, Phase 5
+
+- Thêm hồ sơ vào trang trẻ trong lớp của giáo viên/Admin và trang con của phụ huynh. Danh sách Admin cũng mở được hồ sơ trường của trẻ chưa xếp lớp. Trẻ có liên kết từ Góc của bé tới hồ sơ riêng, và đường dẫn trẻ khác bị chặn.
+- Hiển thị ba chuẩn tự động, các chỉ số có snapshot, số phiên/ngày/nhiệm vụ, nhóm tuổi, phiên bản và lý do thiếu bằng chứng. Điểm hợp lệ bằng 0 hiển thị `0%` với LEVEL_1; điểm null không hiển thị phần trăm. Chuẩn 18 chỉ hiện ghi chú nhận xét giáo viên.
+- **UNVERIFIED:** Kiểm tra các vai trò và bố cục 390px trên trình duyệt. Chromium headless không khởi động được trong sandbox.
+
+```text
+$ pnpm --filter web typecheck
+Generating route types...
+✓ Types generated successfully
+[exit 0]
+
+$ pnpm --filter web test
+[# tests và # pass cộng từ 11 lần chạy Node: 11 file đạt, 0 file lỗi]
+[exit 0]
+
+$ node --experimental-default-type=module --experimental-strip-types --experimental-test-isolation=none --import ./tests/register-tsx.mjs --test [từng file tests/*.test.mjs]
+tests 184
+pass 184
+fail 0
+[exit 0, gồm 3 ca mới trong assessment-profile.test.mjs]
+
+$ pnpm --filter web lint
+✖ 1 problem (0 errors, 1 warning)
+[exit 0, cảnh báo ARCTIC_HOLDS có sẵn trong arctic-scene.ts]
+
+$ timeout 8s [Chromium headless, thử mở HTML cục bộ]
+FATAL:content/browser/sandbox_host_linux.cc:41] Check failed: . shutdown: Operation not permitted (1)
+[exit 133]
+```
+
+### 29/11/2026 · Hồ sơ đánh giá Nhận thức, Phase 6
+
+- Thêm `pnpm --filter api db:backfill:assessment-profiles --dry-run`. Mặc định là dry-run, mọi truy vấn preview nằm trong giao dịch PostgreSQL chỉ đọc. Script chỉ in số trẻ, số phiên có nhóm hợp lệ và số snapshot theo tầng. Chỉ dùng CriterionEvaluation hiện hành, phiên COMPLETED, phạm vi chấm và nhóm/ngữ cảnh/độ khó đã lưu.
+- Apply dùng cùng phép tính và khóa của luồng gameplay. So sánh toàn bộ dữ liệu snapshot ngoài timestamp, thêm đúng bản ghi thay đổi và giữ lịch sử. Xóa cờ pending chỉ cho phiên đã đọc làm đầu vào của lần tính đó. Cập nhật import của script backfill CriterionEvaluation cũ để tiếp tục khởi tạo được repository gameplay.
+- **UNVERIFIED trên dev:** Kết nối socket bị sandbox từ chối `EPERM`. Chưa đối chiếu số lượng và điểm trên dữ liệu dev. Chỉ chạy lệnh dry-run. Fixture PGlite riêng chạy hai dry-run trên dữ liệu mới và trên snapshot đã chuẩn bị sẵn bằng kết quả đối chiếu thủ công. Không chạy chế độ apply.
+
+```text
+$ pnpm --filter api typecheck
+✔ Generated Prisma Client (7.10.1) to ./src/generated/prisma in 287ms
+[exit 0]
+
+$ pnpm --filter api test
+ Test Files  50 passed (50)
+      Tests  410 passed (410)
+[exit 0, thêm 3 ca trong assessment-profile-backfill.spec.ts]
+
+$ pnpm --filter api lint
+[exit 0, cùng 4 cảnh báo đã ghi ở Phase 3]
+
+$ pnpm --filter api db:backfill:assessment-profiles --dry-run
+ASSESSMENT_PROFILE_BACKFILL_FAILED
+Exit status 1
+
+$ node --import /tmp/lumikids-profile-verification/phase6-fixture.mjs apps/api/dist/scripts/backfill-assessment-profiles.js --dry-run
+{"children":1,"sessions":3,"criterionStateSnapshots":1,"skillStateSnapshots":1,"childDevelopmentProfileSnapshots":1}
+PGlite fixture check: independent counts and unchanged snapshot rows passed.
+[exit 0]
+
+$ PROFILE_FIXTURE_UNCHANGED=1 node --import /tmp/lumikids-profile-verification/phase6-fixture.mjs apps/api/dist/scripts/backfill-assessment-profiles.js --dry-run
+{"children":1,"sessions":3,"criterionStateSnapshots":0,"skillStateSnapshots":0,"childDevelopmentProfileSnapshots":0}
+PGlite fixture check: independent counts and unchanged snapshot rows passed.
+[exit 0]
+```
+
+### 29/11/2026 · Hồ sơ đánh giá Nhận thức, Phase 5–7 (kiểm tra thủ công)
+
+- **Phase 6 · quyết định:** không tính bù dữ liệu cũ. Dev có 9 phiên chơi, chỉ 1 phiên có CriterionEvaluation và phiên đó thiếu nhóm tuổi, ngữ cảnh, độ khó nên không đủ điều kiện. Dry-run `pnpm --filter api db:backfill:assessment-profiles --dry-run` cho 0 trẻ, 0 phiên, 0 snapshot. Không chạy `--apply`, không xóa dữ liệu cũ. Hồ sơ chỉ tính từ phiên mới có đủ thông tin.
+- **API (cổng 4000, bản build mới):** không token → 401 cho route admin, family, gameplay; admin đọc hồ sơ → 200 với `childId, contexts, profiles, ruleVersions, scopeVersion`; admin gọi route family → 403; childId sai → 400; giáo viên xem trẻ trong lớp → 200; giáo viên xem trẻ không thuộc lớp → 404; giáo viên gọi route family → 403; phụ huynh xem con mình → 200; phụ huynh xem trẻ không phải con → 404; phụ huynh gọi route admin → 403.
+- **Trình duyệt:** admin, giáo viên, phụ huynh đều thấy mục "Hồ sơ đánh giá Nhận thức" với LEVEL_0 và "Chưa đủ dữ liệu"; ghi chú Chuẩn 18 hiển thị; phụ huynh thấy cả "Ở lớp" và "Ở nhà"; ở 390px không cuộn ngang (scrollWidth = innerWidth). Giáo viên thấy mục "Đã khóa" của trẻ có sẵn trong trang lớp, không liên quan đến hồ sơ.
+- **Chưa kiểm tra (UNVERIFIED):** trẻ đăng nhập bằng mã xem hồ sơ của chính mình (cần mã cấp bởi giáo viên); hết hạn cửa sổ 30 ngày và hiển thị có dữ liệu (dev chưa có snapshot nào); khác biệt hiển thị giữa phạm vi trường và nhà khi có dữ liệu thật.

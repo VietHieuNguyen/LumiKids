@@ -32,7 +32,7 @@ function setup(options: { owned?: boolean; devMode?: boolean; grant?: { expiresA
     activeGrant: vi.fn(() =>
       Promise.resolve(options.grant === null || options.grant === undefined ? null : { grantId, childId, grantedAt: now, expiresAt: options.grant.expiresAt, revokedAt: options.grant.revokedAt }),
     ),
-    child: vi.fn(() => Promise.resolve({ childId, fullName: 'Bé An', dob: new Date('2021-05-01T00:00:00.000Z'), gender: 'FEMALE', status: 'ACTIVE' })),
+    child: vi.fn(() => Promise.resolve({ childId, fullName: 'Bé An', dob: '2021-05-01', gender: 'FEMALE', status: 'ACTIVE' })),
     sessions: vi.fn(() => Promise.resolve([{ sessionId: randomUUID(), startedAt: now, endedAt: null, status: 'IN_PROGRESS', context: 'HOME', eventCount: 3 }])),
   };
   const audit = { record: vi.fn(() => Promise.resolve()) };

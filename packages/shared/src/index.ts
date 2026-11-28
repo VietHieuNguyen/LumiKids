@@ -173,3 +173,5 @@ export * from "./game-runtime/comparison-change.js";
 export type {ComparisonChangeState} from "./game-runtime/types.js";
 
 export * from "./classroom-batch.js";
+
+export * from "./assessment-profile.js";

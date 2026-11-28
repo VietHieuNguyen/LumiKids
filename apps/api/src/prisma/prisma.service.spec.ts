@@ -8,9 +8,10 @@ describe('PrismaService (without a database)', () => {
   let query: MockInstance<PrismaService['$queryRaw']>;
 
   beforeEach(() => {
-    service = new PrismaService({
-      url: 'postgresql://fixture:fixture@localhost:5433/fixture',
-    });
+    service = new PrismaService(
+      { url: 'postgresql://fixture:fixture@localhost:5433/fixture' },
+      { key: Buffer.alloc(32, 7) },
+    );
     connect = vi.spyOn(service, '$connect').mockResolvedValue(undefined);
     disconnect = vi.spyOn(service, '$disconnect').mockResolvedValue(undefined);
     query = vi.spyOn(service, '$queryRaw').mockResolvedValue([{ result: 1 }]);

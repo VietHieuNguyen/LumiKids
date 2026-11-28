@@ -99,7 +99,7 @@ export class FamilyRepository {
   }
   async createChild(
     guardianId: string,
-    data: { fullName: string; dob: Date; gender: Gender },
+    data: { fullName: string; dob: string; gender: Gender },
   ): Promise<string> {
     const child = await this.prisma.child.create({
       data: { ...data, origin: 'FAMILY', guardians: { create: { guardianId } } },
@@ -109,7 +109,7 @@ export class FamilyRepository {
   }
   async updateChild(
     childId: string,
-    data: { fullName?: string; dob?: Date; gender?: Gender },
+    data: { fullName?: string; dob?: string; gender?: Gender },
   ): Promise<void> {
     await this.prisma.child.update({ where: { childId }, data });
   }

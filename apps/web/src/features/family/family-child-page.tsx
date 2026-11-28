@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { AssessmentProfilePanel } from "../evaluation-profile/assessment-profile-panel";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { ageGroupAccepts, ageInMonths, assessmentCriterionLabels, vietnamDate } from "@lumikids/shared";
@@ -211,6 +212,7 @@ function ChildDetail({ api, library, childId }: { api: ClassroomApi; library: Ga
               </ul>
             )}
           </Panel>
+          <AssessmentProfilePanel key={child.currentClass?.classId ?? "home"} childId={childId} load={(signal) => family.assessmentProfile(childId, signal)} />
           <Panel title="Kết quả chơi" description="Mọi lượt chơi của con, ở nhà và ở lớp. Điểm tính khi con chơi xong một trò; lượt bỏ dở không chấm.">
             {history.error && <ErrorBanner message={history.error} onRetry={history.reload} />}
             {history.loading && !history.data && <p role="status" className="text-sm text-ink-soft">Đang tải kết quả chơi…</p>}

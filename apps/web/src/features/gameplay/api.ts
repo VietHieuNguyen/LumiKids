@@ -1,4 +1,5 @@
 import {
+  assessmentProfileResponseSchema,
   childAssignmentListSchema,
   childCornerSchema,
   playableGameDetailSchema,
@@ -103,6 +104,9 @@ export class GameplayApi {
     if (!record(envelope) || envelope.success !== true)
       throw new GameplayApiError("Phản hồi chưa hợp lệ.", 0);
     return envelope.data;
+  }
+  async assessmentProfile(childId: string, signal?: AbortSignal) {
+    return assessmentProfileResponseSchema.parse(await this.request(`/children/${encodeURIComponent(childId)}/assessment-profile`, { signal }));
   }
   async corner(signal?: AbortSignal) {
     return childCornerSchema.parse(await this.request("/me", { signal }));

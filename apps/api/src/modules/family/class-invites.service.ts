@@ -101,7 +101,7 @@ export class ClassInvitesService {
       requestId: row.requestId,
       childId: row.childId,
       childName: row.child.fullName,
-      dob: row.child.dob.toISOString().slice(0, 10),
+      dob: row.child.dob,
       gender: row.child.gender,
       guardianName: row.guardian.user.fullName,
       guardianEmail: row.guardian.user.email,
@@ -112,7 +112,7 @@ export class ClassInvitesService {
       decidedAt: row.decidedAt?.toISOString() ?? null,
       ageMatches: ageGroupAccepts(
         detail.ageGroup,
-        ageInMonths(row.child.dob.toISOString().slice(0, 10), today),
+        ageInMonths(row.child.dob, today),
       ),
     }));
   }
@@ -134,7 +134,7 @@ export class ClassInvitesService {
           result.skipped.push({ id, reason: 'NOT_ELIGIBLE' });
         } else if (request.status !== 'PENDING') {
           result.skipped.push({ id, reason: 'ALREADY_DECIDED' });
-        } else if (!ageGroupAccepts(classroom.ageGroup, ageInMonths(request.child.dob.toISOString().slice(0, 10), vietnamDate(now)))) {
+        } else if (!ageGroupAccepts(classroom.ageGroup, ageInMonths(request.child.dob, vietnamDate(now)))) {
           result.skipped.push({ id, reason: 'AGE_REVIEW' });
         } else {
           const outcome = await this.repository.approve(request, teacher.userId, now);

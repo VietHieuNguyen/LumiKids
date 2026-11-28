@@ -73,6 +73,8 @@ services/ai/.venv/Scripts/python.exe -B -m pytest services/ai -p no:cacheprovide
 - Mỗi ActivityVersion đánh giá **đúng một** chỉ số (lưu trò chỉ nhận 1 `criterionCode`; trò cũ nhiều chỉ số chấm theo mã nhỏ nhất). Khi PlaySession COMPLETED, server tính SessionPerformance từ InteractionEvent (lưu `PlaySession.performance`) và ghi **một** `CriterionEvaluation`/phiên trong cùng transaction: ScoreCE = (F + 0,5R + 0,25H)/N × 100 (H = nhiệm vụ đúng sau khi xin gợi ý; mỗi nhiệm vụ một gợi ý, event `REQUEST_HINT` không có result), giữ số chưa làm tròn, `ruleVersion` `ce-score-v2` (bản cũ `ce-score-v1` giữ nguyên), cờ `minimumItemsMet` (N ≥ 5). Phiên bỏ dở không chấm. `level`/`summary` để NULL; giáo viên chỉ đọc điểm đã lưu.
 - LEVEL, CriterionState, SkillState, hồ sơ phát triển, RAG/LLM và worker/queue chưa triển khai.
 
+- Tên và ngày sinh trẻ (`Child.fullName`, `Child.dob`) mã hóa AES-256-GCM bằng `CHILD_DATA_KEY` (32 byte base64, chỉ trong `.env`); cột lưu văn bản, `PrismaService` mã hóa khi ghi và giải mã khi đọc. Tìm theo tên và sắp xếp theo tên/ngày sinh chạy trong bộ nhớ. Thiếu khóa thì API không khởi động. Backfill: `apps/api/src/scripts/encrypt-child-data.ts`.
+
 ## Giới hạn thao tác AI
 - Không tự cài thư viện, đổi schema/specification, chạy migration/seed/reset, xóa dữ liệu hoặc thay quyền ngoài phạm vi đã được cho phép.
 - Không tự gọi Gemini/generation thật; quyền gọi thử phải được người dùng cho phép cụ thể. Các phép thử trước không cấp quyền lâu dài.
@@ -86,3 +88,5 @@ services/ai/.venv/Scripts/python.exe -B -m pytest services/ai -p no:cacheprovide
 - Hỗ trợ kỹ thuật: phụ huynh cấp `SupportGrant` 1–72 giờ, thu hồi được; Admin chỉ xem hồ sơ/lượt chơi ở nhà khi quyền còn hiệu lực (`/admin/support/children/:childId`, danh sách `/admin/support/grants`). Mỗi lần xem ghi `AuditLog` (`SUPPORT_DATA_VIEWED`, `SUPPORT_GRANTS_LISTED`).
 - `AuditLog` chỉ thêm, không sửa/xóa. Ghi các thao tác nhạy cảm: cấp mã đăng nhập trẻ (`CHILD_LOGIN_CODE_ISSUED`, kênh `CLASS_INITIAL`/`CLASS`/`GUARDIAN`/`ADMIN`; không lưu mã), mở khóa tài khoản (`ACCOUNT_LOCK_CLEARED`), quyền hỗ trợ.
 - Cấp mã đăng nhập trẻ: trong lớp là Admin và giáo viên lớp hiện tại; ở nhà là phụ huynh (chỉ khi trẻ chưa có lớp) và Admin.
+- Khóa đăng nhập trẻ (FR-1.5): Admin khóa khi trẻ đang học lớp, bắt buộc lý do; khóa chỉ chặn đăng nhập bằng mã và thu hồi phiên, không ẩn hồ sơ. Bảng `ChildLoginLock` giữ mọi lần khóa. Giáo viên lớp thấy danh sách trẻ bị khóa và lý do. Ghi `CHILD_LOGIN_LOCKED` / `CHILD_LOGIN_UNLOCKED`.
+- Dev mode: `APP_MODE=dev` (mặc định `standard`) chỉ dùng trên máy local với DB local; Admin thấy dữ liệu ở nhà không cần quyền hỗ trợ, mỗi lượt xem ghi audit `devMode: true`. Server từ chối khởi động nếu `NODE_ENV=production` hoặc DB không phải localhost. Không bật trong `.env` dùng chung.

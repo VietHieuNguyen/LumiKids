@@ -1,4 +1,5 @@
 import {
+  assessmentProfileResponseSchema,
   teacherAssessmentListSchema,
   teacherAssessmentSchema,
   teacherAssessmentDetailSchema,
@@ -216,6 +217,10 @@ export class ClassroomApi {
   }
   async myClassroom(classId: string, signal?: AbortSignal) {
     return classroomDetailSchema.parse(await this.request(`/teacher/classrooms/${ClassroomApi.id(classId)}`, { signal }));
+  }
+  async assessmentProfile(childId: string, signal?: AbortSignal, classId?: string) {
+    const path = classId ? classPath("teacher", classId) : "/admin";
+    return assessmentProfileResponseSchema.parse(await this.request(`${path}/children/${ClassroomApi.id(childId)}/assessment-profile`, { signal }));
   }
   async child(classId: string, childId: string, signal?: AbortSignal, scope: ClassroomScope = "teacher") {
     return classroomChildDetailSchema.parse(

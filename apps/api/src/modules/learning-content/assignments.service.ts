@@ -37,8 +37,8 @@ import type {
 
 const NOT_FOUND = 'Không tìm thấy bài giao.';
 
-function ageOnOpeningDay(dob: Date, opensAt: Date): number {
-  return ageInMonths(dob.toISOString().slice(0, 10), vietnamDate(opensAt));
+function ageOnOpeningDay(dob: string, opensAt: Date): number {
+  return ageInMonths(dob, vietnamDate(opensAt));
 }
 
 function isPlayableForAge(version: AssignmentVersion, months: number): boolean {

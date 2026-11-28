@@ -37,7 +37,7 @@ describe.skipIf(!testUrl)(
         throw new Error(
           'Integration tests require a local dedicated database whose name ends in _test.',
         );
-      prisma = new PrismaService({ url: testUrl });
+      prisma = new PrismaService({ url: testUrl }, { key: Buffer.alloc(32, 7) });
       classrooms = new ClassroomsRepository(prisma);
       childAuth = new ChildAuthRepository(prisma);
       await prisma.onModuleInit();
@@ -88,7 +88,7 @@ describe.skipIf(!testUrl)(
 
     const profile = {
       fullName: 'Integration child',
-      dob: new Date('2021-05-01T00:00:00.000Z'),
+      dob: '2021-05-01',
       gender: 'FEMALE' as const,
     };
 

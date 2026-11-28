@@ -34,7 +34,7 @@ describe.skipIf(!testUrl)(
         throw new Error(
           'Integration tests require a local dedicated database whose name ends in _test.',
         );
-      prisma = new PrismaService({ url: testUrl });
+      prisma = new PrismaService({ url: testUrl }, { key: Buffer.alloc(32, 7) });
       overview = new AdminOverviewRepository(prisma);
       accounts = new TeacherAccountsRepository(prisma);
       await prisma.onModuleInit();
@@ -64,7 +64,7 @@ describe.skipIf(!testUrl)(
       const child = await prisma.child.create({
         data: {
           fullName: 'Integration child',
-          dob: new Date('2021-05-01T00:00:00.000Z'),
+          dob: '2021-05-01',
           gender: 'MALE',
           enrollments: { create: { classId: klass.classId } },
         },
@@ -171,7 +171,7 @@ describe.skipIf(!testUrl)(
       }
       const tag = `fx${randomUUID().slice(0, 8)}`;
       const child = await prisma.child.create({
-        data: { fullName: `Bé ${tag}`, dob: new Date('2021-05-01T00:00:00.000Z'), gender: 'FEMALE' },
+        data: { fullName: `Bé ${tag}`, dob: '2021-05-01', gender: 'FEMALE' },
       });
       const make = (name: string, withChild: boolean) =>
         prisma.user.create({
