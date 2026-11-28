@@ -50,10 +50,17 @@ export const schoolChildWhere: Prisma.ChildWhereInput = {
   OR: [{ origin: 'SCHOOL' }, { enrollments: { some: { endedAt: null } } }],
 };
 
+/** Names are sealed in the database, so name search runs on decrypted rows in memory (see nameWords). */
+export function nameWords(query: string): string[] {
+  return query.split(/\s+/).filter(Boolean).map((word) => word.toLowerCase());
+}
+export function matchesAllWords(fullName: string, words: readonly string[]): boolean {
+  const name = fullName.toLowerCase();
+  return words.every((word) => name.includes(word));
+}
+
 function childDirectoryWhere(filter: AdminChildFilter, includeHome = false): Prisma.ChildWhereInput {
   const and: Prisma.ChildWhereInput[] = includeHome ? [] : [schoolChildWhere];
-  for (const word of filter.q.split(/\s+/).filter(Boolean))
-    and.push({ fullName: { contains: word, mode: 'insensitive' } });
   if (filter.classId === 'none') and.push({ enrollments: { none: { endedAt: null } } });
   else if (filter.classId) and.push({ enrollments: { some: { endedAt: null, classId: filter.classId } } });
   if (filter.managed === 'FAMILY') and.push({ guardians: { some: {} } });
@@ -92,7 +99,8 @@ export interface Period {
 }
 export interface ChildProfileData {
   fullName: string;
-  dob: Date;
+  /** YYYY-MM-DD; stored sealed (see common/crypto). */
+  dob: string;
   gender: Gender;
 }
 
@@ -322,22 +330,40 @@ export class ClassroomsRepository {
     // Dev mode (includeHome) lists family children too; counts follow the same scope.
     const within = (where: Prisma.ChildWhereInput): Prisma.ChildWhereInput =>
       includeHome ? where : { AND: [schoolChildWhere, where] };
+    const words = nameWords(query.q);
+    const sortByCreated = query.sort === 'createdAt' && words.length === 0;
     const where = childDirectoryWhere(query, includeHome);
-    const orderBy: Prisma.ChildOrderByWithRelationInput[] =
-      query.sort === 'dob'
-        ? [{ dob: query.dir }, { fullName: 'asc' }]
-        : query.sort === 'createdAt'
-          ? [{ createdAt: query.dir }]
-          : [{ fullName: query.dir }];
-    const [total, rows, all, unassigned, withoutCode, disabled] = await this.prisma.$transaction([
-      this.prisma.child.count({ where }),
-      this.prisma.child.findMany({
-        where,
-        orderBy: [...orderBy, { childId: 'asc' }],
-        skip: (query.page - 1) * query.pageSize,
-        take: query.pageSize,
-        select: directoryChildSelect,
-      }),
+    // Sealed name and date: a name search or a name/date sort happens on decrypted rows in memory.
+    const listing = sortByCreated
+      ? this.prisma.$transaction([
+          this.prisma.child.count({ where }),
+          this.prisma.child.findMany({
+            where,
+            orderBy: [{ createdAt: query.dir }, { childId: 'asc' }],
+            skip: (query.page - 1) * query.pageSize,
+            take: query.pageSize,
+            select: directoryChildSelect,
+          }),
+        ]).then(([total, rows]) => ({ total, rows }))
+      : this.prisma.child
+          .findMany({ where: childDirectoryWhere({ ...query, q: '' }, includeHome), select: directoryChildSelect })
+          .then((candidates) => {
+            const matched = candidates.filter((child) => matchesAllWords(child.fullName, words));
+            const direction = query.dir === 'desc' ? -1 : 1;
+            matched.sort((a, b) => {
+              const key =
+                query.sort === 'dob'
+                  ? a.dob.localeCompare(b.dob)
+                  : query.sort === 'createdAt'
+                    ? a.createdAt.getTime() - b.createdAt.getTime()
+                    : a.fullName.localeCompare(b.fullName, 'vi');
+              return key * direction || a.childId.localeCompare(b.childId);
+            });
+            const start = (query.page - 1) * query.pageSize;
+            return { total: matched.length, rows: matched.slice(start, start + query.pageSize) };
+          });
+    const [{ total, rows }, all, unassigned, withoutCode, disabled] = await Promise.all([
+      listing,
       this.prisma.child.count({ where: includeHome ? {} : schoolChildWhere }),
       this.prisma.child.count({
         where: within({ ...(includeHome ? {} : { origin: 'SCHOOL' }), enrollments: { none: { endedAt: null } } }),
@@ -349,10 +375,9 @@ export class ClassroomsRepository {
   }
   /** Ids matching the directory filters, one more than `limit` to tell when the list was cut. */
   async childIds(filter: AdminChildFilter, limit: number) {
-    const rows = await this.prisma.child.findMany({
-      where: childDirectoryWhere(filter),
-      orderBy: [{ fullName: 'asc' }, { childId: 'asc' }],
-      take: limit + 1,
+    const words = nameWords(filter.q);
+    const candidates = await this.prisma.child.findMany({
+      where: childDirectoryWhere({ ...filter, q: '' }),
       select: {
         childId: true,
         fullName: true,
@@ -361,6 +386,11 @@ export class ClassroomsRepository {
         enrollments: { where: { endedAt: null }, take: 1, select: { classId: true } },
       },
     });
+    // Sealed names: filter and sort decrypted rows here, then keep one more than the limit.
+    const rows = candidates
+      .filter((child) => matchesAllWords(child.fullName, words))
+      .sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi') || a.childId.localeCompare(b.childId))
+      .slice(0, limit + 1);
     return rows.map((row) => ({
       childId: row.childId,
       fullName: row.fullName,

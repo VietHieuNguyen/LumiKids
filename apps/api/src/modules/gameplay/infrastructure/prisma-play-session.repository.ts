@@ -1,8 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { gameInteractionSchema } from '@lumikids/shared';
 import type { GameInteraction } from '@lumikids/shared';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
+import { assessmentProfileRules } from '../../evaluation-profile/domain/assessment-profile-rules.js';
+import {
+  ASSESSMENT_PROFILE_PENDING,
+  PrismaAssessmentSnapshots,
+} from '../../evaluation-profile/infrastructure/prisma-assessment-snapshots.js';
 import { PlaySessionRepository } from '../application/play-session.repository.js';
 import type {
   AppendCommit,
@@ -71,7 +76,12 @@ export function toEventData(
 
 @Injectable()
 export class PrismaPlaySessionRepository extends PlaySessionRepository {
-  constructor(private readonly prisma: PrismaService) {
+  private readonly logger = new Logger(PrismaPlaySessionRepository.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly snapshots: PrismaAssessmentSnapshots,
+  ) {
     super();
   }
   async findById(sessionId: string) {
@@ -115,8 +125,12 @@ export class PrismaPlaySessionRepository extends PlaySessionRepository {
   async commitAppend(commit: AppendCommit) {
     const completion = commit.completion;
     const now = completion?.completedAt ?? new Date();
+    const pending =
+      completion?.evaluation?.ruleVersion ===
+      assessmentProfileRules.sourceCriterionRuleVersion;
+    let committed: boolean;
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      committed = await this.prisma.$transaction(async (tx) => {
         // The IN_PROGRESS + eventCount guard lets exactly one request complete the session.
         const updated = await tx.playSession.updateMany({
           where: {
@@ -131,7 +145,12 @@ export class PrismaPlaySessionRepository extends PlaySessionRepository {
               ? {
                   status: 'COMPLETED',
                   endedAt: now,
-                  performance: completion.performance,
+                  performance: pending
+                    ? {
+                        ...completion.performance,
+                        [ASSESSMENT_PROFILE_PENDING]: true,
+                      }
+                    : completion.performance,
                 }
               : {}),
           },
@@ -160,6 +179,14 @@ export class PrismaPlaySessionRepository extends PlaySessionRepository {
         return false;
       throw error;
     }
+    if (committed && pending) {
+      try {
+        await this.snapshots.refreshCompletedSession(commit.sessionId);
+      } catch {
+        this.logger.error('ASSESSMENT_PROFILE_REFRESH_FAILED');
+      }
+    }
+    return committed;
   }
   async primaryCriterionCode(versionId: string) {
     const row = await this.prisma.activityVersionCriterion.findFirst({

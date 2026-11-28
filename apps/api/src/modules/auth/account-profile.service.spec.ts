@@ -26,7 +26,7 @@ function setup(role: 'ROLE_TEACHER' | 'ROLE_GUARDIAN' | 'ROLE_ADMIN') {
         : [],
     guardianProfile:
       role === 'ROLE_GUARDIAN'
-        ? { relationship: 'MOTHER' as const, children: [{ child: { childId: randomUUID(), fullName: 'Bé An', dob: new Date('2021-05-02T00:00:00.000Z'), enrollments: [] } }] }
+        ? { relationship: 'MOTHER' as const, children: [{ child: { childId: randomUUID(), fullName: 'Bé An', dob: '2021-05-02', enrollments: [] } }] }
         : null,
   };
   const repository = {

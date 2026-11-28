@@ -30,7 +30,7 @@ function setup(
           child: {
             childId: randomUUID(),
             fullName: 'Bé An',
-            dob: new Date('2021-05-02T00:00:00.000Z'),
+            dob: '2021-05-02',
             enrollments: [{ classroom: { classId, className: 'Lá 1' } }],
           },
         },
@@ -38,7 +38,7 @@ function setup(
           child: {
             childId: randomUUID(),
             fullName: 'Bé Bình',
-            dob: new Date('2022-01-10T00:00:00.000Z'),
+            dob: '2022-01-10',
             enrollments: [],
           },
         },

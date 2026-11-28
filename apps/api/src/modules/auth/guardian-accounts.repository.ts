@@ -47,14 +47,25 @@ const guardianSelect = {
   },
 } as const satisfies Prisma.UserSelect;
 
-function guardianListWhere(filter: GuardianFilter): Prisma.UserWhereInput {
+/** Guardian ids whose child name contains the word; child names are sealed, so matching runs in memory. */
+function guardianIdsWithChildNamed(
+  rows: { userId: string; children: { child: { fullName: string } }[] }[],
+  word: string,
+): string[] {
+  const needle = word.toLowerCase();
+  return rows
+    .filter((row) => row.children.some((link) => link.child.fullName.toLowerCase().includes(needle)))
+    .map((row) => row.userId);
+}
+
+function guardianListWhere(filter: GuardianFilter, childNameIdsByWord: ReadonlyMap<string, readonly string[]>): Prisma.UserWhereInput {
   const and: Prisma.UserWhereInput[] = [guardianWhere];
   for (const word of filter.q.split(/\s+/).filter(Boolean))
     and.push({
       OR: [
         { fullName: { contains: word, mode: 'insensitive' } },
         { email: { contains: word, mode: 'insensitive' } },
-        { guardianProfile: { children: { some: { child: { fullName: { contains: word, mode: 'insensitive' } } } } } },
+        { userId: { in: [...(childNameIdsByWord.get(word) ?? [])] } },
       ],
     });
   if (filter.status) and.push({ status: filter.status });
@@ -73,9 +84,26 @@ export type GuardianRow = Prisma.UserGetPayload<{
 export class GuardianAccountsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** For each search word, the guardian ids with a child whose name contains it (decrypted in memory). */
+  private async childNameIdsByWord(q: string): Promise<Map<string, string[]>> {
+    const words = q.split(/\s+/).filter(Boolean);
+    const map = new Map<string, string[]>();
+    if (!words.length) return map;
+    const rows = await this.prisma.user.findMany({
+      where: { ...guardianWhere, guardianProfile: { children: { some: {} } } },
+      select: {
+        userId: true,
+        guardianProfile: { select: { children: { select: { child: { select: { fullName: true } } } } } },
+      },
+    });
+    const shaped = rows.map((row) => ({ userId: row.userId, children: row.guardianProfile?.children ?? [] }));
+    for (const word of words) map.set(word, guardianIdsWithChildNamed(shaped, word));
+    return map;
+  }
+
   /** One page, filtered and sorted in the database, plus the unfiltered counts for the KPI row. */
   async page(query: GuardianQuery) {
-    const where = guardianListWhere(query);
+    const where = guardianListWhere(query, await this.childNameIdsByWord(query.q));
     const orderBy: Prisma.UserOrderByWithRelationInput =
       query.sort === 'name' ? { fullName: query.dir } : { createdAt: query.dir };
     const guardianChild = { guardians: { some: { guardian: { user: guardianWhere } } } } satisfies Prisma.ChildWhereInput;
@@ -100,7 +128,7 @@ export class GuardianAccountsRepository {
 
   async ids(filter: GuardianFilter, limit: number) {
     const rows = await this.prisma.user.findMany({
-      where: guardianListWhere(filter),
+      where: guardianListWhere(filter, await this.childNameIdsByWord(filter.q)),
       select: { userId: true, fullName: true, status: true },
       orderBy: [{ createdAt: 'desc' }, { userId: 'asc' }],
       take: limit + 1,

@@ -218,17 +218,18 @@ enum ChildOrigin {
 
 /// Who created the child profile. Decides whether school staff may see it at all (FR-1.7 AC-02).
 model Child {
-  childId            String                @id @default(uuid()) @db.Uuid
-  fullName           String                @db.VarChar(200)
-  dob                DateTime              @db.Date
+  childId            String                    @id @default(uuid()) @db.Uuid
+  /// AES-256-GCM sealed (see common/crypto/child-data-cipher.ts); plaintext never stored.
+  fullName           String                    @db.Text
+  dob                String                    @db.Text
   gender             Gender
-  status             ChildStatus           @default(ACTIVE)
-  origin             ChildOrigin           @default(SCHOOL)
+  status             ChildStatus               @default(ACTIVE)
+  origin             ChildOrigin               @default(SCHOOL)
   /// HMAC-SHA256 (hex) of the current login code; the code itself is never stored.
-  loginCodeDigest    String?               @unique @db.Char(64)
-  loginCodeIssuedAt  DateTime?             @db.Timestamptz(3)
-  createdAt          DateTime              @default(now()) @db.Timestamptz(3)
-  updatedAt          DateTime              @updatedAt @db.Timestamptz(3)
+  loginCodeDigest    String?                   @unique @db.Char(64)
+  loginCodeIssuedAt  DateTime?                 @db.Timestamptz(3)
+  createdAt          DateTime                  @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime                  @updatedAt @db.Timestamptz(3)
   playSessions       PlaySession[]
   enrollments        ClassroomEnrollment[]
   authSessions       ChildAuthSession[]
@@ -240,6 +241,9 @@ model Child {
   teacherAssessments TeacherAssessment[]
   supportGrants      SupportGrant[]
   loginLocks         ChildLoginLock[]
+  criterionStates    CriterionState[]
+  skillStates        SkillState[]
+  profiles           ChildDevelopmentProfile[]
 }
 
 model SchoolYear {
@@ -420,6 +424,73 @@ model CriterionEvaluation {
   @@index([criterionCode])
 }
 
+/// Immutable evidence snapshot. The latest computedAt within a scope is current.
+model CriterionState {
+  criterionStateId            String              @id @default(uuid()) @db.Uuid
+  childId                     String              @db.Uuid
+  child                       Child               @relation(fields: [childId], references: [childId], onDelete: Restrict)
+  criterionCode               String              @db.VarChar(20)
+  criterion                   AssessmentCriterion @relation(fields: [criterionCode], references: [criterionCode], onDelete: Restrict)
+  ageGroup                    String              @db.VarChar(3)
+  context                     PlayContext
+  difficulty                  GameDifficulty
+  ruleVersion                 String              @db.VarChar(40)
+  scopeVersion                String              @db.VarChar(40)
+  /// Last local calendar day on which the evidence can be used.
+  windowEnd                   DateTime?           @db.Date
+  evidenceSessionCount        Int
+  evidenceDayCount            Int
+  evidenceContentSetCount     Int
+  evidenceTaskCount           Int
+  sessionIds                  String[]            @default([]) @db.Uuid
+  scoreCS                     Float?
+  level                       CriterionLevel
+  insufficientEvidenceReasons String[]            @default([])
+  evidenceExclusionReasons    String[]            @default([])
+  computedAt                  DateTime            @default(now()) @db.Timestamptz(3)
+
+  @@unique([childId, criterionCode, ageGroup, context, difficulty, ruleVersion, scopeVersion, computedAt(sort: Desc)], map: "CriterionState_snapshot_key")
+}
+
+model SkillState {
+  skillStateId                String         @id @default(uuid()) @db.Uuid
+  childId                     String         @db.Uuid
+  child                       Child          @relation(fields: [childId], references: [childId], onDelete: Restrict)
+  skillCode                   String         @db.VarChar(20)
+  skill                       Skill          @relation(fields: [skillCode], references: [skillCode], onDelete: Restrict)
+  ageGroup                    String         @db.VarChar(3)
+  context                     PlayContext
+  difficulty                  GameDifficulty
+  ruleVersion                 String         @db.VarChar(40)
+  scopeVersion                String         @db.VarChar(40)
+  windowEnd                   DateTime?      @db.Date
+  criterionCount              Int
+  scoreSS                     Float?
+  level                       CriterionLevel
+  insufficientEvidenceReasons String[]       @default([])
+  computedAt                  DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@unique([childId, skillCode, ageGroup, context, difficulty, ruleVersion, scopeVersion, computedAt(sort: Desc)], map: "SkillState_snapshot_key")
+}
+
+model ChildDevelopmentProfile {
+  profileId                   String         @id @default(uuid()) @db.Uuid
+  childId                     String         @db.Uuid
+  child                       Child          @relation(fields: [childId], references: [childId], onDelete: Restrict)
+  ageGroup                    String         @db.VarChar(3)
+  context                     PlayContext
+  difficulty                  GameDifficulty
+  ruleVersion                 String         @db.VarChar(40)
+  scopeVersion                String         @db.VarChar(40)
+  windowEnd                   DateTime?      @db.Date
+  scoreCDP                    Float?
+  level                       CriterionLevel
+  insufficientEvidenceReasons String[]       @default([])
+  computedAt                  DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@unique([childId, ageGroup, context, difficulty, ruleVersion, scopeVersion, computedAt(sort: Desc)], map: "ChildDevelopmentProfile_snapshot_key")
+}
+
 enum ActivityStatus {
   ACTIVE
   ARCHIVED
@@ -456,6 +527,7 @@ model Skill {
   displayOrder Int
   criterions   AssessmentCriterion[]
   lessonPlans  LessonPlan[]
+  states       SkillState[]
 }
 
 model AssessmentCriterion {
@@ -466,6 +538,7 @@ model AssessmentCriterion {
   skill         Skill                      @relation(fields: [skillCode], references: [skillCode], onDelete: Restrict)
   versions      ActivityVersionCriterion[]
   evaluations   CriterionEvaluation[]
+  states        CriterionState[]
 
   @@index([skillCode, displayOrder])
 }

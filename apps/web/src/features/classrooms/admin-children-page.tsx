@@ -388,6 +388,11 @@ function RowActions({ child, onEdit, onMove }: { child: AdminChild; onEdit: () =
   const canMove = child.status === "ACTIVE" && (child.currentClass !== null || !child.managedByFamily);
   return (
     <div className="flex flex-wrap justify-start gap-2 md:justify-end">
+      {child.currentClass ? (
+        <Link className="asset-button-secondary" href={`/admin/classrooms/${child.currentClass.classId}/children/${child.childId}?from=directory`}>Hồ sơ</Link>
+      ) : !child.managedByFamily && (
+        <Link className="asset-button-secondary" href={`/admin/children/${child.childId}/assessment-profile`}>Hồ sơ</Link>
+      )}
       <button type="button" className="asset-button-secondary" onClick={onEdit}>Sửa</button>
       {canMove && (
         <button type="button" className="asset-button-secondary" onClick={onMove}>{child.currentClass ? "Chuyển lớp" : "Xếp lớp"}</button>

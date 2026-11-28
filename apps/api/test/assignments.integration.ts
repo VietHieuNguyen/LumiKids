@@ -5,6 +5,8 @@ import { AssignmentsRepository } from '../src/modules/learning-content/assignmen
 import { recipientProgress } from '../src/modules/learning-content/assignment-progress.js';
 import { PrismaPlaySessionRepository } from '../src/modules/gameplay/infrastructure/prisma-play-session.repository.js';
 
+import { PrismaAssessmentSnapshots } from '../src/modules/evaluation-profile/infrastructure/prisma-assessment-snapshots.js';
+
 const testUrl = process.env.TEST_DATABASE_URL;
 
 // Never falls back to DATABASE_URL or applies migrations automatically.
@@ -36,7 +38,7 @@ describe.skipIf(!testUrl)(
         throw new Error(
           'Integration tests require a local dedicated database whose name ends in _test.',
         );
-      prisma = new PrismaService({ url: testUrl });
+      prisma = new PrismaService({ url: testUrl }, { key: Buffer.alloc(32, 7) });
       classrooms = new ClassroomsRepository(prisma);
       assignments = new AssignmentsRepository(prisma);
       await prisma.onModuleInit();
@@ -63,7 +65,7 @@ describe.skipIf(!testUrl)(
       });
       const profile = {
         fullName: 'Child',
-        dob: new Date('2021-05-01T00:00:00.000Z'),
+        dob: '2021-05-01',
         gender: 'MALE' as const,
       };
       const childIds = [
@@ -169,7 +171,7 @@ describe.skipIf(!testUrl)(
       const [childId, otherChildId] = ids.childIds;
       const first = await create(null, [childId]);
       const second = await create(null, [childId]);
-      const plays = new PrismaPlaySessionRepository(prisma);
+      const plays = new PrismaPlaySessionRepository(prisma, new PrismaAssessmentSnapshots(prisma));
       const start = {
         childId,
         assignmentId: first,
@@ -183,7 +185,7 @@ describe.skipIf(!testUrl)(
 
       expect(await assignments.findRecipientGame(childId, first, ids.versionId))
         .toMatchObject({
-          child: { dob: new Date('2021-05-01T00:00:00.000Z') },
+          child: { dob: '2021-05-01' },
           assignment: { items: [{ version: { versionId: ids.versionId } }] },
         });
       await expect(plays.start({ ...start, childId: otherChildId }))

@@ -113,7 +113,7 @@ export class SupportAccessService {
       child: {
         childId: child.childId,
         fullName: child.fullName,
-        dob: child.dob.toISOString().slice(0, 10),
+        dob: child.dob,
         gender: child.gender,
         status: child.status,
       },

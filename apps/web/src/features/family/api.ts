@@ -1,4 +1,5 @@
 import {
+  assessmentProfileResponseSchema,
   familyActivityListSchema,
   familyActivitySchema,
   familyChildListSchema,
@@ -29,6 +30,9 @@ export class FamilyApi {
   }
   async issueLoginCode(childId: string) {
     return issuedLoginCodeSchema.parse(await this.api.raw(`/family/children/${id(childId)}/login-code`, { method: "POST", body: {} }));
+  }
+  async assessmentProfile(childId: string, signal?: AbortSignal) {
+    return assessmentProfileResponseSchema.parse(await this.api.raw(`/family/children/${id(childId)}/assessment-profile`, { signal }));
   }
   async playHistory(childId: string, page: number, signal?: AbortSignal) {
     const query = new URLSearchParams({ page: String(page), pageSize: "20" });

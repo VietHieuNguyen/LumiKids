@@ -27,12 +27,12 @@ export function ChildCornerPage() {
   const name = givenName(session.child.fullName);
   return (
     <ChildFrame childName={name} logout={logout}>
-      <Corner key={session.child.childId} api={api} name={name} />
+      <Corner key={session.child.childId} api={api} name={name} childId={session.child.childId} />
     </ChildFrame>
   );
 }
 
-function Corner({ api, name }: { api: GameplayApi; name: string }) {
+function Corner({ api, name, childId }: { api: GameplayApi; name: string; childId: string }) {
   const { canSpeak, speak } = useSpeech();
   const [corner, setCorner] = useState<ChildCorner | null>(null);
   const [error, setError] = useState("");
@@ -82,6 +82,10 @@ function Corner({ api, name }: { api: GameplayApi; name: string }) {
           )}
         </div>
       </div>
+
+      <Link href={`/child/assessment-profile/${encodeURIComponent(childId)}`} className="ck-back min-h-11">
+        Hồ sơ của con
+      </Link>
 
       {error && (
         <div className="ck-error" role="alert">

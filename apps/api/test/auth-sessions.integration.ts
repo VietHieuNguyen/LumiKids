@@ -32,7 +32,7 @@ describe.skipIf(!testUrl)(
         throw new Error(
           'Integration tests require a local dedicated database whose name ends in _test.',
         );
-      prisma = new PrismaService({ url: testUrl });
+      prisma = new PrismaService({ url: testUrl }, { key: Buffer.alloc(32, 7) });
       sessions = new AuthSessionsRepository(prisma);
       await prisma.onModuleInit();
     });

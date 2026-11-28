@@ -34,7 +34,7 @@ function request(
     decidedAt: null,
     child: {
       fullName: 'Bé An',
-      dob: new Date(`${overrides.dob ?? '2021-05-01'}T00:00:00.000Z`),
+      dob: overrides.dob ?? '2021-05-01',
       gender: 'MALE',
       status: overrides.childStatus ?? 'ACTIVE',
     },

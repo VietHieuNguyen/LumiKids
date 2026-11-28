@@ -30,7 +30,7 @@ function setup() {
   const child = {
     childId,
     fullName: 'Bé An',
-    dob: new Date('2021-05-01T00:00:00.000Z'),
+    dob: '2021-05-01',
     gender: 'MALE' as const,
     status: 'ACTIVE' as 'ACTIVE' | 'DISABLED',
     loginCodeIssuedAt: null,

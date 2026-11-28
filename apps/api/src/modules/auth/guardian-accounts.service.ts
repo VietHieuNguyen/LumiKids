@@ -34,7 +34,7 @@ export function toGuardianAccount(row: GuardianRow): GuardianAccount {
     children: (row.guardianProfile?.children ?? []).map(({ child }) => ({
       childId: child.childId,
       fullName: child.fullName,
-      dob: child.dob.toISOString().slice(0, 10),
+      dob: child.dob,
       classroom: child.enrollments[0]?.classroom ?? null,
     })),
   };

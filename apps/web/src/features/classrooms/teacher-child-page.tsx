@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { AssessmentProfilePanel } from "../evaluation-profile/assessment-profile-panel";
 import { useState } from "react";
 import type { ClassroomChildDetail } from "@lumikids/shared";
 import type { ClassroomApi, ClassroomScope } from "./api";
@@ -123,6 +124,9 @@ function ChildResults({
           </Panel>
         </aside>
         <div className="min-w-0 space-y-6">
+        {(scope === "admin" || profile.currentlyEnrolled) && (
+          <AssessmentProfilePanel childId={childId} load={(signal) => api.assessmentProfile(childId, signal, scope === "teacher" ? classId : undefined)} />
+        )}
         <Panel title="Kết quả chơi" description="Chỉ gồm các lượt chơi trong thời gian trẻ học lớp này. Điểm = (số nhiệm vụ đúng ngay lần đầu + 0,5 × số nhiệm vụ sửa đúng) ÷ tổng nhiệm vụ × 100, tính khi trẻ chơi xong; lượt bỏ dở không chấm.">
           {history.error && <ErrorBanner message={history.error} onRetry={history.reload} />}
           {history.loading && !history.data && <p role="status" className="text-sm">Đang tải lịch sử…</p>}

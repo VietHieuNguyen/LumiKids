@@ -12,6 +12,7 @@ import { gameContentSchema } from '@lumikids/shared';
 import { apiEnvFiles } from '../../../common/config/env-files.js';
 import { PrismaModule } from '../../../prisma/prisma.module.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
+import { EvaluationProfileModule } from '../../evaluation-profile/evaluation-profile.module.js';
 import { evaluateCriterion } from '../domain/criterion-evaluation.js';
 import { computeSessionPerformance } from '../domain/session-performance.js';
 import { replaySession } from '../domain/session-replay.js';
@@ -21,6 +22,7 @@ import { PrismaPlaySessionRepository } from './prisma-play-session.repository.js
   imports: [
     ConfigModule.forRoot({ isGlobal: true, envFilePath: apiEnvFiles() }),
     PrismaModule,
+    EvaluationProfileModule,
   ],
   providers: [PrismaPlaySessionRepository],
 })

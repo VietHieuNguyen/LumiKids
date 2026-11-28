@@ -35,7 +35,7 @@ export function familyChild(row: FamilyChildRow, guardianId: string): FamilyChil
   return {
     childId: row.childId,
     fullName: row.fullName,
-    dob: row.dob.toISOString().slice(0, 10),
+    dob: row.dob,
     gender: row.gender,
     status: row.status,
     loginCodeIssuedAt: row.loginCodeIssuedAt?.toISOString() ?? null,
@@ -97,7 +97,7 @@ export class FamilyService {
   async createChild(guardian: Principal, input: CreateFamilyChildInput): Promise<FamilyChild> {
     const childId = await this.repository.createChild(guardian.userId, {
       fullName: input.fullName,
-      dob: toDate(input.dob),
+      dob: input.dob,
       gender: input.gender,
     });
     return familyChild(await this.requireChild(guardian, childId), guardian.userId);
@@ -111,7 +111,7 @@ export class FamilyService {
     await this.requireChild(guardian, childId);
     await this.repository.updateChild(childId, {
       fullName: input.fullName,
-      dob: input.dob ? toDate(input.dob) : undefined,
+      dob: input.dob ?? undefined,
       gender: input.gender,
     });
     return familyChild(await this.requireChild(guardian, childId), guardian.userId);

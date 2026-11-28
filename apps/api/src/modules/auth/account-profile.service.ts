@@ -35,7 +35,7 @@ export function toAccountProfile(row: ProfileRow): AccountProfile {
           children: row.guardianProfile.children.map(({ child }) => ({
             childId: child.childId,
             fullName: child.fullName,
-            dob: child.dob.toISOString().slice(0, 10),
+            dob: child.dob,
             className: child.enrollments[0]?.classroom.className ?? null,
           })),
         }

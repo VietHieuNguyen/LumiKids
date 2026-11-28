@@ -74,7 +74,7 @@ function setup() {
     childNames: vi.fn(() => Promise.resolve(new Map())),
   };
   const forChildRows: unknown[] = [];
-  const dobs = new Map<string, Date>();
+  const dobs = new Map<string, string>();
   const sessions: SessionFact[] = [];
   const repository = {
     playableVersions: vi.fn((ids: string[]) =>
@@ -89,7 +89,7 @@ function setup() {
         ids.map((childId) => ({
           childId,
           fullName: 'Bé',
-          dob: dobs.get(childId) ?? new Date('2021-06-01T00:00:00.000Z'),
+          dob: dobs.get(childId) ?? '2021-06-01',
         })),
       ),
     ),
@@ -121,7 +121,7 @@ function setup() {
     source?: 'TEACHER' | 'GUARDIAN';
   }) => ({
     recipientId: randomUUID(),
-    child: { dob: new Date('2021-06-01T00:00:00.000Z') },
+    child: { dob: '2021-06-01' },
     extendedUntil: opts.extendedUntil ?? null,
     replayRequests: [],
     assignment: {
@@ -224,7 +224,7 @@ describe('AssignmentsService — teacher', () => {
     'game %i–%i with birthday %s: eligible=%s',
     async (minAge, maxAge, dob, eligible) => {
       const { service, repository, classId, an, v1, dobs } = setup();
-      dobs.set(an, new Date(`${dob}T00:00:00.000Z`));
+      dobs.set(an, dob);
       repository.playableVersions.mockResolvedValueOnce([
         {
           ...version(v1),
@@ -255,8 +255,8 @@ describe('AssignmentsService — teacher', () => {
 
   it('checks every recipient against every game, including future openings in Vietnam', async () => {
     const { service, repository, an, binh, v1, v2, dobs } = setup();
-    dobs.set(an, new Date('2021-11-21T00:00:00.000Z'));
-    dobs.set(binh, new Date('2022-11-21T00:00:00.000Z'));
+    dobs.set(an, '2021-11-21');
+    dobs.set(binh, '2022-11-21');
     repository.playableVersions.mockImplementation(async (ids: string[]) =>
       ids.map((id) => ({
         ...version(id),
@@ -288,7 +288,7 @@ describe('AssignmentsService — teacher', () => {
   it('rejects a recipient outside the matching age group on the opening day', async () => {
     const { service, repository, classId, an, v1, dobs } = setup();
     // 59 months on 2026-11-12: still "Chồi", one month short of "Lá".
-    dobs.set(an, new Date('2021-12-01T00:00:00.000Z'));
+    dobs.set(an, '2021-12-01');
     const input = {
       title: 'A',
       note: '',
@@ -302,7 +302,7 @@ describe('AssignmentsService — teacher', () => {
       },
     );
     // The birthday on the opening day counts: born 2021-11-12 → exactly 60 months.
-    dobs.set(an, new Date('2021-11-12T00:00:00.000Z'));
+    dobs.set(an, '2021-11-12');
     await expect(
       service.create(teacher, classId, input),
     ).resolves.toBeDefined();
@@ -422,7 +422,7 @@ describe('AssignmentsService — child', () => {
     const assignmentId = row.assignment.assignmentId;
     repository.findRecipientGame.mockResolvedValue({
       ...row,
-      child: { dob: new Date('2021-11-12T00:00:00.000Z') },
+      child: { dob: '2021-11-12' },
       assignment: { ...row.assignment, classId, source: 'TEACHER' },
     });
     await expect(
