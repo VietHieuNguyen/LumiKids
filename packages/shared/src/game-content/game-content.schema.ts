@@ -1,5 +1,6 @@
 import {comparisonChangeSchema,comparisonChangeStructureSchema} from "./comparison-change.schema.js";
 import { quantityContentSchema, quantityContentStructureSchema } from "./quantity.schema.js";
+import { measurementContentSchema, measurementContentStructureSchema } from "./measurement.schema.js";
 import { z } from "zod";
 import {
   countingContentSchema,
@@ -30,6 +31,7 @@ const gameContentV1StructureSchema = z.discriminatedUnion("gameType", [
   patternContentStructureSchema,
   quantityContentStructureSchema,
   comparisonChangeStructureSchema,
+  measurementContentStructureSchema,
 ]);
 
 /** Use this at trust boundaries: validates structure AND task/answer consistency. */
@@ -40,6 +42,7 @@ export const gameContentV1Schema = z.discriminatedUnion("gameType", [
   patternContentSchema,
   quantityContentSchema,
   comparisonChangeSchema,
+  measurementContentSchema,
 ]);
 
 export const gameContentStructureSchema = z.union([
