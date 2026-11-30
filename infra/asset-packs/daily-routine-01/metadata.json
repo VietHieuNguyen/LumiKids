@@ -1,0 +1,77 @@
+{
+  "assetSet": "DAILY_ROUTINE_01",
+  "description": "Chỉ số 48 (hôm qua, hôm nay, ngày mai, thứ tự các ngày trong tuần). Metadata cho 14 ảnh hoạt động hằng ngày upload ngày 30/11/2026, đối chiếu từng ảnh. Mỗi ảnh mô tả MỘT hoạt động, dùng được ở bất kỳ ngày nào: không gắn hôm qua/hôm nay/ngày mai hay thứ trong tuần — thời điểm thuộc câu hỏi/câu chuyện do hệ thống sinh ra. Loại hoạt động nằm trong tags (schema chưa có khóa riêng). visualBounds do script tính từ kênh alpha.",
+  "common": { "category": "DAILY_ACTIVITY", "assetSet": "DAILY_ROUTINE_01", "variant": "NORMAL", "visualStyle": "CARTOON_2D" },
+  "assets": [
+    {
+      "id": "e47788e5-7aa6-4b03-a48e-acd6683204a8", "objectType": "WAKE_UP", "name": "Bé thức dậy",
+      "tags": ["bé thức dậy", "thức dậy", "ngủ dậy", "dậy", "wake up", "waking up", "get up", "buổi sáng", "morning", "morning routine", "sinh hoạt cá nhân", "personal care", "hoạt động hằng ngày", "daily activity", "daily routine", "daily timeline"],
+      "attributes": { "aliases": ["bé thức dậy", "thức dậy", "ngủ dậy", "wake up"] }
+    },
+    {
+      "id": "d88f8f49-b6c4-4a47-8d2b-19665d1eaff5", "objectType": "BRUSH_TEETH", "name": "Bé đánh răng",
+      "tags": ["bé đánh răng", "đánh răng", "chải răng", "brush teeth", "brushing teeth", "toothbrush", "vệ sinh cá nhân", "hygiene", "sinh hoạt cá nhân", "personal care", "hoạt động hằng ngày", "daily activity", "daily routine", "daily timeline"],
+      "attributes": { "aliases": ["bé đánh răng", "đánh răng", "chải răng", "brush teeth"] }
+    },
+    {
+      "id": "008da6c8-2907-4ee6-b1ec-4cfde5dd60e1", "objectType": "TAKE_BATH", "name": "Bé tắm",
+      "tags": ["bé tắm", "tắm", "đi tắm", "tắm bồn", "take a bath", "bath", "bathing", "vệ sinh cá nhân", "hygiene", "sinh hoạt cá nhân", "personal care", "hoạt động hằng ngày", "daily activity", "daily routine", "daily timeline"],
+      "attributes": { "aliases": ["bé tắm", "tắm", "đi tắm", "take a bath"] }
+    },
+    {
+      "id": "c647ad73-7a11-4c83-ab64-95dd491a63fd", "objectType": "EAT_BREAKFAST", "name": "Bé ăn sáng",
+      "tags": ["bé ăn sáng", "ăn sáng", "bữa sáng", "eat breakfast", "breakfast", "buổi sáng", "morning", "ăn uống", "meal", "eating", "sinh hoạt cá nhân", "personal care", "hoạt động hằng ngày", "daily activity", "daily routine", "daily timeline"],
+      "attributes": { "aliases": ["bé ăn sáng", "ăn sáng", "bữa sáng", "eat breakfast"] }
+    },
+    {
+      "id": "bee7cf67-e891-49fb-861b-2043435070e4", "objectType": "TIDY_TOYS", "name": "Bé cất đồ chơi",
+      "tags": ["bé cất đồ chơi", "cất đồ chơi", "dọn đồ chơi", "dọn dẹp", "tidy up toys", "tidy toys", "clean up", "tự phục vụ", "việc nhà", "chores", "self-care", "hoạt động hằng ngày", "daily activity", "daily routine", "daily timeline"],
+      "attributes": { "aliases": ["bé cất đồ chơi", "cất đồ chơi", "dọn đồ chơi", "tidy up toys"] }
+    },
+    {
+      "id": "1ff7eb1c-eb8c-42ba-bbf7-f60d01b92dc0", "objectType": "RIDE_BICYCLE", "name": "Bé đạp xe",
+      "tags": ["bé đạp xe", "đạp xe", "đi xe đạp", "xe đạp", "ride a bicycle", "cycling", "bike", "vui chơi", "vận động", "play", "outdoor play", "hoạt động hằng ngày", "daily activity", "daily routine", "daily timeline"],
+      "attributes": { "aliases": ["bé đạp xe", "đạp xe", "đi xe đạp", "ride a bicycle"] }
+    },
+    {
+      "id": "03154fad-cd89-4693-a4a7-78261842dcc4", "objectType": "PLAY_SOCCER", "name": "Bé đá bóng",
+      "tags": ["bé đá bóng", "đá bóng", "chơi bóng đá", "bóng đá", "play soccer", "soccer", "football", "vui chơi", "vận động", "play", "outdoor play", "hoạt động hằng ngày", "daily activity", "daily routine", "daily timeline"],
+      "attributes": { "aliases": ["bé đá bóng", "đá bóng", "chơi bóng đá", "play soccer"] }
+    },
+    {
+      "id": "edba7b70-61d6-44d9-9134-c78653563c6b", "objectType": "BUILD_BLOCKS", "name": "Bé xếp hình",
+      "tags": ["bé xếp hình", "xếp hình", "xếp khối", "chơi xếp hình", "build blocks", "building blocks", "toy blocks", "vui chơi", "play", "indoor play", "hoạt động hằng ngày", "daily activity", "daily routine", "daily timeline"],
+      "attributes": { "aliases": ["bé xếp hình", "xếp hình", "xếp khối", "build blocks"] }
+    },
+    {
+      "id": "40f90b20-abf8-4fa4-9dab-7786d054ce3e", "objectType": "FEED_DOG", "name": "Bé cho chó ăn",
+      "tags": ["bé cho chó ăn", "cho chó ăn", "cho cún ăn", "chăm sóc chó", "feed the dog", "feeding dog", "chăm sóc vật nuôi", "vật nuôi", "pet care", "pet", "hoạt động hằng ngày", "daily activity", "daily routine", "daily timeline"],
+      "attributes": { "aliases": ["bé cho chó ăn", "cho chó ăn", "cho cún ăn", "feed the dog"] }
+    },
+    {
+      "id": "d8ae3084-80cf-462d-97e8-054f0091c2a3", "objectType": "WATER_PLANTS", "name": "Bé tưới cây",
+      "tags": ["bé tưới cây", "tưới cây", "tưới hoa", "watering plants", "water the plants", "chăm sóc cây", "plant care", "làm vườn", "gardening", "hoạt động hằng ngày", "daily activity", "daily routine", "daily timeline"],
+      "attributes": { "aliases": ["bé tưới cây", "tưới cây", "tưới hoa", "water the plants"] }
+    },
+    {
+      "id": "72610213-67f6-48c2-8976-e51c5e302c46", "objectType": "GO_TO_SCHOOL", "name": "Bé đi học",
+      "tags": ["bé đi học", "đi học", "đến trường", "đi nhà trẻ", "go to school", "going to school", "school", "học tập", "learning", "hoạt động hằng ngày", "daily activity", "daily routine", "daily timeline"],
+      "attributes": { "aliases": ["bé đi học", "đi học", "đến trường", "go to school"] }
+    },
+    {
+      "id": "c15e452e-ebf5-433a-95fd-03518bf1a3b0", "objectType": "READ_BOOK", "name": "Bé đọc sách",
+      "tags": ["bé đọc sách", "đọc sách", "xem sách", "đọc truyện", "reading", "read a book", "book", "học tập", "learning", "hoạt động hằng ngày", "daily activity", "daily routine", "daily timeline"],
+      "attributes": { "aliases": ["bé đọc sách", "đọc sách", "xem sách", "đọc truyện", "read a book"] }
+    },
+    {
+      "id": "10ede392-9ee1-4271-a5ee-fee033eaa203", "objectType": "FAMILY_READING", "name": "Đọc sách cùng gia đình",
+      "tags": ["đọc sách cùng gia đình", "đọc sách cùng bố mẹ", "bố mẹ đọc truyện", "gia đình đọc sách", "family reading", "reading with parents", "storytime", "gia đình", "family", "học tập", "learning", "hoạt động hằng ngày", "daily activity", "daily routine", "daily timeline"],
+      "attributes": { "aliases": ["đọc sách cùng gia đình", "đọc sách cùng bố mẹ", "family reading"] }
+    },
+    {
+      "id": "919f37e4-7d61-4ab4-a9cc-02150d118f0a", "objectType": "DRAW_PICTURE", "name": "Bé vẽ tranh",
+      "tags": ["bé vẽ tranh", "vẽ tranh", "vẽ", "tô màu", "draw a picture", "drawing", "painting", "nghệ thuật", "art", "học tập", "learning", "hoạt động hằng ngày", "daily activity", "daily routine", "daily timeline"],
+      "attributes": { "aliases": ["bé vẽ tranh", "vẽ tranh", "vẽ", "draw a picture"] }
+    }
+  ]
+}
