@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
+import { parseVisualBounds } from '@lumikids/shared';
 import storageConfig from '../../common/config/storage.config.js';
 import { StorageService } from '../../common/storage/storage.service.js';
 import { buildAbility } from '../../common/security/ability.js';
@@ -48,6 +49,19 @@ export class GameAssetService {
     if (!buildAbility(user).can(permission, 'GameAsset'))
       throw new ForbiddenException('Insufficient asset permission.');
   }
+  /** Read URL plus the picture's visible box, so a game can size the real object exactly. */
+  private async pictureReadUrl(asset: {
+    objectKey: string;
+    mimeType: string;
+    attributes: unknown;
+  }) {
+    const read = await this.storage.getReadUrl(asset.objectKey, asset.mimeType);
+    const attributes =
+      typeof asset.attributes === 'object' && asset.attributes !== null
+        ? (asset.attributes as Record<string, unknown>)
+        : {};
+    return { ...read, visualBounds: parseVisualBounds(attributes.visualBounds) };
+  }
   private canManage(user: Principal): boolean {
     return buildAbility(user).can('MANAGE_GAME_ASSETS', 'GameAsset');
   }
@@ -61,14 +75,15 @@ export class GameAssetService {
     this.authorizeGeneration(user);
     return this.repository.findForGeneration([...new Set(ids)].slice(0, 40));
   }
-  // Only the generation preview service calls this after verifying the signed per-user asset scope.
+  // Callers must scope the id first: the signed per-user preview scope, or the role-filtered
+  // measurement picture list built by GameGenerationService.measurementAssetChoices.
   async generatedPreviewReadUrl(user: Principal, id: string) {
     this.authorizeGeneration(user);
     const asset = await this.repository.findById(id);
     if (!asset) throw new NotFoundException('Game asset not found.');
     if (asset.status !== 'ACTIVE')
       throw new ConflictException('Game asset is inactive.');
-    return this.storage.getReadUrl(asset.objectKey, asset.mimeType);
+    return this.pictureReadUrl(asset);
   }
   private authorizeGeneration(user: Principal): void {
     if (
@@ -86,7 +101,7 @@ export class GameAssetService {
       throw new NotFoundException('Học liệu của trò chơi không còn tồn tại.');
     if (asset.status !== 'ACTIVE')
       throw new ConflictException('Học liệu của trò chơi đang ngừng sử dụng.');
-    return this.storage.getReadUrl(asset.objectKey, asset.mimeType);
+    return this.pictureReadUrl(asset);
   }
 
   // Only gameplay calls this after verifying the asset belongs to a playable version.
@@ -98,7 +113,7 @@ export class GameAssetService {
       throw new NotFoundException('Học liệu của trò chơi không còn tồn tại.');
     if (asset.status !== 'ACTIVE')
       throw new ConflictException('Học liệu của trò chơi đang ngừng sử dụng.');
-    return this.storage.getReadUrl(asset.objectKey, asset.mimeType);
+    return this.pictureReadUrl(asset);
   }
 
   async upload(user: Principal, metadata: CreateAssetInput, file?: AssetFile) {
@@ -190,7 +205,7 @@ export class GameAssetService {
   }
   async readUrl(user: Principal, id: string) {
     const asset = await this.detail(user, id);
-    return this.storage.getReadUrl(asset.objectKey, asset.mimeType);
+    return this.pictureReadUrl(asset);
   }
   private async requireExists(id: string): Promise<void> {
     if (!(await this.repository.findById(id)))

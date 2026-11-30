@@ -238,11 +238,30 @@ describe('GameAsset business operations (offline)', () => {
     storage.getReadUrl.mockResolvedValue(result);
     await expect(
       service.readUrl(teacherFixture, assetFixture.id),
-    ).resolves.toEqual(result);
+    ).resolves.toEqual({ ...result, visualBounds: null });
     expect(storage.getReadUrl).toHaveBeenCalledExactlyOnceWith(
       assetFixture.objectKey,
       'image/png',
     );
     expect(repository.update).not.toHaveBeenCalled();
+  });
+  it('returns the visible box with the URL, and only that piece of metadata', async () => {
+    const result = { url: 'https://media.example.test/signed', expiresIn: 900 };
+    storage.getReadUrl.mockResolvedValue(result);
+    const visualBounds = { left: 0.1, top: 0.05, right: 0.9, bottom: 1 };
+    repository.findById.mockResolvedValue({
+      ...assetFixture,
+      attributes: { color: 'RED', visualBounds },
+    });
+    await expect(
+      service.readUrl(teacherFixture, assetFixture.id),
+    ).resolves.toEqual({ ...result, visualBounds });
+    repository.findById.mockResolvedValue({
+      ...assetFixture,
+      attributes: { visualBounds: { left: 0.9, top: 0, right: 0.1, bottom: 1 } },
+    });
+    await expect(
+      service.readUrl(teacherFixture, assetFixture.id),
+    ).resolves.toEqual({ ...result, visualBounds: null });
   });
 });
