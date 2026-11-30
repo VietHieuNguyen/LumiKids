@@ -21,7 +21,7 @@ export function SaveGamePanel({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [skills, setSkills] = useState<Skill[]>([]);
-  const [codes, setCodes] = useState<string[]>(game.gameType === "NON_STANDARD_MEASUREMENT" ? ["44"] : game.gameType === "QUANTITY" ? ["42"] : game.gameType === "QUANTITY_COMPARISON_CHANGE" ? ["43"] : []);
+  const [codes, setCodes] = useState<string[]>(game.gameType === "NON_STANDARD_MEASUREMENT" ? ["44"] : game.gameType === "SHAPE_RECOGNITION" ? ["45"] : game.gameType === "TIME_SEQUENCE" ? ["48"] : game.gameType === "CLOCK_TIME" ? ["49"] : game.gameType === "QUANTITY" ? ["42"] : game.gameType === "QUANTITY_COMPARISON_CHANGE" ? ["43"] : []);
   const [ageGroups, setAgeGroups] = useState<AgeGroup[]>([]);
   const [ageGroupId, setAgeGroupId] = useState("");
   const [review, setReview] = useState(false);
@@ -81,7 +81,7 @@ export function SaveGamePanel({
           description,
           difficulty,
           ageGroupId,
-          criterionCodes: game.gameType === "NON_STANDARD_MEASUREMENT" ? ["44"] : codes,
+          criterionCodes: game.gameType === "NON_STANDARD_MEASUREMENT" ? ["44"] : game.gameType === "SHAPE_RECOGNITION" ? ["45"] : game.gameType === "TIME_SEQUENCE" ? ["48"] : game.gameType === "CLOCK_TIME" ? ["49"] : codes,
           content: game.gameContent,
           previewToken: game.generation.preview.token,
           reviewConfirmed: true,
@@ -232,7 +232,7 @@ export function SaveGamePanel({
                             name="criterion"
                             className="mt-1 h-4 w-4 shrink-0 accent-leaf"
                             checked={codes.includes(c.criterionCode)}
-                            disabled={game.gameType === "NON_STANDARD_MEASUREMENT"}
+                            disabled={game.gameType === "NON_STANDARD_MEASUREMENT" || game.gameType === "SHAPE_RECOGNITION" || game.gameType === "CLOCK_TIME" || game.gameType === "TIME_SEQUENCE"}
                             onChange={() => setCodes([c.criterionCode])}
                           />
                           <span>

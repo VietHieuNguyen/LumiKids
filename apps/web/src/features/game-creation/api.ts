@@ -4,6 +4,8 @@ import {
   quantityOptionsSchema, gameDifficultySchema,
   gameTypeSchema,
   getGameContentAssetIds,
+  CLOCK_MAX_QUESTIONS, clockTimeValueSchema, formatClockTime,
+  timeSequenceStageSpecSchema, TIME_SEQUENCE_MAX_STAGES,
 } from "@lumikids/shared";
 import type { GameType } from "@lumikids/shared";
 import { parseAssetReadUrl } from "../game-assets/api";
@@ -27,6 +29,9 @@ export class GameGenerationApiError extends Error {
   }
 }
 const messages: Record<string, string> = {
+  TIME_SEQUENCE_ASSETS_INSUFFICIENT: "Kho chưa đủ ba tranh hoạt động khác nhau. Nhờ quản trị viên bổ sung học liệu hoặc chọn màn chuyến tàu.",
+  TIME_SEQUENCE_STAGES_INVALID: "Các màn chưa hợp lệ. Hãy kiểm tra ngày thiếu, số thẻ và ba tranh hoạt động khác nhau.",
+  SHAPE_ASSETS_INSUFFICIENT: "Kho chưa đủ hình chuẩn hoặc đồ vật phù hợp cho yêu cầu này. Hãy chọn đồ vật khác, đổi độ khó hoặc nhờ quản trị viên bổ sung học liệu.",
   MEASUREMENT_ASSET_NOT_ALLOWED: "Học liệu đã chọn không còn dùng được, hãy chọn lại",
   MEASUREMENT_ASSETS_INSUFFICIENT: "Chưa đủ học liệu đo lường cho các màn đã chọn. Nhờ quản trị viên bổ sung khối vuông, vật đo chiều dài/chiều cao, bình và cốc có vai trò đo lường phù hợp.",
   COUNTING_OBJECT_NOT_FOUND:
@@ -122,6 +127,28 @@ export function validateGameRequest(
       throw new GameGenerationApiError("Học liệu phải thuộc màn đã chọn và có mã hợp lệ.", 400, "INVALID_INPUT");
     return { gameType: value.gameType, prompt: "Đo lường", measurement: { stages: [...options.stages], difficulty: options.difficulty, ...(options.stageAssets ? { stageAssets: { ...options.stageAssets } } : {}) } };
   }
+  if (value.gameType === "CLOCK_TIME") {
+    const times = value.clock?.times;
+    const parsed = Array.isArray(times) ? times.map((time) => clockTimeValueSchema.safeParse(time)) : [];
+    if (parsed.length < 1 || parsed.length > CLOCK_MAX_QUESTIONS || !parsed.every((entry) => entry.success) || new Set(parsed.map((entry) => formatClockTime(entry.data!))).size !== parsed.length)
+      throw new GameGenerationApiError("Nhập từ một đến năm giờ khác nhau, phút chia hết cho 5.", 400, "INVALID_INPUT");
+    return { gameType: value.gameType, prompt: "Xem giờ", clock: { times: parsed.map((entry) => entry.data!) } };
+  }
+  if (value.gameType === "TIME_SEQUENCE") {
+    if (!value.timeSequence) return { gameType: value.gameType, prompt };
+    const stages = value.timeSequence.stages;
+    if (!Array.isArray(stages) || stages.length < 1 || stages.length > TIME_SEQUENCE_MAX_STAGES)
+      throw new GameGenerationApiError("Chọn từ một đến hai mươi màn.", 400, "INVALID_INPUT");
+    const parsed = stages.map((stage) => timeSequenceStageSpecSchema.safeParse(stage));
+    if (parsed.some((entry) => !entry.success))
+      throw new GameGenerationApiError(messages.TIME_SEQUENCE_STAGES_INVALID, 400, "INVALID_INPUT");
+    const specs = parsed.map((entry) => entry.data!);
+    if (specs.some((stage) => stage.mode === "WEEK_TRAIN"
+      ? new Set(stage.missingDays).size !== stage.missingDays.length || (stage.cardCount !== undefined && stage.cardCount < stage.missingDays.length)
+      : new Set(Object.values(stage.activities)).size !== 3))
+      throw new GameGenerationApiError(messages.TIME_SEQUENCE_STAGES_INVALID, 400, "INVALID_INPUT");
+    return { gameType: value.gameType, prompt: "Thứ tự thời gian", timeSequence: { stages: specs } };
+  }
   if(value.gameType === "QUANTITY_COMPARISON_CHANGE") {
     const difficulty=gameDifficultySchema.safeParse(value.comparisonDifficulty ?? "MEDIUM");
     if(!difficulty.success) throw new GameGenerationApiError("Độ khó không hợp lệ.",400,"INVALID_INPUT");
@@ -162,10 +189,10 @@ export function parseGeneratedGame(
     meta.model.length > 100 ||
     typeof meta.attempts !== "number" ||
     !Number.isInteger(meta.attempts) ||
-    // PATTERN is composed without a model call (0 attempts); model-generated types use 1–2.
-    ((expectedType === "NON_STANDARD_MEASUREMENT" || expectedType === "PATTERN" || expectedType === "QUANTITY")
+    // Deterministic builders use 0 attempts; TIME_SEQUENCE also supports prompt generation (1–2).
+    ((expectedType === "NON_STANDARD_MEASUREMENT" || expectedType === "CLOCK_TIME" || expectedType === "PATTERN" || expectedType === "QUANTITY")
       ? meta.attempts !== 0
-      : meta.attempts !== 1 && meta.attempts !== 2) ||
+      : expectedType === "TIME_SEQUENCE" ? meta.attempts < 0 || meta.attempts > 2 : meta.attempts !== 1 && meta.attempts !== 2) ||
     meta.reviewRequired !== true ||
     !validDate(meta.validatedAt) ||
     !Array.isArray(meta.warnings) ||
@@ -179,7 +206,11 @@ export function parseGeneratedGame(
     !meta.preview.token ||
     meta.preview.token.length > 16384 ||
     !validDate(meta.preview.expiresAt) ||
-    Date.parse(meta.preview.expiresAt) <= Date.now()
+    Date.parse(meta.preview.expiresAt) <= Date.now() ||
+    (meta.unavailableRequests !== undefined &&
+      (!Array.isArray(meta.unavailableRequests) ||
+        meta.unavailableRequests.length > 20 ||
+        !meta.unavailableRequests.every((name: unknown) => typeof name === "string" && name.length > 0 && name.length <= 60)))
   )
     return invalidResponse();
   return {
@@ -191,6 +222,7 @@ export function parseGeneratedGame(
       attempts: meta.attempts,
       reviewRequired: true,
       warnings: meta.warnings,
+      ...(Array.isArray(meta.unavailableRequests) ? { unavailableRequests: meta.unavailableRequests as string[] } : {}),
       validatedAt: meta.validatedAt,
       preview: { token: meta.preview.token, expiresAt: meta.preview.expiresAt },
     },
@@ -289,6 +321,14 @@ export class GameGenerationApi {
   async measurementAssets(signal?: AbortSignal) {
     return parseMeasurementAssetChoices(await this.request("/measurement-assets", undefined, signal, "GET"));
   }
+  async timeSequenceAssets(signal?: AbortSignal): Promise<TimeActivityChoice[]> {
+    const value = await this.request("/time-sequence-assets", undefined, signal, "GET");
+    if (!Array.isArray(value)) return invalidResponse();
+    return value.map((choice: unknown) => {
+      if (!record(choice) || !gameAssetIdSchema.safeParse(choice.id).success || typeof choice.name !== "string" || typeof choice.objectType !== "string" || typeof choice.phrase !== "string") return invalidResponse();
+      return { id: choice.id as string, name: choice.name, objectType: choice.objectType, phrase: choice.phrase, image: choice.image === null ? null : parseAssetReadUrl(choice.image) };
+    });
+  }
   async generate(
     input: GenerateGameInput,
     signal?: AbortSignal,
@@ -367,4 +407,12 @@ export class GameGenerationApi {
       },
     };
   }
+}
+
+export interface TimeActivityChoice {
+  id: string;
+  name: string;
+  objectType: string;
+  phrase: string;
+  image: AssetReadUrl | null;
 }

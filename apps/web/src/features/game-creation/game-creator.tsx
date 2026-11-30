@@ -1,4 +1,7 @@
 "use client";
+import { TimeSequencePromptCards, TimeSequenceWarnings, TimeSequenceEditor } from "./time-sequence-options";
+import { ClockOptionsForm, clockTimesFromText } from "./clock-options";
+import { ShapePromptCards, ShapeGenerationWarnings } from "./shape-options";
 
 import Link from "next/link";
 import {
@@ -33,7 +36,10 @@ export const gameCreationOptions: {
   description: string;
   example: string;
 }[] = [
+  { type: "TIME_SEQUENCE", label: "Thứ tự thời gian", description: "Chỉ số 48: chuyến tàu bảy ngày và nhật ký ba ngày.", example: "Hãy tạo trò chơi chuyến tàu bảy ngày, trong đó thiếu ngày thứ tư và thứ sáu, đưa ra 5 đáp án." },
   { type: "NON_STANDARD_MEASUREMENT", label: "Đo lường", description: "Chỉ số 44: đo chiều dài, chiều cao và đong nước.", example: "Đo lường" },
+  { type: "CLOCK_TIME", label: "Xem giờ", description: "Chỉ số 49: nhập giờ cho từng câu, bé quay kim giờ và kim phút. Không dùng AI.", example: "Xem giờ" },
+  { type: "SHAPE_RECOGNITION", label: "Nhận biết hình", description: "Chỉ số 45: hình phẳng và hình khối qua đồ vật quen thuộc.", example: "Tạo trò chơi giúp trẻ nhận biết hình phẳng và hình khối qua đồng hồ, cánh cửa, quả bóng và lon nước ngọt." },
   {type:"QUANTITY_COMPARISON_CHANGE",label:"So sánh · Thêm · Bớt",description:"Chỉ số 43: ba màn liên tiếp trong phạm vi mười.",example:"Dùng ô tô: so sánh hai nhóm ba và năm xe, thêm từ hai lên sáu xe, bớt từ bảy còn bốn xe."},
   { type: "QUANTITY", label: "Tách / Gộp số lượng", description: "Chuẩn 15 - Chỉ số 42, kéo quả vào giỏ trong phạm vi 10.", example: "Tách hoặc gộp quả vào giỏ" },
   {
@@ -77,6 +83,8 @@ export function GameCreator({
 }: GameCreatorProps) {
   const [measurement, setMeasurement] = useState<import("./types").MeasurementGenerationOptions>({ stages: ["HORIZONTAL_LENGTH"], difficulty: "EASY" });
   const [comparisonDifficulty,setComparisonDifficulty]=useState<GameDifficulty>("MEDIUM");
+  const [clockTimes, setClockTimes] = useState<string[]>(["1:00"]);
+  const clock = useMemo(() => clockTimesFromText(clockTimes), [clockTimes]);
   const [gameType, setGameType] = useState<GameType>("COUNTING");
   const measurementAssets = useMeasurementAssets(api, gameType === "NON_STANDARD_MEASUREMENT");
   const [quantity,setQuantity] = useState<QuantityOptions>({mode:"MERGE",fruits:[{name:"táo",available:2,required:1},{name:"dâu tây",available:1,required:1},{name:"cam",available:4,required:3}],splitCounts:[2,3]});
@@ -122,7 +130,7 @@ export function GameCreator({
   const draft = snapshot.draft;
   const generatedGame = draft?.game;
   const invalid =
-    (gameType === "NON_STANDARD_MEASUREMENT" ? measurementAssets.loading || !canGenerateMeasurement(measurement, measurementAssets.data) : (gameType !== "QUANTITY" && !prompt.trim()) || prompt.trim().length > MAX_GAME_PROMPT_LENGTH);
+    (gameType === "CLOCK_TIME" ? !clock : gameType === "NON_STANDARD_MEASUREMENT" ? measurementAssets.loading || !canGenerateMeasurement(measurement, measurementAssets.data) : (gameType !== "QUANTITY" && !prompt.trim()) || prompt.trim().length > MAX_GAME_PROMPT_LENGTH);
   useEffect(() => {
     controller.setGateway(api);
   }, [api, controller]);
@@ -143,17 +151,18 @@ export function GameCreator({
   const changed =
     draft &&
     (draft.source.gameType !== gameType ||
-      draft.source.prompt !== (gameType === "NON_STANDARD_MEASUREMENT" ? "Đo lường" : gameType === "QUANTITY" ? prompt.trim() || "Quantity baskets" : prompt.trim()) ||
+      (!(gameType === "TIME_SEQUENCE" && draft.source.timeSequence) && draft.source.prompt !== (gameType === "NON_STANDARD_MEASUREMENT" ? "Đo lường" : gameType === "CLOCK_TIME" ? "Xem giờ" : gameType === "QUANTITY" ? prompt.trim() || "Quantity baskets" : prompt.trim())) ||
       (gameType === "NON_STANDARD_MEASUREMENT" && JSON.stringify(draft.source.measurement) !== JSON.stringify(measurement)) ||
       (gameType === "QUANTITY" && JSON.stringify(draft.source.quantity) !== JSON.stringify(quantity)) ||
-      (gameType === "QUANTITY_COMPARISON_CHANGE" && draft.source.comparisonDifficulty !== comparisonDifficulty));
+      (gameType === "QUANTITY_COMPARISON_CHANGE" && draft.source.comparisonDifficulty !== comparisonDifficulty) ||
+      (gameType === "CLOCK_TIME" && JSON.stringify(draft.source.clock) !== JSON.stringify(clock)));
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setTouched(true);
     if (!invalid)
       void controller
         .generate(
-          gameType === "NON_STANDARD_MEASUREMENT" ? { gameType, prompt: "Đo lường", measurement } : gameType === "QUANTITY_COMPARISON_CHANGE" ? {gameType,prompt,comparisonDifficulty} : gameType === "QUANTITY" ? {gameType,prompt:prompt || "Quantity baskets",quantity} : gameType === "PATTERN"
+          gameType === "NON_STANDARD_MEASUREMENT" ? { gameType, prompt: "Đo lường", measurement } : gameType === "QUANTITY_COMPARISON_CHANGE" ? {gameType,prompt,comparisonDifficulty} : gameType === "CLOCK_TIME" ? { gameType, prompt: "Xem giờ", clock: clock! } : gameType === "QUANTITY" ? {gameType,prompt:prompt || "Quantity baskets",quantity} : gameType === "PATTERN"
             ? { gameType, prompt, pattern: { rules: patternRules, sequenceCount } }
             : { gameType, prompt },
         )
@@ -287,13 +296,15 @@ export function GameCreator({
                       </label>
                     ))}
                   </div>
-                  {gameType !== "QUANTITY" && gameType !== "NON_STANDARD_MEASUREMENT" && <>
+                  {gameType !== "QUANTITY" && gameType !== "NON_STANDARD_MEASUREMENT" && gameType !== "CLOCK_TIME" && <>
                   <label
                     htmlFor={promptId}
                     className="mt-6 block text-base font-semibold"
                   >
                     2. Mô tả trò chơi
                   </label>
+                  {gameType === "TIME_SEQUENCE" && <TimeSequencePromptCards selected={prompt} onSelect={(value) => { setPrompt(value); setTouched(false); }} />}
+                  {gameType === "SHAPE_RECOGNITION" && <ShapePromptCards selected={prompt} onSelect={(value) => { setPrompt(value); setTouched(false); }} />}
                   <textarea
                     id={promptId}
                     value={prompt}
@@ -308,7 +319,9 @@ export function GameCreator({
                   />
                   <div className="mt-2 flex justify-between gap-3 text-xs text-ink-soft">
                     <span id={helpId}>
-                      Nêu rõ đối tượng, số lượng và cách chơi.
+                      {gameType === "SHAPE_RECOGNITION"
+                        ? "Mỗi đồ vật trong mô tả là một câu. Độ khó chọn sau khi chơi thử."
+                        : "Nêu rõ đối tượng, số lượng và cách chơi."}
                     </span>
                     <span className="shrink-0 tabular-nums">
                       {prompt.length}/{MAX_GAME_PROMPT_LENGTH}
@@ -320,7 +333,7 @@ export function GameCreator({
                       tự.
                     </p>
                   )}
-                  <button
+                  {gameType !== "SHAPE_RECOGNITION" && <button
                     type="button"
                     className="asset-text-button mt-3 text-left"
                     onClick={() => {
@@ -329,7 +342,7 @@ export function GameCreator({
                     }}
                   >
                     Dùng gợi ý cho {selected.label.toLowerCase()}
-                  </button>
+                  </button>}
                   </>}
                   {gameType === "COUNTING" && (
                     <button
@@ -359,6 +372,7 @@ export function GameCreator({
                       Gợi ý: chỉ đếm bóng đỏ giữa các màu
                     </button>
                   )}
+                  {gameType === "CLOCK_TIME" && <ClockOptionsForm value={clockTimes} onChange={setClockTimes} showErrors={touched} />}
                   {gameType === "QUANTITY_COMPARISON_CHANGE" && <label className="asset-label mt-4">Độ khó<select className="asset-input" value={comparisonDifficulty} onChange={e=>setComparisonDifficulty(e.target.value as GameDifficulty)}><option value="EASY">Dễ · thường trong phạm vi năm</option><option value="MEDIUM">Vừa · thường trong phạm vi tám</option><option value="HARD">Khó · trong phạm vi mười</option></select><span className="text-xs">Luôn gồm ba màn: So sánh → Thêm → Bớt. Có thể mô tả bất kỳ học liệu nào có trong kho và số lượng riêng cho từng màn.</span></label>}
                   {gameType === "NON_STANDARD_MEASUREMENT" && <MeasurementOptionsForm value={measurement} onChange={setMeasurement} choices={measurementAssets.data} loading={measurementAssets.loading} error={measurementAssets.error} onRetry={measurementAssets.reload} />}
                   {gameType === "QUANTITY" && <QuantityOptionsForm value={quantity} onChange={setQuantity}/>}
@@ -420,6 +434,8 @@ export function GameCreator({
             </div>}
             {draft && reader ? (
               <>
+                {draft.game.gameType === "TIME_SEQUENCE" && <TimeSequenceWarnings generation={draft.game.generation} />}
+                {draft.game.gameType === "SHAPE_RECOGNITION" && <ShapeGenerationWarnings generation={draft.game.generation} />}
                 <GamePreview
                   key={draft.revision}
                   content={draft.game.gameContent}
@@ -431,6 +447,7 @@ export function GameCreator({
                 <div className="rounded-xl border border-sun-edge/30 bg-sun-soft px-4 py-3 text-sm leading-6 text-[#805b13]">
                   {draft.game.gameType === "NON_STANDARD_MEASUREMENT" ? "Trò đo lường được tạo từ học liệu có sẵn. Hãy kiểm tra hình ảnh, hướng dẫn và đáp án trước khi sử dụng với trẻ." : "Đây là nội dung do AI tạo. Hãy kiểm tra hình ảnh, hướng dẫn và đáp án trước khi sử dụng với trẻ."}
                 </div>
+                {draft.game.gameContent.gameType === "TIME_SEQUENCE" && <TimeSequenceEditor content={draft.game.gameContent} api={api} busy={busy} onGenerate={controller.generate} onUnauthorized={onUnauthorized} />}
                 <fieldset
                   disabled={busy || draft.game.gameType === "NON_STANDARD_MEASUREMENT"}
                   className="rounded-2xl border border-line bg-paper p-4 sm:p-5"
@@ -536,6 +553,7 @@ export function GameCreator({
                       "FREE_TEXT_CONSTRAINTS_REQUIRE_REVIEW",
                       "METADATA_ANSWERS_NORMALIZED",
                       "GROUP_IMAGES_NORMALIZED",
+                      "TIME_SEQUENCE_ACTIVITIES_UNAVAILABLE", "TIME_SEQUENCE_ACTIVITIES_COMPLETED", "TIME_SEQUENCE_CARD_COUNT_ADJUSTED",
                     ].includes(warning),
                 ) && (
                   <p className="text-sm leading-6 text-ink-soft">

@@ -26,6 +26,40 @@ export const demoContents = {
     ],
     completionRule: "ALL_QUESTIONS_COMPLETED",
   }),
+  // Chỉ số 48: a week train followed by a diary using existing local demo pictures.
+  TIME_SEQUENCE: gameContentSchema.parse({
+    schemaVersion: 1,
+    gameType: "TIME_SEQUENCE",
+    instruction: "Bé hãy lắng nghe rồi đặt các thẻ vào đúng chỗ nhé!",
+    stages: [
+      { id: "s1", mode: "WEEK_TRAIN", missingDays: ["WEDNESDAY", "FRIDAY"], cards: ["MONDAY", "FRIDAY", "SUNDAY", "WEDNESDAY", "TUESDAY"], instruction: "Bé hãy tìm Thứ Tư và Thứ Sáu để hoàn thành chuyến tàu nhé!" },
+      { id: "s2", mode: "DAILY_TIMELINE", cards: [{ id: "activity-ball", assetId: "8e180e94-9105-4be1-9fea-f6cf43144006" }, { id: "activity-apple", assetId: "8e180e94-9105-4be1-9fea-f6cf43144001" }, { id: "activity-cat", assetId: "8e180e94-9105-4be1-9fea-f6cf43144002" }], answer: { YESTERDAY: "activity-cat", TODAY: "activity-apple", TOMORROW: "activity-ball" }, instruction: "Hôm qua bé chơi với mèo. Hôm nay bé ăn táo. Ngày mai bé chơi bóng. Bé hãy đặt tranh vào đúng ô nhé!" },
+    ],
+    completionRule: "ALL_QUESTIONS_COMPLETED",
+  }),
+  // Development fixture for Chỉ số 49: no picture, the clock face is drawn by the runtime.
+  CLOCK_TIME: gameContentSchema.parse({
+    schemaVersion: 1,
+    gameType: "CLOCK_TIME",
+    instruction: "Bé hãy quay kim giờ và kim phút cho đúng giờ rồi bấm xác nhận nhé!",
+    questions: [
+      { id: "q1", hour: 3, minute: 0, start: { hour: 7, minute: 20 }, instruction: "Bé hãy quay kim giờ và kim phút để đồng hồ chỉ ba giờ đúng, rồi bấm xác nhận nhé!" },
+      { id: "q2", hour: 9, minute: 30, start: { hour: 2, minute: 0 }, instruction: "Bé hãy quay kim giờ và kim phút để đồng hồ chỉ chín giờ ba mươi phút, rồi bấm xác nhận nhé!" },
+    ],
+    completionRule: "ALL_QUESTIONS_COMPLETED",
+  }),
+  // Development fixture for Chỉ số 45: one plane-shape and one solid question in one list.
+  SHAPE_RECOGNITION: gameContentSchema.parse({
+    schemaVersion: 1,
+    gameType: "SHAPE_RECOGNITION",
+    instruction: "Bé hãy quan sát đồ vật rồi chạm vào hình giống với đồ vật đó nhé!",
+    mode: "MIXED",
+    questions: [
+      { id: "q1", questionMode: "FLAT_SHAPE", objectAssetId: "45a00000-0000-4000-8000-000000000001", options: [{ id: "q1-o1", shape: "TRIANGLE", assetId: "45a00000-0000-4000-8000-000000000011" }, { id: "q1-o2", shape: "CIRCLE", assetId: "45a00000-0000-4000-8000-000000000012" }, { id: "q1-o3", shape: "SQUARE", assetId: "45a00000-0000-4000-8000-000000000015" }], correctOptionId: "q1-o2", instruction: "Bé hãy chọn hình giống với đồng hồ nhé!" },
+      { id: "q2", questionMode: "SOLID_SHAPE", objectAssetId: "8e180e94-9105-4be1-9fea-f6cf43144006", options: [{ id: "q2-o1", shape: "SPHERE", assetId: "45a00000-0000-4000-8000-000000000013" }, { id: "q2-o2", shape: "CUBE", assetId: "45a00000-0000-4000-8000-000000000014" }, { id: "q2-o3", shape: "CYLINDER", assetId: "44a00000-0000-4000-8000-000000000005" }], correctOptionId: "q2-o1", instruction: "Bé hãy chọn hình khối giống với quả bóng nhé!" },
+    ],
+    completionRule: "ALL_QUESTIONS_COMPLETED",
+  }),
 };
 // Explicit local fixtures for the illustrative UUIDs from 4A. No MinIO URLs or upload.
 export const demoAssetUrls: ResolvedAssetUrls = {
@@ -34,6 +68,12 @@ export const demoAssetUrls: ResolvedAssetUrls = {
   "44a00000-0000-4000-8000-000000000003": "/game-demo/measure-tree.svg",
   "44a00000-0000-4000-8000-000000000004": "/game-demo/measure-pitcher.svg",
   "44a00000-0000-4000-8000-000000000005": "/game-demo/measure-cup.svg",
+  "45a00000-0000-4000-8000-000000000001": "/game-demo/clock.svg",
+  "45a00000-0000-4000-8000-000000000011": "/game-demo/shape-triangle.svg",
+  "45a00000-0000-4000-8000-000000000012": "/game-demo/shape-circle.svg",
+  "45a00000-0000-4000-8000-000000000013": "/game-demo/shape-sphere.svg",
+  "45a00000-0000-4000-8000-000000000014": "/game-demo/shape-cube.svg",
+  "45a00000-0000-4000-8000-000000000015": "/game-demo/measure-block.svg",
 
   "8e180e94-9105-4be1-9fea-f6cf43144001": "/game-demo/apple.svg",
   "8e180e94-9105-4be1-9fea-f6cf43144002": "/game-demo/cat.svg",

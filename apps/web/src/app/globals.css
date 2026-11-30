@@ -1,4 +1,7 @@
 @import "tailwindcss";
+@import "../features/game-runtime/components/time-sequence-game.css";
+@import "../features/game-runtime/components/clock-time-game.css";
+@import "../features/game-runtime/components/shape-recognition-game.css";
 @import "../features/game-runtime/components/measurement-game.css";
 
 /* LumiKids palette, shared with the landing and login pages: warm paper, deep valley green, sunny accent. */
