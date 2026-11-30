@@ -242,6 +242,96 @@ describe('Saved game library (offline)', () => {
     await service.save(user, measurement);
     expect(repository.create).toHaveBeenCalledOnce();
   });
+  it('saves a clock game (no picture) only for criterion 49, at any difficulty the adult picks', async () => {
+    const { service, repository, assets } = fixture();
+    const clock: SaveGameInput = {
+      ...input,
+      saveRequestId: randomUUID(),
+      difficulty: 'EASY',
+      criterionCodes: ['49'],
+      content: {
+        schemaVersion: 1,
+        gameType: 'CLOCK_TIME',
+        instruction: 'Bé hãy quay kim giờ và kim phút cho đúng giờ rồi bấm xác nhận nhé!',
+        questions: [
+          { id: 'q1', hour: 3, minute: 0, start: { hour: 7, minute: 0 }, instruction: 'Bé hãy quay kim để đồng hồ chỉ ba giờ đúng nhé!' },
+        ],
+        completionRule: 'ALL_QUESTIONS_COMPLETED',
+      },
+    };
+    assets.generationAssets.mockResolvedValue([]);
+    await expect(service.save(user, { ...clock, criterionCodes: ['45'] })).rejects.toMatchObject({ status: 400 });
+    expect(repository.create).not.toHaveBeenCalled();
+    await service.save(user, { ...clock, difficulty: 'HARD' });
+    expect(repository.create).toHaveBeenCalledOnce();
+  });
+  it('saves a time sequence game only for criterion 48, at any difficulty the adult picks', async () => {
+    const { service, repository, assets } = fixture();
+    const train: SaveGameInput = {
+      ...input,
+      saveRequestId: randomUUID(),
+      difficulty: 'MEDIUM',
+      criterionCodes: ['48'],
+      content: {
+        schemaVersion: 1,
+        gameType: 'TIME_SEQUENCE',
+        instruction: 'Bé hãy lắng nghe rồi đặt các thẻ vào đúng chỗ nhé!',
+        stages: [
+          {
+            id: 's1',
+            mode: 'WEEK_TRAIN',
+            missingDays: ['MONDAY', 'SUNDAY'],
+            cards: ['SUNDAY', 'TUESDAY', 'MONDAY'],
+            instruction: 'Bé hãy tìm Thứ Hai và Chủ Nhật để hoàn thành chuyến tàu nhé!',
+          },
+        ],
+        completionRule: 'ALL_QUESTIONS_COMPLETED',
+      },
+    };
+    assets.generationAssets.mockResolvedValue([]);
+    await expect(service.save(user, { ...train, criterionCodes: ['49'] })).rejects.toMatchObject({ status: 400 });
+    expect(repository.create).not.toHaveBeenCalled();
+    await service.save(user, { ...train, difficulty: 'HARD' });
+    expect(repository.create).toHaveBeenCalledOnce();
+  });
+  it('saves a shape recognition game only for criterion 45, at any difficulty the adult picks', async () => {
+    const { service, repository, assets } = fixture();
+    const shapeAssets = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+    const shapes: SaveGameInput = {
+      ...input,
+      saveRequestId: randomUUID(),
+      difficulty: 'EASY',
+      criterionCodes: ['45'],
+      content: {
+        schemaVersion: 1,
+        gameType: 'SHAPE_RECOGNITION',
+        instruction: 'Bé hãy quan sát đồ vật rồi chạm vào hình giống với đồ vật đó nhé!',
+        mode: 'FLAT_SHAPE',
+        questions: [
+          {
+            id: 'q1',
+            questionMode: 'FLAT_SHAPE',
+            objectAssetId: shapeAssets[0],
+            options: [
+              { id: 'q1-a', shape: 'CIRCLE', assetId: shapeAssets[1] },
+              { id: 'q1-b', shape: 'TRIANGLE', assetId: shapeAssets[2] },
+              { id: 'q1-c', shape: 'SQUARE', assetId: shapeAssets[3] },
+            ],
+            correctOptionId: 'q1-a',
+            instruction: 'Bé hãy chọn hình giống với đồng hồ nhé!',
+          },
+        ],
+        completionRule: 'ALL_QUESTIONS_COMPLETED',
+      },
+    };
+    assets.generationAssets.mockResolvedValue(shapeAssets.map((id) => ({ id, status: 'ACTIVE' })));
+    await expect(
+      service.save(user, { ...shapes, criterionCodes: ['44'] }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(repository.create).not.toHaveBeenCalled();
+    await service.save(user, { ...shapes, difficulty: 'HARD' });
+    expect(repository.create).toHaveBeenCalledOnce();
+  });
   it('requires selected indices to exist before writing', async () => {
     const { service, curriculum, repository } = fixture();
     curriculum.requireCodes.mockRejectedValue({ status: 400 });

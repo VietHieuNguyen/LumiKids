@@ -17,7 +17,7 @@ const TTL_SECONDS = 3600;
 const scopeSchema = z.object({
   sub: z.uuid(),
   tokenUse: z.literal('generated-preview'),
-  assetIds: z.array(z.uuid()).min(1).max(40),
+  assetIds: z.array(z.uuid()).max(40),
   exp: z.number().int(),
   contentDigest: z
     .string()
@@ -49,7 +49,8 @@ export class GamePreviewAccessService {
   async issue(user: Principal, content: GameContent) {
     this.authorize(user);
     const assetIds = getGameContentAssetIds(content);
-    if (!assetIds.length || assetIds.length > 40)
+    // A game may use no picture at all (CLOCK_TIME draws its clock face).
+    if (assetIds.length > 40)
       throw new ApiProblem('AI_OUTPUT_INVALID');
     const now = Math.floor(Date.now() / 1000);
     const token = await this.jwt.signAsync(

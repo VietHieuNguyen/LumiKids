@@ -59,6 +59,15 @@ export class GameGenerationController {
     return this.generation.measurementAssetChoices(user);
   }
 
+  /** Chỉ số 48: daily-activity pictures an adult may put in a three-day diary stage. */
+  @Get('time-sequence-assets')
+  @Permissions('GENERATE_GAME_CONTENT')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  timeSequenceAssets(@CurrentUser() user: Principal) {
+    return this.generation.timeSequenceAssetChoices(user);
+  }
+
   @Post('preview-assets/:id/read-url')
   @HttpCode(200)
   @Permissions('GENERATE_GAME_CONTENT')

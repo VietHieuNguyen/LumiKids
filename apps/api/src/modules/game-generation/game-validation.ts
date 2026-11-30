@@ -63,7 +63,12 @@ export function validateGeneratedContent(
   // Composed deterministically on the server; never accepted from a model.
   if (
     content.gameType === 'QUANTITY_COMPARISON_CHANGE' ||
-    content.gameType === 'NON_STANDARD_MEASUREMENT'
+    content.gameType === 'NON_STANDARD_MEASUREMENT' ||
+    // Built by shape-composition from the model's reading of the request, never a model GameContent.
+    content.gameType === 'SHAPE_RECOGNITION' ||
+    content.gameType === 'CLOCK_TIME' ||
+    // Built by time-sequence-composition from the model's reading of the request.
+    content.gameType === 'TIME_SEQUENCE'
   )
     return { errors: ['GAME_TYPE_MISMATCH'], warnings: [] };
   const expectedCount =

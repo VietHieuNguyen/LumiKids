@@ -2,6 +2,7 @@ import { JwtService } from '@nestjs/jwt';
 import type { ConfigType } from '@nestjs/config';
 import { createHmac, randomUUID } from 'node:crypto';
 import authConfig from '../../common/config/auth.config.js';
+import { gameContentSchema } from '@lumikids/shared';
 import type { GameContent } from '@lumikids/shared';
 import { GamePreviewAccessService } from './game-preview-access.service.js';
 import type { GameAssetService } from '../game-assets/game-asset.service.js';
@@ -112,6 +113,19 @@ describe('Generated Preview access (offline; real signing, mocked assets)', () =
       ),
     ).rejects.toMatchObject({ status: 403 });
     expect(assets.generatedPreviewReadUrl).not.toHaveBeenCalled();
+  });
+  it('issues a proof for a game with no picture that reads no asset and saves only that content', async () => {
+    const clock = gameContentSchema.parse({
+      schemaVersion: 1,
+      gameType: 'CLOCK_TIME',
+      instruction: 'Bé hãy quay kim cho đúng giờ nhé!',
+      questions: [{ id: 'q1', hour: 3, minute: 0, start: { hour: 7, minute: 0 }, instruction: 'Bé hãy quay kim để đồng hồ chỉ ba giờ đúng nhé!' }],
+      completionRule: 'ALL_QUESTIONS_COMPLETED',
+    });
+    const proof = await service.issue(user, clock);
+    await expect(service.readUrl(user, assetFixture.id, proof.token)).rejects.toMatchObject({ status: 403 });
+    await expect(service.verifyForSave(user, proof.token, clock)).resolves.toBeUndefined();
+    await expect(service.verifyForSave(user, proof.token, { ...clock, instruction: 'Bé hãy quay kim cho đúng giờ thật nhanh nhé!' })).rejects.toMatchObject({ status: 403 });
   });
   it('rejects tampered signatures, malformed tokens and Auth access tokens', async () => {
     const proof = await service.issue(user, content);
