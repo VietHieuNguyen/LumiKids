@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { AssessmentProfilePanel } from "../evaluation-profile/assessment-profile-panel";
+import { RecommendationsPanel } from "../adaptive/recommendations-panel";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { ageGroupAccepts, ageInMonths, assessmentCriterionLabels, vietnamDate } from "@lumikids/shared";
@@ -14,7 +15,7 @@ import { PlayHistoryTable } from "../classrooms/play-history-table";
 import { useClassroomSession } from "../classrooms/use-classroom-session";
 import { useResource } from "../classrooms/use-resource";
 import type { GameLibraryApi } from "../game-library/api";
-import { difficultyLabels, gameTypeLabels } from "../game-library/library-page";
+import { difficultyLabels, gameTypeLabels } from "../game-library/labels";
 import { FamilyApi } from "./api";
 import { ChildFormDialog } from "./child-form-dialog";
 import { childPlace } from "./family-home-page";
@@ -140,7 +141,7 @@ function ChildDetail({ api, library, childId }: { api: ClassroomApi; library: Ga
                   <span className="block font-semibold">{child.currentClass.className}</span>
                   <span className="text-ink-soft">{child.currentClass.schoolYearName} · {child.currentClass.ageGroupName} · từ {formatDate(child.currentClass.since)}</span>
                 </p>
-                <p className="leading-6 text-ink-soft">Giáo viên giao bài và cấp mã cho con. Bạn vẫn chọn được trò để con luyện ở nhà; lượt chơi ở nhà không hiện với giáo viên.</p>
+                <p className="leading-6 text-ink-soft">Giáo viên giao bài và cấp mã cho con. Bạn vẫn chọn được trò để con luyện ở nhà; lượt chơi ở nhà chỉ hiện với giáo viên khi bạn đồng ý chia sẻ.</p>
                 {child.currentClass.viaGuardianConsent ? (
                   <button type="button" className="asset-button-secondary w-full" disabled={busy} onClick={() => void leave(child)}>
                     Rời lớp và rút đồng ý chia sẻ
@@ -213,6 +214,20 @@ function ChildDetail({ api, library, childId }: { api: ClassroomApi; library: Ga
             )}
           </Panel>
           <AssessmentProfilePanel key={child.currentClass?.classId ?? "home"} childId={childId} load={(signal) => family.assessmentProfile(childId, signal)} />
+          <RecommendationsPanel
+            audience="guardian"
+            childId={childId}
+            load={(signal) => family.recommendations(childId, signal)}
+            action={(item) => (
+              <PickRecommendation
+                family={family}
+                childId={childId}
+                versionId={item.versionId}
+                title={item.gameName}
+                onPicked={activities.reload}
+              />
+            )}
+          />
           <Panel title="Kết quả chơi" description="Mọi lượt chơi của con, ở nhà và ở lớp. Điểm tính khi con chơi xong một trò; lượt bỏ dở không chấm.">
             {history.error && <ErrorBanner message={history.error} onRetry={history.reload} />}
             {history.loading && !history.data && <p role="status" className="text-sm text-ink-soft">Đang tải kết quả chơi…</p>}
@@ -372,5 +387,43 @@ function PickGamesDialog({ family, library, child, onClose, onCreated }: { famil
         </div>
       </form>
     </Dialog>
+  );
+}
+
+/** One tap turns a suggestion into a family pick; the guardian is the one confirming (FR-4.2 AC-03). */
+function PickRecommendation({ family, childId, versionId, title, onPicked }: {
+  family: FamilyApi;
+  childId: string;
+  versionId: string;
+  title: string;
+  onPicked: () => void;
+}) {
+  const [state, setState] = useState<"idle" | "busy" | "done">("idle");
+  const [error, setError] = useState("");
+  async function pick() {
+    if (state !== "idle") return;
+    setState("busy");
+    setError("");
+    try {
+      await family.createActivity(childId, { title, versionIds: [versionId], dueAt: null });
+      setState("done");
+      onPicked();
+    } catch (failure) {
+      setError(classroomError(failure));
+      setState("idle");
+    }
+  }
+  return (
+    <div className="space-y-1">
+      <button
+        type="button"
+        onClick={pick}
+        disabled={state !== "idle"}
+        className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line text-sm font-semibold text-ink hover:border-leaf disabled:opacity-60"
+      >
+        {state === "done" ? "Đã thêm cho con" : state === "busy" ? "Đang thêm…" : "Cho con chơi"}
+      </button>
+      {error && <p role="alert" className="text-xs text-ink">{error}</p>}
+    </div>
   );
 }

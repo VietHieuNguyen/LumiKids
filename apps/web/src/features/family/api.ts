@@ -1,5 +1,6 @@
 import {
   assessmentProfileResponseSchema,
+  recommendationsResponseSchema,
   familyActivityListSchema,
   familyActivitySchema,
   familyChildListSchema,
@@ -33,6 +34,10 @@ export class FamilyApi {
   }
   async assessmentProfile(childId: string, signal?: AbortSignal) {
     return assessmentProfileResponseSchema.parse(await this.api.raw(`/family/children/${id(childId)}/assessment-profile`, { signal }));
+  }
+  /** FR-4.2 suggestions; the guardian confirms with a family pick. */
+  async recommendations(childId: string, signal?: AbortSignal) {
+    return recommendationsResponseSchema.parse(await this.api.raw(`/family/children/${id(childId)}/recommendations`, { signal }));
   }
   async playHistory(childId: string, page: number, signal?: AbortSignal) {
     const query = new URLSearchParams({ page: String(page), pageSize: "20" });
