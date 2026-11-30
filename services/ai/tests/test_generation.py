@@ -240,3 +240,48 @@ def test_internal_endpoint_and_safe_errors(payload: dict, settings: Settings) ->
             assert client.post('/v1/game-generation', json=payload, headers=headers).json() == {'error': {'code': 'AI_TIMEOUT', 'retryable': True}}
     finally:
         app.dependency_overrides.clear()
+
+
+def test_shape_recognition_reads_the_request_only() -> None:
+    # The model returns a reading of the request; options and answers are built by Nest.
+    script = '''import {gameResponseSchema} from './packages/ai-client/dist/index.js';
+    console.log(JSON.stringify(gameResponseSchema('SHAPE_RECOGNITION',['61aa17ec-2380-4f39-9229-045322b692d7'])));'''
+    schema = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', script], cwd=ROOT))
+    asset_id = '61aa17ec-2380-4f39-9229-045322b692d7'
+    value = {'mode': 'MIXED', 'objectAssetIds': [asset_id], 'unavailableRequests': ['xúc xắc']}
+    assert parse_output(json.dumps(value), schema) == value
+    with pytest.raises(AiFailure, match='AI_OUTPUT_INVALID'):
+        parse_output(json.dumps({**value, 'objectAssetIds': ['06181cce-c23f-41f0-809b-7421e12e09a9']}), schema)
+    with pytest.raises(AiFailure, match='AI_OUTPUT_INVALID'):
+        parse_output(json.dumps({**value, 'correctOptionId': 'q1-a'}), schema)
+    request = GenerationRequest.model_validate({
+        'requestId': 'befb7424-2cc4-4f2c-8814-32476d0da920', 'gameType': 'SHAPE_RECOGNITION',
+        'prompt': 'Hình phẳng', 'candidates': [{'id': asset_id, 'name': 'Đồng hồ', 'objectType': 'WALL_CLOCK',
+        'tags': [], 'attributes': {'shape': 'CIRCLE', 'shapeDimension': '2D', 'shapeFidelity': 'EXACT'}}],
+        'responseSchema': schema, 'attempt': 1, 'validationErrors': []})
+    assert json.loads(build_prompt(request))['gameType'] == 'SHAPE_RECOGNITION'
+    assert 'SHAPE_RECOGNITION' in SYSTEM_INSTRUCTION
+
+
+def test_time_sequence_reads_the_request_only() -> None:
+    # The model returns a reading of the request; cards, answers and wording are built by Nest.
+    script = '''import {gameResponseSchema} from './packages/ai-client/dist/index.js';
+    console.log(JSON.stringify(gameResponseSchema('TIME_SEQUENCE',['61aa17ec-2380-4f39-9229-045322b692d7'])));'''
+    schema = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', script], cwd=ROOT))
+    asset_id = '61aa17ec-2380-4f39-9229-045322b692d7'
+    value = {'stages': [
+        {'mode': 'WEEK_TRAIN', 'missingDays': ['WEDNESDAY', 'FRIDAY'], 'activityAssetIds': []},
+        {'mode': 'DAILY_TIMELINE', 'missingDays': [], 'activityAssetIds': [asset_id]},
+    ], 'unavailableRequests': []}
+    assert parse_output(json.dumps(value), schema) == value
+    with pytest.raises(AiFailure, match='AI_OUTPUT_INVALID'):
+        parse_output(json.dumps({**value, 'stages': [{**value['stages'][1], 'activityAssetIds': ['06181cce-c23f-41f0-809b-7421e12e09a9']}]}), schema)
+    with pytest.raises(AiFailure, match='AI_OUTPUT_INVALID'):
+        parse_output(json.dumps({**value, 'answer': {'YESTERDAY': 'a'}}), schema)
+    request = GenerationRequest.model_validate({
+        'requestId': 'befb7424-2cc4-4f2c-8814-32476d0da920', 'gameType': 'TIME_SEQUENCE',
+        'prompt': 'Chuyến tàu bảy ngày thiếu thứ tư', 'candidates': [{'id': asset_id, 'name': 'Bé tưới cây',
+        'objectType': 'WATER_PLANTS', 'tags': [], 'attributes': {'category': 'DAILY_ACTIVITY', 'aliases': ['bé tưới cây']}}],
+        'responseSchema': schema, 'attempt': 1, 'validationErrors': []})
+    assert json.loads(build_prompt(request))['gameType'] == 'TIME_SEQUENCE'
+    assert 'TIME_SEQUENCE' in SYSTEM_INSTRUCTION
