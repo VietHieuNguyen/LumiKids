@@ -8,6 +8,9 @@ import { ComparisonChangeGame } from "./components/comparison-change-game";
 import { QuantityGame } from "./components/quantity-game";
 import { PatternGame } from "./components/pattern-game";
 import { MeasurementGame } from "./components/measurement-game";
+import { ShapeRecognitionGame } from "./components/shape-recognition-game";
+import { TimeSequenceGame } from "./components/time-sequence-game";
+import { ClockTimeGame } from "./components/clock-time-game";
 
 // A small exhaustive registry; each renderer receives its own narrowed content/state.
 export const gameRegistry = {
@@ -54,6 +57,31 @@ export const gameRegistry = {
       if (content.gameType !== "NON_STANDARD_MEASUREMENT" || state.gameType !== "NON_STANDARD_MEASUREMENT")
         throw new Error("Measurement renderer received incompatible state.");
       return <MeasurementGame {...props} content={content} state={state} />;
+    },
+  },
+  SHAPE_RECOGNITION: {
+    label: "Nhận biết hình",
+    render: ({ content, state, ...props }: GameRendererProps) => {
+      if (content.gameType !== "SHAPE_RECOGNITION" || state.gameType !== "SHAPE_RECOGNITION")
+        throw new Error("Shape recognition renderer received incompatible state.");
+      return <ShapeRecognitionGame {...props} content={content} state={state} />;
+    },
+  },
+  CLOCK_TIME: {
+    label: "Xem giờ",
+    render: ({ content, state, ...props }: GameRendererProps) => {
+      if (content.gameType !== "CLOCK_TIME" || state.gameType !== "CLOCK_TIME")
+        throw new Error("Clock renderer received incompatible state.");
+      return <ClockTimeGame {...props} content={content} state={state} />;
+    },
+  },
+  // Chỉ số 48: one ordered flow for week trains and three-day diaries.
+  TIME_SEQUENCE: {
+    label: "Thứ tự thời gian",
+    render: ({ content, state, ...props }: GameRendererProps) => {
+      if (content.gameType !== "TIME_SEQUENCE" || state.gameType !== "TIME_SEQUENCE")
+        throw new Error("Time sequence renderer received incompatible state.");
+      return <TimeSequenceGame {...props} content={content} state={state} />;
     },
   },
 } satisfies Record<

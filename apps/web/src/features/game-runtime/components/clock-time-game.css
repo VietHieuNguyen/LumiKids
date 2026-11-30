@@ -1,0 +1,39 @@
+.game-runtime-clock_time .game-forest-scene > fieldset { padding: 0; }
+.clock-game { height: var(--scene-height,720px); min-height: 500px; width: min(1200px,94%); margin: auto; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 16px 0 24px; }
+.clock-progress { flex-shrink: 0; border: 2px solid #fff; border-radius: 30px; background: #fff8dbee; color: #466345; padding: 8px 22px; font-weight: 800; }
+.clock-dial-wrap { flex: 1; min-height: 0; width: 100%; position: relative; container-type: size; display: grid; place-items: center; }
+.clock-dial { display: block; height: min(100cqw, 100cqh, 640px); width: min(100cqw, 100cqh, 640px); aspect-ratio: 1; margin: auto; overflow: visible; filter: drop-shadow(0 8px 0 #805f3233); touch-action: none; }
+.clock-rim { fill: #ffdf92; stroke: #ba924f; stroke-width: 5; }
+.clock-face { fill: #fffdf4; stroke: #fff; stroke-width: 5; }
+.clock-major-tick { stroke: #715837; stroke-width: 4; stroke-linecap: round; }
+.clock-minor-tick { stroke: #c6b996; stroke-width: 2; }
+.clock-number { font-family: var(--font-sans),sans-serif; fill: #35553d; font-size: 34px; font-weight: 800; pointer-events: none; }
+.clock-hand { touch-action: none; cursor: grab; outline: none; }
+.clock-hand-hour { color: #7053a7; }
+.clock-hand-minute { color: #2088a2; }
+.clock-hand-hit { pointer-events: stroke; }
+.clock-hand-ink { stroke: currentColor; pointer-events: stroke; }
+.clock-hand-tip { fill: currentColor; pointer-events: all; }
+.clock-hand.is-dragging .clock-hand-ink, .clock-hand:focus-visible .clock-hand-ink { filter: drop-shadow(0 0 6px currentColor); }
+.clock-hand[aria-disabled="true"] { cursor: default; }
+.clock-hub { fill: #fff7d8; stroke: #8f714c; stroke-width: 5; }
+.clock-controls { display: flex; align-items: center; justify-content: center; gap: clamp(14px,3vw,36px); flex-shrink: 0; }
+.clock-stepper { display: flex; gap: 8px; align-items: center; padding: 8px; border: 2px solid #ffffffb0; border-radius: 24px; background: #fff9e9e8; }
+.clock-stepper-hour { color: #7053a7; }
+.clock-stepper-minute { color: #2088a2; }
+.clock-stepper.is-selected { border-color: currentColor; }
+.clock-hand-symbol { width: 38px; height: 38px; }
+.clock-stepper button, .clock-confirm { display: grid; place-items: center; min-width: 44px; min-height: 44px; width: 62px; height: 62px; border: 2px solid #d5c69a; border-radius: 18px; background: #fffdf7; color: inherit; font-size: 40px; box-shadow: 0 4px 0 #987b3d30; }
+.clock-stepper button:hover { background: #fff2cb; }
+.clock-stepper button:disabled { opacity: .4; cursor: default; }
+.clock-confirm { width: 80px; height: 80px; background: #ffcd4f; color: #526c27; border-color: #cca02d; }
+.clock-confirm svg { width: 46px; height: 46px; }
+.clock-confirm:disabled { opacity: .5; }
+.clock-dial.is-incorrect { animation: clock-shake .4s ease-in-out; }
+.clock-sparkle { position: absolute; top: 12%; right: 20%; font-size: 70px; color: #ffc33d; animation: clock-pop .5s ease-out; }
+.clock-finish { min-height: var(--scene-height,600px); display: grid; place-items: center; color: #ffcc4f; }
+.clock-finish > svg { width: 180px; height: 180px; }
+@keyframes clock-shake { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+@keyframes clock-pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (max-width:600px) { .clock-game { gap: 12px; padding: 12px 0 20px; } .clock-controls { gap: 12px; } .clock-stepper { display: grid; grid-template-columns: 44px 44px; gap: 4px; padding: 6px; border-radius: 18px; } .clock-hand-symbol { grid-column: 1/-1; justify-self: center; height: 28px; width: 28px; } .clock-stepper button { width: 44px; height: 44px; font-size: 32px; border-radius: 12px; } .clock-confirm { width: 60px; height: 60px; border-radius: 18px; } .clock-confirm svg { width: 36px; height: 36px; } }
+@media (prefers-reduced-motion:reduce) { .clock-dial.is-incorrect, .clock-sparkle { animation: none; } }

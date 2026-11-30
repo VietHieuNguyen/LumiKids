@@ -7,6 +7,9 @@ export const gameTypeLabels = {
   QUANTITY: "Tách / Gộp",
   PATTERN: "Sắp xếp theo quy tắc",
   NON_STANDARD_MEASUREMENT: "Đo lường",
+  SHAPE_RECOGNITION: "Nhận biết hình",
+  CLOCK_TIME: "Xem giờ",
+  TIME_SEQUENCE: "Thứ tự thời gian",
 };
 export const difficultyLabels = {
   EASY: "Dễ",

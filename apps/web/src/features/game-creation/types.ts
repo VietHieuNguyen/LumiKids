@@ -13,11 +13,14 @@ export interface PatternGenerationOptions {
 export interface GenerateGameInput {
   gameType: GameType;
   prompt: string;
+  timeSequence?: { stages: import("@lumikids/shared").TimeSequenceStageSpec[] };
   /** PATTERN only: the rules and number of sequences the adult chose. */
   pattern?: PatternGenerationOptions;
   measurement?: MeasurementGenerationOptions;
   comparisonDifficulty?: GameDifficulty;
   quantity?: import("@lumikids/shared").QuantityOptions;
+  /** CLOCK_TIME only: the 1–5 times typed by the adult, one question each. No difficulty. */
+  clock?: { times: import("@lumikids/shared").ClockTimeValue[] };
 }
 export interface GeneratedPreviewAccess {
   token: string;
@@ -32,6 +35,8 @@ export interface GeneratedGame {
     attempts: number;
     reviewRequired: true;
     warnings: string[];
+    /** SHAPE_RECOGNITION: objects the request named that the library does not have (shown for review). */
+    unavailableRequests?: string[];
     validatedAt: string;
     preview: GeneratedPreviewAccess;
   };

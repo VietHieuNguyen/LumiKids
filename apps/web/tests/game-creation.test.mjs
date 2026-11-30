@@ -95,7 +95,7 @@ test("authorization follows generation permission, never role alone", () => {
       true,
     );
 });
-test("creator renders seven choices, prompt limit, samples, disabled empty submission and draft notice", () => {
+test("creator renders ten choices, prompt limit, samples, disabled empty submission and draft notice", () => {
   const api = new GameGenerationApi(
     "fixture",
     "http://api.example.test",
@@ -110,12 +110,12 @@ test("creator renders seven choices, prompt limit, samples, disabled empty submi
     }),
   );
   assert.match(html, /Thiết kế trò chơi bằng AI/);
-  assert.equal((html.match(/type="radio"/g) ?? []).length, 7);
+  assert.equal((html.match(/type="radio"/g) ?? []).length, 10);
   assert.match(html, new RegExp(`maxLength="${MAX_GAME_PROMPT_LENGTH}"`, "i"));
   assert.match(html, /Tạo trò chơi từ mô tả/);
   assert.match(html, /disabled=""/);
   assert.match(html, /có thể mất khi tải lại hoặc rời trang/);
-  assert.equal(gameCreationOptions.length, 7);
+  assert.equal(gameCreationOptions.length, 10);
 });
 test("invalid prompt and unsupported type are rejected before network", async () => {
   const api = new GameGenerationApi("fixture", "http://api.example.test", () =>
@@ -530,4 +530,28 @@ test("PATTERN_ASSETS_INSUFFICIENT has its own message", async () => {
 });
 test("creator offers the PATTERN option", () => {
   assert.ok(gameCreationOptions.some((option) => option.type === "PATTERN"));
+});
+
+test("shape recognition requests carry only the prompt; the difficulty is chosen after the preview", async () => {
+  const { validateGameRequest: validate } = await import("../src/features/game-creation/api.ts");
+  const request = validate({ gameType: "SHAPE_RECOGNITION", prompt: "  Trò chơi hình phẳng qua đồng hồ  " });
+  assert.deepEqual(request, { gameType: "SHAPE_RECOGNITION", prompt: "Trò chơi hình phẳng qua đồng hồ" });
+});
+
+
+test("shape form offers only the three editable prompt cards, no difficulty before the preview", async () => {
+  const { ShapePromptCards, shapePromptSuggestions, ShapeGenerationWarnings } = await import("../src/features/game-creation/shape-options.tsx");
+  const options = await import("../src/features/game-creation/shape-options.tsx");
+  assert.equal("ShapeDifficultyOptions" in options, false);
+  assert.equal(shapePromptSuggestions.length, 3);
+  const cards = renderToStaticMarkup(React.createElement(ShapePromptCards, { selected: shapePromptSuggestions[2].prompt, onSelect() {} }));
+  for (const title of shapePromptSuggestions.map(item => item.title)) assert.ok(cards.includes(title));
+  assert.equal(cards.match(/aria-pressed="true"/g)?.length, 1);
+  assert.doesNotMatch(cards, /type="radio"|Độ khó/);
+  assert.ok(shapePromptSuggestions[1].prompt.includes("xúc xắc"));
+  assert.ok(shapePromptSuggestions[2].prompt.includes("không cần chia thành hai phần riêng biệt"));
+  const warnings = renderToStaticMarkup(React.createElement(ShapeGenerationWarnings, { generation: { warnings: ["SHAPE_OBJECTS_UNAVAILABLE", "SHAPE_OBJECTS_SKIPPED", "SHAPE_MIXED_COMPLETED"], unavailableRequests: ["xúc xắc", "viên gạch"] } }));
+  assert.match(warnings, /Chưa có học liệu: xúc xắc, viên gạch/);
+  assert.match(warnings, /chưa tạo được câu hỏi rõ ràng/);
+  assert.match(warnings, /Đã thêm một câu loại còn lại/);
 });

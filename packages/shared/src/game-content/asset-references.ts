@@ -45,6 +45,25 @@ export function getGameContentAssetIds(content: GameContent): string[] {
           ),
         ]),
       ];
+    case "CLOCK_TIME":
+      // The clock face is drawn by the runtime: no picture.
+      return [];
+    case "TIME_SEQUENCE":
+      // Day cards and train cars are drawn by the runtime; only activity pictures are assets.
+      return [
+        ...new Set(
+          content.stages.flatMap((stage) => (stage.mode === "DAILY_TIMELINE" ? stage.cards.map((card) => card.assetId) : [])),
+        ),
+      ];
+    case "SHAPE_RECOGNITION":
+      return [
+        ...new Set(
+          content.questions.flatMap((question) => [
+            question.objectAssetId,
+            ...question.options.map((option) => option.assetId),
+          ]),
+        ),
+      ];
   }
 }
 

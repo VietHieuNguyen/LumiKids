@@ -120,6 +120,24 @@ export class GameLibraryService {
           'Độ khó của trò đo lường phải trùng với độ khó đã chọn khi tạo.',
         );
     }
+    // The difficulty of a clock game is the adult's label, chosen after playing the preview.
+    if (
+      input.content.gameType === 'CLOCK_TIME' &&
+      (input.criterionCodes.length !== 1 || input.criterionCodes[0] !== '49')
+    )
+      throw new BadRequestException('Clock games require criterion 49.');
+    // The difficulty of a shape game is the adult's label, chosen after playing the preview.
+    if (
+      input.content.gameType === 'SHAPE_RECOGNITION' &&
+      (input.criterionCodes.length !== 1 || input.criterionCodes[0] !== '45')
+    )
+      throw new BadRequestException('Shape recognition games require criterion 45.');
+    // The difficulty of a time game is the adult's label, chosen after playing the preview.
+    if (
+      input.content.gameType === 'TIME_SEQUENCE' &&
+      (input.criterionCodes.length !== 1 || input.criterionCodes[0] !== '48')
+    )
+      throw new BadRequestException('Time sequence games require criterion 48.');
     const fingerprint = contentDigest({
       name: input.name,
       description: input.description,

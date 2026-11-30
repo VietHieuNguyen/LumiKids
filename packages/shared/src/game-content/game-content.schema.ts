@@ -1,6 +1,9 @@
 import {comparisonChangeSchema,comparisonChangeStructureSchema} from "./comparison-change.schema.js";
 import { quantityContentSchema, quantityContentStructureSchema } from "./quantity.schema.js";
 import { measurementContentSchema, measurementContentStructureSchema } from "./measurement.schema.js";
+import { shapeRecognitionSchema, shapeRecognitionStructureSchema } from "./shape-recognition.schema.js";
+import { clockTimeSchema, clockTimeStructureSchema } from "./clock-time.schema.js";
+import { timeSequenceSchema, timeSequenceStructureSchema } from "./time-sequence.schema.js";
 import { z } from "zod";
 import {
   countingContentSchema,
@@ -32,6 +35,9 @@ const gameContentV1StructureSchema = z.discriminatedUnion("gameType", [
   quantityContentStructureSchema,
   comparisonChangeStructureSchema,
   measurementContentStructureSchema,
+  shapeRecognitionStructureSchema,
+  clockTimeStructureSchema,
+  timeSequenceStructureSchema,
 ]);
 
 /** Use this at trust boundaries: validates structure AND task/answer consistency. */
@@ -43,6 +49,9 @@ export const gameContentV1Schema = z.discriminatedUnion("gameType", [
   quantityContentSchema,
   comparisonChangeSchema,
   measurementContentSchema,
+  shapeRecognitionSchema,
+  clockTimeSchema,
+  timeSequenceSchema,
 ]);
 
 export const gameContentStructureSchema = z.union([

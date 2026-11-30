@@ -21,8 +21,10 @@ import {
   getGameContentAssetIssues,
   patternContentSchema,
   patternLetterCount,
+  shapeRecognitionDraftSchema,
+  timeSequenceDraftSchema,
 } from '@lumikids/shared';
-import type { PatternRule } from '@lumikids/shared';
+import type { PatternRule, TimeSequenceContent } from '@lumikids/shared';
 import aiConfig from '../../common/config/ai.config.js';
 import { ApiProblem } from '../../common/http/api-problem.js';
 import { buildAbility } from '../../common/security/ability.js';
@@ -45,7 +47,23 @@ import {
   seededRandom,
 } from './measurement-composition.js';
 import { prepareComparisonVoice } from './comparison-change-validation.js';
+import { composeClock } from './clock-composition.js';
+import {
+  SHAPE_SEARCH_TERMS,
+  buildShapeGame,
+  checkShapeContent,
+  shapePool,
+  type ShapePool,
+} from './shape-composition.js';
 import { prepareVoiceInstructions } from './voice-instruction.js';
+import {
+  TIME_SEQUENCE_SEARCH_TERMS,
+  activityPool,
+  buildTimeSequenceGame,
+  buildTimeSequenceStages,
+  checkTimeSequenceContent,
+} from './time-sequence-composition.js';
+import type { ActivityPool } from './time-sequence-composition.js';
 
 @Injectable()
 export class GameGenerationService {
@@ -110,23 +128,42 @@ export class GameGenerationService {
         return await this.composePattern(user, input, requestId);
       if (input.gameType === 'NON_STANDARD_MEASUREMENT')
         return await this.composeMeasurementGame(user, input, requestId);
+      if (input.gameType === 'CLOCK_TIME') return this.composeClockGame(input, requestId);
+      // Chỉ số 48, stages edited by the adult: rebuilt by rules, no model call.
+      if (input.gameType === 'TIME_SEQUENCE' && input.timeSequence)
+        return await this.composeTimeSequenceGame(user, input, requestId);
       if (!this.config.url || !this.config.token)
         throw new ApiProblem('AI_NOT_CONFIGURED');
-      if (input.gameType !== 'QUANTITY_COMPARISON_CHANGE')
-        checkRequestedLimits(input.gameType, input.prompt);
-      const candidates = selectCandidates(
-        input.prompt,
-        await this.assets.generationCandidates(
-          user,
-          searchTerms(
-            input.gameType === 'QUANTITY_COMPARISON_CHANGE'
-              ? `${input.prompt} basket`
-              : input.prompt,
-          ),
-        ),
-        input.gameType,
-      );
-      if (input.gameType !== 'QUANTITY_COMPARISON_CHANGE')
+      // Chỉ số 45: the model only reads the request; options and answers come from metadata.
+      const shapes =
+        input.gameType === 'SHAPE_RECOGNITION'
+          ? await this.shapeRecognitionPool(user)
+          : null;
+      // Chỉ số 48: the model only reads the request; cards, answers and wording come from rules.
+      const activities =
+        input.gameType === 'TIME_SEQUENCE'
+          ? await this.timeSequencePool(user)
+          : null;
+      const limited =
+        !shapes && !activities && input.gameType !== 'QUANTITY_COMPARISON_CHANGE';
+      if (limited) checkRequestedLimits(input.gameType, input.prompt);
+      const candidates = shapes
+        ? shapes.objects.map((picture) => picture.asset)
+        : activities
+          ? activities.map((picture) => picture.asset)
+          : selectCandidates(
+            input.prompt,
+            await this.assets.generationCandidates(
+              user,
+              searchTerms(
+                input.gameType === 'QUANTITY_COMPARISON_CHANGE'
+                  ? `${input.prompt} basket`
+                  : input.prompt,
+              ),
+            ),
+            input.gameType,
+          );
+      if (limited)
         checkRequestedLimits(input.gameType, input.prompt, candidates);
       if (
         input.gameType === 'QUANTITY_COMPARISON_CHANGE' &&
@@ -155,7 +192,12 @@ export class GameGenerationService {
           const output = await this.generateTracked(
             user.userId,
             {
-              ...input,
+              // Only what the AI contract accepts: other adult options stay in Nest.
+              gameType: input.gameType,
+              prompt: input.prompt,
+              ...(input.comparisonDifficulty
+                ? { comparisonDifficulty: input.comparisonDifficulty }
+                : {}),
               requestId,
               candidates,
               responseSchema,
@@ -164,6 +206,62 @@ export class GameGenerationService {
             },
             remaining,
           );
+          if (activities) {
+            const finished = await this.finishTimeSequenceGame(
+              user,
+              input.prompt,
+              output.gameContent,
+              activities,
+              requestId,
+            );
+            if (!finished.ok) {
+              validationErrors = finished.errors;
+              validationStage = 'NEST';
+              throw new AiClientError('AI_OUTPUT_INVALID', true);
+            }
+            return {
+              gameType: input.gameType,
+              gameContent: finished.content,
+              generation: {
+                requestId,
+                model: output.model,
+                attempts,
+                reviewRequired: true,
+                warnings: finished.warnings,
+                // Activities the teacher asked for that the library does not have (shown for review).
+                unavailableRequests: finished.unavailableRequests,
+                validatedAt: new Date().toISOString(),
+              },
+            };
+          }
+          if (shapes) {
+            const finished = await this.finishShapeGame(
+              user,
+              input,
+              output.gameContent,
+              shapes,
+              requestId,
+            );
+            if (!finished.ok) {
+              validationErrors = finished.errors;
+              validationStage = 'NEST';
+              throw new AiClientError('AI_OUTPUT_INVALID', true);
+            }
+            return {
+              gameType: input.gameType,
+              gameContent: finished.content,
+              generation: {
+                requestId,
+                model: output.model,
+                attempts,
+                reviewRequired: true,
+                warnings: finished.warnings,
+                // Names the teacher asked for that the library does not have (shown for review).
+                unavailableRequests: finished.unavailableRequests,
+                validatedAt: new Date().toISOString(),
+              },
+            };
+          }
           const normalized = normalizeHabitatAnswers(
             output.gameContent,
             candidates,
@@ -316,6 +414,185 @@ export class GameGenerationService {
       HORIZONTAL_LENGTH: await list('HORIZONTAL_LENGTH'),
       VERTICAL_HEIGHT: await list('VERTICAL_HEIGHT'),
       CAPACITY: await list('CAPACITY'),
+    };
+  }
+
+  /** Pictures verified for Chỉ số 45: standard shapes (options) and everyday objects (questions). */
+  private async shapeRecognitionPool(user: Principal): Promise<ShapePool> {
+    const pool = shapePool(
+      (await this.assets.generationCandidates(user, SHAPE_SEARCH_TERMS))
+        .filter((row) => row.status === 'ACTIVE')
+        .map(toCandidate),
+    );
+    if (!pool.objects.length || !pool.standards.size)
+      throw new ApiProblem('SHAPE_ASSETS_INSUFFICIENT');
+    pool.objects = pool.objects.slice(0, 40);
+    return pool;
+  }
+
+  /**
+   * Builds a SHAPE_RECOGNITION game from the model's reading of the request, then re-reads the
+   * chosen pictures so an edit or deactivation during the call is rejected. Returns validation
+   * codes for one more model attempt when the reading breaks a rule.
+   */
+  private async finishShapeGame(
+    user: Principal,
+    input: GenerateGameInput,
+    raw: unknown,
+    pool: ShapePool,
+    requestId: string,
+  ) {
+    const draft = shapeRecognitionDraftSchema.safeParse(raw);
+    if (!draft.success) return { ok: false as const, errors: ['SHAPE_DRAFT_INVALID'] };
+    const built = buildShapeGame({
+      prompt: input.prompt,
+      draft: draft.data,
+      pool,
+      random: seededRandom(createHash('sha256').update(requestId).digest('hex')),
+    });
+    if (!built.ok) {
+      if ('insufficient' in built) throw new ApiProblem('SHAPE_ASSETS_INSUFFICIENT');
+      return { ok: false as const, errors: built.errors };
+    }
+    const current = await this.assets.generationAssets(
+      user,
+      getGameContentAssetIds(built.content),
+    );
+    if (
+      getGameContentAssetIssues(built.content, current).length ||
+      checkShapeContent(
+        built.content,
+        shapePool(current.filter((row) => row.status === 'ACTIVE').map(toCandidate)),
+      ).length
+    )
+      throw new ApiProblem('ASSETS_CHANGED');
+    return built;
+  }
+
+  /** ACTIVE daily-activity pictures (Chỉ số 48). */
+  private async activityCandidates(user: Principal): Promise<ActivityPool> {
+    return activityPool(
+      (await this.assets.generationCandidates(user, TIME_SEQUENCE_SEARCH_TERMS))
+        .filter((row) => row.status === 'ACTIVE')
+        .map(toCandidate),
+    );
+  }
+
+  /** At most 40 activity pictures for the model; at least three are needed for a diary. */
+  private async timeSequencePool(user: Principal): Promise<ActivityPool> {
+    const pool = (await this.activityCandidates(user)).slice(0, 40);
+    if (pool.length < 3) throw new ApiProblem('TIME_SEQUENCE_ASSETS_INSUFFICIENT');
+    return pool;
+  }
+
+  /** Activity pictures an adult may put in a three-day diary stage, each with a signed picture. */
+  async timeSequenceAssetChoices(user: Principal) {
+    if (
+      !buildAbility(user).can('GENERATE_GAME_CONTENT', 'GameContentGeneration')
+    )
+      throw new ForbiddenException();
+    const pool = await this.activityCandidates(user);
+    return Promise.all(
+      pool.slice(0, 40).map(async ({ asset, phrase }) => ({
+        id: asset.id,
+        name: asset.name,
+        objectType: asset.objectType,
+        phrase,
+        // A picture that cannot be signed right now is still listed by name.
+        image: await this.assets
+          .generatedPreviewReadUrl(user, asset.id)
+          .catch(() => null),
+      })),
+    );
+  }
+
+  /** Re-reads the chosen pictures so an edit or deactivation in the meantime is rejected. */
+  private async recheckTimeSequence(user: Principal, content: TimeSequenceContent) {
+    const current = await this.assets.generationAssets(
+      user,
+      getGameContentAssetIds(content),
+    );
+    const active = activityPool(
+      current.filter((row) => row.status === 'ACTIVE').map(toCandidate),
+    );
+    if (
+      getGameContentAssetIssues(content, current).length ||
+      checkTimeSequenceContent(content, active).length
+    )
+      throw new ApiProblem('ASSETS_CHANGED');
+  }
+
+  /**
+   * Builds a TIME_SEQUENCE game from the model's reading of the request. Returns validation codes for
+   * one more model attempt when the reading breaks a rule (days, activities, mapping).
+   */
+  private async finishTimeSequenceGame(
+    user: Principal,
+    prompt: string,
+    raw: unknown,
+    pool: ActivityPool,
+    requestId: string,
+  ) {
+    const draft = timeSequenceDraftSchema.safeParse(raw);
+    if (!draft.success)
+      return { ok: false as const, errors: ['TIME_SEQUENCE_DRAFT_INVALID'] };
+    const built = buildTimeSequenceGame({
+      prompt,
+      draft: draft.data,
+      pool,
+      random: seededRandom(createHash('sha256').update(requestId).digest('hex')),
+    });
+    if (!built.ok) {
+      if ('insufficient' in built)
+        throw new ApiProblem('TIME_SEQUENCE_ASSETS_INSUFFICIENT');
+      return { ok: false as const, errors: built.errors };
+    }
+    await this.recheckTimeSequence(user, built.content);
+    return built;
+  }
+
+  /** Chỉ số 48: the adult's edited stages (add, edit, remove, reorder), rebuilt by rules, no model. */
+  private async composeTimeSequenceGame(
+    user: Principal,
+    input: GenerateGameInput,
+    requestId: string,
+  ) {
+    if (!input.timeSequence) throw new Error('Time sequence stages required');
+    const built = buildTimeSequenceStages(input.timeSequence.stages, {
+      pool: await this.activityCandidates(user),
+      random: seededRandom(createHash('sha256').update(requestId).digest('hex')),
+    });
+    if (!built.ok) throw new ApiProblem('TIME_SEQUENCE_STAGES_INVALID');
+    await this.recheckTimeSequence(user, built.content);
+    return {
+      gameType: input.gameType,
+      gameContent: built.content,
+      generation: {
+        requestId,
+        model: 'deterministic',
+        attempts: 0,
+        reviewRequired: true,
+        warnings: built.warnings,
+        validatedAt: new Date().toISOString(),
+      },
+    };
+  }
+
+  /** Chỉ số 49: the adult's typed times, no picture and no model call (no tokens). */
+  private composeClockGame(input: GenerateGameInput, requestId: string) {
+    if (!input.clock) throw new Error('Clock options required');
+    const seed = createHash('sha256').update(requestId).digest('hex');
+    return {
+      gameType: input.gameType,
+      gameContent: composeClock(input.clock, seededRandom(seed)),
+      generation: {
+        requestId,
+        model: 'deterministic',
+        attempts: 0,
+        reviewRequired: true,
+        warnings: [],
+        validatedAt: new Date().toISOString(),
+      },
     };
   }
 

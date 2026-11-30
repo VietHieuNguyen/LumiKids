@@ -97,3 +97,59 @@ node apps/api/dist/scripts/enrich-measurement-assets.js --apply
 - `visualBounds` {left, top, right, bottom} (0..1) = khung phần không trong suốt của ảnh, script tính từ kênh alpha PNG. Giao diện dùng để cắt khoảng trắng, để chiều dài hiển thị của vật đúng bằng số khối × kích thước khối.
 - Không lưu số đo/đáp án vào metadata: số khối, số cốc thuộc từng câu của trò chơi.
 - Học liệu không có `measurementRoles` (PENCIL/RULER/BOOK cũ, bản INACTIVE, BOOK nghiêng) không bao giờ được chọn cho trò đo lường. BOOK mới chưa upload.
+
+## Bộ SHAPES_01 (Chỉ số 45 — hình phẳng, hình khối, 30/11/2026)
+
+34 học liệu upload ngày 30/11/2026 được gắn metadata bằng `infra/asset-packs/shapes-01/metadata.json` (đối chiếu từng ảnh) và script chung cho mọi bộ:
+
+```powershell
+pnpm --filter api build
+node apps/api/dist/scripts/enrich-assets-cli.js shapes-01 --dry-run
+node apps/api/dist/scripts/enrich-assets-cli.js shapes-01 --apply
+```
+
+Cùng cơ chế an toàn như MEASUREMENT_01 (chỉ đúng id, kiểm tra objectType + ACTIVE, gộp tags, chạy lại = `UNCHANGED`, bản cũ ở `tmp/shapes-01-assets-before-*.json`). `enrich-measurement-assets.js` vẫn dùng được (= `enrich-assets-cli.js measurement-01`).
+
+- `shape` (khóa sẵn có): `CIRCLE`, `SQUARE`, `TRIANGLE`, `RECTANGLE` (`PLANE_SHAPES`) hoặc `SPHERE`, `CUBE`, `CYLINDER`, `RECTANGULAR_PRISM`, `CONE` (`SOLID_SHAPES`). Bốn hình chuẩn dùng chung objectType `SHAPE`, phân biệt bằng `shape`.
+- `shapeDimension` (khóa mới): `2D` | `3D`, luôn khớp `shape`.
+- `shapeFidelity` (khóa mới): `EXACT` — dùng được cho câu hỏi tự động; `APPROXIMATE` — chỉ gần giống (PIZZA_SLICE, WATERMELON_SLICE, SOAP_BAR, PENCIL_CASE); `PART` — chỉ một phần vật có hình đó (GIFT_BOX: mặt trước vuông, không gán CUBE; ROAD_SIGN: biển trên cột; GLOBE: quả cầu trên chân đế; TRAFFIC_CONE: nón trên đế vuông). Hai loại sau cần người lớn duyệt, không đưa vào bộ sinh câu hỏi tự động.
+- `category`: `SHAPE` cho hình/khối chuẩn; đồ vật giữ nhóm thật (FOOD, FRUIT, TOY, KITCHENWARE, BUILDING_PART, TRAFFIC, SCHOOL_SUPPLY, HOUSEHOLD, OBJECT).
+- `color` chỉ ghi khi rõ và thuộc bảng màu đếm được (`countingColorSchema`); hộp quà hồng, cửa nâu không ghi màu.
+- Chưa gắn: BLACKBOARD, BOOK, PICTURE_FRAME, TELEVISION (cùng đợt upload, ngoài danh sách) và bản SPHERE INACTIVE.
+- Lưu ý khi làm trò: bộ kiểm tra nhóm phân loại hiện chỉ nhận `CIRCLE/SQUARE/TRIANGLE` từ nhãn nhóm; `RECTANGLE` và hình khối cần bổ sung khi làm trò Chỉ số 45.
+
+## Bộ DAILY_ROUTINE_01 (Chỉ số 48 — hôm qua, hôm nay, ngày mai; thứ tự các ngày trong tuần, 30/11/2026)
+
+14 ảnh hoạt động hằng ngày upload ngày 30/11/2026 được gắn metadata bằng `infra/asset-packs/daily-routine-01/metadata.json`. Đã đối chiếu từng ảnh; ảnh hoạt hình, nền trong suốt.
+
+```powershell
+pnpm --filter api build
+node apps/api/dist/scripts/enrich-assets-cli.js daily-routine-01 --dry-run
+node apps/api/dist/scripts/enrich-assets-cli.js daily-routine-01 --apply
+```
+
+Cùng cơ chế an toàn như các bộ trên. Bản cũ lưu ở `tmp/daily-routine-01-assets-before-*.json`.
+
+- **Danh sách:** WAKE_UP, BRUSH_TEETH, TAKE_BATH, EAT_BREAKFAST, TIDY_TOYS, RIDE_BICYCLE, PLAY_SOCCER, BUILD_BLOCKS, FEED_DOG, WATER_PLANTS, GO_TO_SCHOOL, READ_BOOK, FAMILY_READING, DRAW_PICTURE.
+- **Attributes:** chỉ dùng khóa có sẵn.
+  - `category: DAILY_ACTIVITY` (ảnh mô tả một hoạt động, không phải một đồ vật).
+  - `assetSet: DAILY_ROUTINE_01`, `variant: NORMAL`, `visualStyle: CARTOON_2D`.
+  - `aliases` gồm tên tiếng Việt, từ đồng nghĩa và tên tiếng Anh.
+  - `visualBounds` do script tính.
+- **Loại hoạt động** chưa có khóa riêng nên nằm trong tags, song ngữ:
+
+  | Loại hoạt động | Asset |
+  |---|---|
+  | `sinh hoạt cá nhân`/`personal care`, `vệ sinh cá nhân`/`hygiene` | WAKE_UP, BRUSH_TEETH, TAKE_BATH, EAT_BREAKFAST |
+  | `ăn uống`/`meal` | EAT_BREAKFAST |
+  | `tự phục vụ`/`việc nhà`/`chores` | TIDY_TOYS |
+  | `vui chơi`/`play`, `vận động`/`outdoor play` | RIDE_BICYCLE, PLAY_SOCCER, BUILD_BLOCKS (`indoor play`) |
+  | `chăm sóc vật nuôi`/`pet care` | FEED_DOG |
+  | `chăm sóc cây`/`plant care`/`gardening` | WATER_PLANTS |
+  | `học tập`/`learning` | GO_TO_SCHOOL, READ_BOOK, DRAW_PICTURE (`nghệ thuật`/`art`) |
+  | `gia đình`/`family` + `learning` | FAMILY_READING |
+
+- **Tag chung:** `hoạt động hằng ngày`, `daily activity`, `daily routine`, `daily timeline`.
+- **Tag buổi:** `buổi sáng`/`morning` chỉ gắn cho WAKE_UP và EAT_BREAKFAST, là ngữ cảnh, không phải thời gian bắt buộc.
+- **Không gắn ngày vào học liệu.** Học liệu không chứa hôm qua/hôm nay/ngày mai hay thứ trong tuần. Thời điểm của hoạt động do câu hỏi hoặc câu chuyện quyết định; test manifest (`asset-enrichment.spec.ts`) chặn các từ này.
+- **Chưa có trong DB (chưa gắn):** PRESCHOOL, PLAY_SLIDE, EAT_LUNCH, TAKE_NAP, HAVE_SNACK, EAT_DINNER, GO_TO_BED. Khi upload, thêm vào manifest với id thật rồi chạy lại script.

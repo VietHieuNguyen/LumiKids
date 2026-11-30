@@ -1,0 +1,23 @@
+.game-runtime-shape_recognition .game-forest-scene > fieldset { padding: 0; }
+.shape-game { width: min(1200px, 94%); height: var(--scene-height, 720px); min-height: 520px; margin: auto; padding: 18px 0 26px; display: flex; flex-direction: column; align-items: center; gap: 16px; justify-content: center; }
+.shape-progress { flex-shrink: 0; padding: 8px 22px; border: 2px solid #fff; border-radius: 30px; background: #fff8dbea; color: #456240; font-size: 16px; font-weight: 800; box-shadow: 0 3px 0 #91772b30; }
+.shape-object { position: relative; flex: none; height: clamp(180px, calc(var(--scene-height,720px) * .46), 400px); min-height: 150px; width: min(76%, 420px); padding: 24px; border: 3px solid #e5d1a3; border-radius: 36px; background: #fffdf799; box-shadow: 0 8px 0 #8a72252a; }
+.shape-focus { border-radius: 16px; background: #fffdf7b3; padding: 6px 14px; font-size: 15px; color: #274d3a; }
+.shape-options { display: grid; grid-template-columns: repeat(var(--shape-count), minmax(0,1fr)); width: min(100%, 820px); gap: clamp(12px,2vw,24px); flex-shrink: 0; }
+.shape-option { position: relative; min-width: 44px; min-height: 44px; padding: 14px; border: 3px solid #d9c38b; border-radius: 28px; background: #fffdf7a6; color: #345841; box-shadow: 0 6px 0 #ae8c3a50; transition: transform .18s, background .18s; }
+.shape-option:hover { transform: translateY(-4px); background: #fff3c9cc; }
+.shape-option-picture { display: block; width: min(100%, 120px); height: 120px; margin: auto; }
+.shape-option-name { display: block; margin-top: 10px; font-size: clamp(14px,1.5vw,20px); font-weight: 800; overflow-wrap: anywhere; }
+.shape-option.is-incorrect { border-color: #c6a15b; animation: shape-shake .4s ease-in-out; }
+.shape-option.is-correct { border-color: #5ba668; background: #e8f8dfb3; }
+.shape-option-mark { position: absolute; right: -9px; top: -12px; display: grid; place-items: center; width: 42px; height: 42px; background: #e9f8df; border: 3px solid #fff; border-radius: 50%; font-size: 27px; color: #38773a; }
+.shape-wrong-mark { background: #fff0ce; color: #a57b26; animation: shape-shake .4s ease-in-out; }
+.shape-sparkle { position: absolute; top: 8px; right: 18px; color: #efb52b; font-size: 64px; animation: shape-pop .5s ease-out; }
+.shape-finish { min-height: var(--scene-height,600px); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 28px; color: #365a3d; font-size: 22px; text-align: center; }
+.shape-finish svg { width: 160px; height: 160px; color: #ffca4e; }
+@keyframes shape-shake { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+@keyframes shape-pop { from { transform: scale(.4) rotate(-25deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+@media (max-width: 600px) { .shape-game { gap: 12px; padding: 12px 0 20px; } .shape-object { width: 82%; height: clamp(180px, calc(var(--scene-height,720px) * .36), 280px); border-radius: 26px; padding: 20px; } .shape-options { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; } .shape-option { padding: 10px; border-radius: 20px; } .shape-option-picture { width: min(100%,88px); height: 88px; } .shape-option-name { margin-top: 5px; font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .shape-option, .shape-wrong-mark, .shape-sparkle { animation: none !important; transition: none; } }
+
+.shape-preserved-picture { display: block; width: 100%; height: 100%; object-fit: contain; overflow: hidden; user-select: none; pointer-events: none; }

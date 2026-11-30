@@ -85,6 +85,40 @@ do not use SAVANNA for GRASSLAND unless that image explicitly declares GRASSLAND
 Animal pictures and broad LAND/WATER metadata do not prove a specific environment image.
 If no matching environment image exists, OMIT that group's optional assetId and keep its label.
 Use group asset images only if their metadata matches the group. completionRule=ALL_ITEMS_CLASSIFIED_CORRECTLY.
+SHAPE_RECOGNITION: return ONLY how to read the teacher's request, never GameContent, options,
+answers or instructions (the server builds them from metadata). mode is FLAT_SHAPE (plane shapes:
+circle, square, triangle, rectangle), SOLID_SHAPE (solids: sphere, cube, cylinder, rectangular
+prism, cone) or MIXED (both, one list, no separate parts). Choose the mode from the request; if it
+asks for both plane shapes and solids, use MIXED. objectAssetIds lists the everyday objects to ask
+about, in order, one question each, no repeats. Include EVERY candidate the teacher names (match
+names with attributes.aliases) and never replace a named object with a different one. If the
+teacher names objects, do not add others unless a larger number of questions is requested. If no
+object is named, pick clear pictures (shapeFidelity EXACT) that fit the mode. Use candidates with
+shapeFidelity APPROXIMATE or PART only when the teacher names them. In FLAT_SHAPE use only
+shapeDimension 2D candidates; in SOLID_SHAPE only 3D. Put requestedQuestionCount only when the
+request states a number of questions. unavailableRequests lists, in Vietnamese as written, objects
+the teacher names that no candidate represents (e.g. "xúc xắc"); never invent an asset for them.
+For each chosen PART candidate add objectFocus {objectAssetId, text}: the part to look at in short
+Vietnamese (e.g. "mặt biển báo", "phần quả cầu của quả địa cầu"), never naming any shape.
+TIME_SEQUENCE: return ONLY how to read the teacher's request, never GameContent, cards, answers
+or instructions (the server builds them by fixed rules). stages lists the stages in the order the
+teacher gives them; one game may hold several. When the teacher numbers stages ("phiên 1",
+"phiên 2", "màn thứ ba"), return exactly one stage per number, in that order, and read each stage's
+kind, days, card count and activities only from its own part; the same activity may appear in
+several stages, on different days. A stage is WEEK_TRAIN (Chuyến tàu bảy ngày: the
+seven days Monday to Sunday, some hidden) or DAILY_TIMELINE (Nhật ký ba ngày: yesterday, today,
+tomorrow). For WEEK_TRAIN, missingDays are exactly the hidden days the teacher names for that
+stage (MONDAY = thứ hai/thứ 2, ..., SATURDAY = thứ bảy/thứ 7, SUNDAY = chủ nhật); "phiên thứ
+hai" or "màn thứ ba" are stage numbers, not days. Leave missingDays empty when no day is named.
+Put cardCount only when the teacher states a number of answer cards (đáp án, thẻ, lựa chọn).
+activityAssetIds is empty for WEEK_TRAIN. For DAILY_TIMELINE, activityAssetIds are the activity
+pictures for yesterday, today and tomorrow, in that order: keep every activity the teacher ties
+to a day on that day (match names with attributes.aliases), include every activity the teacher
+names, never replace one with another, never repeat one, and never put two activities whose names
+contain each other (đọc sách / đọc sách cùng gia đình) in one stage unless the teacher names both
+there. Map close wordings to the nearest candidate (chơi bóng → đá bóng). If fewer than three are named,
+list only those. missingDays is empty for DAILY_TIMELINE. unavailableRequests lists, in Vietnamese
+as written, activities the teacher names that no candidate represents; never invent an asset.
 Always write instructions and instruction in natural Vietnamese for children aged three to six.
 instructions describes the general controls; instruction describes the specific task and target.
 Address the child as "bé". Use one or two short sentences, with clear verbs such as chọn, chạm,

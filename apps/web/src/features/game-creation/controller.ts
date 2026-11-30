@@ -53,6 +53,7 @@ export function createGameCreationController(
         !gameDifficultySchema.safeParse(difficulty).success
       )
         return;
+      // Built for the difficulty chosen before creating; saving requires the same one.
       if (snapshot.draft.game.gameContent.gameType === "NON_STANDARD_MEASUREMENT") return;
       publish({ ...snapshot, draft: { ...snapshot.draft, difficulty } });
     },

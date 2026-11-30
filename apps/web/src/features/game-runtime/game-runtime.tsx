@@ -113,7 +113,7 @@ function GameRun({
   const { speak, stop: stopSpeech, isSpeaking, status: speechStatus } = useSpeech();
   const [started, setStarted] = useState(mode === "PREVIEW");
   const [displayedSequence, setDisplayedSequence] = useState<string | null>(
-    content.gameType === "QUANTITY_COMPARISON_CHANGE" ? content.questions[0].id : content.gameType === "PATTERN" ? content.sequences[0]?.id ?? null : content.gameType === "NON_STANDARD_MEASUREMENT" ? content.stages[0].id : null,
+    content.gameType === "QUANTITY_COMPARISON_CHANGE" ? content.questions[0].id : content.gameType === "PATTERN" ? content.sequences[0]?.id ?? null : (content.gameType === "SHAPE_RECOGNITION" || content.gameType === "CLOCK_TIME") ? content.questions[0]?.id ?? null : (content.gameType === "NON_STANDARD_MEASUREMENT" || content.gameType === "TIME_SEQUENCE") ? content.stages[0].id : null,
   );
   const lastReadSequence = useRef<string | null>(null);
   const onDisplayedSequence = useCallback((id: string) => {
@@ -165,7 +165,7 @@ function GameRun({
     if (mode !== "PLAY" || !started || paused || state.completed || mascotEvent || !displayedSequence
       || lastReadSequence.current === displayedSequence) return;
     lastReadSequence.current = displayedSequence;
-    if ((content.gameType === "QUANTITY_COMPARISON_CHANGE" && content.questions.some(q=>q.id===displayedSequence)) || content.gameType === "NON_STANDARD_MEASUREMENT" || (content.gameType === "PATTERN" && content.sequences.find((entry) => entry.id === displayedSequence)?.instruction))
+    if ((content.gameType === "QUANTITY_COMPARISON_CHANGE" && content.questions.some(q=>q.id===displayedSequence)) || content.gameType === "NON_STANDARD_MEASUREMENT" || content.gameType === "SHAPE_RECOGNITION" || content.gameType === "CLOCK_TIME" || content.gameType === "TIME_SEQUENCE" || (content.gameType === "PATTERN" && content.sequences.find((entry) => entry.id === displayedSequence)?.instruction))
       speak(currentVoiceInstruction(content, displayedSequence));
   }, [mode, started, paused, state.completed, mascotEvent, displayedSequence, content, speak]);
   const [round, setRound] = useState(0);
@@ -274,7 +274,7 @@ function GameRun({
             {mode === "PREVIEW" ? "Chơi thử" : "Trò chơi"} ·{" "}
             {registration.label}
           </span>
-          {content.gameType !== "QUANTITY" && content.gameType !== "QUANTITY_COMPARISON_CHANGE" && (
+          {content.gameType !== "QUANTITY" && content.gameType !== "QUANTITY_COMPARISON_CHANGE" && content.gameType !== "TIME_SEQUENCE" && (
           <button
             type="button"
             className="asset-button-secondary game-hint-button"
@@ -377,7 +377,7 @@ function GameRun({
           disabled={paused || !started}
           aria-label="Thao tác trò chơi"
           className="min-w-0 px-5 py-6 sm:px-8 disabled:opacity-60"
-          key={content.gameType === "QUANTITY_COMPARISON_CHANGE" || content.gameType === "NON_STANDARD_MEASUREMENT" ? round : `${round}:${paused}`}
+          key={content.gameType === "QUANTITY_COMPARISON_CHANGE" || content.gameType === "NON_STANDARD_MEASUREMENT" || content.gameType === "CLOCK_TIME" || content.gameType === "TIME_SEQUENCE" ? round : `${round}:${paused}`}
         >
           {registration.render({
             presentationSeed,

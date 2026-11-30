@@ -20,6 +20,9 @@ export const AI_ASSET_ATTRIBUTE_KEYS = [
   // NON_STANDARD_MEASUREMENT (Chỉ số 44): what a picture may be used for when measuring.
   "measurementRoles",
   "measurementAxis",
+  // Chỉ số 45 (plane shapes and solids): `shape` holds the value, these two say how to use it.
+  "shapeDimension",
+  "shapeFidelity",
 ] as const;
 export const AI_ASSET_ARRAY_ATTRIBUTE_KEYS = [
   "aliases",
@@ -30,6 +33,19 @@ export const AI_ASSET_ARRAY_ATTRIBUTE_KEYS = [
 export const ASSET_VARIANTS = ["NORMAL", "SHADOW"] as const;
 export const ASSET_LIFE_STAGES = ["ADULT", "YOUNG"] as const;
 export const ASSET_VISUAL_STYLES = ["REALISTIC", "CARTOON_2D"] as const;
+
+/** Plane shapes (`shapeDimension: "2D"`) and solids (`"3D"`) a picture may show in `attributes.shape`. */
+export const PLANE_SHAPES = ["CIRCLE", "SQUARE", "TRIANGLE", "RECTANGLE"] as const;
+export const SOLID_SHAPES = ["SPHERE", "CUBE", "CYLINDER", "RECTANGULAR_PRISM", "CONE"] as const;
+export const SHAPE_DIMENSIONS = ["2D", "3D"] as const;
+/**
+ * How well the picture shows its `shape`. Only EXACT pictures may be used for automatic shape
+ * questions; APPROXIMATE (rounded or curved: a soap bar, a watermelon slice) and PART (only part of
+ * the object has the shape: a globe on a stand, a sign on a pole, the front face of a box) need an
+ * adult's review.
+ */
+export const SHAPE_FIDELITIES = ["EXACT", "APPROXIMATE", "PART"] as const;
+export type ShapeFidelity = (typeof SHAPE_FIDELITIES)[number];
 
 /** Roles of a picture in a measurement game, declared in `attributes.measurementRoles`. */
 export const MEASUREMENT_ASSET_ROLES = [

@@ -1,6 +1,9 @@
 import {evaluateComparisonChange} from "./comparison-change.js";
 import { evaluateQuantity } from "./quantity.js";
 import { evaluateMeasurement } from "./measurement.js";
+import { evaluateShapeRecognition } from "./shape-recognition.js";
+import { evaluateClockTime } from "./clock-time.js";
+import { evaluateTimeSequence } from "./time-sequence.js";
 import {
   GAME_INTERACTION_SCHEMA_VERSION,
   gameInteractionSchema,
@@ -33,6 +36,12 @@ export function createInitialState(content: GameContent): GameState {
     case "QUANTITY_COMPARISON_CHANGE": return {...base,gameType:"QUANTITY_COMPARISON_CHANGE",solvedQuestionIds:[]};
     case "NON_STANDARD_MEASUREMENT":
       return { ...base, gameType: "NON_STANDARD_MEASUREMENT", solvedStageIds: [] };
+    case "SHAPE_RECOGNITION":
+      return { ...base, gameType: "SHAPE_RECOGNITION", solvedQuestionIds: [] };
+    case "CLOCK_TIME":
+      return { ...base, gameType: "CLOCK_TIME", solvedQuestionIds: [] };
+    case "TIME_SEQUENCE":
+      return { ...base, gameType: "TIME_SEQUENCE", solvedStageIds: [] };
     case "QUANTITY":
       return {...base,gameType:"QUANTITY",placements:[]};
     case "PATTERN":
@@ -89,6 +98,21 @@ export function getGameProgress(
       return {
         total: content.stages.length,
         correct: state.gameType === "NON_STANDARD_MEASUREMENT" ? state.solvedStageIds.length : 0,
+      };
+    case "SHAPE_RECOGNITION":
+      return {
+        total: content.questions.length,
+        correct: state.gameType === "SHAPE_RECOGNITION" ? state.solvedQuestionIds.length : 0,
+      };
+    case "CLOCK_TIME":
+      return {
+        total: content.questions.length,
+        correct: state.gameType === "CLOCK_TIME" ? state.solvedQuestionIds.length : 0,
+      };
+    case "TIME_SEQUENCE":
+      return {
+        total: content.stages.length,
+        correct: state.gameType === "TIME_SEQUENCE" ? state.solvedStageIds.length : 0,
       };
     case "QUANTITY":
       return { total:content.baskets.flatMap(b=>b.requirements).reduce((n,r)=>n+r.count,0),correct:state.gameType==="QUANTITY"?state.placements.length:0 };
@@ -167,6 +191,16 @@ export function applyGameAction(
     case "NON_STANDARD_MEASUREMENT":
       if (state.gameType === "NON_STANDARD_MEASUREMENT")
         evaluation = evaluateMeasurement(content, state, action);
+      break;
+    case "SHAPE_RECOGNITION":
+      if (state.gameType === "SHAPE_RECOGNITION")
+        evaluation = evaluateShapeRecognition(content, state, action);
+      break;
+    case "CLOCK_TIME":
+      if (state.gameType === "CLOCK_TIME") evaluation = evaluateClockTime(content, state, action);
+      break;
+    case "TIME_SEQUENCE":
+      if (state.gameType === "TIME_SEQUENCE") evaluation = evaluateTimeSequence(content, state, action);
       break;
     case "QUANTITY":
       if(state.gameType==="QUANTITY") evaluation=evaluateQuantity(content,state,action);

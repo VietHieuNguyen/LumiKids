@@ -58,6 +58,25 @@ function toAction(event: GameInteraction): GameAction {
     case 'SELECT_CHOICE':
     case 'REQUEST_HINT':
       return { actionType: event.actionType, sourceId: event.sourceId };
+    case 'SET_CLOCK':
+      return {
+        actionType: event.actionType,
+        sourceId: event.sourceId,
+        hands: event.hands,
+        adjustmentCount: event.adjustmentCount,
+      };
+    case 'CONFIRM_TIME_SEQUENCE':
+      return {
+        actionType: event.actionType,
+        sourceId: event.sourceId,
+        placements: event.placements,
+      };
+    case 'SELECT_SHAPE':
+      return {
+        actionType: event.actionType,
+        sourceId: event.sourceId,
+        targetId: event.targetId,
+      };
     case 'COMPARE_QUANTITIES':
       return {
         actionType: event.actionType,
@@ -79,7 +98,7 @@ function toAction(event: GameInteraction): GameAction {
 const resultOf = (event: GameInteraction) =>
   'result' in event ? event.result : null;
 
-/** The measured payload of a confirmation (blocks, pours, choice, adjustments); empty otherwise. */
+/** The payload of a confirmation (measurement: blocks, pours, choice; clock: hands; adjustments); empty otherwise. */
 const measurementOf = (event: GameInteraction) =>
   event.actionType === 'CONFIRM_MEASUREMENT'
     ? JSON.stringify([
@@ -88,7 +107,11 @@ const measurementOf = (event: GameInteraction) =>
         event.pours ?? null,
         event.adjustmentCount,
       ])
-    : '';
+    : event.actionType === 'SET_CLOCK'
+      ? JSON.stringify([event.hands.hour, event.hands.minute, event.adjustmentCount])
+      : event.actionType === 'CONFIRM_TIME_SEQUENCE'
+        ? JSON.stringify(event.placements.map((p) => [p.slotId, p.cardId]))
+        : '';
 
 function samePayload(a: GameInteraction, b: GameInteraction): boolean {
   return (

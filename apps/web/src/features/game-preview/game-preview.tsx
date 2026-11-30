@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { withLegacyInstruction, gameContentSchema } from "@lumikids/shared";
+import { SHAPE_LABELS, withLegacyInstruction, gameContentSchema } from "@lumikids/shared";
 import type { GameContent, GameInteraction } from "@lumikids/shared";
 import { GameRuntime } from "../game-runtime/game-runtime";
 import { gameRegistry } from "../game-runtime/registry";
@@ -24,6 +24,24 @@ export interface GamePreviewProps extends RuntimeCallbacks {
   onReset?: () => void;
 }
 function getAssetLabels(content: GameContent): Map<string, string> {
+  // The clock face is drawn by the runtime: no picture to label.
+  if (content.gameType === "CLOCK_TIME") return new Map();
+  // Activity pictures stay generic so a label never tells the day.
+  if (content.gameType === "TIME_SEQUENCE")
+    return new Map(
+      content.stages.flatMap((stage) =>
+        stage.mode === "DAILY_TIMELINE" ? stage.cards.map((card) => [card.assetId, "Tranh hoạt động"] as const) : [],
+      ),
+    );
+  if (content.gameType === "SHAPE_RECOGNITION") {
+    // Option pictures are named by their shape; the object stays generic so its name never hints.
+    const labels = new Map<string, string>();
+    for (const question of content.questions) {
+      labels.set(question.objectAssetId, "Đồ vật cần quan sát");
+      for (const option of question.options) labels.set(option.assetId, SHAPE_LABELS[option.shape]);
+    }
+    return labels;
+  }
   if (content.gameType === "NON_STANDARD_MEASUREMENT") {
     const labels = new Map<string, string>([[content.unitAssetId, "Khối vuông đo lường"]]);
     for (const stage of content.stages) {

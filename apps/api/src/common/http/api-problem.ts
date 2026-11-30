@@ -34,6 +34,18 @@ const problems = {
     422,
     'Kho chưa có đủ học liệu đo lường (vật để đo, khối vuông, bình, cốc) đã gắn vai trò. Hãy bổ sung metadata measurementRoles hoặc bỏ bớt màn.',
   ],
+  SHAPE_ASSETS_INSUFFICIENT: [
+    422,
+    'Kho chưa đủ học liệu hình phẳng/hình khối đã gắn metadata (hình chuẩn và đồ vật phù hợp) cho yêu cầu này. Hãy chọn đồ vật khác, đổi độ khó hoặc nhờ quản trị viên bổ sung.',
+  ],
+  TIME_SEQUENCE_ASSETS_INSUFFICIENT: [
+    422,
+    'Kho chưa đủ tranh hoạt động hằng ngày (cần ít nhất ba tranh khác nhau) cho trò thứ tự thời gian. Hãy nhờ quản trị viên bổ sung học liệu.',
+  ],
+  TIME_SEQUENCE_STAGES_INVALID: [
+    422,
+    'Một màn chưa hợp lệ: ngày bị thiếu phải từ một đến sáu ngày khác nhau; nhật ký cần ba tranh hoạt động khác nhau, đang dùng được và không dễ nhầm với nhau. Hãy tải lại danh sách tranh và chọn lại.',
+  ],
   MEASUREMENT_ASSET_NOT_ALLOWED: [
     422,
     'Học liệu đã chọn không dùng được cho màn này (đã ngừng sử dụng hoặc không phải vật đo phù hợp). Hãy tải lại danh sách và chọn lại.',

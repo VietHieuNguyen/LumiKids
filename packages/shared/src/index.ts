@@ -116,9 +116,13 @@ export {
   ASSET_LIFE_STAGES,
   ASSET_VISUAL_STYLES,
   MEASUREMENT_ASSET_ROLES,
+  PLANE_SHAPES,
+  SOLID_SHAPES,
+  SHAPE_DIMENSIONS,
+  SHAPE_FIDELITIES,
   parseVisualBounds,
 } from "./game-content/asset-metadata.js";
-export type { MeasurementAssetRole, VisualBounds } from "./game-content/asset-metadata.js";
+export type { MeasurementAssetRole, ShapeFidelity, VisualBounds } from "./game-content/asset-metadata.js";
 export type {
   InteractionResult,
   CountingInteraction,
@@ -186,6 +190,24 @@ export type {
   MeasurementBlock,
   MeasurementPours,
 } from "./game-content/interaction.schema.js";
+
+export * from "./game-content/shape-recognition.schema.js";
+export * from "./game-runtime/shape-recognition.js";
+export type { ShapeRecognitionState } from "./game-runtime/types.js";
+export { selectShapeInteractionSchema } from "./game-content/interaction.schema.js";
+export type { SelectShapeInteraction } from "./game-content/interaction.schema.js";
+
+export * from "./game-content/clock-time.schema.js";
+export * from "./game-runtime/clock-time.js";
+export type { ClockTimeState } from "./game-runtime/types.js";
+export { setClockInteractionSchema } from "./game-content/interaction.schema.js";
+export type { SetClockInteraction } from "./game-content/interaction.schema.js";
+
+export * from "./game-content/time-sequence.schema.js";
+export * from "./game-runtime/time-sequence.js";
+export type { TimeSequenceState } from "./game-runtime/types.js";
+export { confirmTimeSequenceInteractionSchema, timeSequencePlacementSchema } from "./game-content/interaction.schema.js";
+export type { ConfirmTimeSequenceInteraction, TimeSequencePlacement } from "./game-content/interaction.schema.js";
 
 export * from "./classroom-batch.js";
 

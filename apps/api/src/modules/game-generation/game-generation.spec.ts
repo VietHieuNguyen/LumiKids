@@ -3,9 +3,12 @@ import {
   AiClient,
   AiClientError,
   generateGameSchema,
+  aiRequestSchema,
+  quantityRequestSchema,
 } from '@lumikids/ai-client';
 import type { CandidateAsset } from '@lumikids/ai-client';
 import { patternContentSchema } from '@lumikids/shared';
+import type { TimeSequenceContent } from '@lumikids/shared';
 import { GameGenerationService } from './game-generation.service.js';
 import { TokenUsageService } from '../token-usage/token-usage.service.js';
 import { GameAssetService } from '../game-assets/game-asset.service.js';
@@ -712,5 +715,245 @@ describe('NON_STANDARD_MEASUREMENT picture choices', () => {
         measurement: { stages: ['HORIZONTAL_LENGTH'], difficulty: 'EASY', stageAssets: { HORIZONTAL_LENGTH: pencil.id } },
       }),
     ).rejects.toMatchObject({ publicCode: 'MEASUREMENT_ASSET_NOT_ALLOWED' });
+  });
+});
+
+describe('SHAPE_RECOGNITION generation (model reads, server builds)', () => {
+  const tracked = { record: vi.fn() };
+  const assets = { generationCandidates: vi.fn(), generationAssets: vi.fn() };
+  const ai = { generate: vi.fn() };
+  const user = {
+    ...adminFixture,
+    permissions: ['GENERATE_GAME_CONTENT' as const],
+  };
+  let n = 0;
+  const shapeRow = (
+    objectType: string,
+    shape: string,
+    dimension: '2D' | '3D',
+    aliases: string[],
+    category = 'OBJECT',
+  ): GenerationAssetRow => ({
+    id: `5c0c1f0e-0000-4000-8000-${String(++n).padStart(12, '0')}`,
+    name: aliases[0],
+    objectType,
+    tags: [],
+    attributes: { category, shape, shapeDimension: dimension, shapeFidelity: 'EXACT', aliases, variant: 'NORMAL' },
+    status: 'ACTIVE',
+  });
+  const rows = [
+    shapeRow('SHAPE', 'CIRCLE', '2D', ['hình tròn'], 'SHAPE'),
+    shapeRow('SHAPE', 'SQUARE', '2D', ['hình vuông'], 'SHAPE'),
+    shapeRow('SHAPE', 'TRIANGLE', '2D', ['hình tam giác'], 'SHAPE'),
+    shapeRow('SPHERE', 'SPHERE', '3D', ['khối cầu'], 'SHAPE'),
+    shapeRow('CUBE', 'CUBE', '3D', ['khối lập phương'], 'SHAPE'),
+    shapeRow('CYLINDER', 'CYLINDER', '3D', ['khối trụ'], 'SHAPE'),
+    shapeRow('WALL_CLOCK', 'CIRCLE', '2D', ['đồng hồ']),
+    shapeRow('WINDOW', 'SQUARE', '2D', ['cửa sổ']),
+    shapeRow('SOCCER_BALL', 'SPHERE', '3D', ['quả bóng']),
+  ];
+  const [clock, window, ball] = rows.slice(6);
+  const request = {
+    gameType: 'SHAPE_RECOGNITION' as const,
+    prompt: 'Trò chơi nhận biết hình phẳng và hình khối qua đồng hồ, quả bóng, xúc xắc',
+  };
+  const reply = (gameContent: Record<string, unknown>) => async (input: { requestId: string }) => ({
+    requestId: input.requestId,
+    gameContent,
+    model: 'fixture',
+  });
+  let service: GameGenerationService;
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    assets.generationCandidates.mockResolvedValue(rows);
+    assets.generationAssets.mockImplementation(async (_user, ids: string[]) =>
+      rows.filter((row) => ids.includes(row.id)),
+    );
+    service = new GameGenerationService(
+      assets as unknown as GameAssetService,
+      { url: 'http://ai.test', token: 'x'.repeat(32), timeoutMs: 25000, requestDeadlineMs: 30000 },
+      ai as unknown as AiClient,
+      tracked as unknown as TokenUsageService,
+    );
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('sends only everyday objects to the model and builds answers from metadata', async () => {
+    ai.generate.mockImplementation(
+      reply({ mode: 'MIXED', objectAssetIds: [clock.id, ball.id], unavailableRequests: ['xúc xắc'] }),
+    );
+    const result = await service.generate(user, request);
+    const sent = ai.generate.mock.calls[0][0] as { candidates: { id: string }[]; responseSchema: unknown };
+    // The real AiClient parses the request strictly.
+    expect(aiRequestSchema.safeParse(sent).success).toBe(true);
+    expect(sent.candidates.map((c) => c.id).sort()).toEqual([clock.id, window.id, ball.id].sort());
+    expect(JSON.stringify(sent.responseSchema)).toContain('objectAssetIds');
+    expect(result.gameContent).toMatchObject({ gameType: 'SHAPE_RECOGNITION', mode: 'MIXED' });
+    expect(result.gameContent).not.toHaveProperty('difficulty');
+    expect(result.generation).toMatchObject({
+      attempts: 1,
+      warnings: ['SHAPE_OBJECTS_UNAVAILABLE'],
+      unavailableRequests: ['xúc xắc'],
+    });
+  });
+
+  it('gives the model one more try with the rule it broke, then fails', async () => {
+    ai.generate
+      .mockImplementationOnce(reply({ mode: 'MIXED', objectAssetIds: [clock.id], unavailableRequests: [] }))
+      .mockImplementationOnce(reply({ mode: 'MIXED', objectAssetIds: [clock.id, ball.id], unavailableRequests: [] }));
+    await expect(service.generate(user, request)).resolves.toMatchObject({ generation: { attempts: 2 } });
+    expect(ai.generate.mock.calls[1][0]).toMatchObject({ validationErrors: ['SHAPE_REQUESTED_OBJECT_MISSING'] });
+    ai.generate.mockImplementation(reply({ mode: 'FLAT_SHAPE', objectAssetIds: [clock.id, ball.id], unavailableRequests: [] }));
+    await expect(service.generate(user, request)).rejects.toMatchObject({ publicCode: 'AI_OUTPUT_INVALID' });
+  });
+
+  it('refuses before calling the model when the library has no shape pictures', async () => {
+    assets.generationCandidates.mockResolvedValue([]);
+    await expect(service.generate(user, request)).rejects.toMatchObject({ publicCode: 'SHAPE_ASSETS_INSUFFICIENT' });
+    expect(ai.generate).not.toHaveBeenCalled();
+  });
+
+  it('rejects a game whose pictures changed during the call', async () => {
+    ai.generate.mockImplementation(reply({ mode: 'MIXED', objectAssetIds: [clock.id, ball.id], unavailableRequests: [] }));
+    assets.generationAssets.mockImplementation(async (_user, ids: string[]) =>
+      rows.filter((row) => ids.includes(row.id)).map((row) =>
+        row.id === clock.id ? { ...row, attributes: { ...(row.attributes as Record<string, unknown>), shape: 'SQUARE' } } : row,
+      ),
+    );
+    await expect(service.generate(user, request)).rejects.toMatchObject({ publicCode: 'ASSETS_CHANGED' });
+  });
+
+  it('needs only the prompt: the difficulty is chosen after the preview', () => {
+    // The request pipe validates with quantityRequestSchema (all per-type option rules).
+    expect(quantityRequestSchema.safeParse(request).success).toBe(true);
+    expect(quantityRequestSchema.safeParse({ ...request, shapeRecognition: { difficulty: 'HARD' } }).success).toBe(false);
+  });
+});
+
+describe('TIME_SEQUENCE generation (model reads, server builds)', () => {
+  const tracked = { record: vi.fn() };
+  const assets = { generationCandidates: vi.fn(), generationAssets: vi.fn(), generatedPreviewReadUrl: vi.fn() };
+  const ai = { generate: vi.fn() };
+  const user = {
+    ...adminFixture,
+    permissions: ['GENERATE_GAME_CONTENT' as const],
+  };
+  let n = 0;
+  const activityRow = (objectType: string, aliases: string[], category = 'DAILY_ACTIVITY'): GenerationAssetRow => ({
+    id: `7e0c1f0e-0000-4000-8000-${String(++n).padStart(12, '0')}`,
+    name: aliases[0],
+    objectType,
+    tags: ['daily timeline'],
+    attributes: { category, aliases, variant: 'NORMAL', assetSet: 'DAILY_ROUTINE_01' },
+    status: 'ACTIVE',
+  });
+  const rows = [
+    activityRow('WATER_PLANTS', ['bé tưới cây', 'tưới cây']),
+    activityRow('READ_BOOK', ['bé đọc sách', 'đọc sách']),
+    activityRow('PLAY_SOCCER', ['bé đá bóng', 'đá bóng']),
+    activityRow('DRAW_PICTURE', ['bé vẽ tranh', 'vẽ tranh']),
+    activityRow('MANGO', ['quả xoài'], 'FRUIT'),
+  ];
+  const [water, read, soccer] = rows;
+  const story = {
+    gameType: 'TIME_SEQUENCE' as const,
+    prompt: 'Hãy tạo trò chơi chuyến tàu bảy ngày thiếu thứ tư và thứ sáu, và nhật ký: hôm qua bé tưới cây, hôm nay bé đọc sách, ngày mai bé đá bóng.',
+  };
+  const stages = [
+    { mode: 'WEEK_TRAIN', missingDays: ['WEDNESDAY', 'FRIDAY'], activityAssetIds: [] },
+    { mode: 'DAILY_TIMELINE', missingDays: [], activityAssetIds: [water.id, read.id, soccer.id] },
+  ];
+  const reply = (gameContent: Record<string, unknown>) => async (input: { requestId: string }) => ({
+    requestId: input.requestId,
+    gameContent,
+    model: 'fixture',
+  });
+  let service: GameGenerationService;
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    assets.generationCandidates.mockResolvedValue(rows);
+    assets.generationAssets.mockImplementation(async (_user, ids: string[]) =>
+      rows.filter((row) => ids.includes(row.id)),
+    );
+    service = new GameGenerationService(
+      assets as unknown as GameAssetService,
+      { url: 'http://ai.test', token: 'x'.repeat(32), timeoutMs: 25000, requestDeadlineMs: 30000 },
+      ai as unknown as AiClient,
+      tracked as unknown as TokenUsageService,
+    );
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('sends only activity pictures to the model and builds days, cards and answers by rules', async () => {
+    ai.generate.mockImplementation(reply({ stages, unavailableRequests: [] }));
+    const result = await service.generate(user, story);
+    const sent = ai.generate.mock.calls[0][0] as { candidates: { id: string }[]; responseSchema: unknown };
+    expect(aiRequestSchema.safeParse(sent).success).toBe(true);
+    expect(sent.candidates.map((c) => c.id).sort()).toEqual(rows.slice(0, 4).map((row) => row.id).sort());
+    expect(JSON.stringify(sent.responseSchema)).toContain('activityAssetIds');
+    expect(result.gameContent).toMatchObject({ gameType: 'TIME_SEQUENCE' });
+    expect(result.gameContent).not.toHaveProperty('difficulty');
+    const content = result.gameContent as TimeSequenceContent;
+    expect(content.stages.map((stage) => stage.mode)).toEqual(['WEEK_TRAIN', 'DAILY_TIMELINE']);
+    expect(content.stages[0]).toMatchObject({ missingDays: ['WEDNESDAY', 'FRIDAY'] });
+    expect(result.generation).toMatchObject({ attempts: 1, warnings: [], unavailableRequests: [] });
+  });
+
+  it('gives the model one more try with the rule it broke, then fails', async () => {
+    // The diary stage is missing: the model is told which rule it broke and tries once more.
+    ai.generate
+      .mockImplementationOnce(reply({ stages: [stages[0]], unavailableRequests: [] }))
+      .mockImplementationOnce(reply({ stages, unavailableRequests: [] }));
+    await expect(service.generate(user, story)).resolves.toMatchObject({ generation: { attempts: 2 } });
+    expect(ai.generate.mock.calls[1][0]).toMatchObject({ validationErrors: expect.arrayContaining(['TIME_SEQUENCE_MODE_MISMATCH']) });
+    const swapped = [stages[0], { ...stages[1], activityAssetIds: [read.id, water.id, soccer.id] }];
+    ai.generate.mockImplementation(reply({ stages: swapped, unavailableRequests: [] }));
+    await expect(service.generate(user, story)).rejects.toMatchObject({ publicCode: 'AI_OUTPUT_INVALID' });
+  });
+
+  it('refuses before calling the model when the library has fewer than three activity pictures', async () => {
+    assets.generationCandidates.mockResolvedValue(rows.slice(0, 2));
+    await expect(service.generate(user, story)).rejects.toMatchObject({ publicCode: 'TIME_SEQUENCE_ASSETS_INSUFFICIENT' });
+    expect(ai.generate).not.toHaveBeenCalled();
+  });
+
+  it('rejects a game whose pictures were switched off during the call', async () => {
+    ai.generate.mockImplementation(reply({ stages, unavailableRequests: [] }));
+    assets.generationAssets.mockImplementation(async (_user, ids: string[]) =>
+      rows.filter((row) => ids.includes(row.id)).map((row) => (row.id === read.id ? { ...row, status: 'INACTIVE' } : row)),
+    );
+    await expect(service.generate(user, story)).rejects.toMatchObject({ publicCode: 'ASSETS_CHANGED' });
+  });
+
+  it('rebuilds edited stages without the model, and refuses a picture that is not an activity', async () => {
+    const result = await service.generate(user, {
+      gameType: 'TIME_SEQUENCE',
+      prompt: 'Thứ tự thời gian',
+      timeSequence: {
+        stages: [
+          { mode: 'WEEK_TRAIN', missingDays: ['TUESDAY', 'SUNDAY'], cardCount: 4 },
+          { mode: 'DAILY_TIMELINE', activities: { YESTERDAY: water.id, TODAY: read.id, TOMORROW: soccer.id } },
+        ],
+      },
+    });
+    expect(ai.generate).not.toHaveBeenCalled();
+    expect(result.generation).toMatchObject({ model: 'deterministic', attempts: 0 });
+    expect((result.gameContent as TimeSequenceContent).stages[0]).toMatchObject({ missingDays: ['TUESDAY', 'SUNDAY'] });
+    await expect(
+      service.generate(user, {
+        gameType: 'TIME_SEQUENCE',
+        prompt: 'Thứ tự thời gian',
+        timeSequence: { stages: [{ mode: 'DAILY_TIMELINE', activities: { YESTERDAY: rows[4].id, TODAY: read.id, TOMORROW: soccer.id } }] },
+      }),
+    ).rejects.toMatchObject({ publicCode: 'TIME_SEQUENCE_STAGES_INVALID' });
+  });
+
+  it('lists the activity pictures an adult may choose, each with its spoken phrase', async () => {
+    assets.generatedPreviewReadUrl.mockResolvedValue({ url: 'signed', expiresAt: 'x' });
+    const choices = await service.timeSequenceAssetChoices(user);
+    expect(choices.map((choice) => choice.objectType).sort()).toEqual(['DRAW_PICTURE', 'PLAY_SOCCER', 'READ_BOOK', 'WATER_PLANTS']);
+    expect(choices.find((choice) => choice.objectType === 'WATER_PLANTS')).toMatchObject({ phrase: 'bé tưới cây', image: { url: 'signed' } });
   });
 });

@@ -11,6 +11,14 @@ import {
   measurementContentStructureSchema,
   measurementStageKindSchema,
   MEASUREMENT_STAGE_KINDS,
+  shapeRecognitionDraftSchema,
+  clockTimeStructureSchema,
+  CLOCK_MAX_QUESTIONS,
+  clockTimeValueSchema,
+  formatClockTime,
+  timeSequenceDraftSchema,
+  timeSequenceStageSpecSchema,
+  TIME_SEQUENCE_MAX_STAGES,
 } from "@lumikids/shared";
 import type { GameType } from "@lumikids/shared";
 
@@ -62,8 +70,31 @@ export const measurementOptionsSchema = z
     { path: ["stageAssets"], message: "A chosen picture must belong to a selected stage." },
   );
 export type MeasurementOptions = z.infer<typeof measurementOptionsSchema>;
+/**
+ * CLOCK_TIME options (Chỉ số 49): the times typed by the adult, one question each, in order.
+ * Composed in Nest without a model call. No difficulty: the adult picks it after the preview.
+ */
+export const clockOptionsSchema = z.strictObject({
+  times: z
+    .array(clockTimeValueSchema)
+    .min(1)
+    .max(CLOCK_MAX_QUESTIONS)
+    .refine((times) => new Set(times.map(formatClockTime)).size === times.length, {
+      message: "Each question asks a different time.",
+    }),
+});
+export type ClockOptions = z.infer<typeof clockOptionsSchema>;
+/**
+ * TIME_SEQUENCE options (Chỉ số 48): the stages as the adult edited them (add, edit, remove,
+ * reorder). With them, Nest rebuilds the game without a model call. No difficulty: the adult picks it
+ * after the preview.
+ */
+export const timeSequenceOptionsSchema = z.strictObject({
+  stages: z.array(timeSequenceStageSpecSchema).min(1).max(TIME_SEQUENCE_MAX_STAGES),
+});
+export type TimeSequenceOptions = z.infer<typeof timeSequenceOptionsSchema>;
 export const generateGameSchema = generateGameShape
-  .extend({ pattern: patternGenerationOptionsSchema.optional(), quantity: quantityOptionsSchema.optional(), comparisonDifficulty:gameDifficultySchema.optional(), measurement: measurementOptionsSchema.optional() })
+  .extend({ pattern: patternGenerationOptionsSchema.optional(), quantity: quantityOptionsSchema.optional(), comparisonDifficulty:gameDifficultySchema.optional(), measurement: measurementOptionsSchema.optional(), clock: clockOptionsSchema.optional(), timeSequence: timeSequenceOptionsSchema.optional() })
   .refine((input) => input.gameType === "PATTERN" || input.pattern === undefined, {
     path: ["pattern"],
     message: "Pattern options are only accepted for PATTERN.",
@@ -74,7 +105,15 @@ export const quantityRequestSchema = generateGameSchema
   .refine(
     (input) => (input.gameType === "NON_STANDARD_MEASUREMENT" ? !!input.measurement : input.measurement === undefined),
     { path: ["measurement"], message: "Measurement options required only for NON_STANDARD_MEASUREMENT." },
-  );
+  )
+  .refine(
+    (input) => (input.gameType === "CLOCK_TIME" ? !!input.clock : input.clock === undefined),
+    { path: ["clock"], message: "Clock options required only for CLOCK_TIME." },
+  )
+  .refine((input) => input.gameType === "TIME_SEQUENCE" || input.timeSequence === undefined, {
+    path: ["timeSequence"],
+    message: "Time sequence stages are only for TIME_SEQUENCE.",
+  });
 export const candidateAssetSchema = z.strictObject({
   id: z.uuid(),
   name: z.string().max(200),
@@ -163,6 +202,12 @@ const structures = {
   QUANTITY_COMPARISON_CHANGE:comparisonChangeStructureSchema,
   // Composed in Nest without a model call; listed so the map stays exhaustive.
   NON_STANDARD_MEASUREMENT: measurementContentStructureSchema,
+  // The model only reads the request (mode, objects); Nest builds options, answers and wording.
+  SHAPE_RECOGNITION: shapeRecognitionDraftSchema,
+  // Composed in Nest without a model call; listed so the map stays exhaustive.
+  CLOCK_TIME: clockTimeStructureSchema,
+  // The model only reads the request (stages, days, activities); Nest builds cards, answers, wording.
+  TIME_SEQUENCE: timeSequenceDraftSchema,
 } satisfies Record<GameType, z.ZodType>;
 // Generated from the actual shared Zod structures; cross-field refinements stay in NestJS.
 export function gameResponseSchema(
@@ -170,8 +215,9 @@ export function gameResponseSchema(
   assetIds: string[],
 ): Record<string, unknown> {
   const schema = z.toJSONSchema(structures[gameType], { target: "draft-7" });
-  // Storage accepts legacy games; new model output must include both levels.
-  schema.required = [...new Set([...(schema.required ?? []), "instructions"])];
+  // Storage accepts legacy games; new model output must include both levels (when the structure has them).
+  if (schema.properties && "instructions" in schema.properties)
+    schema.required = [...new Set([...(schema.required ?? []), "instructions"])];
   const visit = (value: unknown, key?: string): unknown => {
     if (Array.isArray(value)) return value.map((entry) => visit(entry));
     if (value === null || typeof value !== "object") return value;
@@ -196,7 +242,9 @@ export function gameResponseSchema(
       if (name === "const") output.enum = [entry];
       else output[name] = visit(entry, name);
     }
-    if (key === "assetId" || key === "basketAssetId") output.enum = [...new Set(assetIds)];
+    if (key === "assetId" || key === "basketAssetId" || key === "objectAssetId") output.enum = [...new Set(assetIds)];
+    if ((key === "objectAssetIds" || key === "activityAssetIds") && output.items && typeof output.items === "object")
+      output.items = { ...(output.items as Record<string, unknown>), enum: [...new Set(assetIds)] };
     return output;
   };
   return visit(schema) as Record<string, unknown>;

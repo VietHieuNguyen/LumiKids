@@ -13,6 +13,9 @@ const tracks: Record<GameContent["gameType"], string> = {
   QUANTITY: "/audio/game/matching.mp3",
   PATTERN: "/audio/game/matching.mp3",
   NON_STANDARD_MEASUREMENT: "/audio/game/matching.mp3",
+  SHAPE_RECOGNITION: "/audio/game/matching.mp3",
+  CLOCK_TIME: "/audio/game/matching.mp3",
+  TIME_SEQUENCE: "/audio/game/matching.mp3",
 };
 
 /** Child play only: quiet looping music, unlocked by an interaction when autoplay is blocked. */
