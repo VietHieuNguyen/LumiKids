@@ -7,11 +7,13 @@ import type {
   PatternInteraction,
   QuantityInteraction,
   CompareQuantitiesInteraction, ConfirmQuantityChangeInteraction,
+  ConfirmMeasurementInteraction,
   GameInteraction,
   HintInteraction,
 } from "../game-content/interaction.schema.js";
 
 export type GameAction =
+  | Pick<ConfirmMeasurementInteraction, "actionType" | "sourceId" | "selectedAnswer" | "blocks" | "pours" | "adjustmentCount">
   | Pick<CompareQuantitiesInteraction,"actionType"|"sourceId"|"targetId">
   | Pick<ConfirmQuantityChangeInteraction,"actionType"|"sourceId"|"count">
   | Pick<CountingInteraction, "actionType" | "sourceId">
@@ -47,7 +49,9 @@ export interface PatternState extends BaseState {
 }
 export interface QuantityState extends BaseState { gameType: "QUANTITY"; placements: readonly {itemId:string; basketId:string}[] }
 export interface ComparisonChangeState extends BaseState { gameType:"QUANTITY_COMPARISON_CHANGE"; solvedQuestionIds:readonly string[] }
-export type GameState = ComparisonChangeState | QuantityState | CountingState | MatchingState | ClassificationState | PatternState;
+/** Stages solved so far; the board itself (blocks, water) is local UI state until confirmed. */
+export interface MeasurementState extends BaseState { gameType: "NON_STANDARD_MEASUREMENT"; solvedStageIds: readonly string[] }
+export type GameState = MeasurementState | ComparisonChangeState | QuantityState | CountingState | MatchingState | ClassificationState | PatternState;
 export interface GameProgress {
   correct: number;
   total: number;

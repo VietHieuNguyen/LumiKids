@@ -115,7 +115,10 @@ export {
   ASSET_VARIANTS,
   ASSET_LIFE_STAGES,
   ASSET_VISUAL_STYLES,
+  MEASUREMENT_ASSET_ROLES,
+  parseVisualBounds,
 } from "./game-content/asset-metadata.js";
+export type { MeasurementAssetRole, VisualBounds } from "./game-content/asset-metadata.js";
 export type {
   InteractionResult,
   CountingInteraction,
@@ -170,8 +173,22 @@ export type { QuantityState } from "./game-runtime/types.js";
 
 export * from "./game-content/comparison-change.schema.js";
 export * from "./game-runtime/comparison-change.js";
-export type {ComparisonChangeState} from "./game-runtime/types.js";
+export * from "./game-content/measurement.schema.js";
+export * from "./game-runtime/measurement.js";
+export type { ComparisonChangeState, MeasurementState } from "./game-runtime/types.js";
+export {
+  confirmMeasurementInteractionSchema,
+  measurementBlockSchema,
+  measurementPoursSchema,
+} from "./game-content/interaction.schema.js";
+export type {
+  ConfirmMeasurementInteraction,
+  MeasurementBlock,
+  MeasurementPours,
+} from "./game-content/interaction.schema.js";
 
 export * from "./classroom-batch.js";
 
 export * from "./assessment-profile.js";
+
+export * from "./recommendations.js";

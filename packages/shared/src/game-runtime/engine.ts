@@ -1,5 +1,6 @@
 import {evaluateComparisonChange} from "./comparison-change.js";
 import { evaluateQuantity } from "./quantity.js";
+import { evaluateMeasurement } from "./measurement.js";
 import {
   GAME_INTERACTION_SCHEMA_VERSION,
   gameInteractionSchema,
@@ -30,6 +31,8 @@ export function createInitialState(content: GameContent): GameState {
     case "CLASSIFICATION":
       return { ...base, gameType: "CLASSIFICATION", placements: [] };
     case "QUANTITY_COMPARISON_CHANGE": return {...base,gameType:"QUANTITY_COMPARISON_CHANGE",solvedQuestionIds:[]};
+    case "NON_STANDARD_MEASUREMENT":
+      return { ...base, gameType: "NON_STANDARD_MEASUREMENT", solvedStageIds: [] };
     case "QUANTITY":
       return {...base,gameType:"QUANTITY",placements:[]};
     case "PATTERN":
@@ -82,6 +85,11 @@ export function getGameProgress(
             : 0,
       };
     case "QUANTITY_COMPARISON_CHANGE": return {total:content.questions.length,correct:state.gameType==="QUANTITY_COMPARISON_CHANGE"?state.solvedQuestionIds.length:0};
+    case "NON_STANDARD_MEASUREMENT":
+      return {
+        total: content.stages.length,
+        correct: state.gameType === "NON_STANDARD_MEASUREMENT" ? state.solvedStageIds.length : 0,
+      };
     case "QUANTITY":
       return { total:content.baskets.flatMap(b=>b.requirements).reduce((n,r)=>n+r.count,0),correct:state.gameType==="QUANTITY"?state.placements.length:0 };
     case "PATTERN":
@@ -155,6 +163,10 @@ export function applyGameAction(
       break;
     case "QUANTITY_COMPARISON_CHANGE":
       if(state.gameType==="QUANTITY_COMPARISON_CHANGE") evaluation=evaluateComparisonChange(content,state,action);
+      break;
+    case "NON_STANDARD_MEASUREMENT":
+      if (state.gameType === "NON_STANDARD_MEASUREMENT")
+        evaluation = evaluateMeasurement(content, state, action);
       break;
     case "QUANTITY":
       if(state.gameType==="QUANTITY") evaluation=evaluateQuantity(content,state,action);
