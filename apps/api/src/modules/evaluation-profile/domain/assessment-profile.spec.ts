@@ -8,12 +8,11 @@ import {
   type CriterionState,
   type SkillState,
 } from './assessment-profile.js';
+import { levelForScore } from './assessment-profile-rules.js';
 
 const target: AssessmentProfileTarget = {
   childId: 'child-1',
   ageGroup: '3-4',
-  context: 'SCHOOL',
-  difficulty: 'MEDIUM',
   computedAt: new Date('2026-11-29T08:00:00Z'),
 };
 const criterionTarget = { ...target, criterionCode: '42' };
@@ -28,8 +27,8 @@ function evaluation(
     criterionCode: '42',
     versionId: 'version-1',
     ageGroup: target.ageGroup,
-    context: target.context,
-    difficulty: target.difficulty,
+    context: 'SCHOOL',
+    difficulty: 'MEDIUM',
     status: 'COMPLETED',
     completedAt: new Date('2026-11-27T17:01:00Z'),
     level: null,
@@ -61,8 +60,8 @@ function criterionState(
   return {
     ...criterionTarget,
     criterionCode,
-    ruleVersion: 'cs-score-v1',
-    scopeVersion: 'cognitive-games-v1',
+    ruleVersion: 'cs-score-v2',
+    scopeVersion: 'cognitive-games-v2',
     level: 'LEVEL_3',
     scoreCS: 75,
     windowEnd: '2026-12-28',
@@ -73,6 +72,10 @@ function criterionState(
     evidenceContentSetCount: 2,
     evidenceTaskCount: 15,
     sessionIds: ['a', 'b', 'c'],
+    evidenceBreakdown: {
+      context: { SCHOOL: 3, HOME: 0 },
+      difficulty: { EASY: 0, MEDIUM: 3, HARD: 0 },
+    },
     ...overrides,
   };
 }
@@ -84,8 +87,8 @@ function skillState(
   return {
     ...target,
     skillCode,
-    ruleVersion: 'ss-score-v1',
-    scopeVersion: 'cognitive-games-v1',
+    ruleVersion: 'ss-score-v2',
+    scopeVersion: 'cognitive-games-v2',
     level: 'LEVEL_3',
     scoreSS: 75,
     windowEnd: '2026-12-28',
@@ -101,15 +104,41 @@ describe('calculateCriterionState', () => {
       ...criterionTarget,
       scoreCS: (0 + 80 + 100) / 3,
       level: 'LEVEL_3',
-      ruleVersion: 'cs-score-v1',
-      scopeVersion: 'cognitive-games-v1',
+      ruleVersion: 'cs-score-v2',
+      scopeVersion: 'cognitive-games-v2',
       evidenceSessionCount: 3,
       evidenceDayCount: 2,
       evidenceContentSetCount: 2,
       evidenceTaskCount: 18,
       sessionIds: ['session-1', 'session-2', 'session-3'],
-      windowEnd: '2026-12-28',
+      // The oldest session ends 23:59 on 27/11 (Vietnam), so the snapshot holds through 27/12.
+      windowEnd: '2026-12-27',
       insufficientEvidenceReasons: [],
+    });
+  });
+
+  it('expires when its oldest session leaves the window, not its newest (days 1, 2, 25 → day 33)', () => {
+    const at = (day: number) => new Date(Date.UTC(2026, 9, day, 3));
+    const sessions = [
+      evaluation('day-1', { completedAt: at(1), versionId: 'v1' }),
+      evaluation('day-2', { completedAt: at(2), versionId: 'v2' }),
+      evaluation('day-25', { completedAt: at(25), versionId: 'v1' }),
+    ];
+    const onDay25 = calculateCriterionState(
+      { ...criterionTarget, computedAt: at(25) },
+      sessions,
+    );
+    expect(onDay25).toMatchObject({ level: 'LEVEL_3', windowEnd: '2026-10-31' });
+    // Day 33: only the day-25 session is left, so the result is LEVEL_0 again.
+    expect(
+      calculateCriterionState(
+        { ...criterionTarget, computedAt: new Date(Date.UTC(2026, 10, 2, 3)) },
+        sessions,
+      ),
+    ).toMatchObject({
+      level: 'LEVEL_0',
+      evidenceSessionCount: 1,
+      windowEnd: '2026-11-24',
     });
   });
 
@@ -206,26 +235,75 @@ describe('calculateCriterionState', () => {
     });
   });
 
-  it('does not mix children, criteria, contexts, difficulties, or evaluation versions', () => {
+  it('does not mix children, criteria, or evaluation versions', () => {
     const rejected = [
       evaluation('child', { childId: 'child-2' }),
       evaluation('criterion', { criterionCode: '43' }),
-      evaluation('home', { context: 'HOME' }),
-      evaluation('unknown-context', { context: null }),
-      evaluation('other-difficulty', { difficulty: 'EASY' }),
-      evaluation('unknown-difficulty', { difficulty: null }),
       evaluation('old-rule', { ruleVersion: 'ce-score-v1' }),
     ];
     expect(
       calculateCriterionState(criterionTarget, [...evidence, ...rejected])
         ?.sessionIds,
     ).toEqual(['session-1', 'session-2', 'session-3']);
+  });
+
+  it('combines school and home sessions at every difficulty with equal weight', () => {
+    // Two sessions at school and two at home: neither half alone has three sessions.
+    const mixed = [
+      evaluation('school-1', {
+        completedAt: new Date('2026-11-25T03:00:00Z'),
+        score: 91.67,
+        difficulty: 'EASY',
+      }),
+      evaluation('school-2', {
+        completedAt: new Date('2026-11-26T03:00:00Z'),
+        versionId: 'version-2',
+        score: 79.17,
+      }),
+      evaluation('home-1', {
+        completedAt: new Date('2026-11-27T12:00:00Z'),
+        context: 'HOME',
+        score: 45.83,
+      }),
+      evaluation('home-2', {
+        completedAt: new Date('2026-11-28T12:00:00Z'),
+        context: 'HOME',
+        difficulty: 'HARD',
+        score: 80,
+      }),
+    ];
+    expect(calculateCriterionState(criterionTarget, mixed)).toMatchObject({
+      scoreCS: (91.67 + 79.17 + 45.83 + 80) / 4,
+      level: 'LEVEL_3',
+      evidenceSessionCount: 4,
+      evidenceTaskCount: 20,
+      insufficientEvidenceReasons: [],
+      evidenceBreakdown: {
+        context: { SCHOOL: 2, HOME: 2 },
+        difficulty: { EASY: 1, MEDIUM: 2, HARD: 1 },
+      },
+    });
     expect(
-      calculateCriterionState({ ...criterionTarget, context: 'HOME' }, [
+      calculateCriterionState(criterionTarget, mixed, ['SCHOOL']),
+    ).toMatchObject({
+      scoreCS: null,
+      level: 'LEVEL_0',
+      sessionIds: ['school-1', 'school-2'],
+      evidenceBreakdown: { context: { SCHOOL: 2, HOME: 0 } },
+    });
+  });
+
+  it('reports sessions without a recorded context or difficulty and leaves them out', () => {
+    expect(
+      calculateCriterionState(criterionTarget, [
         ...evidence,
-        ...rejected,
-      ])?.sessionIds,
-    ).toEqual(['home']);
+        evaluation('unknown-context', { context: null }),
+        evaluation('unknown-difficulty', { difficulty: null }),
+      ]),
+    ).toMatchObject({
+      sessionIds: ['session-1', 'session-2', 'session-3'],
+      evidenceExclusionReasons: ['thiếu bối cảnh hoặc độ khó'],
+    });
   });
 
   it('excludes invalid, abandoned, and duplicate evidence without counting it as zero', () => {
@@ -237,7 +315,7 @@ describe('calculateCriterionState', () => {
       evaluation('missing-score', { score: null }),
       evaluation('invalid-score', { score: Number.NaN }),
       evaluation('below-minimum', { minimumItemsMet: false }),
-      evaluation('too-few-tasks', { scoredTaskCount: 4 }),
+      evaluation('no-scored-task', { scoredTaskCount: 0 }),
       evaluation('unverified-task-count', { scoredTaskCount: null }),
       evidence[0],
     ];
@@ -317,8 +395,8 @@ describe('calculateSkillState', () => {
         criterionState('44', { level: 'LEVEL_0', scoreCS: null }),
       ]),
     ).toMatchObject({
-      ruleVersion: 'ss-score-v1',
-      scopeVersion: 'cognitive-games-v1',
+      ruleVersion: 'ss-score-v2',
+      scopeVersion: 'cognitive-games-v2',
       scoreSS: null,
       level: 'LEVEL_0',
       criterionCount: 2,
@@ -389,8 +467,7 @@ describe('calculateSkillState', () => {
     const incompatible = [
       criterionState('44', { ruleVersion: 'cs-score-v0' }),
       criterionState('44', { scopeVersion: 'different-scope' }),
-      criterionState('44', { context: 'HOME' }),
-      criterionState('44', { difficulty: 'EASY' }),
+      criterionState('44', { ageGroup: '5-6' }),
       criterionState('44', { computedAt: new Date('2026-11-30T00:00:00Z') }),
     ];
     const remaining = [
@@ -454,8 +531,8 @@ describe('calculateChildDevelopmentProfile', () => {
       ...target,
       scoreCDP: (82.66667 + 77.44444 + 82.5) / 3,
       level: 'LEVEL_3',
-      ruleVersion: 'cdp-score-v1',
-      scopeVersion: 'cognitive-games-v1',
+      ruleVersion: 'cdp-score-v2',
+      scopeVersion: 'cognitive-games-v2',
       windowEnd: '2026-12-27',
     });
     expect(
@@ -471,11 +548,6 @@ describe('calculateChildDevelopmentProfile', () => {
     [
       'another age group',
       skillState('17', { ageGroup: '5-6' }),
-      'thiếu bằng chứng cho chuẩn 17',
-    ],
-    [
-      'another context',
-      skillState('17', { context: 'HOME' }),
       'thiếu bằng chứng cho chuẩn 17',
     ],
     [
@@ -508,4 +580,20 @@ describe('calculateChildDevelopmentProfile', () => {
       });
     },
   );
+});
+
+describe('levelForScore', () => {
+  it.each([
+    [null, 'LEVEL_0'],
+    [0, 'LEVEL_1'],
+    [39.999, 'LEVEL_1'],
+    [40, 'LEVEL_2'],
+    [59.999, 'LEVEL_2'],
+    [60, 'LEVEL_3'],
+    [84.999, 'LEVEL_3'],
+    [85, 'LEVEL_4'],
+    [100, 'LEVEL_4'],
+  ] as const)('maps %s to %s (40/60/85 thresholds)', (score, level) => {
+    expect(levelForScore(score)).toBe(level);
+  });
 });
