@@ -9,15 +9,20 @@ const criteriaForFourToSix = {
   '16': [...criteriaForThreeToFour['16'], '49'],
 } as const;
 
-/** Version the trial rules and the automated curriculum scope independently. */
+/**
+ * Version the trial rules and the automated curriculum scope independently.
+ * v2 (30/11/2026): one profile per child and age group, combining SCHOOL and HOME sessions and
+ * every difficulty with equal weight (BR-18, FR-4.1). v1 snapshots split by context and difficulty
+ * stay in the database as history and are no longer written.
+ */
 export const assessmentProfileRules = {
   sourceCriterionRuleVersion: 'ce-score-v2',
   ruleVersions: {
-    criterionState: 'cs-score-v1',
-    skillState: 'ss-score-v1',
-    childDevelopmentProfile: 'cdp-score-v1',
+    criterionState: 'cs-score-v2',
+    skillState: 'ss-score-v2',
+    childDevelopmentProfile: 'cdp-score-v2',
   },
-  scopeVersion: 'cognitive-games-v1',
+  scopeVersion: 'cognitive-games-v2',
   criteriaByAgeGroup: {
     '3-4': criteriaForThreeToFour,
     '4-5': criteriaForFourToSix,
@@ -38,6 +43,23 @@ export const assessmentProfileRules = {
     { minimumScore: 40, level: 'LEVEL_2' },
   ],
 } as const;
+
+type ThresholdLevel = 'LEVEL_1' | 'LEVEL_2' | 'LEVEL_3' | 'LEVEL_4';
+
+/**
+ * LEVEL for a score under the trial thresholds (system.md 6.3.1). Null means insufficient
+ * evidence (LEVEL_0), never 0%. Shared by every layer, from one session up to the profile.
+ */
+export function levelForScore(
+  score: number | null,
+): 'LEVEL_0' | ThresholdLevel {
+  if (score === null) return 'LEVEL_0';
+  return (
+    assessmentProfileRules.levelThresholds.find(
+      ({ minimumScore }) => score >= minimumScore,
+    )?.level ?? 'LEVEL_1'
+  );
+}
 
 export type AssessmentAgeGroup =
   keyof typeof assessmentProfileRules.criteriaByAgeGroup;
