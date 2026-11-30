@@ -1,18 +1,19 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useState } from "react";
 import { cognitiveCurriculum } from "@lumikids/shared";
 import type {
   AssessmentProfileResponse,
   ChildDevelopmentProfileView,
   CriterionLevel,
 } from "@lumikids/shared";
+import { Dialog } from "../classrooms/classroom-ui";
+import { difficultyLabels } from "../game-library/labels";
+import { EvidenceSummary, EvidenceChips } from "./evidence-summary";
 import { formatDateTime } from "../classrooms/format";
 
-type Context = AssessmentProfileResponse["contexts"][number];
 type Profile = ChildDevelopmentProfileView;
+type Breakdown = Profile["criteria"][number]["evidenceBreakdown"];
 
-const contextLabels = { SCHOOL: "Ở lớp", HOME: "Ở nhà" } as const;
-const difficultyLabels = { EASY: "Dễ", MEDIUM: "Vừa", HARD: "Khó" } as const;
 const percent = new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 2 });
 const emptyReason = "Chưa có lượt chơi phù hợp.";
 
@@ -26,7 +27,18 @@ const levelTone: Record<CriterionLevel, string> = {
 };
 
 const ageLabel = (ageGroup: string) => `${ageGroup.replace("-", "–")} tuổi`;
-const profileKey = (profile: Profile) => `${profile.ageGroup}:${profile.difficulty}`;
+
+/** "2 ở lớp · 1 ở nhà · Dễ 1, Trung bình 2"; zero counts are left out. */
+export function breakdownText(breakdown: Breakdown): string {
+  const places = [
+    breakdown.context.SCHOOL > 0 ? `${breakdown.context.SCHOOL} ở lớp` : null,
+    breakdown.context.HOME > 0 ? `${breakdown.context.HOME} ở nhà` : null,
+  ].filter(Boolean);
+  const levels = (["EASY", "MEDIUM", "HARD"] as const)
+    .filter((key) => breakdown.difficulty[key] > 0)
+    .map((key) => `${difficultyLabels[key]} ${breakdown.difficulty[key]}`);
+  return [...places, levels.join(", ")].filter(Boolean).join(" · ");
+}
 
 // Teachers read "Mức N"; the system code stays in the tooltip for support and audits.
 const levelNumber = (level: CriterionLevel) => level.replace("LEVEL_", "");
@@ -37,7 +49,7 @@ function LevelPill({ level }: { level: CriterionLevel }) {
       title={level}
       className={`inline-flex min-h-7 items-center rounded-full border px-3 text-xs font-semibold ${levelTone[level]}`}
     >
-      Mức {levelNumber(level)}
+      {level === "LEVEL_0" ? "Chưa đủ dữ liệu" : `Mức ${levelNumber(level)}`}
     </span>
   );
 }
@@ -57,45 +69,24 @@ function FirstReason({ reasons }: { reasons: readonly string[] }) {
 
 export function AssessmentProfileContent({ data }: { data: AssessmentProfileResponse }) {
   const ruleVersionFallback = data.ruleVersions.skillState;
-  const [context, setContext] = useState<Context>(data.contexts[0] ?? "SCHOOL");
-  const contextProfiles = data.profiles.filter((profile) => profile.context === context);
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const profile = contextProfiles.find((item) => profileKey(item) === selectedKey) ?? contextProfiles[0] ?? null;
+  const [selectedAge, setSelectedAge] = useState<string | null>(null);
+  const profile = data.profiles.find((item) => item.ageGroup === selectedAge) ?? data.profiles[0] ?? null;
   const [openSkill, setOpenSkill] = useState<string | null>(null);
+  const schoolOnly = !data.contexts.includes("HOME");
 
   return (
     <div className="min-w-0 space-y-5">
-      {data.contexts.length > 1 && (
-        <div role="tablist" aria-label="Nơi chơi" className="inline-flex rounded-full border border-line bg-paper p-1">
-          {data.contexts.map((item) => (
-            <button
-              key={item}
-              type="button"
-              role="tab"
-              aria-selected={context === item}
-              onClick={() => {
-                setContext(item);
-                setSelectedKey(null);
-              }}
-              className={`min-h-9 rounded-full px-4 text-sm font-semibold ${context === item ? "bg-leaf text-paper" : "text-ink-soft"}`}
-            >
-              {contextLabels[item]}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {contextProfiles.length > 1 && (
+      {data.profiles.length > 1 && (
         <label className="block text-sm">
-          <span className="mb-1 block text-ink-soft">Nhóm tuổi và độ khó</span>
+          <span className="mb-1 block text-ink-soft">Nhóm tuổi đánh giá</span>
           <select
-            value={profile ? profileKey(profile) : ""}
-            onChange={(event) => setSelectedKey(event.target.value)}
+            value={profile?.ageGroup ?? ""}
+            onChange={(event) => setSelectedAge(event.target.value)}
             className="min-h-11 w-full rounded-lg border border-line bg-paper px-3"
           >
-            {contextProfiles.map((item) => (
-              <option key={profileKey(item)} value={profileKey(item)}>
-                {ageLabel(item.ageGroup)} · {difficultyLabels[item.difficulty]}
+            {data.profiles.map((item) => (
+              <option key={item.ageGroup} value={item.ageGroup}>
+                {ageLabel(item.ageGroup)}
               </option>
             ))}
           </select>
@@ -108,15 +99,12 @@ export function AssessmentProfileContent({ data }: { data: AssessmentProfileResp
           <>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <LevelPill level={profile.level} />
-              <ScoreValue score={profile.scoreCDP} />
+              <ScoreValue score={profile.level === "LEVEL_0" ? null : profile.scoreCDP} />
             </div>
-            <p className="mt-1 text-sm text-ink-soft">{ageLabel(profile.ageGroup)} · {difficultyLabels[profile.difficulty]}</p>
-            {profile.level === "LEVEL_0" && (
-              <div className="mt-2 space-y-1">
-                <p className="text-sm font-medium text-ink-soft">Chưa đủ dữ liệu</p>
-                <FirstReason reasons={profile.insufficientEvidenceReasons} />
-              </div>
-            )}
+            <p className="mt-1 text-sm text-ink-soft">
+              {ageLabel(profile.ageGroup)} · {schoolOnly ? "chỉ gồm lượt chơi ở lớp" : "gồm lượt chơi ở lớp và ở nhà"}
+            </p>
+            <EvidenceSummary level={profile.level} lastSufficient={profile.lastSufficient} reasons={profile.insufficientEvidenceReasons} />
           </>
         ) : (
           <>
@@ -142,13 +130,12 @@ export function AssessmentProfileContent({ data }: { data: AssessmentProfileResp
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <LevelPill level={level} />
-                <ScoreValue score={skill?.scoreSS ?? null} />
+                <ScoreValue score={level === "LEVEL_0" ? null : skill?.scoreSS ?? null} />
               </div>
-              {level === "LEVEL_0" && <p className="text-sm font-medium text-ink-soft">Chưa đủ dữ liệu</p>}
+              <EvidenceSummary level={level} lastSufficient={skill?.lastSufficient ?? null} reasons={reasons} />
               <p title={skill?.ruleVersion ?? ruleVersionFallback} className="text-xs text-ink-soft">
                 {skill?.criterionCount ?? 0} / {criterions.length} chỉ số có bằng chứng
               </p>
-              {level === "LEVEL_0" && <FirstReason reasons={reasons} />}
               <button
                 type="button"
                 onClick={() => setOpenSkill(skillCode)}
@@ -181,38 +168,12 @@ export function AssessmentProfileContent({ data }: { data: AssessmentProfileResp
   );
 }
 
-function ProfileDialog({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      aria-labelledby={titleId}
-      onClose={onClose}
-      onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
-      className="m-auto max-h-[85vh] w-[min(40rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-line bg-paper p-0 text-ink backdrop:bg-ink/40"
-    >
-      <div className="flex items-start justify-between gap-3 border-b border-line p-4">
-        <h2 id={titleId} className="text-base font-semibold [overflow-wrap:anywhere]">{title}</h2>
-        <button type="button" onClick={() => ref.current?.close()} className="min-h-11 shrink-0 rounded-lg px-3 text-sm font-semibold text-ink-soft hover:text-ink">
-          Đóng
-        </button>
-      </div>
-      <div className="p-4">{children}</div>
-    </dialog>
-  );
-}
-
 function SkillDialog({ skillCode, profile, onClose }: { skillCode: string; profile: Profile | null; onClose: () => void }) {
   const title = profile ? `Chuẩn ${skillCode} · ${ageLabel(profile.ageGroup)}` : `Chuẩn ${skillCode}`;
   return (
-    <ProfileDialog title={title} onClose={onClose}>
+    <Dialog title={title} onClose={onClose} wide>
       <SkillDetail skillCode={skillCode} profile={profile} />
-    </ProfileDialog>
+    </Dialog>
   );
 }
 
@@ -231,7 +192,7 @@ export function SkillDetail({ skillCode, profile }: { skillCode: string; profile
                 <span className="text-sm font-semibold text-ink">Chỉ số {criterionCode}</span>
                 <LevelPill level={criterion?.level ?? "LEVEL_0"} />
                 <span className="text-sm font-medium tabular-nums text-ink">
-                  {criterion?.scoreCS === null || criterion?.scoreCS === undefined ? "—" : percent.format(criterion.scoreCS / 100)}
+                  {criterion?.level === "LEVEL_0" || criterion?.scoreCS === null || criterion?.scoreCS === undefined ? "—" : percent.format(criterion.scoreCS / 100)}
                 </span>
               </div>
               <p className="text-sm text-ink-soft [overflow-wrap:anywhere]">{description}</p>
@@ -240,7 +201,11 @@ export function SkillDetail({ skillCode, profile }: { skillCode: string; profile
                   <p className="text-xs text-ink-soft">
                     <span title={criterion.ruleVersion}>{criterion.evidenceSessionCount} phiên · {criterion.evidenceDayCount} ngày · {criterion.evidenceTaskCount} nhiệm vụ</span>
                   </p>
-                  <FirstReason reasons={[...criterion.insufficientEvidenceReasons, ...criterion.evidenceExclusionReasons]} />
+                  {criterion.evidenceSessionCount > 0 && (
+                    <EvidenceChips breakdown={criterion.evidenceBreakdown} />
+                  )}
+                  <EvidenceSummary level={criterion.level} lastSufficient={criterion.lastSufficient} reasons={[...criterion.insufficientEvidenceReasons, ...criterion.evidenceExclusionReasons]} />
+                  {criterion.level !== "LEVEL_0" && <FirstReason reasons={criterion.evidenceExclusionReasons} />}
                 </>
               ) : (
                 <p className="text-xs text-ink-soft">{emptyReason}</p>
