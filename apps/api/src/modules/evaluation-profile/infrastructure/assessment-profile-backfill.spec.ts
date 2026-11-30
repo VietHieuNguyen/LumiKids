@@ -1,23 +1,24 @@
 import type { PrismaService } from '../../../prisma/prisma.service.js';
+import type { PrismaAdaptiveStates } from '../../adaptive/infrastructure/prisma-adaptive-states.js';
 import { PrismaAssessmentSnapshots } from './prisma-assessment-snapshots.js';
 
 const asOf = new Date('2026-11-29T10:00:00.000Z');
-const scope = {
-  childId: 'child',
-  ageGroup: '5-6',
-  context: 'SCHOOL',
-  difficulty: 'EASY',
-};
+const scope = { childId: 'child', ageGroup: '5-6' };
 const base = {
   ...scope,
+  context: null,
+  difficulty: null,
   computedAt: asOf,
-  scopeVersion: 'cognitive-games-v1',
+  scopeVersion: 'cognitive-games-v2',
 };
-const windowEnd = new Date('2026-12-29');
+// Oldest evidence ends 28/11 (Vietnam), so the stored snapshot holds through 28/12.
+const windowEnd = new Date('2026-12-28');
 const dates = [new Date(+asOf - 86_400_000), asOf, asOf];
 const evaluations = [100, 75, 50];
 const evidence = dates.map((endedAt, index) => ({
   ...scope,
+  context: 'SCHOOL',
+  difficulty: index === 2 ? 'MEDIUM' : 'EASY',
   endedAt,
   sessionId: String(index),
   versionId: index ? 'second' : 'first',
@@ -35,7 +36,7 @@ const current = {
   criterion: {
     ...base,
     criterionCode: '42',
-    ruleVersion: 'cs-score-v1',
+    ruleVersion: 'cs-score-v2',
     windowEnd,
     level: 'LEVEL_3',
     scoreCS: 75,
@@ -46,11 +47,15 @@ const current = {
     sessionIds: ['0', '1', '2'],
     insufficientEvidenceReasons: [],
     evidenceExclusionReasons: [],
+    evidenceBreakdown: {
+      context: { SCHOOL: 3, HOME: 0 },
+      difficulty: { EASY: 2, MEDIUM: 1, HARD: 0 },
+    },
   },
   skill: {
     ...base,
     skillCode: '15',
-    ruleVersion: 'ss-score-v1',
+    ruleVersion: 'ss-score-v2',
     windowEnd: null,
     level: 'LEVEL_0',
     scoreSS: null,
@@ -62,7 +67,7 @@ const current = {
   },
   profile: {
     ...base,
-    ruleVersion: 'cdp-score-v1',
+    ruleVersion: 'cdp-score-v2',
     windowEnd: null,
     level: 'LEVEL_0',
     scoreCDP: null,
@@ -82,7 +87,6 @@ function fixture() {
     $queryRaw: vi.fn().mockResolvedValue([
       { ...scope, criterionCode: '42', sessions: 3 },
       { ...scope, ageGroup: null, criterionCode: '42', sessions: 4 },
-      { ...scope, context: null, criterionCode: '42', sessions: 2 },
       { ...scope, criterionCode: '52', sessions: 1 },
     ]),
     $executeRaw: vi.fn().mockResolvedValue(0),
@@ -97,10 +101,18 @@ function fixture() {
   const prisma = {
     $transaction: (run: (db: typeof tx) => Promise<unknown>) => run(tx),
   };
+  const adaptive = {
+    plan: vi.fn().mockResolvedValue([]),
+    write: vi.fn(),
+  };
   return {
     tx,
     create,
-    writer: new PrismaAssessmentSnapshots(prisma as unknown as PrismaService),
+    adaptive,
+    writer: new PrismaAssessmentSnapshots(
+      prisma as unknown as PrismaService,
+      adaptive as unknown as PrismaAdaptiveStates,
+    ),
   };
 }
 
@@ -113,6 +125,7 @@ describe('Assessment profile backfill preview', () => {
       criterionStateSnapshots: 1,
       skillStateSnapshots: 1,
       childDevelopmentProfileSnapshots: 1,
+      adaptiveStateSnapshots: 0,
     });
     expect(create).not.toHaveBeenCalled();
     expect(tx.$executeRaw).toHaveBeenCalledTimes(2);
@@ -131,8 +144,24 @@ describe('Assessment profile backfill preview', () => {
       criterionStateSnapshots: 0,
       skillStateSnapshots: 0,
       childDevelopmentProfileSnapshots: 0,
+      adaptiveStateSnapshots: 0,
     });
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('counts ADAPT-1 changes for the eligible criteria without writing them in a dry run', async () => {
+    const { adaptive, writer } = fixture();
+    adaptive.plan.mockResolvedValue([{ criterionCode: '42' }]);
+    await expect(writer.backfill('dry-run', asOf)).resolves.toMatchObject({
+      adaptiveStateSnapshots: 1,
+    });
+    expect(adaptive.plan).toHaveBeenCalledWith(
+      expect.anything(),
+      scope,
+      ['42'],
+      asOf,
+    );
+    expect(adaptive.write).not.toHaveBeenCalled();
   });
 
   it('plans only the criterion snapshot when its score changes without changing higher layers', async () => {
