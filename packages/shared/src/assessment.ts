@@ -29,6 +29,22 @@ export const criterionPerformanceSchema = z.object({
   attemptCount: z.number().int().min(0),
 });
 
+/** NON_STANDARD_MEASUREMENT: one confirmed stage of the session (recorded only, never scored apart). */
+export const measurementStageResultSchema = z.object({
+  stageId: z.string(),
+  kind: z.enum(["HORIZONTAL_LENGTH", "VERTICAL_HEIGHT", "CAPACITY"]),
+  /** Confirmations of this stage. */
+  attempts: z.number().int().min(0),
+  /** Board adjustments (place, move, remove, pour, undo) summed over its confirmations. */
+  adjustmentCount: z.number().int().min(0),
+  /** Overflowing pours reported with its confirmations (capacity only). */
+  overflowCount: z.number().int().min(0),
+  /** F: right on the first confirmation; R: right later; UNFINISHED: never right. */
+  outcome: z.enum(["F", "R", "UNFINISHED"]),
+  /** Amount chosen at the last confirmation; null when never confirmed. */
+  finalAnswer: z.number().int().nullable(),
+});
+
 /** Value object of a PlaySession, derived from its InteractionEvents. Not used for the score. */
 export const sessionPerformanceSchema = z.object({
   totalItemCount: z.number().int().min(0),
@@ -38,6 +54,13 @@ export const sessionPerformanceSchema = z.object({
   completionDurationSeconds: z.number().min(0).nullable(),
   criterionCode: z.string().nullable(),
   criterionPerformance: criterionPerformanceSchema,
+  /**
+   * Parts of the criterion the game actually assessed, when it covers only part of it
+   * (NON_STANDARD_MEASUREMENT: LENGTH, HEIGHT, CAPACITY for Chỉ số 44). Absent for other games.
+   */
+  measuredAspects: z.array(z.enum(["LENGTH", "HEIGHT", "CAPACITY"])).optional(),
+  /** NON_STANDARD_MEASUREMENT: each stage separately. */
+  measurementStages: z.array(measurementStageResultSchema).optional(),
 });
 
 export const criterionEvaluationViewSchema = z.object({
@@ -57,6 +80,7 @@ export const criterionEvaluationViewSchema = z.object({
 export type CriterionLevel = z.infer<typeof criterionLevelSchema>;
 export type CriterionPerformance = z.infer<typeof criterionPerformanceSchema>;
 export type SessionPerformance = z.infer<typeof sessionPerformanceSchema>;
+export type MeasurementStageResult = z.infer<typeof measurementStageResultSchema>;
 export type CriterionEvaluationView = z.infer<
   typeof criterionEvaluationViewSchema
 >;

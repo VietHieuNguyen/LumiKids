@@ -1,17 +1,35 @@
 import { z } from "zod";
 import { criterionLevelSchema } from "./assessment.js";
-import { gameDifficultySchema } from "./game-content/authoring.js";
 
 const ageGroupSchema = z.enum(["3-4", "4-5", "5-6"]);
 const contextSchema = z.enum(["SCHOOL", "HOME"]);
 const scoreSchema = z.number().min(0).max(100).nullable();
 const countSchema = z.number().int().nonnegative();
+/**
+ * The latest result of the same layer that had enough evidence, kept for a profile whose current
+ * result is LEVEL_0 ("lần đánh giá gần nhất"). Null when there was none, or the viewer may not see it.
+ */
+const lastSufficientSchema = z
+  .object({
+    level: criterionLevelSchema,
+    score: z.number().min(0).max(100),
+    computedAt: z.iso.datetime(),
+  })
+  .nullable();
+
 const snapshotSchema = z.object({
   ruleVersion: z.string(),
   level: criterionLevelSchema,
   computedAt: z.iso.datetime(),
   windowEnd: z.iso.date().nullable(),
   insufficientEvidenceReasons: z.array(z.string()),
+  lastSufficient: lastSufficientSchema,
+});
+
+/** Evidence sessions per context and per difficulty (v2 combines them into one profile). */
+const evidenceBreakdownSchema = z.object({
+  context: z.object({ SCHOOL: countSchema, HOME: countSchema }),
+  difficulty: z.object({ EASY: countSchema, MEDIUM: countSchema, HARD: countSchema }),
 });
 
 const criterionStateViewSchema = snapshotSchema.extend({
@@ -22,6 +40,7 @@ const criterionStateViewSchema = snapshotSchema.extend({
   evidenceContentSetCount: countSchema,
   evidenceTaskCount: countSchema,
   evidenceExclusionReasons: z.array(z.string()),
+  evidenceBreakdown: evidenceBreakdownSchema,
 });
 
 const skillStateViewSchema = snapshotSchema.extend({
@@ -32,8 +51,6 @@ const skillStateViewSchema = snapshotSchema.extend({
 
 const childDevelopmentProfileViewSchema = snapshotSchema.extend({
   ageGroup: ageGroupSchema,
-  context: contextSchema,
-  difficulty: gameDifficultySchema,
   scopeVersion: z.string(),
   scoreCDP: scoreSchema,
   criteria: z.array(criterionStateViewSchema),
@@ -42,6 +59,7 @@ const childDevelopmentProfileViewSchema = snapshotSchema.extend({
 
 export const assessmentProfileResponseSchema = z.object({
   childId: z.uuid(),
+  /** Contexts the profiles draw on: both, or SCHOOL only when the viewer may not see home practice. */
   contexts: z.array(contextSchema),
   scopeVersion: z.string(),
   ruleVersions: z.object({
@@ -53,6 +71,8 @@ export const assessmentProfileResponseSchema = z.object({
 });
 
 export type AssessmentContext = z.infer<typeof contextSchema>;
+export type LastSufficientResult = z.infer<typeof lastSufficientSchema>;
+export type EvidenceBreakdown = z.infer<typeof evidenceBreakdownSchema>;
 export type CriterionStateView = z.infer<typeof criterionStateViewSchema>;
 export type ChildDevelopmentProfileView = z.infer<typeof childDevelopmentProfileViewSchema>;
 export type AssessmentProfileResponse = z.infer<typeof assessmentProfileResponseSchema>;
