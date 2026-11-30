@@ -17,7 +17,7 @@ function Picture({
   url: string;
   label: string;
   onError: () => void;
-  fit: "contain" | "cover";
+  fit: "contain" | "cover" | "fill";
 }) {
   const [failed, setFailed] = useState(false);
   if (failed)
@@ -38,7 +38,7 @@ function Picture({
       aria-label={readableGameText(label)}
       draggable={false}
       referrerPolicy="no-referrer"
-      className={`h-full w-full select-none ${fit === "cover" ? "object-cover" : "object-contain"}`}
+      className={`h-full w-full select-none ${fit === "fill" ? "object-fill" : fit === "cover" ? "object-cover" : "object-contain"}`}
       onError={() => {
         setFailed(true);
         onError();
@@ -62,7 +62,7 @@ export function GamePicture({
   assetRevisions?: AssetRevisions;
   onAssetError?: AssetErrorHandler;
   className?: string;
-  fit?: "contain" | "cover";
+  fit?: "contain" | "cover" | "fill";
 }) {
   const url = assetId ? assetUrls[assetId] : undefined;
   const revision = assetId ? (assetRevisions?.[assetId] ?? 0) : 0;

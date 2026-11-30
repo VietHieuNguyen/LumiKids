@@ -8,7 +8,7 @@
     "start": "next start --port 3000",
     "typecheck": "pnpm --filter @lumikids/shared build && next typegen && tsc --noEmit",
     "lint": "eslint",
-    "test": "pnpm test:game-assets && pnpm test:landing && pnpm test:game-runtime && pnpm test:savanna-scene && pnpm test:game-preview && pnpm test:game-creation && pnpm test:gameplay && pnpm test:classrooms && pnpm test:voice && pnpm test:comparison-change && pnpm test:assessment-profile",
+    "test": "pnpm test:game-assets && pnpm test:landing && pnpm test:game-runtime && pnpm test:savanna-scene && pnpm test:game-preview && pnpm test:game-creation && pnpm test:gameplay && pnpm test:classrooms && pnpm test:voice && pnpm test:comparison-change && pnpm test:assessment-profile && pnpm test:recommendations && pnpm test:measurement",
     "test:classrooms": "node --experimental-default-type=module --experimental-strip-types --test tests/classrooms.test.mjs",
     "test:gameplay": "node --experimental-default-type=module --experimental-strip-types --test tests/gameplay.test.mjs",
     "test:game-creation": "pnpm --filter @lumikids/shared build && node --import ./tests/register-tsx.mjs --test tests/game-creation.test.mjs",
@@ -19,6 +19,8 @@
     "test:game-runtime": "pnpm --filter @lumikids/shared build && node --experimental-default-type=module --experimental-strip-types --test tests/game-runtime.test.mjs",
     "test:voice": "node --experimental-default-type=module --experimental-strip-types --test tests/voice-instruction.test.mjs",
     "test:assessment-profile": "node --import ./tests/register-tsx.mjs --test tests/assessment-profile.test.mjs",
+    "test:measurement": "node --import ./tests/register-tsx.mjs --test tests/measurement.test.mjs",
+    "test:recommendations": "node --import ./tests/register-tsx.mjs --test tests/recommendations.test.mjs",
     "test:comparison-change": "node --import ./tests/register-tsx.mjs --test tests/comparison-change.test.mjs"
   },
   "dependencies": {

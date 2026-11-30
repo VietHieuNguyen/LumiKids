@@ -539,3 +539,27 @@ test("playing, completion and reset only use read-URL GETs: no PlaySession/event
   assert.ok(requests.every((request) => request.method === "GET"));
   resolver.stop();
 });
+
+
+test("resolver forwards, renews and clears visual bounds without changing URLs", async () => {
+  const clock = fakeClock();
+  const bounds = { left: 0.1, top: 0.2, right: 0.9, bottom: 0.8 };
+  let current = bounds;
+  let fail = false;
+  const resolver = createPreviewAssetResolver(["a", "b"], { getReadUrl: async (id) => {
+    if (fail) throw new Error("offline");
+    return { ...resource(clock, id), visualBounds: id === "a" ? current : null };
+  } }, clock);
+  resolver.start();
+  await settled(resolver);
+  assert.deepEqual(resolver.getSnapshot().assetBounds, { a: bounds, b: null });
+  assert.equal(resolver.getSnapshot().urls.a, resource(clock, "a").url);
+  current = { ...bounds, left: 0.3 };
+  await resolver.retry();
+  assert.deepEqual(resolver.getSnapshot().assetBounds.a, current);
+  fail = true;
+  await resolver.retry();
+  assert.equal(resolver.getSnapshot().assetBounds.a, null);
+  assert.equal(resolver.getSnapshot().urls.a, undefined);
+  resolver.stop();
+});

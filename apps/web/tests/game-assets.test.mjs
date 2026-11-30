@@ -343,7 +343,7 @@ test("presigned URL stays unchanged, in-memory cache/single-flight avoid repeate
     api.getReadUrl(asset.id),
     api.getReadUrl(asset.id),
   ]);
-  assert.deepEqual(first, signed);
+  assert.deepEqual(first, { ...signed, visualBounds: null });
   assert.equal(second.url, signed.url);
   assert.equal(requests, 1);
   await api.getReadUrl(asset.id);

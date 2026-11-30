@@ -1,3 +1,4 @@
+import { parseVisualBounds } from "@lumikids/shared";
 import type {
   AssetMetadata,
   AssetPage,
@@ -147,7 +148,12 @@ export function parseAssetReadUrl(value: unknown): AssetReadUrl {
   } catch {
     return invalidResponse();
   }
-  return value as unknown as AssetReadUrl;
+  return {
+    url: value.url,
+    expiresIn: value.expiresIn,
+    expiresAt: value.expiresAt,
+    visualBounds: parseVisualBounds(value.visualBounds),
+  };
 }
 
 // One instance per access token; private URLs live only in this in-memory cache.

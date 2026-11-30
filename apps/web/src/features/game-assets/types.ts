@@ -1,3 +1,5 @@
+import type { VisualBounds } from "@lumikids/shared";
+
 export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 export type AssetStatus = "ACTIVE" | "INACTIVE";
@@ -43,6 +45,8 @@ export interface AssetReadUrl {
   url: string;
   expiresIn: number;
   expiresAt: string;
+  /** Visible box of the picture (0..1), or null when not recorded. Used to size measured objects. */
+  visualBounds: VisualBounds | null;
 }
 export interface AttributeRow {
   id: string;
