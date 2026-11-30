@@ -8,12 +8,18 @@ import type {
   QuantityInteraction,
   CompareQuantitiesInteraction, ConfirmQuantityChangeInteraction,
   ConfirmMeasurementInteraction,
+  SelectShapeInteraction,
+  SetClockInteraction,
+  ConfirmTimeSequenceInteraction,
   GameInteraction,
   HintInteraction,
 } from "../game-content/interaction.schema.js";
 
 export type GameAction =
   | Pick<ConfirmMeasurementInteraction, "actionType" | "sourceId" | "selectedAnswer" | "blocks" | "pours" | "adjustmentCount">
+  | Pick<SelectShapeInteraction, "actionType" | "sourceId" | "targetId">
+  | Pick<SetClockInteraction, "actionType" | "sourceId" | "hands" | "adjustmentCount">
+  | Pick<ConfirmTimeSequenceInteraction, "actionType" | "sourceId" | "placements">
   | Pick<CompareQuantitiesInteraction,"actionType"|"sourceId"|"targetId">
   | Pick<ConfirmQuantityChangeInteraction,"actionType"|"sourceId"|"count">
   | Pick<CountingInteraction, "actionType" | "sourceId">
@@ -51,7 +57,12 @@ export interface QuantityState extends BaseState { gameType: "QUANTITY"; placeme
 export interface ComparisonChangeState extends BaseState { gameType:"QUANTITY_COMPARISON_CHANGE"; solvedQuestionIds:readonly string[] }
 /** Stages solved so far; the board itself (blocks, water) is local UI state until confirmed. */
 export interface MeasurementState extends BaseState { gameType: "NON_STANDARD_MEASUREMENT"; solvedStageIds: readonly string[] }
-export type GameState = MeasurementState | ComparisonChangeState | QuantityState | CountingState | MatchingState | ClassificationState | PatternState;
+/** Questions answered correctly so far, in the fixed question order. */
+export interface ShapeRecognitionState extends BaseState { gameType: "SHAPE_RECOGNITION"; solvedQuestionIds: readonly string[] }
+/** Questions answered correctly so far; the hands themselves are local UI state until confirmed. */
+export interface ClockTimeState extends BaseState { gameType: "CLOCK_TIME"; solvedQuestionIds: readonly string[] }
+export interface TimeSequenceState extends BaseState { gameType: "TIME_SEQUENCE"; solvedStageIds: readonly string[] }
+export type GameState = TimeSequenceState | ClockTimeState | ShapeRecognitionState | MeasurementState | ComparisonChangeState | QuantityState | CountingState | MatchingState | ClassificationState | PatternState;
 export interface GameProgress {
   correct: number;
   total: number;

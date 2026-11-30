@@ -191,6 +191,24 @@ export type {
   MeasurementPours,
 } from "./game-content/interaction.schema.js";
 
+export * from "./game-content/shape-recognition.schema.js";
+export * from "./game-runtime/shape-recognition.js";
+export type { ShapeRecognitionState } from "./game-runtime/types.js";
+export { selectShapeInteractionSchema } from "./game-content/interaction.schema.js";
+export type { SelectShapeInteraction } from "./game-content/interaction.schema.js";
+
+export * from "./game-content/clock-time.schema.js";
+export * from "./game-runtime/clock-time.js";
+export type { ClockTimeState } from "./game-runtime/types.js";
+export { setClockInteractionSchema } from "./game-content/interaction.schema.js";
+export type { SetClockInteraction } from "./game-content/interaction.schema.js";
+
+export * from "./game-content/time-sequence.schema.js";
+export * from "./game-runtime/time-sequence.js";
+export type { TimeSequenceState } from "./game-runtime/types.js";
+export { confirmTimeSequenceInteractionSchema, timeSequencePlacementSchema } from "./game-content/interaction.schema.js";
+export type { ConfirmTimeSequenceInteraction, TimeSequencePlacement } from "./game-content/interaction.schema.js";
+
 export * from "./classroom-batch.js";
 
 export * from "./assessment-profile.js";

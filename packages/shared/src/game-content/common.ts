@@ -10,6 +10,9 @@ export const gameTypeSchema = z.enum([
   "QUANTITY",
   "QUANTITY_COMPARISON_CHANGE",
   "NON_STANDARD_MEASUREMENT",
+  "SHAPE_RECOGNITION",
+  "CLOCK_TIME",
+  "TIME_SEQUENCE",
 ]);
 export type GameType = z.infer<typeof gameTypeSchema>;
 

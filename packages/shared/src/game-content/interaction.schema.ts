@@ -47,6 +47,41 @@ export const hintInteractionSchema = z.strictObject({
 });
 export const quantityInteractionSchema = z.strictObject({...eventShape,actionType:z.literal("QUANTITY_DROP"),targetId:gameElementIdSchema});
 export type QuantityInteraction = z.infer<typeof quantityInteractionSchema>;
+/**
+ * CLOCK_TIME: sent only when the child confirms a question (sourceId = question id), with where the
+ * hands were left. Turning the hands before confirming is local UI state and never an event.
+ */
+export const setClockInteractionSchema = z.strictObject({
+  ...eventShape,
+  actionType: z.literal("SET_CLOCK"),
+  hands: z.strictObject({
+    hour: z.number().finite().min(0).lt(12),
+    minute: z.number().finite().min(0).lt(60),
+  }),
+  /** Hand moves before confirming (recorded, never scored). */
+  adjustmentCount: z.number().int().min(0).max(1000),
+});
+export type SetClockInteraction = z.infer<typeof setClockInteractionSchema>;
+/**
+ * TIME_SEQUENCE: sent only when the child confirms a stage (sourceId = stage id), with the board as
+ * left: each slot (a hidden day, or YESTERDAY/TODAY/TOMORROW) and the card placed on it (a day, or a
+ * card id). Dragging and swapping cards before confirming is local UI state and never an event.
+ */
+export const timeSequencePlacementSchema = z.strictObject({ slotId: gameElementIdSchema, cardId: gameElementIdSchema });
+export const confirmTimeSequenceInteractionSchema = z.strictObject({
+  ...eventShape,
+  actionType: z.literal("CONFIRM_TIME_SEQUENCE"),
+  placements: z.array(timeSequencePlacementSchema).min(1).max(7),
+});
+export type TimeSequencePlacement = z.infer<typeof timeSequencePlacementSchema>;
+export type ConfirmTimeSequenceInteraction = z.infer<typeof confirmTimeSequenceInteractionSchema>;
+/** SHAPE_RECOGNITION: the child picks an option (targetId) for a question (sourceId). */
+export const selectShapeInteractionSchema = z.strictObject({
+  ...eventShape,
+  actionType: z.literal("SELECT_SHAPE"),
+  targetId: gameElementIdSchema,
+});
+export type SelectShapeInteraction = z.infer<typeof selectShapeInteractionSchema>;
 export const compareQuantitiesInteractionSchema=z.strictObject({...eventShape,actionType:z.literal("COMPARE_QUANTITIES"),targetId:z.enum(["GT","LT","EQ"])});
 export const confirmQuantityChangeInteractionSchema=z.strictObject({...eventShape,actionType:z.literal("CONFIRM_QUANTITY_CHANGE"),count:z.number().int().min(0).max(10)});
 /**
@@ -91,6 +126,9 @@ export const gameInteractionSchema = z.discriminatedUnion("actionType", [
   compareQuantitiesInteractionSchema,
   confirmQuantityChangeInteractionSchema,
   confirmMeasurementInteractionSchema,
+  selectShapeInteractionSchema,
+  setClockInteractionSchema,
+  confirmTimeSequenceInteractionSchema,
   hintInteractionSchema,
 ]);
 export type CountingInteraction = z.infer<typeof countingInteractionSchema>;

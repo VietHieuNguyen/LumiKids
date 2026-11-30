@@ -8,6 +8,9 @@ import type {
   QuantityContent,
   ComparisonChangeContent,
   MeasurementContent,
+  ShapeRecognitionContent,
+  ClockTimeContent,
+  TimeSequenceContent,
 } from "../dist/index.js";
 
 // Compile-only consumer checks: public declarations must preserve discrimination.
@@ -58,6 +61,24 @@ export function narrowContent(content: GameContent): number {
       void task.units;
       return task.stages.length;
     }
+    case "SHAPE_RECOGNITION": {
+      const task: ShapeRecognitionContent = content;
+      // @ts-expect-error The answer belongs to each question, never to the whole game.
+      void task.correctOptionId;
+      return task.questions.length;
+    }
+    case "CLOCK_TIME": {
+      const task: ClockTimeContent = content;
+      // @ts-expect-error The asked hour belongs to each question, never to the whole game.
+      void task.hour;
+      return task.questions.length;
+    }
+    case "TIME_SEQUENCE": {
+      const task: TimeSequenceContent = content;
+      // @ts-expect-error Answers belong to each stage, never to the whole game.
+      void task.answer;
+      return task.stages.length;
+    }
     default: {
       const exhaustive: never = content;
       return exhaustive;
@@ -76,11 +97,20 @@ export function narrowInteraction(event: GameInteraction): string {
     case "FILL_PATTERN":
     case "QUANTITY_DROP":
     case "COMPARE_QUANTITIES":
+    case "SELECT_SHAPE":
       return event.targetId;
     case "CONFIRM_QUANTITY_CHANGE":
       // @ts-expect-error A count confirmation has no drop target.
       void event.targetId;
       return String(event.count);
+    case "SET_CLOCK":
+      // @ts-expect-error A clock confirmation has no drop target.
+      void event.targetId;
+      return String(event.hands.hour);
+    case "CONFIRM_TIME_SEQUENCE":
+      // @ts-expect-error A time board confirmation has no single drop target.
+      void event.targetId;
+      return event.placements[0].cardId;
     case "CONFIRM_MEASUREMENT":
       // @ts-expect-error A measurement confirmation has no drop target.
       void event.targetId;
