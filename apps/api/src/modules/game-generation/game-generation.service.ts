@@ -38,6 +38,12 @@ import { validateGeneratedContent } from './game-validation.js';
 import { normalizeHabitatAnswers } from './habitat-validation.js';
 import { pickPatternAssets } from './pattern-composition.js';
 import { composeQuantity } from './quantity-composition.js';
+import {
+  MEASUREMENT_ROLE_TERMS,
+  composeMeasurement,
+  measurementChoices,
+  seededRandom,
+} from './measurement-composition.js';
 import { prepareComparisonVoice } from './comparison-change-validation.js';
 import { prepareVoiceInstructions } from './voice-instruction.js';
 
@@ -102,6 +108,8 @@ export class GameGenerationService {
       }
       if (input.gameType === 'PATTERN')
         return await this.composePattern(user, input, requestId);
+      if (input.gameType === 'NON_STANDARD_MEASUREMENT')
+        return await this.composeMeasurementGame(user, input, requestId);
       if (!this.config.url || !this.config.token)
         throw new ApiProblem('AI_NOT_CONFIGURED');
       if (input.gameType !== 'QUANTITY_COMPARISON_CHANGE')
@@ -264,6 +272,92 @@ export class GameGenerationService {
         }
       }
     }
+  }
+
+  /** ACTIVE role-tagged pictures; ids the adult chose are read directly so a search cap never drops them. */
+  private async measurementCandidates(user: Principal, chosenIds: string[]) {
+    const found = await this.assets.generationCandidates(
+      user,
+      MEASUREMENT_ROLE_TERMS,
+    );
+    const known = new Set(found.map((row) => row.id));
+    const missing = chosenIds.filter((id) => !known.has(id));
+    const chosen = missing.length
+      ? await this.assets.generationAssets(user, missing)
+      : [];
+    return [...found, ...chosen]
+      .filter((row) => row.status === 'ACTIVE')
+      .map(toCandidate);
+  }
+
+  /**
+   * Pictures the adult may pick per measurement stage, each with a short-lived read URL (Teacher has
+   * no asset-library permission). Only role-tagged ACTIVE pictures are listed, at most 24 per stage;
+   * an empty list means the stage cannot be created now. No other metadata is returned.
+   */
+  async measurementAssetChoices(user: Principal) {
+    if (
+      !buildAbility(user).can('GENERATE_GAME_CONTENT', 'GameContentGeneration')
+    )
+      throw new ForbiddenException();
+    const groups = measurementChoices(await this.measurementCandidates(user, []));
+    const describe = async (asset: { id: string; name: string; objectType: string }) => ({
+      id: asset.id,
+      name: asset.name,
+      objectType: asset.objectType,
+      // A picture that cannot be signed right now is still listed by name.
+      image: await this.assets
+        .generatedPreviewReadUrl(user, asset.id)
+        .catch(() => null),
+    });
+    const list = (kind: keyof typeof groups) =>
+      Promise.all(groups[kind].slice(0, 24).map(describe));
+    return {
+      HORIZONTAL_LENGTH: await list('HORIZONTAL_LENGTH'),
+      VERTICAL_HEIGHT: await list('VERTICAL_HEIGHT'),
+      CAPACITY: await list('CAPACITY'),
+    };
+  }
+
+  /** Chỉ số 44: composed from role-tagged pictures without a model call (no tokens). */
+  private async composeMeasurementGame(
+    user: Principal,
+    input: GenerateGameInput,
+    requestId: string,
+  ) {
+    if (!input.measurement) throw new Error('Measurement options required');
+    const candidates = await this.measurementCandidates(
+      user,
+      Object.values(input.measurement.stageAssets ?? {}).filter(
+        (id): id is string => id !== undefined,
+      ),
+    );
+    // A fresh request gives a fresh game; the seed comes from the request id.
+    const seed = createHash('sha256').update(requestId).digest('hex');
+    const content = composeMeasurement(
+      input.measurement,
+      candidates,
+      seededRandom(seed),
+    );
+    // Re-read the chosen pictures to reject edits or deactivation since the search.
+    const current = await this.assets.generationAssets(
+      user,
+      getGameContentAssetIds(content),
+    );
+    if (getGameContentAssetIssues(content, current).length)
+      throw new ApiProblem('ASSETS_CHANGED');
+    return {
+      gameType: input.gameType,
+      gameContent: content,
+      generation: {
+        requestId,
+        model: 'deterministic',
+        attempts: 0,
+        reviewRequired: true,
+        warnings: [],
+        validatedAt: new Date().toISOString(),
+      },
+    };
   }
 
   private async composePattern(

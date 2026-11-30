@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Get,
   HttpCode,
   Param,
   ParseUUIDPipe,
@@ -47,6 +48,15 @@ export class GameGenerationController {
         preview: await this.preview.issue(user, result.gameContent),
       },
     };
+  }
+
+  /** Pictures an adult may choose per NON_STANDARD_MEASUREMENT stage, with short-lived image URLs. */
+  @Get('measurement-assets')
+  @Permissions('GENERATE_GAME_CONTENT')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  measurementAssets(@CurrentUser() user: Principal) {
+    return this.generation.measurementAssetChoices(user);
   }
 
   @Post('preview-assets/:id/read-url')
