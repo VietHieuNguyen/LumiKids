@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../features/game-runtime/components/measurement-game.css";
 
 /* LumiKids palette, shared with the landing and login pages: warm paper, deep valley green, sunny accent. */
 :root {

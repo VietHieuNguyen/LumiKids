@@ -3,7 +3,27 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
-export function MatchingCardRail({
+type CardCollectionProps = {
+  label: string;
+  count: number;
+  children: ReactNode;
+  trackClassName?: string;
+  layout?: "grid" | "rail";
+};
+
+/** Matching/classification show all choices; counting keeps its existing counting rail. */
+export function MatchingCardRail(props: CardCollectionProps) {
+  if (props.layout === "rail") return <ScrollingCardRail {...props} />;
+  return (
+    <div className="matching-rail matching-grid-rail">
+      <div role="group" aria-label={`${props.label} (${props.count} hình)`} className={`matching-card-list ${props.trackClassName ?? ""}`}>
+        {props.children}
+      </div>
+    </div>
+  );
+}
+
+function ScrollingCardRail({
   label,
   count,
   children,
