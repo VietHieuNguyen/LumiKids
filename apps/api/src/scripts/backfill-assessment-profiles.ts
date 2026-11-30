@@ -2,6 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { config } from 'dotenv';
 import { apiEnvFiles } from '../common/config/env-files.js';
 import { PrismaClient } from '../generated/prisma/client.js';
+import { PrismaAdaptiveStates } from '../modules/adaptive/infrastructure/prisma-adaptive-states.js';
 import { PrismaAssessmentSnapshots } from '../modules/evaluation-profile/infrastructure/prisma-assessment-snapshots.js';
 
 async function main(args: string[]): Promise<void> {
@@ -30,7 +31,10 @@ async function main(args: string[]): Promise<void> {
       errorFormat: 'minimal',
       log: [],
     });
-    const totals = await new PrismaAssessmentSnapshots(prisma).backfill(mode);
+    const totals = await new PrismaAssessmentSnapshots(
+      prisma,
+      new PrismaAdaptiveStates(),
+    ).backfill(mode);
     console.log(JSON.stringify(totals));
   } catch {
     console.error('ASSESSMENT_PROFILE_BACKFILL_FAILED');

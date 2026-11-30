@@ -30,6 +30,14 @@ const problems = {
     422,
     'Kho chưa đủ hình phù hợp để tạo dãy theo quy tắc này. Hãy nêu tên con vật/đồ vật có trong thư viện hoặc chọn quy tắc ít hình hơn.',
   ],
+  MEASUREMENT_ASSETS_INSUFFICIENT: [
+    422,
+    'Kho chưa có đủ học liệu đo lường (vật để đo, khối vuông, bình, cốc) đã gắn vai trò. Hãy bổ sung metadata measurementRoles hoặc bỏ bớt màn.',
+  ],
+  MEASUREMENT_ASSET_NOT_ALLOWED: [
+    422,
+    'Học liệu đã chọn không dùng được cho màn này (đã ngừng sử dụng hoặc không phải vật đo phù hợp). Hãy tải lại danh sách và chọn lại.',
+  ],
   PREVIEW_ACCESS_EXPIRED: [
     410,
     'Quyền đọc ảnh cho bản chơi thử đã hết hạn. Hãy tạo lại trò chơi.',

@@ -242,16 +242,25 @@ describe('evaluateCriterion', () => {
       firstAttemptCorrectCount: n,
     }),
   });
-  it('CE-03: N < 5 still gets a score but is flagged', () => {
+  it('CE-03: a short session (N < 5) is valid evidence since 30/11/2026', () => {
     expect(evaluateCriterion(session(4))).toEqual({
       criterionCode: '46',
       score: 100,
-      minimumItemsMet: false,
+      level: 'LEVEL_4',
+      minimumItemsMet: true,
       ruleVersion: CRITERION_SCORE_RULE_VERSION,
     });
+    expect(evaluateCriterion(session(1))).toMatchObject({
+      minimumItemsMet: true,
+      level: 'LEVEL_4',
+    });
   });
-  it('N = 5 meets the minimum', () => {
-    expect(evaluateCriterion(session(5))?.minimumItemsMet).toBe(true);
+  it('a version without scored items has no score and stays LEVEL_0', () => {
+    expect(evaluateCriterion(session(0))).toMatchObject({
+      score: null,
+      minimumItemsMet: false,
+      level: 'LEVEL_0',
+    });
   });
   it('produces nothing when the version has no criterion', () => {
     expect(evaluateCriterion(session(5, null))).toBeNull();

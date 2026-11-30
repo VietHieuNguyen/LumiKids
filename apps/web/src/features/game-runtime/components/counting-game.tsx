@@ -75,6 +75,7 @@ export function CountingGame({
           </div>
         )}
         <MatchingCardRail
+          layout="rail"
           label="Các hình để quan sát và đếm"
           count={content.items.length}
           trackClassName="counting-picture-rail"

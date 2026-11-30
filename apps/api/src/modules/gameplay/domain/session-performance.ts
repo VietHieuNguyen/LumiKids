@@ -1,8 +1,10 @@
-import { getHintTargets } from '@lumikids/shared';
+import { getHintTargets, MEASUREMENT_ASPECT } from '@lumikids/shared';
 import type {
   CriterionPerformance,
   GameContent,
   GameInteraction,
+  MeasurementContent,
+  MeasurementStageResult,
   SessionPerformance,
 } from '@lumikids/shared';
 
@@ -33,6 +35,9 @@ export function scoredItemIds(content: GameContent): string[] {
       );
     case 'QUANTITY_COMPARISON_CHANGE':
       return content.questions.map((q) => q.id);
+    case 'NON_STANDARD_MEASUREMENT':
+      // One item per stage; unconfirmed board moves never become events.
+      return content.stages.map((stage) => stage.id);
     case 'PATTERN':
       return content.sequences.map((sequence) => sequence.id);
   }
@@ -56,6 +61,41 @@ export interface PerformanceInput {
 }
 
 type Step = 'CORRECT' | 'INCORRECT' | 'HINT';
+
+/** Per-stage record of a measurement session: confirmations, adjustments, overflow, final choice. */
+function measurementStages(
+  content: MeasurementContent,
+  events: readonly GameInteraction[],
+): MeasurementStageResult[] {
+  return content.stages.map((stage) => {
+    const confirmations = events.filter(
+      (event) =>
+        event.actionType === 'CONFIRM_MEASUREMENT' &&
+        event.sourceId === stage.id,
+    );
+    let adjustmentCount = 0;
+    let overflowCount = 0;
+    let finalAnswer: number | null = null;
+    for (const event of confirmations) {
+      if (event.actionType !== 'CONFIRM_MEASUREMENT') continue;
+      adjustmentCount += event.adjustmentCount;
+      overflowCount += event.pours?.overflowCount ?? 0;
+      finalAnswer = event.selectedAnswer;
+    }
+    const firstCorrect = confirmations.findIndex(
+      (event) => 'result' in event && event.result === 'CORRECT',
+    );
+    return {
+      stageId: stage.id,
+      kind: stage.kind,
+      attempts: confirmations.length,
+      adjustmentCount,
+      overflowCount,
+      outcome: firstCorrect < 0 ? 'UNFINISHED' : firstCorrect === 0 ? 'F' : 'R',
+      finalAnswer,
+    };
+  });
+}
 
 /**
  * Builds SessionPerformance. Each item is classified once by what happened before its first
@@ -137,5 +177,15 @@ export function computeSessionPerformance(
       : null,
     criterionCode: input.criterionCode,
     criterionPerformance,
+    ...(input.content.gameType === 'NON_STANDARD_MEASUREMENT'
+      ? {
+          measuredAspects: [
+            ...new Set(
+              input.content.stages.map((stage) => MEASUREMENT_ASPECT[stage.kind]),
+            ),
+          ],
+          measurementStages: measurementStages(input.content, ordered),
+        }
+      : {}),
   };
 }

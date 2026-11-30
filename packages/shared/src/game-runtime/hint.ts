@@ -26,6 +26,7 @@ function solvedTaskIds(content: GameContent, state: GameState): Set<string> {
     case "CLASSIFICATION":
       return new Set(state.gameType === "CLASSIFICATION" ? state.placements.map((placed) => placed.itemId) : []);
     case "QUANTITY_COMPARISON_CHANGE":
+    case "NON_STANDARD_MEASUREMENT":
     case "QUANTITY": return new Set();
     case "PATTERN":
       return new Set(state.gameType === "PATTERN" ? state.solvedSequenceIds : []);
@@ -42,6 +43,8 @@ export function getHintTargets(content: GameContent): HintTarget[] {
     case "CLASSIFICATION":
       return content.items.map((item) => ({ taskId: item.id, targetIds: getClassificationCorrectGroupIds(item) }));
     case "QUANTITY_COMPARISON_CHANGE":
+    // Measuring has no hint: the child measures, then chooses.
+    case "NON_STANDARD_MEASUREMENT":
     case "QUANTITY": return [];
     case "PATTERN":
       return content.sequences.map((sequence) => ({ taskId: sequence.id, targetIds: patternHintCellIds(sequence) }));

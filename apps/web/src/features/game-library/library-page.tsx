@@ -9,20 +9,8 @@ import { Notice } from "../classrooms/classroom-shell";
 import { LibraryIcon as Icon } from "./library-icon";
 import { GameLibraryApi, libraryError } from "./api";
 import { useLibrarySession } from "./use-library-session";
-
-export const gameTypeLabels = {
-  COUNTING: "Đếm số lượng",
-  MATCHING: "Ghép cặp",
-  CLASSIFICATION: "Phân loại",
-  QUANTITY_COMPARISON_CHANGE: "So sánh · Thêm · Bớt",
-  QUANTITY: "Tách / Gộp",
-  PATTERN: "Sắp xếp theo quy tắc",
-};
-export const difficultyLabels = {
-  EASY: "Dễ",
-  MEDIUM: "Trung bình",
-  HARD: "Khó",
-};
+import { difficultyLabels, gameTypeLabels } from "./labels";
+export { difficultyLabels, gameTypeLabels };
 const typeStyles = {
   COUNTING: { cover: "bg-sky", badge: "bg-sky text-[#245b73]" },
   MATCHING: { cover: "bg-leaf-soft", badge: "bg-leaf-soft text-[#27633b]" },
@@ -30,6 +18,7 @@ const typeStyles = {
   QUANTITY_COMPARISON_CHANGE: {cover:"bg-sky-50",badge:"bg-sky-50 text-sky-900"},
   QUANTITY: { cover: "bg-amber-50", badge: "bg-amber-50 text-amber-900" },
   PATTERN: { cover: "bg-[#f4ecfb]", badge: "bg-[#f4ecfb] text-[#5d4380]" },
+  NON_STANDARD_MEASUREMENT: { cover: "bg-leaf-soft", badge: "bg-leaf-soft text-[#27633b]" },
 };
 function Cover({ api, game }: { api: GameLibraryApi; game: SavedGame }) {
   const [images, setImages] = useState<{ id: string; url: string }[]>([]);

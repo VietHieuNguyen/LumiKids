@@ -7,6 +7,7 @@ import { ClassificationGame } from "./components/classification-game";
 import { ComparisonChangeGame } from "./components/comparison-change-game";
 import { QuantityGame } from "./components/quantity-game";
 import { PatternGame } from "./components/pattern-game";
+import { MeasurementGame } from "./components/measurement-game";
 
 // A small exhaustive registry; each renderer receives its own narrowed content/state.
 export const gameRegistry = {
@@ -45,6 +46,14 @@ export const gameRegistry = {
       if (content.gameType !== "PATTERN" || state.gameType !== "PATTERN")
         throw new Error("Pattern renderer received incompatible state.");
       return <PatternGame {...props} content={content} state={state} />;
+    },
+  },
+  NON_STANDARD_MEASUREMENT: {
+    label: "Đo lường",
+    render: ({ content, state, ...props }: GameRendererProps) => {
+      if (content.gameType !== "NON_STANDARD_MEASUREMENT" || state.gameType !== "NON_STANDARD_MEASUREMENT")
+        throw new Error("Measurement renderer received incompatible state.");
+      return <MeasurementGame {...props} content={content} state={state} />;
     },
   },
 } satisfies Record<

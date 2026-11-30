@@ -1,3 +1,5 @@
+import { parseVisualBounds } from "@lumikids/shared";
+import type { VisualBounds } from "@lumikids/shared";
 import type { AssetReadUrl } from "../game-assets/types";
 
 /** Read-only port: Preview has no upload/session/event persistence capability. */
@@ -19,6 +21,7 @@ export interface PreviewAssetIssue {
 export interface PreviewAssetSnapshot {
   status: "loading" | "ready" | "error";
   urls: Readonly<Record<string, string>>;
+  assetBounds: Readonly<Record<string, VisualBounds | null>>;
   revisions: Readonly<Record<string, number>>;
   issues: readonly PreviewAssetIssue[];
   pending: number;
@@ -118,6 +121,7 @@ export function createPreviewAssetResolver(
           entry.resource ? [[id, entry.resource.url]] : [],
         ),
       ),
+      assetBounds: Object.fromEntries(all.map(([id, entry]) => [id, parseVisualBounds(entry.resource?.visualBounds)])),
       revisions: Object.fromEntries(
         all.map(([id, entry]) => [id, entry.revision]),
       ),

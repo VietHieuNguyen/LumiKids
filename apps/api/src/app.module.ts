@@ -1,3 +1,4 @@
+import { AdaptiveModule } from './modules/adaptive/adaptive.module.js';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
@@ -37,6 +38,7 @@ import {
     CurriculumModule,
     LearningContentModule,
     GameplayModule,
+    AdaptiveModule,
     ClassroomsModule,
     AdminOverviewModule,
     FamilyModule,

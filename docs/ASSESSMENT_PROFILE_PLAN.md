@@ -79,11 +79,11 @@ Dùng điểm chưa làm tròn để tính tổng hợp và quy đổi LEVEL. Ch
 ### Quyết định đã chốt (bạn xác nhận)
 
 1. **Mốc thời gian của phiên:** dùng thời điểm kết thúc phiên (completedAt). Phiên bỏ dở không được chấm.
-2. **windowEnd:** ngày bằng chứng gần nhất + 30 ngày. Sau ngày này, hồ sơ hiện LEVEL_0 với lý do "hết cửa sổ bằng chứng".
-3. **Bộ nội dung:** mỗi ActivityVersion là một bộ. Chỉ gộp các phiên cùng ageGroup và cùng mức độ khó đã chọn.
+2. ~~**windowEnd:** ngày bằng chứng gần nhất + 30 ngày. Sau ngày này, hồ sơ hiện LEVEL_0 với lý do "hết cửa sổ bằng chứng".~~ **Thay bằng (30/11/2026):** `windowEnd` = ngày (giờ Việt Nam) của **phiên cũ nhất đang dùng** + 30. Qua ngày đó, tầng đọc tính lại hồ sơ từ CriterionEvaluation và vòng quét lưu snapshot mới; chỉ khi không còn phiên nào trong 30 ngày mới hiện LEVEL_0 "hết cửa sổ bằng chứng". API trả thêm `lastSufficient` (lần đánh giá gần nhất đủ bằng chứng).
+3. **Bộ nội dung:** mỗi ActivityVersion là một bộ. ~~Chỉ gộp các phiên cùng ageGroup và cùng mức độ khó đã chọn.~~ **Thay bằng (30/11/2026, v2):** gộp mọi độ khó cùng ageGroup, mỗi phiên trọng số bằng nhau; snapshot lưu số phiên theo độ khó để truy vết và để Adaptive dùng.
 4. **Phiên bản quy tắc tổng hợp:** có `ruleVersion` riêng cho CriterionState, SkillState và CDP, không dùng chung `ce-score-v2`.
 5. **Lịch sử:** lưu snapshot. Mỗi lần tính tạo bản ghi mới có `computedAt`; bản ghi cũ không bị ghi đè. Bản "hiện hành" là bản có `computedAt` mới nhất cho mỗi khóa.
-6. **Trường và nhà (hướng B):** hồ sơ trường chỉ tính phiên `SCHOOL`; hồ sơ nhà chỉ tính phiên `HOME`. Giáo viên và Admin chỉ xem hồ sơ trường. Phụ huynh xem cả hai.
+6. ~~**Trường và nhà (hướng B):** hồ sơ trường chỉ tính phiên `SCHOOL`; hồ sơ nhà chỉ tính phiên `HOME`. Giáo viên và Admin chỉ xem hồ sơ trường. Phụ huynh xem cả hai.~~ **Thay bằng (30/11/2026, v2 — hồ sơ gộp):** một hồ sơ / trẻ + ageGroup, tính từ cả phiên `SCHOOL` và `HOME` (BR-18, FR-4.1). Phụ huynh và trẻ xem hồ sơ gộp. Giáo viên/Admin xem hồ sơ gộp khi trẻ đang trong lớp và có `SharingConsent` còn hiệu lực (hoặc trẻ do trường tạo); nếu không, server tính bản chỉ gồm phiên `SCHOOL` lúc đọc, không lưu. Snapshot v1 (tách bối cảnh/độ khó) giữ nguyên làm lịch sử.
 7. **Sau khi hoàn thành phiên (hướng B):** lưu phiên trước. Cập nhật tổng hợp chạy ngay sau đó trong giao dịch riêng. Nếu lỗi, ghi log mã rõ ràng, đánh dấu bản ghi cần tính lại, và phiên vẫn COMPLETED.
 
 **Mặc định đề xuất, chờ bạn xác nhận:**
@@ -91,6 +91,8 @@ Dùng điểm chưa làm tròn để tính tổng hợp và quy đổi LEVEL. Ch
 - **Mục 4 (scopeVersion):** `scopeVersion` gắn với cấu hình phạm vi chấm (danh sách chỉ số theo chuẩn và nhóm tuổi) và được lưu cùng `ruleVersion` trong mỗi bản ghi tổng hợp.
 
 ### Chưa chốt
+
+> **Cập nhật 30/11/2026:** bảng dưới là bản gốc của Phase 0. Mục 1, 4, 5, 7 đã được trả lời bởi "Quyết định đã chốt" ở trên (mục 1, 2, 4, 5, 7); mục 6 đã chốt theo hồ sơ gộp v2; mục 2 chốt một phần (bộ nội dung = ActivityVersion, gộp mọi độ khó). Còn mở: mục 3 (khôi phục nhóm tuổi cho phiên cũ — hiện vẫn loại và ghi lý do "thiếu nhóm tuổi"). Kế hoạch tiếp theo: [ADAPTIVE_PLAN.md](ADAPTIVE_PLAN.md).
 
 | Mục | Quyết định còn thiếu | Người quyết định |
 | --- | --- | --- |

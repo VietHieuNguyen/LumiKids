@@ -24,6 +24,10 @@ export async function resolve(specifier, context, nextResolve) {
   }
 }
 export async function load(url, context, nextLoad) {
+  if (url.includes("/packages/shared/examples/") && url.endsWith(".json")) {
+    const fixture = JSON.parse(await readFile(new URL(url), "utf8"));
+    return { format: "module", shortCircuit: true, source: `export default ${JSON.stringify(fixture)};` };
+  }
   if (url.includes("/apps/web/src/") && /\.tsx?$/.test(url)) {
     const source = await readFile(new URL(url), "utf8");
     return {

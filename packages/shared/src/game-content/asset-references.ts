@@ -36,6 +36,15 @@ export function getGameContentAssetIds(content: GameContent): string[] {
       return [...new Set([...content.items.map(i=>i.assetId),...(content.basketAssetId?[content.basketAssetId]:[])])];
     case "PATTERN":
       return [...new Set(content.items.map((item) => item.assetId))];
+    case "NON_STANDARD_MEASUREMENT":
+      return [
+        ...new Set([
+          content.unitAssetId,
+          ...content.stages.flatMap((stage) =>
+            stage.kind === "CAPACITY" ? [stage.containerAssetId, stage.cupAssetId] : [stage.objectAssetId],
+          ),
+        ]),
+      ];
   }
 }
 

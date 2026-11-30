@@ -174,7 +174,7 @@ describe.skipIf(!testUrl)(
             startedAt: new Date(`${startedAt}T08:00:00.000Z`),
           },
         });
-      // Inside the period too: school work is listed, home practice stays with the family.
+      // Inside the period too: school work is listed; home practice only with consent (includeHome).
       for (const [startedAt, context] of [['2026-10-15', 'SCHOOL'], ['2026-10-20', 'HOME']] as const)
         await prisma.playSession.create({
           data: {
@@ -195,6 +195,7 @@ describe.skipIf(!testUrl)(
         ],
         1,
         20,
+        false,
       );
       expect(page.total).toBe(3);
       expect(

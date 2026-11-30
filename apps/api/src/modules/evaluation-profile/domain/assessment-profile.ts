@@ -6,14 +6,16 @@ import type {
 import { MIN_SCORED_ITEMS } from '../../gameplay/domain/criterion-evaluation.js';
 import {
   assessmentProfileRules as rules,
+  levelForScore,
   type AssessmentAgeGroup,
 } from './assessment-profile-rules.js';
 
+export type AssessmentContext = 'SCHOOL' | 'HOME';
+
+/** v2: one profile per child and age group; contexts and difficulties are combined. */
 interface AssessmentProfileScope {
   childId: string;
   ageGroup: AssessmentAgeGroup;
-  context: 'SCHOOL' | 'HOME';
-  difficulty: GameDifficulty;
 }
 
 export interface AssessmentProfileTarget extends AssessmentProfileScope {
@@ -30,7 +32,7 @@ export interface CriterionEvaluationEvidence {
   criterionCode: string;
   versionId: string;
   ageGroup: string | null;
-  context: AssessmentProfileScope['context'] | null;
+  context: AssessmentContext | null;
   difficulty: GameDifficulty | null;
   status: PlaySessionStatus;
   /** The recorded session end (PlaySession.endedAt). */
@@ -51,8 +53,15 @@ interface AssessmentSnapshot extends AssessmentProfileTarget {
   insufficientEvidenceReasons: string[];
 }
 
+/** Evidence sessions counted per context and per difficulty, for tracing and for Adaptive. */
+export type EvidenceBreakdown = {
+  context: Record<AssessmentContext, number>;
+  difficulty: Record<GameDifficulty, number>;
+};
+
 export interface CriterionState extends AssessmentSnapshot {
   criterionCode: string;
+  evidenceBreakdown: EvidenceBreakdown;
   scoreCS: number | null;
   evidenceSessionCount: number;
   evidenceDayCount: number;
@@ -82,6 +91,11 @@ const localDate = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
+/** Vietnam calendar date (YYYY-MM-DD) of an instant, the unit of evidence days. */
+export function localDay(at: Date | number): string {
+  return localDate.format(at);
+}
+
 export function evidenceWindowExpired(
   windowEnd: string | null,
   at: Date,
@@ -89,19 +103,15 @@ export function evidenceWindowExpired(
   return windowEnd !== null && windowEnd < localDate.format(at);
 }
 
-function evidenceExpiration(latestCompletion: number): string {
-  const day = new Date(`${localDate.format(latestCompletion)}T00:00:00.000Z`);
+/** Local date `windowDays` after the completion: the last day that session may still count. */
+function evidenceExpiration(completion: number): string {
+  const day = new Date(`${localDate.format(completion)}T00:00:00.000Z`);
   day.setUTCDate(day.getUTCDate() + rules.evidence.windowDays);
   return day.toISOString().slice(0, 10);
 }
 
-function scoreLevel(score: number | null): CriterionLevel {
-  if (score === null) return 'LEVEL_0';
-  return (
-    rules.levelThresholds.find(({ minimumScore }) => score >= minimumScore)
-      ?.level ?? 'LEVEL_1'
-  );
-}
+const scoreLevel = (score: number | null): CriterionLevel =>
+  levelForScore(score);
 
 function meanScore(scores: readonly number[]): number {
   // A stable order and compensated sum keep floating-point error away from LEVEL cutoffs.
@@ -124,23 +134,25 @@ function isScoredTaskCount(count: number | null): count is number {
 }
 
 function matchesScope(
-  candidate: Pick<
-    CriterionEvaluationEvidence,
-    'childId' | 'ageGroup' | 'context' | 'difficulty'
-  >,
+  candidate: Pick<CriterionEvaluationEvidence, 'childId' | 'ageGroup'>,
   scope: AssessmentProfileScope,
 ): boolean {
   return (
     candidate.childId === scope.childId &&
-    candidate.ageGroup === scope.ageGroup &&
-    candidate.context === scope.context &&
-    candidate.difficulty === scope.difficulty
+    candidate.ageGroup === scope.ageGroup
   );
 }
 
+export const ALL_CONTEXTS: readonly AssessmentContext[] = ['SCHOOL', 'HOME'];
+
+/**
+ * @param contexts Contexts that may supply evidence. The stored profile uses both; a viewer who
+ * may not see home practice gets a profile recomputed from SCHOOL sessions only.
+ */
 export function calculateCriterionState(
   target: CriterionTarget,
   evaluations: readonly CriterionEvaluationEvidence[],
+  contexts: readonly AssessmentContext[] = ALL_CONTEXTS,
 ): CriterionState | null {
   const criteriaBySkill: Readonly<Record<string, readonly string[]>> =
     rules.criteriaByAgeGroup[target.ageGroup];
@@ -159,9 +171,15 @@ export function calculateCriterionState(
   const days = new Set<string>();
   const contentSets = new Set<string>();
   const scores: number[] = [];
+  const breakdown: EvidenceBreakdown = {
+    context: { SCHOOL: 0, HOME: 0 },
+    difficulty: { EASY: 0, MEDIUM: 0, HARD: 0 },
+  };
   let latestCompletion: number | null = null;
+  let oldestInWindow: number | null = null;
   let taskCount = 0;
   let missingAgeGroup = false;
+  let missingConfiguration = false;
 
   for (const evaluation of evaluations) {
     const completion = evaluation.completedAt?.getTime();
@@ -172,9 +190,7 @@ export function calculateCriterionState(
       completion === undefined ||
       !Number.isFinite(completion) ||
       completion > computedAt ||
-      (evaluation.context !== null && evaluation.context !== target.context) ||
-      (evaluation.difficulty !== null &&
-        evaluation.difficulty !== target.difficulty)
+      (evaluation.context !== null && !contexts.includes(evaluation.context))
     )
       continue;
 
@@ -197,18 +213,34 @@ export function calculateCriterionState(
     )
       continue;
 
+    // Sessions recorded before context and difficulty were stored cannot be traced.
+    if (evaluation.context === null || evaluation.difficulty === null) {
+      if (completion >= cutoff) missingConfiguration = true;
+      continue;
+    }
+
     latestCompletion = Math.max(latestCompletion ?? completion, completion);
     if (completion < cutoff || sessionIds.has(evaluation.sessionId)) continue;
 
     sessionIds.add(evaluation.sessionId);
+    oldestInWindow = Math.min(oldestInWindow ?? completion, completion);
+    breakdown.context[evaluation.context] += 1;
+    breakdown.difficulty[evaluation.difficulty] += 1;
     days.add(localDate.format(completion));
     contentSets.add(evaluation.versionId);
     scores.push(evaluation.score);
     taskCount += evaluation.scoredTaskCount;
   }
 
+  // The snapshot stays current until its oldest session leaves the 30-day window; the reader and
+  // the sweeper recompute it after that day. With nothing left in the window, keep the last
+  // session's expiry so the profile can say the evidence has expired.
   const windowEnd =
-    latestCompletion === null ? null : evidenceExpiration(latestCompletion);
+    oldestInWindow !== null
+      ? evidenceExpiration(oldestInWindow)
+      : latestCompletion === null
+        ? null
+        : evidenceExpiration(latestCompletion);
   const insufficientEvidenceReasons: string[] = [];
   if (evidenceWindowExpired(windowEnd, target.computedAt)) {
     insufficientEvidenceReasons.push(EXPIRED_EVIDENCE);
@@ -244,7 +276,11 @@ export function calculateCriterionState(
     scoreCS,
     level: scoreLevel(scoreCS),
     insufficientEvidenceReasons,
-    evidenceExclusionReasons: missingAgeGroup ? ['thiếu nhóm tuổi'] : [],
+    evidenceExclusionReasons: [
+      ...(missingAgeGroup ? ['thiếu nhóm tuổi'] : []),
+      ...(missingConfiguration ? ['thiếu bối cảnh hoặc độ khó'] : []),
+    ],
+    evidenceBreakdown: breakdown,
   };
 }
 

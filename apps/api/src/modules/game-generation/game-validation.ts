@@ -60,7 +60,11 @@ export function validateGeneratedContent(
     if (asset && !isAllowedForTask(asset, gameType, prompt))
       errors.push('ASSET_REPRESENTATION_MISMATCH');
   }
-  if (content.gameType === 'QUANTITY_COMPARISON_CHANGE')
+  // Composed deterministically on the server; never accepted from a model.
+  if (
+    content.gameType === 'QUANTITY_COMPARISON_CHANGE' ||
+    content.gameType === 'NON_STANDARD_MEASUREMENT'
+  )
     return { errors: ['GAME_TYPE_MISMATCH'], warnings: [] };
   const expectedCount =
     content.gameType === 'COUNTING'

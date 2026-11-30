@@ -40,6 +40,15 @@ export interface AppendResult {
 
 function toAction(event: GameInteraction): GameAction {
   switch (event.actionType) {
+    case 'CONFIRM_MEASUREMENT':
+      return {
+        actionType: event.actionType,
+        sourceId: event.sourceId,
+        selectedAnswer: event.selectedAnswer,
+        blocks: event.blocks,
+        pours: event.pours,
+        adjustmentCount: event.adjustmentCount,
+      };
     case 'CONFIRM_QUANTITY_CHANGE':
       return {
         actionType: event.actionType,
@@ -70,6 +79,17 @@ function toAction(event: GameInteraction): GameAction {
 const resultOf = (event: GameInteraction) =>
   'result' in event ? event.result : null;
 
+/** The measured payload of a confirmation (blocks, pours, choice, adjustments); empty otherwise. */
+const measurementOf = (event: GameInteraction) =>
+  event.actionType === 'CONFIRM_MEASUREMENT'
+    ? JSON.stringify([
+        event.selectedAnswer,
+        event.blocks ?? null,
+        event.pours ?? null,
+        event.adjustmentCount,
+      ])
+    : '';
+
 function samePayload(a: GameInteraction, b: GameInteraction): boolean {
   return (
     a.actionType === b.actionType &&
@@ -78,6 +98,7 @@ function samePayload(a: GameInteraction, b: GameInteraction): boolean {
       ('targetId' in b ? b.targetId : undefined) &&
     ('count' in a ? a.count : undefined) ===
       ('count' in b ? b.count : undefined) &&
+    measurementOf(a) === measurementOf(b) &&
     a.attemptIndex === b.attemptIndex &&
     resultOf(a) === resultOf(b) &&
     Date.parse(a.timestamp) === Date.parse(b.timestamp)

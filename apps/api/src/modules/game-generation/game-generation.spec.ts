@@ -629,3 +629,88 @@ describe('PATTERN generation (no model call)', () => {
     ).toBe(false);
   });
 });
+
+describe('NON_STANDARD_MEASUREMENT picture choices', () => {
+  const tracked = { record: vi.fn() };
+  const assets = {
+    generationCandidates: vi.fn(),
+    generationAssets: vi.fn(),
+    generatedPreviewReadUrl: vi.fn(),
+  };
+  const ai = { generate: vi.fn() };
+  const user = {
+    ...adminFixture,
+    permissions: ['GENERATE_GAME_CONTENT' as const],
+  };
+  const measureRow = (n: number, objectType: string, role: string, status: 'ACTIVE' | 'INACTIVE' = 'ACTIVE'): GenerationAssetRow => ({
+    id: `7c0c1f0e-0000-4000-8000-00000000000${n}`,
+    name: objectType.toLowerCase(),
+    objectType,
+    tags: [],
+    attributes: { measurementRoles: [role], variant: 'NORMAL', visualBounds: { left: 0, top: 0, right: 1, bottom: 1 } },
+    status,
+  });
+  const unit = measureRow(1, 'MEASUREMENT_UNIT', 'MEASUREMENT_UNIT');
+  const truck = measureRow(2, 'TRUCK', 'MEASURE_HORIZONTAL');
+  const tree = measureRow(3, 'TREE', 'MEASURE_VERTICAL');
+  const jar = measureRow(4, 'WATER_JAR', 'CAPACITY_CONTAINER');
+  const cup = measureRow(5, 'CUP', 'CAPACITY_CUP');
+  // Not returned by the search (e.g. past its row cap) but chosen by the adult.
+  const pencil = measureRow(6, 'PENCIL', 'MEASURE_HORIZONTAL');
+  const signed = { url: 'https://media.example.test/x', expiresIn: 900, expiresAt: '2999-01-01T00:00:00.000Z', visualBounds: null };
+  let service: GameGenerationService;
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    assets.generationCandidates.mockResolvedValue([unit, truck, tree, jar, cup]);
+    assets.generationAssets.mockImplementation(async (_user, ids: string[]) =>
+      [unit, truck, tree, jar, cup, pencil].filter((asset) => ids.includes(asset.id)),
+    );
+    assets.generatedPreviewReadUrl.mockResolvedValue(signed);
+    service = new GameGenerationService(
+      assets as unknown as GameAssetService,
+      { url: '', token: '', timeoutMs: 25000, requestDeadlineMs: 30000 },
+      ai as unknown as AiClient,
+      tracked as unknown as TokenUsageService,
+    );
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('lists pictures per stage with an image and only id/name/objectType', async () => {
+    const choices = await service.measurementAssetChoices(user);
+    expect(choices).toEqual({
+      HORIZONTAL_LENGTH: [{ id: truck.id, name: 'truck', objectType: 'TRUCK', image: signed }],
+      VERTICAL_HEIGHT: [{ id: tree.id, name: 'tree', objectType: 'TREE', image: signed }],
+      CAPACITY: [{ id: jar.id, name: 'water_jar', objectType: 'WATER_JAR', image: signed }],
+    });
+    expect(ai.generate).not.toHaveBeenCalled();
+  });
+  it('keeps a picture whose URL cannot be signed, without an image', async () => {
+    assets.generatedPreviewReadUrl.mockRejectedValue(new Error('storage down'));
+    const choices = await service.measurementAssetChoices(user);
+    expect(choices.HORIZONTAL_LENGTH).toEqual([{ id: truck.id, name: 'truck', objectType: 'TRUCK', image: null }]);
+  });
+  it('requires the generation permission', async () => {
+    await expect(service.measurementAssetChoices({ ...user, permissions: [] })).rejects.toThrow();
+    expect(assets.generationCandidates).not.toHaveBeenCalled();
+  });
+  it('builds the game from the chosen picture, even one the search did not return', async () => {
+    const result = await service.generate(user, {
+      gameType: 'NON_STANDARD_MEASUREMENT',
+      prompt: 'Đo lường',
+      measurement: { stages: ['HORIZONTAL_LENGTH'], difficulty: 'EASY', stageAssets: { HORIZONTAL_LENGTH: pencil.id } },
+    });
+    expect(result.gameContent).toMatchObject({ stages: [{ objectAssetId: pencil.id }] });
+    expect(ai.generate).not.toHaveBeenCalled();
+  });
+  it('rejects a chosen picture that is inactive', async () => {
+    assets.generationAssets.mockResolvedValue([{ ...pencil, status: 'INACTIVE' }]);
+    await expect(
+      service.generate(user, {
+        gameType: 'NON_STANDARD_MEASUREMENT',
+        prompt: 'Đo lường',
+        measurement: { stages: ['HORIZONTAL_LENGTH'], difficulty: 'EASY', stageAssets: { HORIZONTAL_LENGTH: pencil.id } },
+      }),
+    ).rejects.toMatchObject({ publicCode: 'MEASUREMENT_ASSET_NOT_ALLOWED' });
+  });
+});

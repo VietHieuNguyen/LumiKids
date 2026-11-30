@@ -371,7 +371,8 @@ describe('Gameplay HTTP contract (offline; database mocked)', () => {
           evaluation: expect.objectContaining({
             criterionCode: '43',
             score: 100,
-            minimumItemsMet: false,
+            // No 5-item minimum since 30/11/2026: three rounds are valid evidence.
+            minimumItemsMet: true,
           }),
         }),
       }),

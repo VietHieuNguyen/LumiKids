@@ -237,7 +237,8 @@ describe('comparison/change', () => {
     expect(perf.attemptCount).toBe(5);
     expect(perf.finalizedItemCount).toBe(3);
     expect(perf.criterionPerformance.hintCount).toBe(0);
-    expect(evaluateCriterion(perf)?.minimumItemsMet).toBe(false);
+    // Since 30/11/2026 a three-round game is valid evidence on its own (no 5-item minimum).
+    expect(evaluateCriterion(perf)?.minimumItemsMet).toBe(true);
   });
   it('preserves the submitted zero count in database JSON and client round-trip', () => {
     const event = gameInteractionSchema.parse({

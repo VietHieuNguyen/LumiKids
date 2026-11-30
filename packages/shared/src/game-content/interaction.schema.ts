@@ -49,6 +49,37 @@ export const quantityInteractionSchema = z.strictObject({...eventShape,actionTyp
 export type QuantityInteraction = z.infer<typeof quantityInteractionSchema>;
 export const compareQuantitiesInteractionSchema=z.strictObject({...eventShape,actionType:z.literal("COMPARE_QUANTITIES"),targetId:z.enum(["GT","LT","EQ"])});
 export const confirmQuantityChangeInteractionSchema=z.strictObject({...eventShape,actionType:z.literal("CONFIRM_QUANTITY_CHANGE"),count:z.number().int().min(0).max(10)});
+/**
+ * NON_STANDARD_MEASUREMENT: sent only when the child confirms a stage (sourceId = stage id).
+ * Moving, removing or re-placing blocks and pouring before that is local, unscored UI state.
+ * Positions use a normalized unit space (1 = one block), never pixels.
+ */
+export const measurementBlockSchema = z.strictObject({
+  /** Start edge of the block from the object's start edge (left for length, bottom for height). */
+  along: z.number().finite().min(-20).max(20),
+  /** Offset of the block centre from the measuring line, across the axis. */
+  across: z.number().finite().min(-20).max(20),
+});
+export const measurementPoursSchema = z.strictObject({
+  /** Cups that went into the container; capped at its capacity (an overflowing pour is not counted). */
+  pouredCups: z.number().int().min(0).max(10),
+  overflowCount: z.number().int().min(0).max(100),
+  resetCount: z.number().int().min(0).max(100),
+});
+export const confirmMeasurementInteractionSchema = z.strictObject({
+  ...eventShape,
+  actionType: z.literal("CONFIRM_MEASUREMENT"),
+  selectedAnswer: z.number().int().min(1).max(10),
+  /** Length/height stages: the blocks as placed when confirming. */
+  blocks: z.array(measurementBlockSchema).max(15).optional(),
+  /** Capacity stages: the pouring done before confirming. */
+  pours: measurementPoursSchema.optional(),
+  /** Adjustments (place, move, remove, pour, undo) before confirming; recorded, never scored. */
+  adjustmentCount: z.number().int().min(0).max(1000),
+});
+export type MeasurementBlock = z.infer<typeof measurementBlockSchema>;
+export type MeasurementPours = z.infer<typeof measurementPoursSchema>;
+export type ConfirmMeasurementInteraction = z.infer<typeof confirmMeasurementInteractionSchema>;
 export type CompareQuantitiesInteraction=z.infer<typeof compareQuantitiesInteractionSchema>;
 export type ConfirmQuantityChangeInteraction=z.infer<typeof confirmQuantityChangeInteractionSchema>;
 export const gameInteractionSchema = z.discriminatedUnion("actionType", [
@@ -59,6 +90,7 @@ export const gameInteractionSchema = z.discriminatedUnion("actionType", [
   quantityInteractionSchema,
   compareQuantitiesInteractionSchema,
   confirmQuantityChangeInteractionSchema,
+  confirmMeasurementInteractionSchema,
   hintInteractionSchema,
 ]);
 export type CountingInteraction = z.infer<typeof countingInteractionSchema>;

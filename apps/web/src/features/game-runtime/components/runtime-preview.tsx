@@ -21,6 +21,7 @@ const developmentReader: PreviewAssetReader = {
       url,
       expiresIn: 3600,
       expiresAt: new Date(Date.now() + 3600000).toISOString(),
+      visualBounds: null,
     };
   },
 };

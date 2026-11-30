@@ -1,5 +1,6 @@
+import { parseMeasurementAssetChoices } from "./measurement-assets";
 import {
-  gameContentSchema,
+  gameContentSchema, MEASUREMENT_STAGE_KINDS, gameAssetIdSchema,
   quantityOptionsSchema, gameDifficultySchema,
   gameTypeSchema,
   getGameContentAssetIds,
@@ -26,6 +27,8 @@ export class GameGenerationApiError extends Error {
   }
 }
 const messages: Record<string, string> = {
+  MEASUREMENT_ASSET_NOT_ALLOWED: "Học liệu đã chọn không còn dùng được, hãy chọn lại",
+  MEASUREMENT_ASSETS_INSUFFICIENT: "Chưa đủ học liệu đo lường cho các màn đã chọn. Nhờ quản trị viên bổ sung khối vuông, vật đo chiều dài/chiều cao, bình và cốc có vai trò đo lường phù hợp.",
   COUNTING_OBJECT_NOT_FOUND:
     "Một học liệu chưa khớp tên trong thư viện. Nhờ quản trị viên bổ sung aliases cho ảnh ACTIVE hoặc dùng tên học liệu cụ thể hơn.",
   COUNTING_OBJECT_AMBIGUOUS:
@@ -111,6 +114,14 @@ export function validateGameRequest(
       400,
       "INVALID_INPUT",
     );
+  if (value.gameType === "NON_STANDARD_MEASUREMENT") {
+    const options = value.measurement;
+    if (!options || !gameDifficultySchema.safeParse(options.difficulty).success || !Array.isArray(options.stages) || options.stages.length < 1 || options.stages.length > 3 || !options.stages.every((kind, index) => MEASUREMENT_STAGE_KINDS.includes(kind) && (index === 0 || MEASUREMENT_STAGE_KINDS.indexOf(kind) > MEASUREMENT_STAGE_KINDS.indexOf(options.stages[index - 1]))))
+      throw new GameGenerationApiError("Chọn từ một đến ba màn đúng thứ tự và độ khó hợp lệ.", 400, "INVALID_INPUT");
+    if (options.stageAssets && (typeof options.stageAssets !== "object" || Array.isArray(options.stageAssets) || !Object.entries(options.stageAssets).every(([kind, id]) => options.stages.includes(kind as (typeof options.stages)[number]) && gameAssetIdSchema.safeParse(id).success)))
+      throw new GameGenerationApiError("Học liệu phải thuộc màn đã chọn và có mã hợp lệ.", 400, "INVALID_INPUT");
+    return { gameType: value.gameType, prompt: "Đo lường", measurement: { stages: [...options.stages], difficulty: options.difficulty, ...(options.stageAssets ? { stageAssets: { ...options.stageAssets } } : {}) } };
+  }
   if(value.gameType === "QUANTITY_COMPARISON_CHANGE") {
     const difficulty=gameDifficultySchema.safeParse(value.comparisonDifficulty ?? "MEDIUM");
     if(!difficulty.success) throw new GameGenerationApiError("Độ khó không hợp lệ.",400,"INVALID_INPUT");
@@ -152,7 +163,7 @@ export function parseGeneratedGame(
     typeof meta.attempts !== "number" ||
     !Number.isInteger(meta.attempts) ||
     // PATTERN is composed without a model call (0 attempts); model-generated types use 1–2.
-    ((expectedType === "PATTERN" || expectedType === "QUANTITY")
+    ((expectedType === "NON_STANDARD_MEASUREMENT" || expectedType === "PATTERN" || expectedType === "QUANTITY")
       ? meta.attempts !== 0
       : meta.attempts !== 1 && meta.attempts !== 2) ||
     meta.reviewRequired !== true ||
@@ -194,10 +205,11 @@ export class GameGenerationApi {
     private readonly timeoutMs = 150000,
   ) {}
 
-  private async post(
+  private async request(
     path: string,
-    body: object,
+    body: object | undefined,
     signal?: AbortSignal,
+    method: "GET" | "POST" = "POST",
   ): Promise<unknown> {
     if (!this.baseUrl)
       throw new GameGenerationApiError(
@@ -215,15 +227,15 @@ export class GameGenerationApi {
         globalThis,
         `${this.baseUrl.replace(/\/$/, "")}/api/v1/game-generation${path}`,
         {
-          method: "POST",
+          method,
           credentials: "include",
           cache: "no-store",
           redirect: "error",
           headers: {
             Authorization: `Bearer ${this.token}`,
-            "Content-Type": "application/json",
+            ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
           },
-          body: JSON.stringify(body),
+          body: method === "POST" ? JSON.stringify(body) : undefined,
           signal: controller.signal,
         },
       );
@@ -274,6 +286,9 @@ export class GameGenerationApi {
       signal?.removeEventListener("abort", abort);
     }
   }
+  async measurementAssets(signal?: AbortSignal) {
+    return parseMeasurementAssetChoices(await this.request("/measurement-assets", undefined, signal, "GET"));
+  }
   async generate(
     input: GenerateGameInput,
     signal?: AbortSignal,
@@ -281,7 +296,7 @@ export class GameGenerationApi {
     const request = validateGameRequest(input);
     try {
       return parseGeneratedGame(
-        await this.post("/generate", request, signal),
+        await this.request("/generate", request, signal),
         request.gameType,
       );
     } catch (error) {
@@ -332,7 +347,7 @@ export class GameGenerationApi {
           return cached;
         const pending = inFlight.get(assetId);
         if (pending) return pending;
-        const promise = this.post(
+        const promise = this.request(
           `/preview-assets/${encodeURIComponent(assetId)}/read-url`,
           { previewToken: access.token },
         )

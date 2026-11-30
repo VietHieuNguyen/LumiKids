@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import type { SessionPerformance } from '@lumikids/shared';
 import type { PrismaService } from '../../../prisma/prisma.service.js';
 import { PrismaPlaySessionRepository } from '../../gameplay/infrastructure/prisma-play-session.repository.js';
+import type { PrismaAdaptiveStates } from '../../adaptive/infrastructure/prisma-adaptive-states.js';
 import { PrismaAssessmentSnapshots } from './prisma-assessment-snapshots.js';
 
 const time = new Date('2026-11-29T10:00:00.000Z');
@@ -97,7 +98,11 @@ describe('Assessment snapshot persistence', () => {
         }
       },
     };
-    const store = new PrismaAssessmentSnapshots(db as unknown as PrismaService);
+    const adaptive = { refresh: vi.fn().mockResolvedValue(1) };
+    const store = new PrismaAssessmentSnapshots(
+      db as unknown as PrismaService,
+      adaptive as unknown as PrismaAdaptiveStates,
+    );
     await Promise.all([
       store.refreshCompletedSession('a'),
       store.refreshCompletedSession('b'),
@@ -117,6 +122,14 @@ describe('Assessment snapshot persistence', () => {
         (row) => +row.computedAt === +criteria.at(-1)!.computedAt,
       ),
     ).toHaveLength(1);
+    // ADAPT-1 runs inside each profile transaction, for the session's criterion and scope.
+    expect(adaptive.refresh).toHaveBeenCalledTimes(2);
+    expect(adaptive.refresh).toHaveBeenCalledWith(
+      expect.anything(),
+      { childId: 'child', ageGroup: '5-6' },
+      ['42'],
+      time,
+    );
   });
 
   it('commits the evaluation and pending marker before aggregate work and logs only a stable error code', async () => {
@@ -155,7 +168,12 @@ describe('Assessment snapshot persistence', () => {
       performance: {
         criterionPerformance: { totalScoredItems: 5 },
       } as SessionPerformance,
-      evaluation: { ...source.evaluation, score: 80, minimumItemsMet: true },
+      evaluation: {
+        ...source.evaluation,
+        score: 80,
+        level: 'LEVEL_3' as const,
+        minimumItemsMet: true,
+      },
     };
     await expect(
       repo.commitAppend({

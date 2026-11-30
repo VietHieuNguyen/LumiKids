@@ -169,6 +169,8 @@ export const playHistoryItemSchema = z.object({
   attemptCount: z.number().int(),
   startedAt: z.iso.datetime(),
   endedAt: z.iso.datetime().nullable(),
+  /** Where the child played; null for sessions recorded before the context was stored. */
+  context: z.enum(["SCHOOL", "HOME"]).nullable(),
   /** Stored when the session completed; null for unfinished or unscored sessions. */
   evaluation: criterionEvaluationViewSchema.nullable(),
 });

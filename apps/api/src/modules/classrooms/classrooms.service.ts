@@ -694,7 +694,11 @@ export class ClassroomsService {
     query: PlayHistoryQuery,
   ): Promise<PlayHistoryPage> {
     const { periods } = await this.childInClass(classId, childId);
-    return this.playHistory(childId, periods, query);
+    const includeHome = await this.repository.sharesPlayResults(
+      classId,
+      childId,
+    );
+    return this.playHistory(childId, periods, query, includeHome);
   }
   /** Every session of the child (the guardian's view; the family service checks the link first). */
   childPlayHistory(
@@ -705,18 +709,21 @@ export class ClassroomsService {
       childId,
       [{ startedAt: new Date(0), endedAt: null }],
       query,
+      true,
     );
   }
   private async playHistory(
     childId: string,
     periods: readonly { startedAt: Date; endedAt: Date | null }[],
     query: PlayHistoryQuery,
+    includeHome: boolean,
   ): Promise<PlayHistoryPage> {
     const { total, rows } = await this.repository.listPlaySessions(
       childId,
       periods,
       query.page,
       query.pageSize,
+      includeHome,
     );
     return {
       items: rows.map((row) => ({
@@ -731,6 +738,7 @@ export class ClassroomsService {
             ?.attemptCount ?? row.eventCount,
         startedAt: row.startedAt.toISOString(),
         endedAt: row.endedAt?.toISOString() ?? null,
+        context: row.context,
         evaluation: evaluationView(row),
       })),
       pagination: {

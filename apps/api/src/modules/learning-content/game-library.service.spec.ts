@@ -205,6 +205,43 @@ describe('Saved game library (offline)', () => {
     });
     expect(repository.create).not.toHaveBeenCalled();
   });
+  it('saves a measurement game only for criterion 44 at the difficulty it was composed for', async () => {
+    const { service, repository, assets } = fixture();
+    const measurement: SaveGameInput = {
+      ...input,
+      saveRequestId: randomUUID(),
+      difficulty: 'MEDIUM',
+      criterionCodes: ['44'],
+      content: {
+        schemaVersion: 1,
+        gameType: 'NON_STANDARD_MEASUREMENT',
+        instruction: 'Bé hãy đo rồi chọn kết quả nhé!',
+        difficulty: 'MEDIUM',
+        unitAssetId: assetId,
+        stages: [
+          {
+            id: 'stage-1',
+            kind: 'HORIZONTAL_LENGTH',
+            instruction: 'Bé hãy đo chiều dài nhé!',
+            objectAssetId: assetId,
+            units: 6,
+            options: [5, 6, 7],
+          },
+        ],
+        completionRule: 'ALL_QUESTIONS_COMPLETED',
+      },
+    };
+    assets.generationAssets.mockResolvedValue([{ id: assetId, status: 'ACTIVE' }]);
+    await expect(
+      service.save(user, { ...measurement, criterionCodes: ['42'] }),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      service.save(user, { ...measurement, difficulty: 'HARD' }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(repository.create).not.toHaveBeenCalled();
+    await service.save(user, measurement);
+    expect(repository.create).toHaveBeenCalledOnce();
+  });
   it('requires selected indices to exist before writing', async () => {
     const { service, curriculum, repository } = fixture();
     curriculum.requireCodes.mockRejectedValue({ status: 400 });

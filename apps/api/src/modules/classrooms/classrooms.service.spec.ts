@@ -78,6 +78,7 @@ function setup() {
       return Promise.resolve(status ? classroom(classId, status) : null);
     }),
     listPlaySessions: vi.fn(() => Promise.resolve({ total: 0, rows: [] })),
+    sharesPlayResults: vi.fn(() => Promise.resolve(false)),
     findCurrentEnrollment: vi.fn(() => {
       for (const [classId, list] of periods)
         for (const period of list)
@@ -172,6 +173,41 @@ describe('ClassroomsService — teacher scope', () => {
       [inA],
       2,
       10,
+      false,
+    );
+  });
+
+  it('adds home practice to a class history only while the guardian shares play results', async () => {
+    const { service, repository, classA, childId, periods } = setup();
+    const current: Period = {
+      startedAt: new Date('2026-09-05T00:00:00.000Z'),
+      endedAt: null,
+    };
+    periods.set(classA, [current]);
+    repository.sharesPlayResults.mockResolvedValueOnce(true);
+    await service.teacherPlayHistory(teacher, classA, childId, {
+      page: 1,
+      pageSize: 20,
+    });
+    expect(repository.sharesPlayResults).toHaveBeenCalledWith(classA, childId);
+    expect(repository.listPlaySessions).toHaveBeenLastCalledWith(
+      childId,
+      [current],
+      1,
+      20,
+      true,
+    );
+  });
+
+  it('gives the family every session, home practice included', async () => {
+    const { service, repository, childId } = setup();
+    await service.childPlayHistory(childId, { page: 1, pageSize: 20 });
+    expect(repository.listPlaySessions).toHaveBeenLastCalledWith(
+      childId,
+      [{ startedAt: new Date(0), endedAt: null }],
+      1,
+      20,
+      true,
     );
   });
 

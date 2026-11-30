@@ -1,0 +1,77 @@
+{
+  "assetSet": "MEASUREMENT_01",
+  "description": "Chỉ số 44 (đo bằng đơn vị ước lệ). Metadata cho 10 học liệu đã upload ngày 30/11/2026. Chỉ cập nhật đúng các id dưới đây; không lưu số đo hay đáp án vào metadata. visualBounds do script tính từ kênh alpha của ảnh.",
+  "assets": [
+    {
+      "id": "470dcd74-e842-4e90-b964-55fa150311c0",
+      "objectType": "TRUCK",
+      "name": "Xe tải màu xanh",
+      "tags": ["xe tải", "xe tải xanh", "ô tô tải", "xe chở hàng", "truck", "blue truck", "lorry", "vehicle", "xe cộ", "phương tiện giao thông", "đo chiều dài", "chiều dài", "length", "measurement"],
+      "attributes": { "category": "VEHICLE", "color": "BLUE", "aliases": ["xe tải", "xe tải xanh", "ô tô tải", "truck"], "measurementRoles": ["MEASURE_HORIZONTAL"], "measurementAxis": "HORIZONTAL" }
+    },
+    {
+      "id": "4bae33fc-ca02-4b9f-abb6-53b510af2481",
+      "objectType": "SCHOOL_BUS",
+      "name": "Xe buýt trường học",
+      "tags": ["xe buýt", "xe buýt trường học", "xe đưa đón", "xe buýt vàng", "bus", "school bus", "yellow bus", "vehicle", "xe cộ", "phương tiện giao thông", "đo chiều dài", "chiều dài", "length", "measurement"],
+      "attributes": { "category": "VEHICLE", "color": "YELLOW", "aliases": ["xe buýt", "xe buýt trường học", "school bus", "bus"], "measurementRoles": ["MEASURE_HORIZONTAL"], "measurementAxis": "HORIZONTAL" }
+    },
+    {
+      "id": "f4a3177c-e0ff-4ddd-9557-cc1380948b10",
+      "objectType": "TRAIN",
+      "name": "TÀU HỎA",
+      "tags": ["tàu hỏa", "tàu hoả", "xe lửa", "đoàn tàu", "tàu đồ chơi", "train", "toy train", "railway", "vehicle", "đồ chơi", "toy", "phương tiện giao thông", "đo chiều dài", "chiều dài", "length", "measurement"],
+      "attributes": { "category": "VEHICLE", "aliases": ["tàu hỏa", "tàu hoả", "xe lửa", "tàu đồ chơi", "train", "toy train"], "measurementRoles": ["MEASURE_HORIZONTAL"], "measurementAxis": "HORIZONTAL" }
+    },
+    {
+      "id": "6f862ab2-4927-409a-915e-32ba657cfcc3",
+      "objectType": "PENCIL",
+      "name": "Bút chì màu vàng",
+      "tags": ["bút chì", "cây bút chì", "bút chì vàng", "pencil", "yellow pencil", "đồ dùng học tập", "school supply", "stationery", "đo chiều dài", "chiều dài", "length", "measurement"],
+      "attributes": { "category": "SCHOOL_SUPPLY", "color": "YELLOW", "aliases": ["bút chì", "cây bút chì", "pencil"], "measurementRoles": ["MEASURE_HORIZONTAL"], "measurementAxis": "HORIZONTAL" }
+    },
+    {
+      "id": "5e8e68dc-a18d-49a1-a22c-0d1c619cf3a3",
+      "objectType": "RULER",
+      "name": "Thước kẻ màu vàng",
+      "tags": ["thước", "thước kẻ", "cái thước", "thước vàng", "ruler", "yellow ruler", "đồ dùng học tập", "school supply", "stationery", "đo chiều dài", "chiều dài", "length", "measurement"],
+      "attributes": { "category": "SCHOOL_SUPPLY", "color": "YELLOW", "aliases": ["thước", "thước kẻ", "cái thước", "ruler"], "measurementRoles": ["MEASURE_HORIZONTAL"], "measurementAxis": "HORIZONTAL" }
+    },
+    {
+      "id": "acb153ab-aa2c-41b7-805f-976b97934bae",
+      "objectType": "TREE",
+      "name": "Cây xanh",
+      "tags": ["cây", "cây xanh", "cái cây", "cây cối", "tree", "green tree", "plant", "thực vật", "đo chiều cao", "chiều cao", "height", "measurement"],
+      "attributes": { "category": "PLANT", "color": "GREEN", "aliases": ["cây", "cây xanh", "cái cây", "tree"], "measurementRoles": ["MEASURE_VERTICAL"], "measurementAxis": "VERTICAL" }
+    },
+    {
+      "id": "7e819da4-421d-4e5b-bee3-be469847b242",
+      "objectType": "HOME",
+      "name": "Ngôi nhà",
+      "tags": ["ngôi nhà", "nhà", "căn nhà", "nhà ở", "house", "home", "building", "tòa nhà", "đo chiều cao", "chiều cao", "height", "measurement"],
+      "attributes": { "category": "BUILDING", "aliases": ["ngôi nhà", "nhà", "căn nhà", "house", "home"], "measurementRoles": ["MEASURE_VERTICAL"], "measurementAxis": "VERTICAL" }
+    },
+    {
+      "id": "7295a16a-a9cb-4754-b0c5-6a8acd58072d",
+      "objectType": "WATER_JAR",
+      "name": "Bình chứa nước",
+      "tags": ["bình", "bình nước", "bình chứa", "bình chứa nước", "lọ", "lọ thủy tinh", "hũ thủy tinh", "jar", "water jar", "glass jar", "container", "đo dung tích", "dung tích", "capacity", "measurement"],
+      "attributes": { "category": "OBJECT", "aliases": ["bình", "bình nước", "bình chứa nước", "lọ thủy tinh", "jar"], "measurementRoles": ["CAPACITY_CONTAINER"] }
+    },
+    {
+      "id": "0567af56-37b1-49a6-a373-2e0487b5dabf",
+      "objectType": "CUP",
+      "name": "Cốc đong nước",
+      "tags": ["cốc", "cốc đong", "cốc đong nước", "ly", "cái ly", "cốc nước", "cup", "measuring cup", "water cup", "đong nước", "đo dung tích", "dung tích", "capacity", "measurement"],
+      "attributes": { "category": "OBJECT", "aliases": ["cốc", "cốc đong", "cốc đong nước", "ly", "cup", "measuring cup"], "measurementRoles": ["CAPACITY_CUP"] }
+    },
+    {
+      "id": "5f18acf1-cf9b-42fa-8d05-1ffc932b1b8c",
+      "objectType": "MEASUREMENT_UNIT",
+      "name": "Khối vuông đo lường",
+      "tags": ["khối vuông", "khối vuông đo lường", "khối đo", "ô vuông", "đơn vị đo", "đơn vị đo ước lệ", "measurement unit", "unit block", "square block", "block", "non-standard unit", "đo lường", "measurement"],
+      "attributes": { "category": "OBJECT", "shape": "SQUARE", "color": "GREEN", "aliases": ["khối vuông", "khối vuông đo lường", "đơn vị đo", "unit block"], "measurementRoles": ["MEASUREMENT_UNIT"] }
+    }
+  ],
+  "common": { "variant": "NORMAL", "visualStyle": "CARTOON_2D", "assetSet": "MEASUREMENT_01" }
+}

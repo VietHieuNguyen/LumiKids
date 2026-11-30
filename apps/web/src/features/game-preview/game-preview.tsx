@@ -24,6 +24,17 @@ export interface GamePreviewProps extends RuntimeCallbacks {
   onReset?: () => void;
 }
 function getAssetLabels(content: GameContent): Map<string, string> {
+  if (content.gameType === "NON_STANDARD_MEASUREMENT") {
+    const labels = new Map<string, string>([[content.unitAssetId, "Khối vuông đo lường"]]);
+    for (const stage of content.stages) {
+      const name = stage.label ?? "Hình ảnh trong trò chơi";
+      if (stage.kind === "CAPACITY") {
+        labels.set(stage.containerAssetId, name);
+        labels.set(stage.cupAssetId, "Cốc đong nước");
+      } else labels.set(stage.objectAssetId, name);
+    }
+    return labels;
+  }
   const items =
     content.gameType === "MATCHING"
       ? [...content.sourceItems, ...content.targetItems]
@@ -144,6 +155,7 @@ function ValidatedPreview({
           mode={mode}
           defaultExpanded={defaultExpanded}
           assetUrls={snapshot.urls}
+          assetBounds={snapshot.assetBounds}
           assetRevisions={snapshot.revisions}
           paused={paused || snapshot.status !== "ready"}
           onAssetError={resolver.reportImageError}

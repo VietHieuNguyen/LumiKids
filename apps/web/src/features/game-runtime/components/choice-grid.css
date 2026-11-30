@@ -1,0 +1,90 @@
+/* A shared, wrapping activity board for matching and classification. */
+.game-picture-only:has(.matching-grid-rail) :is(.classification-stage, .play-board) {
+  height: auto;
+  min-height: var(--scene-height);
+}
+.game-picture-only:has(.matching-grid-rail) .scene-play-area {
+  position: relative;
+  inset: auto;
+  width: min(100%, 1200px);
+  margin-inline: auto;
+  padding: 28px clamp(12px, 4vw, 48px) 230px;
+  align-content: start;
+  gap: 16px;
+}
+.game-picture-only:has(.matching-grid-rail) .matching-trays { gap: 18px; }
+.game-picture-only .matching-grid-rail { display: block; }
+.game-picture-only .matching-grid-rail .matching-card-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(116px, 156px));
+  justify-content: center;
+  gap: 12px;
+  padding: 8px;
+  overflow: visible;
+  scroll-snap-type: none;
+}
+.game-picture-only .matching-grid-rail .matching-card-list > :is(.matching-picture-card, .classification-animal-card, .classification-environment-card) {
+  --picture-height: 88px;
+  --environment-height: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 132px;
+  min-height: 0;
+  padding: 6px;
+  border: 2px solid var(--frame-color);
+  border-radius: 16px;
+  box-shadow: 0 3px 0 #c4a568;
+}
+.game-picture-only .matching-grid-rail .matching-card-list > *::before { content: none; }
+.game-picture-only .matching-grid-rail :is(.matching-picture, .classification-source-picture) {
+  width: 100%;
+  height: 88px;
+  object-fit: contain;
+}
+.game-picture-only .matching-grid-rail .matching-card-window { width: 100%; }
+.game-picture-only .matching-grid-rail .matching-card-note { font-size: 14px; }
+.game-picture-only .matching-grid-rail .matching-card-list:has(.classification-environment-card) {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 280px));
+}
+.game-picture-only .matching-grid-rail .matching-card-list > .classification-environment-card {
+  height: auto;
+  min-height: 0;
+  padding: 4px;
+}
+.game-picture-only .matching-grid-rail .classification-environment-scene {
+  aspect-ratio: 16 / 10;
+  max-height: none;
+  border: 0;
+  border-radius: 11px;
+}
+.game-picture-only .matching-grid-rail .classification-placements {
+  width: 100%;
+  height: auto;
+  min-height: 36px;
+  max-height: none;
+  flex-wrap: wrap;
+}
+.game-picture-only .matching-grid-rail .classification-environment-button { width: 100%; }
+.game-picture-only:has(.matching-grid-rail) .matching-source-complete { height: 64px; }
+.game-picture-only:has(.matching-grid-rail) .matching-source-complete > span { font-size: 40px; }
+.game-picture-only:has(.matching-grid-rail) .matching-tray > .play-step,
+.game-picture-only:has(.matching-grid-rail) .classification-section-heading {
+  display: none;
+}
+.game-picture-only:has(.matching-grid-rail) .classification-count { display: none; }
+@media (max-width: 600px) {
+  .game-picture-only:has(.matching-grid-rail) .scene-play-area { padding: 18px 8px 200px; }
+  .game-picture-only .matching-grid-rail .matching-card-list,
+  .game-picture-only .matching-grid-rail .matching-card-list:has(.classification-environment-card) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+@media (max-width: 479px) {
+  .game-picture-only .matching-grid-rail .matching-card-list:has(.classification-environment-card) {
+    grid-template-columns: minmax(0, 360px);
+  }
+}

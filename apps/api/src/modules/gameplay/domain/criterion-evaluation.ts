@@ -1,10 +1,19 @@
-import type { CriterionPerformance, SessionPerformance } from '@lumikids/shared';
+import type {
+  CriterionLevel,
+  CriterionPerformance,
+  SessionPerformance,
+} from '@lumikids/shared';
+import { levelForScore } from '../../evaluation-profile/domain/assessment-profile-rules.js';
 
 /** Stored with every evaluation so results stay traceable when the rule changes. */
 // v2 (2026-11-20): items solved after a hint (H) weigh 0.25, per system.md. v1 evaluations keep their score.
 export const CRITERION_SCORE_RULE_VERSION = 'ce-score-v2';
-/** Trial rule (system.md): a valid session needs at least 5 scored items for the criterion. */
-export const MIN_SCORED_ITEMS = 5;
+/**
+ * A session is valid evidence once it has a scored item. The earlier trial minimum of 5 items per
+ * session was dropped on 30/11/2026 (short games such as 1–3 measuring stages count too); a
+ * CriterionState still needs 3 sessions on 2 days, 2 content sets and 15 scored tasks in 30 days.
+ */
+export const MIN_SCORED_ITEMS = 1;
 /** Weight of an item corrected after a wrong attempt (R); first-attempt correct (F) weighs 1. */
 export const RETRY_WEIGHT = 0.5;
 /** Weight of an item solved after the child asked for a hint (H). */
@@ -53,23 +62,29 @@ export function criterionScore(p: CriterionPerformance): number | null {
 export interface CriterionEvaluationDraft {
   criterionCode: string;
   score: number | null;
+  /** LEVEL of this session alone (system.md 6.3.1); LEVEL_0 when the session is not valid evidence. */
+  level: CriterionLevel;
   minimumItemsMet: boolean;
   ruleVersion: string;
 }
 
 /**
- * Score of one completed session for its single criterion. LEVEL and summary are left for the
- * assessment/AI phase. Returns null when the version has no criterion.
+ * Score and LEVEL of one completed session for its single criterion. A session with fewer than
+ * five scored items is LEVEL_0 (insufficient evidence), whatever its score. The summary is left
+ * for the AI phase. Returns null when the version has no criterion.
  */
 export function evaluateCriterion(
   performance: SessionPerformance,
 ): CriterionEvaluationDraft | null {
   if (!performance.criterionCode) return null;
+  const score = criterionScore(performance.criterionPerformance);
+  const minimumItemsMet =
+    performance.criterionPerformance.totalScoredItems >= MIN_SCORED_ITEMS;
   return {
     criterionCode: performance.criterionCode,
-    score: criterionScore(performance.criterionPerformance),
-    minimumItemsMet:
-      performance.criterionPerformance.totalScoredItems >= MIN_SCORED_ITEMS,
+    score,
+    level: minimumItemsMet ? levelForScore(score) : 'LEVEL_0',
+    minimumItemsMet,
     ruleVersion: CRITERION_SCORE_RULE_VERSION,
   };
 }

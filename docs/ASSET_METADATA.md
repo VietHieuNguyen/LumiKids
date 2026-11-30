@@ -81,3 +81,19 @@ node infra/asset-packs/upload-pack.mjs infra/asset-packs/lumi-pastel-01
 ```
 
 Script hỏi tài khoản có `MANAGE_GAME_ASSETS` (mật khẩu ẩn, không lưu/in), bỏ qua ảnh đã có cùng tên + assetSet nên chạy lại an toàn.
+
+## Bộ MEASUREMENT_01 (Chỉ số 44 — đo bằng đơn vị ước lệ, 30/11/2026)
+
+Mười học liệu upload ngày 30/11/2026 được gắn metadata bằng `infra/asset-packs/measurement-01/metadata.json` và script:
+
+```powershell
+pnpm --filter api build
+node apps/api/dist/scripts/enrich-measurement-assets.js --dry-run
+node apps/api/dist/scripts/enrich-measurement-assets.js --apply
+```
+
+- Chỉ sửa đúng các id trong manifest, sau khi kiểm tra objectType và ACTIVE; gộp tags (giữ tag cũ), chỉ ghi các khóa trong manifest, giữ id/tên/objectKey/ảnh. Chạy lại báo `UNCHANGED`. Bản trước khi sửa lưu ở `tmp/measurement-assets-before-*.json` (gitignored).
+- `measurementRoles` (khóa mới, có trong `AI_ASSET_ATTRIBUTE_KEYS`): `MEASURE_HORIZONTAL` (TRUCK, SCHOOL_BUS, TRAIN, PENCIL, RULER), `MEASURE_VERTICAL` (TREE, HOME), `CAPACITY_CONTAINER` (WATER_JAR), `CAPACITY_CUP` (CUP), `MEASUREMENT_UNIT` (khối vuông). `measurementAxis`: `HORIZONTAL`/`VERTICAL` cho vật được đo.
+- `visualBounds` {left, top, right, bottom} (0..1) = khung phần không trong suốt của ảnh, script tính từ kênh alpha PNG. Giao diện dùng để cắt khoảng trắng, để chiều dài hiển thị của vật đúng bằng số khối × kích thước khối.
+- Không lưu số đo/đáp án vào metadata: số khối, số cốc thuộc từng câu của trò chơi.
+- Học liệu không có `measurementRoles` (PENCIL/RULER/BOOK cũ, bản INACTIVE, BOOK nghiêng) không bao giờ được chọn cho trò đo lường. BOOK mới chưa upload.

@@ -22,6 +22,9 @@ import { GameSymbol } from "../game-runtime/components/game-symbol";
 import { CreatorIllustration } from "./creator-illustration";
 import { QuantityOptionsForm } from "./quantity-options";
 import type { QuantityOptions } from "@lumikids/shared";
+import { useMeasurementAssets } from "./use-measurement-assets";
+import { canGenerateMeasurement } from "./measurement-assets";
+import { MeasurementOptionsForm } from "./measurement-options";
 import { PatternOptions } from "./pattern-options";
 
 export const gameCreationOptions: {
@@ -30,6 +33,7 @@ export const gameCreationOptions: {
   description: string;
   example: string;
 }[] = [
+  { type: "NON_STANDARD_MEASUREMENT", label: "Đo lường", description: "Chỉ số 44: đo chiều dài, chiều cao và đong nước.", example: "Đo lường" },
   {type:"QUANTITY_COMPARISON_CHANGE",label:"So sánh · Thêm · Bớt",description:"Chỉ số 43: ba màn liên tiếp trong phạm vi mười.",example:"Dùng ô tô: so sánh hai nhóm ba và năm xe, thêm từ hai lên sáu xe, bớt từ bảy còn bốn xe."},
   { type: "QUANTITY", label: "Tách / Gộp số lượng", description: "Chuẩn 15 - Chỉ số 42, kéo quả vào giỏ trong phạm vi 10.", example: "Tách hoặc gộp quả vào giỏ" },
   {
@@ -71,8 +75,10 @@ export function GameCreator({
   libraryApi,
   libraryHref = "/teacher/games",
 }: GameCreatorProps) {
+  const [measurement, setMeasurement] = useState<import("./types").MeasurementGenerationOptions>({ stages: ["HORIZONTAL_LENGTH"], difficulty: "EASY" });
   const [comparisonDifficulty,setComparisonDifficulty]=useState<GameDifficulty>("MEDIUM");
   const [gameType, setGameType] = useState<GameType>("COUNTING");
+  const measurementAssets = useMeasurementAssets(api, gameType === "NON_STANDARD_MEASUREMENT");
   const [quantity,setQuantity] = useState<QuantityOptions>({mode:"MERGE",fruits:[{name:"táo",available:2,required:1},{name:"dâu tây",available:1,required:1},{name:"cam",available:4,required:3}],splitCounts:[2,3]});
   const [prompt, setPrompt] = useState("");
   const [patternRules, setPatternRules] = useState<PatternRule[]>(["AB"]);
@@ -116,7 +122,7 @@ export function GameCreator({
   const draft = snapshot.draft;
   const generatedGame = draft?.game;
   const invalid =
-    (gameType !== "QUANTITY" && !prompt.trim()) || prompt.trim().length > MAX_GAME_PROMPT_LENGTH;
+    (gameType === "NON_STANDARD_MEASUREMENT" ? measurementAssets.loading || !canGenerateMeasurement(measurement, measurementAssets.data) : (gameType !== "QUANTITY" && !prompt.trim()) || prompt.trim().length > MAX_GAME_PROMPT_LENGTH);
   useEffect(() => {
     controller.setGateway(api);
   }, [api, controller]);
@@ -124,6 +130,9 @@ export function GameCreator({
   useEffect(() => {
     if (snapshot.error?.status === 401) onUnauthorized();
   }, [snapshot.error, onUnauthorized]);
+  useEffect(() => {
+    if (measurementAssets.status === 401) onUnauthorized();
+  }, [measurementAssets.status, onUnauthorized]);
   const reader = useMemo(
     () =>
       generatedGame
@@ -134,7 +143,8 @@ export function GameCreator({
   const changed =
     draft &&
     (draft.source.gameType !== gameType ||
-      draft.source.prompt !== (gameType === "QUANTITY" ? prompt.trim() || "Quantity baskets" : prompt.trim()) ||
+      draft.source.prompt !== (gameType === "NON_STANDARD_MEASUREMENT" ? "Đo lường" : gameType === "QUANTITY" ? prompt.trim() || "Quantity baskets" : prompt.trim()) ||
+      (gameType === "NON_STANDARD_MEASUREMENT" && JSON.stringify(draft.source.measurement) !== JSON.stringify(measurement)) ||
       (gameType === "QUANTITY" && JSON.stringify(draft.source.quantity) !== JSON.stringify(quantity)) ||
       (gameType === "QUANTITY_COMPARISON_CHANGE" && draft.source.comparisonDifficulty !== comparisonDifficulty));
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -143,12 +153,16 @@ export function GameCreator({
     if (!invalid)
       void controller
         .generate(
-          gameType === "QUANTITY_COMPARISON_CHANGE" ? {gameType,prompt,comparisonDifficulty} : gameType === "QUANTITY" ? {gameType,prompt:prompt || "Quantity baskets",quantity} : gameType === "PATTERN"
+          gameType === "NON_STANDARD_MEASUREMENT" ? { gameType, prompt: "Đo lường", measurement } : gameType === "QUANTITY_COMPARISON_CHANGE" ? {gameType,prompt,comparisonDifficulty} : gameType === "QUANTITY" ? {gameType,prompt:prompt || "Quantity baskets",quantity} : gameType === "PATTERN"
             ? { gameType, prompt, pattern: { rules: patternRules, sequenceCount } }
             : { gameType, prompt },
         )
         .then((success) => {
         if (success) promptDialog.current?.close();
+        else if (controller.getSnapshot().error?.code === "MEASUREMENT_ASSET_NOT_ALLOWED") {
+          setMeasurement((current) => ({ ...current, stageAssets: {} }));
+          measurementAssets.reload();
+        }
       });
   }
   function openPrompt(type?: GameType) {
@@ -273,7 +287,7 @@ export function GameCreator({
                       </label>
                     ))}
                   </div>
-                  {gameType !== "QUANTITY" && <>
+                  {gameType !== "QUANTITY" && gameType !== "NON_STANDARD_MEASUREMENT" && <>
                   <label
                     htmlFor={promptId}
                     className="mt-6 block text-base font-semibold"
@@ -346,6 +360,7 @@ export function GameCreator({
                     </button>
                   )}
                   {gameType === "QUANTITY_COMPARISON_CHANGE" && <label className="asset-label mt-4">Độ khó<select className="asset-input" value={comparisonDifficulty} onChange={e=>setComparisonDifficulty(e.target.value as GameDifficulty)}><option value="EASY">Dễ · thường trong phạm vi năm</option><option value="MEDIUM">Vừa · thường trong phạm vi tám</option><option value="HARD">Khó · trong phạm vi mười</option></select><span className="text-xs">Luôn gồm ba màn: So sánh → Thêm → Bớt. Có thể mô tả bất kỳ học liệu nào có trong kho và số lượng riêng cho từng màn.</span></label>}
+                  {gameType === "NON_STANDARD_MEASUREMENT" && <MeasurementOptionsForm value={measurement} onChange={setMeasurement} choices={measurementAssets.data} loading={measurementAssets.loading} error={measurementAssets.error} onRetry={measurementAssets.reload} />}
                   {gameType === "QUANTITY" && <QuantityOptionsForm value={quantity} onChange={setQuantity}/>}
                   {gameType === "PATTERN" && (
                     <PatternOptions
@@ -379,7 +394,7 @@ export function GameCreator({
                     ? "Đang tạo trò chơi…"
                     : draft
                       ? "Tạo lại trò chơi"
-                      : "Tạo trò chơi từ mô tả"}
+                      : gameType === "NON_STANDARD_MEASUREMENT" ? "Tạo trò chơi đo lường" : "Tạo trò chơi từ mô tả"}
                 </button>
                 {busy && (
                   <p
@@ -414,11 +429,10 @@ export function GameCreator({
                   controlsPosition="after"
                 />
                 <div className="rounded-xl border border-sun-edge/30 bg-sun-soft px-4 py-3 text-sm leading-6 text-[#805b13]">
-                  Đây là nội dung do AI tạo. Hãy kiểm tra hình ảnh, hướng dẫn và
-                  đáp án trước khi sử dụng với trẻ.
+                  {draft.game.gameType === "NON_STANDARD_MEASUREMENT" ? "Trò đo lường được tạo từ học liệu có sẵn. Hãy kiểm tra hình ảnh, hướng dẫn và đáp án trước khi sử dụng với trẻ." : "Đây là nội dung do AI tạo. Hãy kiểm tra hình ảnh, hướng dẫn và đáp án trước khi sử dụng với trẻ."}
                 </div>
                 <fieldset
-                  disabled={busy}
+                  disabled={busy || draft.game.gameType === "NON_STANDARD_MEASUREMENT"}
                   className="rounded-2xl border border-line bg-paper p-4 sm:p-5"
                 >
                   <legend className="px-2 font-display text-xl font-bold text-ink">

@@ -111,6 +111,15 @@ export class GameLibraryService {
     this.authorize(user, 'READ_GAMES');
     if(input.content.gameType==='QUANTITY' && (input.criterionCodes.length!==1 || input.criterionCodes[0]!=='42')) throw new BadRequestException('Quantity games require criterion 42.');
     if(input.content.gameType==='QUANTITY_COMPARISON_CHANGE' && (input.criterionCodes.length!==1 || input.criterionCodes[0]!=='43')) throw new BadRequestException('Comparison games require criterion 43.');
+    if (input.content.gameType === 'NON_STANDARD_MEASUREMENT') {
+      if (input.criterionCodes.length !== 1 || input.criterionCodes[0] !== '44')
+        throw new BadRequestException('Measurement games require criterion 44.');
+      // The measured amounts were drawn for this difficulty; the version must say the same.
+      if (input.content.difficulty !== input.difficulty)
+        throw new BadRequestException(
+          'Độ khó của trò đo lường phải trùng với độ khó đã chọn khi tạo.',
+        );
+    }
     const fingerprint = contentDigest({
       name: input.name,
       description: input.description,

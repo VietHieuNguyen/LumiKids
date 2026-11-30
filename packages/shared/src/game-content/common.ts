@@ -9,6 +9,7 @@ export const gameTypeSchema = z.enum([
   "PATTERN",
   "QUANTITY",
   "QUANTITY_COMPARISON_CHANGE",
+  "NON_STANDARD_MEASUREMENT",
 ]);
 export type GameType = z.infer<typeof gameTypeSchema>;
 

@@ -1,4 +1,4 @@
-import type { GameContent } from "@lumikids/shared";
+import type { GameContent, VisualBounds } from "@lumikids/shared";
 import type { GameAction, GameState, HintTarget } from "@lumikids/shared";
 
 export type ResolvedAssetUrls = Readonly<Record<string, string | undefined>>;
@@ -13,6 +13,7 @@ export interface RendererCommonProps {
   onDisplayedSequence?: (sequenceId: string) => void;
   presentationSeed?: string;
   assetUrls: ResolvedAssetUrls;
+  assetBounds?: Readonly<Record<string, VisualBounds | null>>;
   assetRevisions?: AssetRevisions;
   onAction: (action: GameAction) => void;
   /** The hint the child just asked for; renderers light up what it points at. */

@@ -3,6 +3,7 @@ import type { GameType } from "./common.js";
 
 /** Describes controls only; never derives a hint from answer keys. */
 export const GAME_INSTRUCTIONS: Record<GameType, string> = {
+  NON_STANDARD_MEASUREMENT: "Bé hãy dùng khối vuông hoặc cốc nước để đo rồi chọn kết quả nhé!",
   QUANTITY_COMPARISON_CHANGE: "Bé hãy so sánh, thêm và bớt đồ vật qua ba màn chơi nhé!",
   QUANTITY: "Bé hãy kéo từng quả vào giỏ theo số lượng được yêu cầu nhé!",
   COUNTING: "Bé hãy quan sát các hình, đếm rồi chạm vào số bé chọn nhé!",
@@ -34,6 +35,11 @@ export function voiceInstructionText(text: string): string {
 
 export function currentVoiceInstruction(content: GameContent, sequenceId?: string | null): string {
   if(content.gameType==="QUANTITY_COMPARISON_CHANGE") return voiceInstructionText(content.questions.find(q=>q.id===sequenceId)?.instruction??content.questions[0].instruction);
+  // Each measuring stage has its own instruction; sequenceId names the current stage.
+  if (content.gameType === "NON_STANDARD_MEASUREMENT")
+    return voiceInstructionText(
+      content.stages.find((stage) => stage.id === sequenceId)?.instruction ?? content.stages[0].instruction,
+    );
   const sequence = content.gameType === "PATTERN"
     ? content.sequences.find((entry) => entry.id === sequenceId)
     : undefined;

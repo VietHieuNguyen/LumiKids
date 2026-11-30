@@ -1,6 +1,11 @@
 import type { GameContent, GameType, PatternRule, GameDifficulty } from "@lumikids/shared";
 
 export const MAX_GAME_PROMPT_LENGTH = 2000;
+export interface MeasurementGenerationOptions {
+  stages: import("@lumikids/shared").MeasurementStageKind[];
+  stageAssets?: Partial<Record<import("@lumikids/shared").MeasurementStageKind, string>>;
+  difficulty: GameDifficulty;
+}
 export interface PatternGenerationOptions {
   rules: PatternRule[];
   sequenceCount: number;
@@ -10,6 +15,7 @@ export interface GenerateGameInput {
   prompt: string;
   /** PATTERN only: the rules and number of sequences the adult chose. */
   pattern?: PatternGenerationOptions;
+  measurement?: MeasurementGenerationOptions;
   comparisonDifficulty?: GameDifficulty;
   quantity?: import("@lumikids/shared").QuantityOptions;
 }

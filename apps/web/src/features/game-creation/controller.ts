@@ -53,6 +53,7 @@ export function createGameCreationController(
         !gameDifficultySchema.safeParse(difficulty).success
       )
         return;
+      if (snapshot.draft.game.gameContent.gameType === "NON_STANDARD_MEASUREMENT") return;
       publish({ ...snapshot, draft: { ...snapshot.draft, difficulty } });
     },
     cancel: () => {
@@ -89,7 +90,7 @@ export function createGameCreationController(
         revision++;
         publish({
           status: "ready",
-          draft: { game, source: input, revision, difficulty: input.gameType === "QUANTITY_COMPARISON_CHANGE" ? input.comparisonDifficulty ?? "MEDIUM" : null },
+          draft: { game, source: input, revision, difficulty: game.gameContent.gameType === "NON_STANDARD_MEASUREMENT" ? game.gameContent.difficulty : input.gameType === "QUANTITY_COMPARISON_CHANGE" ? input.comparisonDifficulty ?? "MEDIUM" : null },
           error: null,
         });
         return true;

@@ -8,6 +8,9 @@ import {
   classificationContentV2StructureSchema,
   patternContentStructureSchema,
   patternRuleSchema,
+  measurementContentStructureSchema,
+  measurementStageKindSchema,
+  MEASUREMENT_STAGE_KINDS,
 } from "@lumikids/shared";
 import type { GameType } from "@lumikids/shared";
 
@@ -20,14 +23,58 @@ export const patternGenerationOptionsSchema = z.strictObject({
   rules: z.array(patternRuleSchema).min(1).max(3),
   sequenceCount: z.number().int().min(3).max(6).default(5),
 });
+/**
+ * NON_STANDARD_MEASUREMENT options chosen by the adult: 1–3 stages in the fixed order
+ * (HORIZONTAL_LENGTH, VERTICAL_HEIGHT, CAPACITY) and one difficulty for all of them.
+ * Composed in Nest without a model call.
+ */
+export const measurementOptionsSchema = z
+  .strictObject({
+    stages: z.array(measurementStageKindSchema).min(1).max(MEASUREMENT_STAGE_KINDS.length),
+    difficulty: gameDifficultySchema,
+    /**
+     * Optional picture chosen by the adult for a stage: the object to measure (length/height) or the
+     * container (capacity). Ids come from GET /game-generation/measurement-assets; a stage left out is
+     * picked by the server. Only stages listed in `stages` may appear here.
+     */
+    stageAssets: z
+      .strictObject({
+        HORIZONTAL_LENGTH: z.uuid().optional(),
+        VERTICAL_HEIGHT: z.uuid().optional(),
+        CAPACITY: z.uuid().optional(),
+      })
+      .optional(),
+  })
+  .refine(
+    (options) =>
+      options.stages.every(
+        (kind, index) =>
+          index === 0 ||
+          MEASUREMENT_STAGE_KINDS.indexOf(kind) > MEASUREMENT_STAGE_KINDS.indexOf(options.stages[index - 1]),
+      ),
+    { path: ["stages"], message: "Stages follow the fixed order without repeats." },
+  )
+  .refine(
+    (options) =>
+      Object.entries(options.stageAssets ?? {}).every(
+        ([kind, id]) => id === undefined || options.stages.includes(kind as (typeof MEASUREMENT_STAGE_KINDS)[number]),
+      ),
+    { path: ["stageAssets"], message: "A chosen picture must belong to a selected stage." },
+  );
+export type MeasurementOptions = z.infer<typeof measurementOptionsSchema>;
 export const generateGameSchema = generateGameShape
-  .extend({ pattern: patternGenerationOptionsSchema.optional(), quantity: quantityOptionsSchema.optional(), comparisonDifficulty:gameDifficultySchema.optional() })
+  .extend({ pattern: patternGenerationOptionsSchema.optional(), quantity: quantityOptionsSchema.optional(), comparisonDifficulty:gameDifficultySchema.optional(), measurement: measurementOptionsSchema.optional() })
   .refine((input) => input.gameType === "PATTERN" || input.pattern === undefined, {
     path: ["pattern"],
     message: "Pattern options are only accepted for PATTERN.",
   }).refine(input=>input.gameType==="QUANTITY_COMPARISON_CHANGE"||input.comparisonDifficulty===undefined,{path:["comparisonDifficulty"],message:"Comparison difficulty is only for comparison/change games."});
 export type GenerateGameInput = z.infer<typeof generateGameSchema>;
-export const quantityRequestSchema = generateGameSchema.refine(input => input.gameType === "QUANTITY" ? !!input.quantity : input.quantity === undefined, {message:"Quantity options required only for QUANTITY."});
+export const quantityRequestSchema = generateGameSchema
+  .refine(input => input.gameType === "QUANTITY" ? !!input.quantity : input.quantity === undefined, {message:"Quantity options required only for QUANTITY."})
+  .refine(
+    (input) => (input.gameType === "NON_STANDARD_MEASUREMENT" ? !!input.measurement : input.measurement === undefined),
+    { path: ["measurement"], message: "Measurement options required only for NON_STANDARD_MEASUREMENT." },
+  );
 export const candidateAssetSchema = z.strictObject({
   id: z.uuid(),
   name: z.string().max(200),
@@ -114,6 +161,8 @@ const structures = {
   PATTERN: patternContentStructureSchema,
   QUANTITY: quantityContentStructureSchema,
   QUANTITY_COMPARISON_CHANGE:comparisonChangeStructureSchema,
+  // Composed in Nest without a model call; listed so the map stays exhaustive.
+  NON_STANDARD_MEASUREMENT: measurementContentStructureSchema,
 } satisfies Record<GameType, z.ZodType>;
 // Generated from the actual shared Zod structures; cross-field refinements stay in NestJS.
 export function gameResponseSchema(

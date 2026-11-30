@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { AssessmentProfilePanel } from "../evaluation-profile/assessment-profile-panel";
+import { RecommendationsPanel } from "../adaptive/recommendations-panel";
 import { useState } from "react";
 import type { ClassroomChildDetail } from "@lumikids/shared";
 import type { ClassroomApi, ClassroomScope } from "./api";
@@ -127,7 +128,21 @@ function ChildResults({
         {(scope === "admin" || profile.currentlyEnrolled) && (
           <AssessmentProfilePanel childId={childId} load={(signal) => api.assessmentProfile(childId, signal, scope === "teacher" ? classId : undefined)} />
         )}
-        <Panel title="Kết quả chơi" description="Chỉ gồm các lượt chơi trong thời gian trẻ học lớp này. Điểm = (số nhiệm vụ đúng ngay lần đầu + 0,5 × số nhiệm vụ sửa đúng) ÷ tổng nhiệm vụ × 100, tính khi trẻ chơi xong; lượt bỏ dở không chấm.">
+        {scope === "teacher" && profile.currentlyEnrolled && (
+          <RecommendationsPanel
+            childId={childId}
+            load={(signal) => api.recommendations(classId, childId, signal)}
+            action={(item) => (
+              <Link
+                href={`/teacher/classrooms/${classId}/assignments/new?child=${encodeURIComponent(childId)}&game=${encodeURIComponent(item.versionId)}`}
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line text-sm font-semibold text-ink hover:border-leaf"
+              >
+                {item.alreadyAssigned ? "Giao lại" : "Giao bài này"}
+              </Link>
+            )}
+          />
+        )}
+        <Panel title="Kết quả chơi" description="Gồm các lượt chơi trong thời gian trẻ học lớp này; lượt ở nhà chỉ hiện khi phụ huynh đồng ý chia sẻ. Điểm v2 = (F + 0,5R + 0,25H)/N × 100: F là nhiệm vụ đúng lần đầu, R là sửa đúng không dùng gợi ý, H là đúng sau gợi ý, N là tổng nhiệm vụ. Lượt bỏ dở không chấm.">
           {history.error && <ErrorBanner message={history.error} onRetry={history.reload} />}
           {history.loading && !history.data && <p role="status" className="text-sm">Đang tải lịch sử…</p>}
           {history.data && history.data.pagination.total === 0 && <p className="text-sm text-ink-soft">Trẻ chưa chơi trò nào trong thời gian học lớp này.</p>}

@@ -19,7 +19,7 @@ import {
   isAnswerInteraction,
   nextHintTarget,
 } from "@lumikids/shared";
-import type { GameAction, GameContent } from "@lumikids/shared";
+import type { GameAction, GameContent, VisualBounds } from "@lumikids/shared";
 import { createGameController } from "./model/controller";
 import type { RuntimeCallbacks } from "./model/controller";
 import type {
@@ -42,6 +42,7 @@ import { VoiceInstructionButton } from "./components/voice-instruction-button";
 export interface GameRuntimeProps extends RuntimeCallbacks {
   content: GameContent;
   assetUrls: ResolvedAssetUrls;
+  assetBounds?: Readonly<Record<string, VisualBounds | null>>;
   assetRevisions?: AssetRevisions;
   paused?: boolean;
   mode?: "PREVIEW" | "PLAY";
@@ -92,6 +93,7 @@ function useGameFullscreen(defaultExpanded: boolean) {
 function GameRun({
   content,
   assetUrls,
+  assetBounds,
   assetRevisions,
   paused = false,
   mode = "PREVIEW",
@@ -111,7 +113,7 @@ function GameRun({
   const { speak, stop: stopSpeech, isSpeaking, status: speechStatus } = useSpeech();
   const [started, setStarted] = useState(mode === "PREVIEW");
   const [displayedSequence, setDisplayedSequence] = useState<string | null>(
-    content.gameType === "QUANTITY_COMPARISON_CHANGE" ? content.questions[0].id : content.gameType === "PATTERN" ? content.sequences[0]?.id ?? null : null,
+    content.gameType === "QUANTITY_COMPARISON_CHANGE" ? content.questions[0].id : content.gameType === "PATTERN" ? content.sequences[0]?.id ?? null : content.gameType === "NON_STANDARD_MEASUREMENT" ? content.stages[0].id : null,
   );
   const lastReadSequence = useRef<string | null>(null);
   const onDisplayedSequence = useCallback((id: string) => {
@@ -163,7 +165,7 @@ function GameRun({
     if (mode !== "PLAY" || !started || paused || state.completed || mascotEvent || !displayedSequence
       || lastReadSequence.current === displayedSequence) return;
     lastReadSequence.current = displayedSequence;
-    if ((content.gameType === "QUANTITY_COMPARISON_CHANGE" && content.questions.some(q=>q.id===displayedSequence)) || (content.gameType === "PATTERN" && content.sequences.find((entry) => entry.id === displayedSequence)?.instruction))
+    if ((content.gameType === "QUANTITY_COMPARISON_CHANGE" && content.questions.some(q=>q.id===displayedSequence)) || content.gameType === "NON_STANDARD_MEASUREMENT" || (content.gameType === "PATTERN" && content.sequences.find((entry) => entry.id === displayedSequence)?.instruction))
       speak(currentVoiceInstruction(content, displayedSequence));
   }, [mode, started, paused, state.completed, mascotEvent, displayedSequence, content, speak]);
   const [round, setRound] = useState(0);
@@ -367,7 +369,7 @@ function GameRun({
         </div>
       </header>
       {(speechStatus === "unsupported" || speechStatus === "no-voice" || speechStatus === "error") && (
-        <p className={content.gameType==="QUANTITY_COMPARISON_CHANGE" ? "sr-only" : "game-voice-fallback px-4 py-2 text-center text-sm text-slate-700"}>{currentVoiceInstruction(content, displayedSequence)}</p>
+        <p className={(content.gameType==="QUANTITY_COMPARISON_CHANGE" || content.gameType === "NON_STANDARD_MEASUREMENT") ? "sr-only" : "game-voice-fallback px-4 py-2 text-center text-sm text-slate-700"}>{currentVoiceInstruction(content, displayedSequence)}</p>
       )}
       <div className="game-forest-scene" data-scene-theme={theme}>
         <GameBackdrop theme={theme} className="game-forest-canvas" />
@@ -375,13 +377,14 @@ function GameRun({
           disabled={paused || !started}
           aria-label="Thao tác trò chơi"
           className="min-w-0 px-5 py-6 sm:px-8 disabled:opacity-60"
-          key={content.gameType === "QUANTITY_COMPARISON_CHANGE" ? round : `${round}:${paused}`}
+          key={content.gameType === "QUANTITY_COMPARISON_CHANGE" || content.gameType === "NON_STANDARD_MEASUREMENT" ? round : `${round}:${paused}`}
         >
           {registration.render({
             presentationSeed,
             content,
             state,
             assetUrls,
+            assetBounds,
             assetRevisions,
             onAction: act,
             onAssetError,

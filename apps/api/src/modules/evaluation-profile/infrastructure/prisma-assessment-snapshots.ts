@@ -2,15 +2,23 @@ import { isDeepStrictEqual } from 'node:util';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Prisma, PrismaClient } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
+import { PrismaAdaptiveStates } from '../../adaptive/infrastructure/prisma-adaptive-states.js';
 import {
   calculateChildDevelopmentProfile,
   calculateCriterionState,
   calculateSkillState,
 } from '../domain/assessment-profile.js';
+import {
+  ALL_CONTEXTS,
+  EXPIRED_EVIDENCE,
+  localDay,
+} from '../domain/assessment-profile.js';
 import type {
+  AssessmentContext,
   AssessmentProfileTarget,
   CriterionEvaluationEvidence,
   CriterionState,
+  EvidenceBreakdown,
   SkillState,
   ChildDevelopmentProfile,
 } from '../domain/assessment-profile.js';
@@ -88,6 +96,29 @@ function jsonField(value: Prisma.JsonValue | undefined, key: string) {
     : undefined;
 }
 
+function emptyBreakdown(): EvidenceBreakdown {
+  return {
+    context: { SCHOOL: 0, HOME: 0 },
+    difficulty: { EASY: 0, MEDIUM: 0, HARD: 0 },
+  };
+}
+
+/** Reads a stored breakdown; anything unexpected becomes zero counts (it is display-only). */
+export function readBreakdown(
+  value: Prisma.JsonValue | null,
+): EvidenceBreakdown {
+  const result = emptyBreakdown();
+  for (const group of ['context', 'difficulty'] as const) {
+    const stored = jsonField(value ?? undefined, group);
+    const counts: Record<string, number> = result[group];
+    for (const key of Object.keys(counts)) {
+      const count = jsonField(stored, key);
+      if (typeof count === 'number') counts[key] = count;
+    }
+  }
+  return result;
+}
+
 function dateString(windowEnd: Date | null) {
   return windowEnd?.toISOString().slice(0, 10) ?? null;
 }
@@ -115,7 +146,10 @@ function snapshotUnchanged<
 export class PrismaAssessmentSnapshots {
   private readonly logger = new Logger(PrismaAssessmentSnapshots.name);
 
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaClient) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaClient,
+    private readonly adaptive: PrismaAdaptiveStates,
+  ) {}
 
   async refreshCompletedSession(sessionId: string): Promise<void> {
     const where = { sessionId };
@@ -140,7 +174,7 @@ export class PrismaAssessmentSnapshots {
       await this.clearPending(this.prisma, sessionId);
       return;
     }
-    const scope = { childId, ageGroup, context, difficulty };
+    const scope = { childId, ageGroup };
     const criterionCode = source.evaluation.criterionCode;
 
     await this.prisma.$transaction(
@@ -156,13 +190,13 @@ export class PrismaAssessmentSnapshots {
         )
           return;
         if (skillFor(scope, criterionCode)) {
-          const plan = await this.planScope(
-            tx,
-            scope,
-            [criterionCode],
-            new Date(Math.max(Date.now(), source.endedAt?.getTime() ?? 0)),
+          const at = new Date(
+            Math.max(Date.now(), source.endedAt?.getTime() ?? 0),
           );
+          const plan = await this.planScope(tx, scope, [criterionCode], at);
           await this.writeSnapshots(tx, plan.batch);
+          // ADAPT-1 reads the same evidence; it commits or rolls back with the profile.
+          await this.adaptive.refresh(tx, scope, [criterionCode], at);
         }
         await this.clearPending(tx, sessionId);
       },
@@ -170,14 +204,57 @@ export class PrismaAssessmentSnapshots {
     );
   }
 
+  /**
+   * Recomputes and stores current snapshots whose oldest session has left the 30-day window
+   * (windowEnd before today), so stored results never rest on expired evidence (system.md 6.3.2).
+   * Snapshots whose evidence has all expired are final and skipped. Returns the scopes refreshed.
+   */
+  async refreshExpired(now = new Date(), limit = 50): Promise<number> {
+    const rows = await this.prisma.$queryRaw<
+      { childId: string; ageGroup: string; criterionCode: string }[]
+    >`
+      SELECT "childId", "ageGroup", "criterionCode" FROM (
+        SELECT DISTINCT ON ("childId", "ageGroup", "criterionCode")
+               "childId", "ageGroup", "criterionCode", "windowEnd", "insufficientEvidenceReasons"
+        FROM "CriterionState"
+        WHERE "ruleVersion" = ${rules.ruleVersions.criterionState}
+          AND "scopeVersion" = ${rules.scopeVersion}
+        ORDER BY "childId", "ageGroup", "criterionCode", "computedAt" DESC
+      ) latest
+      WHERE "windowEnd" < ${localDay(now)}::date
+        AND NOT (${EXPIRED_EVIDENCE} = ANY ("insufficientEvidenceReasons"))
+      ORDER BY "windowEnd"
+      LIMIT ${limit}
+    `;
+    const scopes = new Map<string, { scope: Scope; codes: string[] }>();
+    for (const { childId, ageGroup, criterionCode } of rows) {
+      if (!isAssessmentAgeGroup(ageGroup)) continue;
+      const key = `${childId}/${ageGroup}`;
+      const entry = scopes.get(key) ?? {
+        scope: { childId, ageGroup },
+        codes: [],
+      };
+      entry.codes.push(criterionCode);
+      scopes.set(key, entry);
+    }
+    for (const { scope, codes } of scopes.values()) {
+      await this.prisma.$transaction(
+        async (tx) => {
+          await this.lockScope(tx, scope);
+          const plan = await this.planScope(tx, scope, codes.sort(), now);
+          await this.writeSnapshots(tx, plan.batch);
+          await this.adaptive.refresh(tx, scope, codes, now);
+        },
+        { isolationLevel: 'ReadCommitted' },
+      );
+    }
+    return scopes.size;
+  }
+
   private async lockScope(tx: Prisma.TransactionClient, scope: Scope) {
-    const key = [
-      'assessment-profile',
-      scope.childId,
-      scope.ageGroup,
-      scope.context,
-      scope.difficulty,
-    ].join('/');
+    const key = ['assessment-profile-v2', scope.childId, scope.ageGroup].join(
+      '/',
+    );
     // Acquire before reads so a waiting writer sees the previous transaction's committed snapshots.
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
   }
@@ -207,6 +284,7 @@ export class PrismaAssessmentSnapshots {
       criterionStateSnapshots: 0,
       skillStateSnapshots: 0,
       childDevelopmentProfileSnapshots: 0,
+      adaptiveStateSnapshots: 0,
     };
     for (const { scope, criteria, sessions } of groups.values()) {
       const planned = await this.prisma.$transaction(
@@ -217,6 +295,12 @@ export class PrismaAssessmentSnapshots {
             await this.lockScope(tx, scope);
           }
           const { batch, current, pendingSessionIds } = await this.planScope(
+            tx,
+            scope,
+            [...criteria].sort(),
+            asOf,
+          );
+          const adaptive = await this.adaptive.plan(
             tx,
             scope,
             [...criteria].sort(),
@@ -249,12 +333,13 @@ export class PrismaAssessmentSnapshots {
           };
           if (mode === 'apply') {
             await this.writeSnapshots(tx, changes);
+            await this.adaptive.write(tx, scope, adaptive);
             // Clear only requests observed during this calculation. A completion committed after
             // the evidence query still has its own pending marker and will refresh separately.
             for (const sessionId of pendingSessionIds)
               await this.clearPending(tx, sessionId);
           }
-          return changes;
+          return { ...changes, adaptive };
         },
         {
           isolationLevel:
@@ -267,43 +352,35 @@ export class PrismaAssessmentSnapshots {
       totals.childDevelopmentProfileSnapshots += Number(
         planned.profile !== null,
       );
+      totals.adaptiveStateSnapshots += planned.adaptive.length;
     }
     return totals;
   }
 
   private async backfillGroups(tx: Prisma.TransactionClient, asOf: Date) {
     const rows = await tx.$queryRaw<
-      (Omit<Scope, 'ageGroup' | 'context' | 'difficulty'> & {
+      {
+        childId: string;
         ageGroup: string | null;
-        context: Scope['context'] | null;
-        difficulty: Scope['difficulty'] | null;
         criterionCode: string;
         sessions: number;
-      })[]
+      }[]
     >`
-      SELECT p."childId", p."ageGroup", p."context", p."difficulty", e."criterionCode",
-             count(*)::integer AS sessions
+      SELECT p."childId", p."ageGroup", e."criterionCode", count(*)::integer AS sessions
       FROM "PlaySession" p
       JOIN "CriterionEvaluation" e USING ("sessionId")
       WHERE p."status" = 'COMPLETED' AND p."endedAt" <= ${asOf}
         AND e."ruleVersion" = ${rules.sourceCriterionRuleVersion}
         AND p."ageGroup" IS NOT NULL AND p."context" IS NOT NULL AND p."difficulty" IS NOT NULL
-      GROUP BY p."childId", p."ageGroup", p."context", p."difficulty", e."criterionCode"
-      ORDER BY p."childId", p."ageGroup", p."context", p."difficulty", e."criterionCode"
+      GROUP BY p."childId", p."ageGroup", e."criterionCode"
+      ORDER BY p."childId", p."ageGroup", e."criterionCode"
     `;
     const groups = new Map<string, BackfillGroup>();
-    for (const {
-      childId,
-      ageGroup,
-      context,
-      difficulty,
-      criterionCode,
-      sessions,
-    } of rows) {
-      if (!isAssessmentAgeGroup(ageGroup) || !context || !difficulty) continue;
-      const scope = { childId, ageGroup, context, difficulty };
+    for (const { childId, ageGroup, criterionCode, sessions } of rows) {
+      if (!isAssessmentAgeGroup(ageGroup)) continue;
+      const scope = { childId, ageGroup };
       if (!skillFor(scope, criterionCode)) continue;
-      const key = [childId, ageGroup, context, difficulty].join('/');
+      const key = [childId, ageGroup].join('/');
       const group = groups.get(key) ?? {
         scope,
         criteria: new Set<string>(),
@@ -319,7 +396,7 @@ export class PrismaAssessmentSnapshots {
   private async planScope(
     tx: Prisma.TransactionClient,
     scope: Scope,
-    criterionCodes: readonly string[],
+    requestedCodes: readonly string[],
     asOf: Date,
   ) {
     const base = { ...scope, scopeVersion: rules.scopeVersion };
@@ -356,17 +433,28 @@ export class PrismaAssessmentSnapshots {
         ...previous.map((row) => row.computedAt.getTime() + 1),
       ),
     );
-    const evidenceRows = await tx.playSession.findMany({
-      where: {
-        childId: scope.childId,
-        context: scope.context,
-        difficulty: scope.difficulty,
-        status: 'COMPLETED',
-        endedAt: { lte: computedAt },
-        evaluation: { criterionCode: { in: [...criterionCodes] } },
-      },
-      select: evidenceSelect,
-    });
+    // Stored criteria whose oldest session has since left the window are recomputed as well, so a
+    // standard or the profile is never built on expired evidence.
+    const today = localDay(computedAt);
+    const criterionCodes = [
+      ...new Set([
+        ...requestedCodes,
+        ...current.criteria
+          .filter(
+            (row) =>
+              row.windowEnd !== null &&
+              (dateString(row.windowEnd) ?? '') < today &&
+              !row.insufficientEvidenceReasons.includes(EXPIRED_EVIDENCE),
+          )
+          .map((row) => row.criterionCode),
+      ]),
+    ].sort();
+    const evidenceRows = await this.evidenceRows(
+      tx,
+      scope,
+      criterionCodes,
+      computedAt,
+    );
     const target = { ...scope, computedAt };
     const evidence = evidenceRows.flatMap(toEvidence);
     const criteria = criterionCodes.flatMap(
@@ -380,6 +468,7 @@ export class PrismaAssessmentSnapshots {
           ...row,
           ageGroup: scope.ageGroup,
           windowEnd: dateString(row.windowEnd),
+          evidenceBreakdown: readBreakdown(row.evidenceBreakdown),
         })),
       ...criteria,
     ];
@@ -413,6 +502,59 @@ export class PrismaAssessmentSnapshots {
       )
       .map((row) => row.sessionId);
     return { current, batch: { criteria, skills, profile }, pendingSessionIds };
+  }
+
+  private evidenceRows(
+    tx: Prisma.TransactionClient,
+    scope: Scope,
+    criterionCodes: readonly string[],
+    asOf: Date,
+  ) {
+    return tx.playSession.findMany({
+      where: {
+        childId: scope.childId,
+        status: 'COMPLETED',
+        endedAt: { lte: asOf },
+        evaluation: { criterionCode: { in: [...criterionCodes] } },
+      },
+      select: evidenceSelect,
+    });
+  }
+
+  /**
+   * Computes every layer for one child and age group from stored evaluations without writing.
+   * Used to show a viewer a profile built only from the contexts they may see.
+   */
+  async computeProfile(
+    tx: Prisma.TransactionClient,
+    scope: Scope,
+    contexts: readonly AssessmentContext[] = ALL_CONTEXTS,
+    asOf = new Date(),
+  ): Promise<SnapshotBatch> {
+    const bySkill: Readonly<Record<string, readonly string[]>> =
+      rules.criteriaByAgeGroup[scope.ageGroup];
+    const codes = rules.skillCodes.flatMap((code) => bySkill[code]);
+    const evidence = (
+      await this.evidenceRows(tx, scope, codes, asOf)
+    ).flatMap(toEvidence);
+    const target = { ...scope, computedAt: asOf };
+    const criteria = codes.flatMap(
+      (criterionCode) =>
+        calculateCriterionState(
+          { ...target, criterionCode },
+          evidence,
+          contexts,
+        ) ?? [],
+    );
+    const skills = rules.skillCodes.flatMap(
+      (skillCode) =>
+        calculateSkillState({ ...target, skillCode }, criteria) ?? [],
+    );
+    return {
+      criteria,
+      skills,
+      profile: calculateChildDevelopmentProfile(target, skills),
+    };
   }
 
   private async writeSnapshots(

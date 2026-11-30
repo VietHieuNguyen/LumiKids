@@ -37,27 +37,28 @@ type Draft = {
 
 const drafts = new Map<string, Draft>();
 
-export function AssignmentNewPage({ classId, initialChild }: { classId: string; initialChild?: string }) {
+export function AssignmentNewPage({ classId, initialChild, initialGame }: { classId: string; initialChild?: string; initialGame?: string }) {
   const { session, loading, api, libraryApi, allowed, canAssign } = useClassroomSession("READ_OWN_CLASSROOMS");
   if (loading || !session || !api || !libraryApi) return <Notice>Đang kiểm tra phiên đăng nhập…</Notice>;
   if (!allowed || !canAssign) return <Notice>Tài khoản này chưa được giao bài.</Notice>;
-  return <NewAssignment key={`${session.user.userId}:${classId}:${initialChild ?? ""}`} api={api} libraryApi={libraryApi} classId={classId} initialChild={initialChild} draftKey={`${session.user.userId}:${classId}:${initialChild ?? ""}`} />;
+  const key = `${session.user.userId}:${classId}:${initialChild ?? ""}:${initialGame ?? ""}`;
+  return <NewAssignment key={key} api={api} libraryApi={libraryApi} classId={classId} initialChild={initialChild} initialGame={initialGame} draftKey={key} />;
 }
 
-function NewAssignment({ api, libraryApi, classId, initialChild, draftKey }: { api: ClassroomApi; libraryApi: GameLibraryApi; classId: string; initialChild?: string; draftKey: string }) {
+function NewAssignment({ api, libraryApi, classId, initialChild, initialGame, draftKey }: { api: ClassroomApi; libraryApi: GameLibraryApi; classId: string; initialChild?: string; initialGame?: string; draftKey: string }) {
   const classroom = useResource((signal) => api.myClassroom(classId, signal), classId);
   const back = { href: `/teacher/classrooms/${classId}?tab=${initialChild ? "children" : "assignments"}`, label: initialChild ? "Danh sách trẻ" : "Bài đã giao" };
   return (
     <ClassroomShell title="Giao bài mới" eyebrow={classroom.data ? `Lớp ${classroom.data.className}` : undefined} back={back}>
       {classroom.error && <ErrorBanner message={classroom.error} onRetry={classroom.reload} />}
-      {classroom.data?.status === "ACTIVE" && <AssignmentForm api={api} libraryApi={libraryApi} classroom={classroom.data} initialChild={initialChild} draftKey={draftKey} />}
+      {classroom.data?.status === "ACTIVE" && <AssignmentForm api={api} libraryApi={libraryApi} classroom={classroom.data} initialChild={initialChild} initialGame={initialGame} draftKey={draftKey} />}
       {classroom.data?.status === "ARCHIVED" && <p className="text-ink-soft">Lớp đã lưu trữ.</p>}
       {!classroom.data && !classroom.error && <p role="status">Đang tải lớp…</p>}
     </ClassroomShell>
   );
 }
 
-function AssignmentForm({ api, libraryApi, classroom, initialChild, draftKey }: { api: ClassroomApi; libraryApi: GameLibraryApi; classroom: ClassroomDetail; initialChild?: string; draftKey: string }) {
+function AssignmentForm({ api, libraryApi, classroom, initialChild, initialGame, draftKey }: { api: ClassroomApi; libraryApi: GameLibraryApi; classroom: ClassroomDetail; initialChild?: string; initialGame?: string; draftKey: string }) {
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
   const assignments = useMemo(() => new AssignmentApi(api, classroom.classId), [api, classroom.classId]);
@@ -80,6 +81,19 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, draftKey }: 
   function edit(patch: Partial<Draft>) {
     memory.update((previous) => ({ ...previous, ...patch }));
   }
+  // A suggested game (FR-4.2) starts in the draft; the teacher still reviews and assigns it.
+  const suggested = useResource(initialGame ? (signal) => libraryApi.detail(initialGame, signal) : null, `suggested:${initialGame ?? ""}`);
+  useEffect(() => {
+    const game = suggested.data;
+    if (!game || game.status !== "ACTIVE") return;
+    memory.update((previous) =>
+      previous.games.some((entry) => entry.versionId === game.versionId)
+        ? previous
+        : { ...previous, games: [...previous.games, game], title: previous.title || game.name },
+    );
+    // Only when the suggested game arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [suggested.data]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 

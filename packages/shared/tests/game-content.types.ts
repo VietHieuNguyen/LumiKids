@@ -7,6 +7,7 @@ import type {
   PatternContent,
   QuantityContent,
   ComparisonChangeContent,
+  MeasurementContent,
 } from "../dist/index.js";
 
 // Compile-only consumer checks: public declarations must preserve discrimination.
@@ -51,6 +52,12 @@ export function narrowContent(content: GameContent): number {
       void task.correctChoiceId;
       return task.questions.length;
     }
+    case "NON_STANDARD_MEASUREMENT": {
+      const task: MeasurementContent = content;
+      // @ts-expect-error The answer belongs to each stage, never to the whole game.
+      void task.units;
+      return task.stages.length;
+    }
     default: {
       const exhaustive: never = content;
       return exhaustive;
@@ -74,6 +81,10 @@ export function narrowInteraction(event: GameInteraction): string {
       // @ts-expect-error A count confirmation has no drop target.
       void event.targetId;
       return String(event.count);
+    case "CONFIRM_MEASUREMENT":
+      // @ts-expect-error A measurement confirmation has no drop target.
+      void event.targetId;
+      return String(event.selectedAnswer);
     case "REQUEST_HINT":
       // @ts-expect-error A hint request is not an answer: it has no result.
       void event.result;

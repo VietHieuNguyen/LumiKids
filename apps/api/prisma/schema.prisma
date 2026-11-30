@@ -244,6 +244,7 @@ model Child {
   criterionStates    CriterionState[]
   skillStates        SkillState[]
   profiles           ChildDevelopmentProfile[]
+  adaptiveStates     AdaptiveState[]
 }
 
 model SchoolYear {
@@ -337,6 +338,7 @@ enum InteractionEventType {
   QUANTITY_DROP
   COMPARE_QUANTITIES
   CONFIRM_QUANTITY_CHANGE
+  CONFIRM_MEASUREMENT
 }
 
 enum InteractionResult {
@@ -425,6 +427,7 @@ model CriterionEvaluation {
 }
 
 /// Immutable evidence snapshot. The latest computedAt within a scope is current.
+/// Snapshot keys use NULLS NOT DISTINCT (migration 20261130000100) so v2 rows stay unique.
 model CriterionState {
   criterionStateId            String              @id @default(uuid()) @db.Uuid
   childId                     String              @db.Uuid
@@ -432,8 +435,9 @@ model CriterionState {
   criterionCode               String              @db.VarChar(20)
   criterion                   AssessmentCriterion @relation(fields: [criterionCode], references: [criterionCode], onDelete: Restrict)
   ageGroup                    String              @db.VarChar(3)
-  context                     PlayContext
-  difficulty                  GameDifficulty
+  /// v1 only. v2 snapshots (one profile per child and age group) leave both null.
+  context                     PlayContext?
+  difficulty                  GameDifficulty?
   ruleVersion                 String              @db.VarChar(40)
   scopeVersion                String              @db.VarChar(40)
   /// Last local calendar day on which the evidence can be used.
@@ -447,48 +451,75 @@ model CriterionState {
   level                       CriterionLevel
   insufficientEvidenceReasons String[]            @default([])
   evidenceExclusionReasons    String[]            @default([])
+  /// v2: evidence sessions per context and per difficulty.
+  evidenceBreakdown           Json?               @db.JsonB
   computedAt                  DateTime            @default(now()) @db.Timestamptz(3)
 
   @@unique([childId, criterionCode, ageGroup, context, difficulty, ruleVersion, scopeVersion, computedAt(sort: Desc)], map: "CriterionState_snapshot_key")
 }
 
 model SkillState {
-  skillStateId                String         @id @default(uuid()) @db.Uuid
-  childId                     String         @db.Uuid
-  child                       Child          @relation(fields: [childId], references: [childId], onDelete: Restrict)
-  skillCode                   String         @db.VarChar(20)
-  skill                       Skill          @relation(fields: [skillCode], references: [skillCode], onDelete: Restrict)
-  ageGroup                    String         @db.VarChar(3)
-  context                     PlayContext
-  difficulty                  GameDifficulty
-  ruleVersion                 String         @db.VarChar(40)
-  scopeVersion                String         @db.VarChar(40)
-  windowEnd                   DateTime?      @db.Date
+  skillStateId                String          @id @default(uuid()) @db.Uuid
+  childId                     String          @db.Uuid
+  child                       Child           @relation(fields: [childId], references: [childId], onDelete: Restrict)
+  skillCode                   String          @db.VarChar(20)
+  skill                       Skill           @relation(fields: [skillCode], references: [skillCode], onDelete: Restrict)
+  ageGroup                    String          @db.VarChar(3)
+  /// v1 only; null for v2 snapshots.
+  context                     PlayContext?
+  difficulty                  GameDifficulty?
+  ruleVersion                 String          @db.VarChar(40)
+  scopeVersion                String          @db.VarChar(40)
+  windowEnd                   DateTime?       @db.Date
   criterionCount              Int
   scoreSS                     Float?
   level                       CriterionLevel
-  insufficientEvidenceReasons String[]       @default([])
-  computedAt                  DateTime       @default(now()) @db.Timestamptz(3)
+  insufficientEvidenceReasons String[]        @default([])
+  computedAt                  DateTime        @default(now()) @db.Timestamptz(3)
 
   @@unique([childId, skillCode, ageGroup, context, difficulty, ruleVersion, scopeVersion, computedAt(sort: Desc)], map: "SkillState_snapshot_key")
 }
 
 model ChildDevelopmentProfile {
-  profileId                   String         @id @default(uuid()) @db.Uuid
-  childId                     String         @db.Uuid
-  child                       Child          @relation(fields: [childId], references: [childId], onDelete: Restrict)
-  ageGroup                    String         @db.VarChar(3)
-  context                     PlayContext
-  difficulty                  GameDifficulty
-  ruleVersion                 String         @db.VarChar(40)
-  scopeVersion                String         @db.VarChar(40)
-  windowEnd                   DateTime?      @db.Date
+  profileId                   String          @id @default(uuid()) @db.Uuid
+  childId                     String          @db.Uuid
+  child                       Child           @relation(fields: [childId], references: [childId], onDelete: Restrict)
+  ageGroup                    String          @db.VarChar(3)
+  /// v1 only; null for v2 snapshots.
+  context                     PlayContext?
+  difficulty                  GameDifficulty?
+  ruleVersion                 String          @db.VarChar(40)
+  scopeVersion                String          @db.VarChar(40)
+  windowEnd                   DateTime?       @db.Date
   scoreCDP                    Float?
   level                       CriterionLevel
-  insufficientEvidenceReasons String[]       @default([])
-  computedAt                  DateTime       @default(now()) @db.Timestamptz(3)
+  insufficientEvidenceReasons String[]        @default([])
+  computedAt                  DateTime        @default(now()) @db.Timestamptz(3)
 
   @@unique([childId, ageGroup, context, difficulty, ruleVersion, scopeVersion, computedAt(sort: Desc)], map: "ChildDevelopmentProfile_snapshot_key")
+}
+
+/// ADAPT-1 (adapt-v1): target difficulty of one criterion for one child and age group.
+/// Append-only snapshot; the latest computedAt per (child, criterion, age group, ruleVersion) is current.
+model AdaptiveState {
+  adaptiveStateId    String              @id @default(uuid()) @db.Uuid
+  childId            String              @db.Uuid
+  child              Child               @relation(fields: [childId], references: [childId], onDelete: Restrict)
+  criterionCode      String              @db.VarChar(20)
+  criterion          AssessmentCriterion @relation(fields: [criterionCode], references: [criterionCode], onDelete: Restrict)
+  ageGroup           String              @db.VarChar(3)
+  targetDifficulty   GameDifficulty
+  /// Set when this snapshot changed the target; null when it kept or initialised it.
+  previousDifficulty GameDifficulty?
+  /// When the target last changed; only sessions completed after it count toward the next change.
+  changedAt          DateTime?           @db.Timestamptz(3)
+  decision           String              @db.VarChar(20)
+  reason             String              @db.VarChar(300)
+  sessionIds         String[]            @default([]) @db.Uuid
+  ruleVersion        String              @db.VarChar(40)
+  computedAt         DateTime            @default(now()) @db.Timestamptz(3)
+
+  @@unique([childId, criterionCode, ageGroup, ruleVersion, computedAt(sort: Desc)], map: "AdaptiveState_snapshot_key")
 }
 
 enum ActivityStatus {
@@ -509,6 +540,7 @@ enum GameType {
   PATTERN
   QUANTITY
   QUANTITY_COMPARISON_CHANGE
+  NON_STANDARD_MEASUREMENT
 }
 
 enum CompletionRule {
@@ -531,14 +563,15 @@ model Skill {
 }
 
 model AssessmentCriterion {
-  criterionCode String                     @id @db.VarChar(20)
-  description   String
-  skillCode     String                     @db.VarChar(20)
-  displayOrder  Int
-  skill         Skill                      @relation(fields: [skillCode], references: [skillCode], onDelete: Restrict)
-  versions      ActivityVersionCriterion[]
-  evaluations   CriterionEvaluation[]
-  states        CriterionState[]
+  criterionCode  String                     @id @db.VarChar(20)
+  description    String
+  skillCode      String                     @db.VarChar(20)
+  displayOrder   Int
+  skill          Skill                      @relation(fields: [skillCode], references: [skillCode], onDelete: Restrict)
+  versions       ActivityVersionCriterion[]
+  evaluations    CriterionEvaluation[]
+  states         CriterionState[]
+  adaptiveStates AdaptiveState[]
 
   @@index([skillCode, displayOrder])
 }
