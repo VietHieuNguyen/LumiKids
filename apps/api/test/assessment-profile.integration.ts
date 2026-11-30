@@ -6,6 +6,7 @@ import { Test } from '@nestjs/testing';
 import {
   assessmentProfileResponseSchema,
   classificationContentSchema,
+  recommendationsResponseSchema,
 } from '@lumikids/shared';
 import request from 'supertest';
 import { renderAssessmentProfile } from '../../web/tests/render-assessment-profile.mjs';
@@ -169,6 +170,7 @@ describe.skipIf(!testUrl)(
       ids = undefined;
       await prisma.$transaction(async (tx) => {
         const { childId } = fixture;
+        await tx.adaptiveState.deleteMany({ where: { childId } });
         await tx.childDevelopmentProfile.deleteMany({ where: { childId } });
         await tx.skillState.deleteMany({ where: { childId } });
         await tx.criterionState.deleteMany({ where: { childId } });
@@ -458,17 +460,23 @@ describe.skipIf(!testUrl)(
       const response = await teacherRead();
       expect(response.headers['cache-control']).toContain('no-store');
       const data = assessmentProfileResponseSchema.parse(response.body.data);
+      // v2: one profile combining school (100, 90, 80) and home (100) with consent in force.
+      expect(data.contexts).toEqual(['SCHOOL', 'HOME']);
       expect(data.profiles).toHaveLength(1);
       expect(data.profiles[0]).toMatchObject({
-        context: 'SCHOOL',
+        ageGroup: '5-6',
         criteria: [
           {
             criterionCode: '51',
-            scoreCS: 90,
+            scoreCS: 92.5,
             level: 'LEVEL_4',
-            evidenceSessionCount: 3,
+            evidenceSessionCount: 4,
             evidenceDayCount: 2,
             evidenceContentSetCount: 2,
+            evidenceBreakdown: {
+              context: { SCHOOL: 3, HOME: 1 },
+              difficulty: { EASY: 4, MEDIUM: 0, HARD: 0 },
+            },
           },
         ],
       });
@@ -477,10 +485,65 @@ describe.skipIf(!testUrl)(
       );
 
       const rendered = renderAssessmentProfile(response.body.data);
-      expect(rendered).toContain('90%');
-      expect(rendered).toContain('LEVEL_4');
-      expect(rendered).toContain('3 phiên · 2 ngày');
-      expect(rendered).not.toContain('Ở nhà');
+      expect(rendered).toContain('gồm lượt chơi ở lớp và ở nhà');
+
+      // ADAPT-1: three EASY sessions averaging 90% raised the target to MEDIUM; the later EASY
+      // home session does not count toward the next change.
+      const adaptive = await prisma.adaptiveState.findFirstOrThrow({
+        where: { childId, criterionCode: '51' },
+        orderBy: { computedAt: 'desc' },
+      });
+      expect(adaptive).toMatchObject({
+        ageGroup: '5-6',
+        targetDifficulty: 'MEDIUM',
+        ruleVersion: 'adapt-v1',
+      });
+      const suggestions = recommendationsResponseSchema.parse(
+        (
+          await request(app.getHttpServer())
+            .get(
+              `/api/v1/teacher/classrooms/${classId}/children/${childId}/recommendations`,
+            )
+            .auth(await token(teacherId), { type: 'bearer' })
+            .expect(200)
+        ).body.data,
+      );
+      expect(suggestions.ageGroup).toBe('5-6');
+      expect(suggestions.contexts).toEqual(['SCHOOL', 'HOME']);
+      expect(
+        suggestions.targets.find((target) => target.criterionCode === '51'),
+      ).toMatchObject({
+        // No session at MEDIUM since the raise (the home one was EASY), so the raise is reported.
+        targetDifficulty: 'MEDIUM',
+        decision: 'RAISE',
+        previousDifficulty: 'EASY',
+      });
+      // The fixture only has EASY games for CS 51, so nothing fits its MEDIUM target; every
+      // suggestion is at its own criterion's target difficulty.
+      for (const item of suggestions.recommendations)
+        expect(item.difficulty).toBe(
+          suggestions.targets.find(
+            (target) => target.criterionCode === item.criterionCode,
+          )?.targetDifficulty,
+        );
+      expect(
+        suggestions.recommendations.some((item) => item.criterionCode === '51'),
+      ).toBe(false);
+      const familySuggestions = await request(app.getHttpServer())
+        .get(`/api/v1/family/children/${childId}/recommendations`)
+        .auth(await token(guardianId), { type: 'bearer' })
+        .expect(200);
+      expect(familySuggestions.body.data.targets).toEqual(suggestions.targets);
+      await request(app.getHttpServer())
+        .get(`/api/v1/family/children/${childId}/recommendations`)
+        .auth(await token(unrelatedGuardianId), { type: 'bearer' })
+        .expect(404);
+      await request(app.getHttpServer())
+        .get(
+          `/api/v1/teacher/classrooms/${otherClassId}/children/${childId}/recommendations`,
+        )
+        .auth(await token(otherTeacherId), { type: 'bearer' })
+        .expect(404);
 
       const guardianPath = `/api/v1/family/children/${childId}/assessment-profile`;
       const guardianRead = async (expectedStatus = 200) =>
@@ -489,20 +552,13 @@ describe.skipIf(!testUrl)(
           .auth(await token(guardianId), { type: 'bearer' })
           .expect(expectedStatus);
       const guardianResponse = await guardianRead();
-      expect(
-        guardianResponse.body.data.profiles
-          .map((profile: { context: string }) => profile.context)
-          .sort(),
-      ).toEqual(['HOME', 'SCHOOL']);
+      expect(guardianResponse.body.data.contexts).toEqual(['SCHOOL', 'HOME']);
+      expect(guardianResponse.body.data.profiles).toHaveLength(1);
       const admin = await request(app.getHttpServer())
         .get(`/api/v1/admin/children/${childId}/assessment-profile`)
         .auth(await token(adminFixture.userId), { type: 'bearer' })
         .expect(200);
-      expect(
-        admin.body.data.profiles.map(
-          (profile: { context: string }) => profile.context,
-        ),
-      ).toEqual(['SCHOOL']);
+      expect(admin.body.data.contexts).toEqual(['SCHOOL', 'HOME']);
 
       await request(app.getHttpServer())
         .get(teacherPath(otherClassId, childId))
@@ -534,19 +590,21 @@ describe.skipIf(!testUrl)(
         .expect(403);
 
       const latest = await prisma.criterionState.findFirstOrThrow({
-        where: { childId, context: 'SCHOOL' },
+        where: { childId, ruleVersion: 'cs-score-v2' },
         orderBy: { computedAt: 'desc' },
       });
       await prisma.criterionState.update({
         where: { criterionStateId: latest.criterionStateId },
         data: { windowEnd: new Date('2026-11-28') },
       });
+      // A snapshot past its windowEnd is recomputed from the evaluations on read; these sessions are
+      // still inside the 30-day window, so the result stands (system.md 6.3.2).
       expect(
         (await teacherRead()).body.data.profiles[0].criteria[0],
       ).toMatchObject({
-        scoreCS: null,
-        level: 'LEVEL_0',
-        insufficientEvidenceReasons: ['hết cửa sổ bằng chứng'],
+        scoreCS: 92.5,
+        level: 'LEVEL_4',
+        lastSufficient: { level: 'LEVEL_4', score: 92.5 },
       });
       await prisma.sharingConsent.update({
         where: { consentId },
