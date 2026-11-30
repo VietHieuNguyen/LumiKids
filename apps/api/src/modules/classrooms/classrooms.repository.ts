@@ -479,6 +479,20 @@ export class ClassroomsRepository {
    * The child's periods in a class. A period opened through a guardian's consent that was later revoked
    * is left out: the class no longer sees that child's data (BR-16).
    */
+  /** The child's current enrollment in this class carries a live consent to share play results. */
+  async sharesPlayResults(classId: string, childId: string): Promise<boolean> {
+    const enrollment = await this.prisma.classroomEnrollment.findFirst({
+      where: {
+        classId,
+        childId,
+        endedAt: null,
+        consent: { revokedAt: null, scope: { has: 'PLAY_RESULTS' } },
+      },
+      select: { enrollmentId: true },
+    });
+    return enrollment !== null;
+  }
+
   listPeriods(classId: string, childId: string): Promise<Period[]> {
     return this.prisma.classroomEnrollment.findMany({
       where: {
@@ -585,16 +599,22 @@ export class ClassroomsRepository {
 
   // ---------- Play history ----------
 
+  /**
+   * @param includeHome Home practice is shown to the family, and to staff only while the guardian's
+   * consent to share play results is in force (BR-15, FR-3.6 AC-03). Legacy sessions have no context.
+   */
   async listPlaySessions(
     childId: string,
     periods: readonly Period[],
     page: number,
     pageSize: number,
+    includeHome: boolean,
   ) {
     const where: Prisma.PlaySessionWhereInput = {
       childId,
-      // Home practice stays with the family; legacy sessions have no context.
-      AND: [{ OR: [{ context: null }, { context: 'SCHOOL' }] }],
+      ...(includeHome
+        ? {}
+        : { AND: [{ OR: [{ context: null }, { context: 'SCHOOL' }] }] }),
       OR: periods.map((period) => ({
         startedAt: {
           gte: period.startedAt,
@@ -613,6 +633,7 @@ export class ClassroomsRepository {
           sessionId: true,
           versionId: true,
           status: true,
+          context: true,
           eventCount: true,
           startedAt: true,
           endedAt: true,

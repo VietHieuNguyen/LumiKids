@@ -5,6 +5,7 @@ import { AssignmentsRepository } from '../src/modules/learning-content/assignmen
 import { recipientProgress } from '../src/modules/learning-content/assignment-progress.js';
 import { PrismaPlaySessionRepository } from '../src/modules/gameplay/infrastructure/prisma-play-session.repository.js';
 
+import { PrismaAdaptiveStates } from '../src/modules/adaptive/infrastructure/prisma-adaptive-states.js';
 import { PrismaAssessmentSnapshots } from '../src/modules/evaluation-profile/infrastructure/prisma-assessment-snapshots.js';
 
 const testUrl = process.env.TEST_DATABASE_URL;
@@ -171,7 +172,10 @@ describe.skipIf(!testUrl)(
       const [childId, otherChildId] = ids.childIds;
       const first = await create(null, [childId]);
       const second = await create(null, [childId]);
-      const plays = new PrismaPlaySessionRepository(prisma, new PrismaAssessmentSnapshots(prisma));
+      const plays = new PrismaPlaySessionRepository(
+        prisma,
+        new PrismaAssessmentSnapshots(prisma, new PrismaAdaptiveStates()),
+      );
       const start = {
         childId,
         assignmentId: first,
