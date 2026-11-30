@@ -282,7 +282,8 @@ describe('GameplayService (offline)', () => {
     expect(completion?.evaluation).toEqual({
       criterionCode: '50',
       score: 50,
-      minimumItemsMet: false,
+      level: 'LEVEL_2',
+      minimumItemsMet: true,
       ruleVersion: 'ce-score-v2',
     });
   });

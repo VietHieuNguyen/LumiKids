@@ -39,7 +39,20 @@ export function toInteraction(row: EventRow): GameInteraction {
     sourceId: string;
     targetId?: string;
     count?: number;
+    selectedAnswer?: number;
+    blocks?: unknown;
+    pours?: unknown;
+    adjustmentCount?: number;
   };
+  const measurement =
+    row.eventType === 'CONFIRM_MEASUREMENT'
+      ? {
+          selectedAnswer: action.selectedAnswer,
+          adjustmentCount: action.adjustmentCount,
+          ...(action.blocks === undefined ? {} : { blocks: action.blocks }),
+          ...(action.pours === undefined ? {} : { pours: action.pours }),
+        }
+      : {};
   return gameInteractionSchema.parse({
     schemaVersion: row.schemaVersion,
     eventId: row.eventId,
@@ -47,6 +60,7 @@ export function toInteraction(row: EventRow): GameInteraction {
     sourceId: action.sourceId,
     ...(action.targetId === undefined ? {} : { targetId: action.targetId }),
     ...(action.count === undefined ? {} : { count: action.count }),
+    ...measurement,
     ...(row.result === null ? {} : { result: row.result }),
     timestamp: row.clientTimestamp.toISOString(),
     attemptIndex: row.attemptIndex,
@@ -62,7 +76,15 @@ export function toEventData(
     sessionId,
     eventType: event.actionType,
     actionData:
-      'count' in event
+      event.actionType === 'CONFIRM_MEASUREMENT'
+        ? {
+            sourceId: event.sourceId,
+            selectedAnswer: event.selectedAnswer,
+            adjustmentCount: event.adjustmentCount,
+            ...(event.blocks ? { blocks: event.blocks } : {}),
+            ...(event.pours ? { pours: event.pours } : {}),
+          }
+        : 'count' in event
         ? { sourceId: event.sourceId, count: event.count }
         : 'targetId' in event
           ? { sourceId: event.sourceId, targetId: event.targetId }
