@@ -1,0 +1,180 @@
+{
+  "assetSet": "SHAPES_01",
+  "description": "Chỉ số 45 (hình phẳng, hình khối trong cuộc sống). Metadata cho 34 học liệu upload ngày 30/11/2026, đối chiếu từng ảnh. shape = hình dạng; shapeDimension 2D/3D; shapeFidelity EXACT (dùng cho câu hỏi tự động) | APPROXIMATE (gần giống) | PART (chỉ một phần vật có hình đó) — hai loại sau cần người lớn duyệt. Không lưu đáp án. visualBounds do script tính từ kênh alpha.",
+  "common": { "variant": "NORMAL", "visualStyle": "CARTOON_2D", "assetSet": "SHAPES_01" },
+  "assets": [
+    {
+      "id": "03bc821a-5e2a-429e-aa91-e1094fbf41e9", "objectType": "SHAPE", "name": "Hình tròn",
+      "tags": ["hình tròn", "tròn", "hình phẳng", "circle", "round", "plane shape", "2d shape", "hình học", "geometry"],
+      "attributes": { "category": "SHAPE", "shape": "CIRCLE", "shapeDimension": "2D", "shapeFidelity": "EXACT", "color": "RED", "aliases": ["hình tròn", "tròn", "circle"] }
+    },
+    {
+      "id": "ab588cdf-9769-4f6b-b9bb-37b2d43c81cd", "objectType": "SHAPE", "name": "Hình vuông",
+      "tags": ["hình vuông", "vuông", "hình phẳng", "square", "plane shape", "2d shape", "hình học", "geometry"],
+      "attributes": { "category": "SHAPE", "shape": "SQUARE", "shapeDimension": "2D", "shapeFidelity": "EXACT", "color": "YELLOW", "aliases": ["hình vuông", "vuông", "square"] }
+    },
+    {
+      "id": "e63a5b74-b42a-4046-8ef9-e2143e27c893", "objectType": "SHAPE", "name": "Hình tam giác",
+      "tags": ["hình tam giác", "tam giác", "hình phẳng", "triangle", "plane shape", "2d shape", "hình học", "geometry"],
+      "attributes": { "category": "SHAPE", "shape": "TRIANGLE", "shapeDimension": "2D", "shapeFidelity": "EXACT", "color": "BLUE", "aliases": ["hình tam giác", "tam giác", "triangle"] }
+    },
+    {
+      "id": "897e09dd-1f81-46ad-8ab5-37808d1a078f", "objectType": "SHAPE", "name": "Hình chữ nhật",
+      "tags": ["hình chữ nhật", "chữ nhật", "hình phẳng", "rectangle", "plane shape", "2d shape", "hình học", "geometry"],
+      "attributes": { "category": "SHAPE", "shape": "RECTANGLE", "shapeDimension": "2D", "shapeFidelity": "EXACT", "color": "GREEN", "aliases": ["hình chữ nhật", "chữ nhật", "rectangle"] }
+    },
+
+    {
+      "id": "020dc78c-e965-48a9-bb8f-090c9b390f03", "objectType": "PLATE", "name": "Đĩa tròn",
+      "tags": ["đĩa", "cái đĩa", "đĩa tròn", "plate", "dish", "đồ dùng nhà bếp", "kitchenware", "hình tròn", "circle"],
+      "attributes": { "category": "KITCHENWARE", "shape": "CIRCLE", "shapeDimension": "2D", "shapeFidelity": "EXACT", "aliases": ["đĩa", "cái đĩa", "đĩa tròn", "plate", "dish"] }
+    },
+    {
+      "id": "40e4a94f-eba5-4473-9dc0-d1717d14bb16", "objectType": "WALL_CLOCK", "name": "Đồng hồ treo tường",
+      "tags": ["đồng hồ", "đồng hồ treo tường", "wall clock", "clock", "đồ dùng gia đình", "household", "hình tròn", "circle"],
+      "attributes": { "category": "HOUSEHOLD", "shape": "CIRCLE", "shapeDimension": "2D", "shapeFidelity": "EXACT", "aliases": ["đồng hồ", "đồng hồ treo tường", "cái đồng hồ", "wall clock", "clock"] }
+    },
+    {
+      "id": "c701fd6d-7f88-43ff-a5d9-264a023c29c9", "objectType": "PIZZA", "name": "Bánh pizza tròn",
+      "tags": ["bánh pizza", "pizza", "bánh pizza tròn", "đồ ăn", "food", "hình tròn", "circle"],
+      "attributes": { "category": "FOOD", "shape": "CIRCLE", "shapeDimension": "2D", "shapeFidelity": "EXACT", "aliases": ["bánh pizza", "pizza", "bánh pizza tròn"] }
+    },
+    {
+      "id": "300a797a-afcb-479c-b93d-6847099107df", "objectType": "WINDOW", "name": "Cửa sổ vuông",
+      "tags": ["cửa sổ", "cửa sổ vuông", "ô cửa sổ", "window", "ngôi nhà", "house", "hình vuông", "square"],
+      "attributes": { "category": "BUILDING_PART", "shape": "SQUARE", "shapeDimension": "2D", "shapeFidelity": "EXACT", "aliases": ["cửa sổ", "cửa sổ vuông", "ô cửa sổ", "window"] }
+    },
+    {
+      "id": "884ad833-856a-47ca-87ca-8d6a446db61e", "objectType": "CRACKER", "name": "Bánh quy vuông",
+      "tags": ["bánh quy", "bánh quy vuông", "bánh cracker", "cracker", "biscuit", "đồ ăn", "food", "hình vuông", "square"],
+      "attributes": { "category": "FOOD", "shape": "SQUARE", "shapeDimension": "2D", "shapeFidelity": "EXACT", "aliases": ["bánh quy", "bánh quy vuông", "bánh cracker", "cracker", "biscuit"] }
+    },
+    {
+      "id": "53bf743c-1ab9-4746-8b98-a9861c2e36b5", "objectType": "GIFT_BOX", "name": "Hộp quà có mặt vuông",
+      "tags": ["hộp quà", "món quà", "quà tặng", "gift box", "present", "gift", "mặt vuông", "hình vuông", "square"],
+      "attributes": { "category": "OBJECT", "shape": "SQUARE", "shapeDimension": "2D", "shapeFidelity": "PART", "aliases": ["hộp quà", "món quà", "quà tặng", "gift box", "present"] }
+    },
+    {
+      "id": "6fe44279-380e-40e5-ac47-4cc2bd31418e", "objectType": "DOOR", "name": "Cánh cửa gỗ",
+      "tags": ["cánh cửa", "cửa ra vào", "cửa gỗ", "door", "wooden door", "ngôi nhà", "house", "hình chữ nhật", "rectangle"],
+      "attributes": { "category": "BUILDING_PART", "shape": "RECTANGLE", "shapeDimension": "2D", "shapeFidelity": "EXACT", "aliases": ["cánh cửa", "cửa", "cửa ra vào", "cửa gỗ", "door"] }
+    },
+    {
+      "id": "2af7ad20-7895-4626-a21a-38f47983fbef", "objectType": "ENVELOPE", "name": "Phong bì",
+      "tags": ["phong bì", "bì thư", "lá thư", "envelope", "letter", "mail", "hình chữ nhật", "rectangle"],
+      "attributes": { "category": "OBJECT", "shape": "RECTANGLE", "shapeDimension": "2D", "shapeFidelity": "EXACT", "color": "WHITE", "aliases": ["phong bì", "bì thư", "phong thư", "envelope"] }
+    },
+    {
+      "id": "e798a4e7-6f8c-4a18-ba89-b30328c36ba3", "objectType": "WATERMELON_SLICE", "name": "Miếng dưa hấu",
+      "tags": ["miếng dưa hấu", "dưa hấu", "watermelon", "watermelon slice", "trái cây", "fruit", "gần giống tam giác"],
+      "attributes": { "category": "FRUIT", "shape": "TRIANGLE", "shapeDimension": "2D", "shapeFidelity": "APPROXIMATE", "aliases": ["miếng dưa hấu", "dưa hấu", "watermelon slice", "watermelon"] }
+    },
+    {
+      "id": "857b991b-0260-4a38-81f8-51806b576907", "objectType": "ROAD_SIGN", "name": "Biển báo tam giác",
+      "tags": ["biển báo", "biển báo tam giác", "biển báo giao thông", "road sign", "traffic sign", "warning sign", "giao thông", "traffic", "hình tam giác", "triangle"],
+      "attributes": { "category": "TRAFFIC", "shape": "TRIANGLE", "shapeDimension": "2D", "shapeFidelity": "PART", "aliases": ["biển báo", "biển báo tam giác", "biển báo giao thông", "road sign", "traffic sign"] }
+    },
+    {
+      "id": "1945a5a0-6df3-45cb-9eb5-7775e505d94d", "objectType": "PIZZA_SLICE", "name": "Miếng pizza tam giác",
+      "tags": ["miếng pizza", "lát pizza", "pizza", "pizza slice", "đồ ăn", "food", "gần giống tam giác"],
+      "attributes": { "category": "FOOD", "shape": "TRIANGLE", "shapeDimension": "2D", "shapeFidelity": "APPROXIMATE", "aliases": ["miếng pizza", "lát pizza", "pizza slice"] }
+    },
+
+    {
+      "id": "4383e695-525a-47a2-abd7-2e8b93bc03a6", "objectType": "SPHERE", "name": "Khối cầu",
+      "tags": ["khối cầu", "hình cầu", "quả cầu", "sphere", "ball shape", "hình khối", "3d shape", "solid", "hình học", "geometry"],
+      "attributes": { "category": "SHAPE", "shape": "SPHERE", "shapeDimension": "3D", "shapeFidelity": "EXACT", "color": "BLUE", "aliases": ["khối cầu", "hình cầu", "sphere"] }
+    },
+    {
+      "id": "cb22b051-0bf1-4b95-9327-04d5e8f8dd7c", "objectType": "CUBE", "name": "Khối lập phương",
+      "tags": ["khối lập phương", "khối vuông", "hình lập phương", "cube", "hình khối", "3d shape", "solid", "hình học", "geometry"],
+      "attributes": { "category": "SHAPE", "shape": "CUBE", "shapeDimension": "3D", "shapeFidelity": "EXACT", "color": "GREEN", "aliases": ["khối lập phương", "hình lập phương", "khối vuông", "cube"] }
+    },
+    {
+      "id": "9676f9d2-b95c-4af0-8b04-622337e3496f", "objectType": "CYLINDER", "name": "Khối trụ",
+      "tags": ["khối trụ", "hình trụ", "cylinder", "hình khối", "3d shape", "solid", "hình học", "geometry"],
+      "attributes": { "category": "SHAPE", "shape": "CYLINDER", "shapeDimension": "3D", "shapeFidelity": "EXACT", "color": "YELLOW", "aliases": ["khối trụ", "hình trụ", "cylinder"] }
+    },
+    {
+      "id": "985bd2f1-d297-4601-af66-4b069fab196d", "objectType": "RECTANGULAR_PRISM", "name": "Khối hộp chữ nhật",
+      "tags": ["khối hộp chữ nhật", "khối chữ nhật", "hình hộp chữ nhật", "rectangular prism", "cuboid", "hình khối", "3d shape", "solid", "hình học", "geometry"],
+      "attributes": { "category": "SHAPE", "shape": "RECTANGULAR_PRISM", "shapeDimension": "3D", "shapeFidelity": "EXACT", "aliases": ["khối hộp chữ nhật", "hình hộp chữ nhật", "khối chữ nhật", "rectangular prism", "cuboid"] }
+    },
+    {
+      "id": "f6860d36-2f52-4e32-92d5-a240ef776211", "objectType": "CONE", "name": "Khối nón",
+      "tags": ["khối nón", "hình nón", "cone", "hình khối", "3d shape", "solid", "hình học", "geometry"],
+      "attributes": { "category": "SHAPE", "shape": "CONE", "shapeDimension": "3D", "shapeFidelity": "EXACT", "color": "PURPLE", "aliases": ["khối nón", "hình nón", "cone"] }
+    },
+
+    {
+      "id": "08abf714-fc3a-42bb-ad42-9fc2c2c45b4d", "objectType": "ICE_CUBE", "name": "Viên nước đá",
+      "tags": ["viên nước đá", "nước đá", "viên đá", "ice cube", "ice", "khối lập phương", "cube"],
+      "attributes": { "category": "OBJECT", "shape": "CUBE", "shapeDimension": "3D", "shapeFidelity": "EXACT", "aliases": ["viên nước đá", "nước đá", "viên đá", "ice cube"] }
+    },
+    {
+      "id": "fcc45dfa-0c55-48e7-b529-f3862752a99b", "objectType": "ALPHABET_BLOCK", "name": "Khối gỗ chữ cái",
+      "tags": ["khối gỗ", "khối gỗ chữ cái", "khối chữ cái", "alphabet block", "wooden block", "toy block", "đồ chơi", "toy", "khối lập phương", "cube"],
+      "attributes": { "category": "TOY", "shape": "CUBE", "shapeDimension": "3D", "shapeFidelity": "EXACT", "aliases": ["khối gỗ", "khối gỗ chữ cái", "khối chữ cái", "alphabet block", "wooden block"] }
+    },
+    {
+      "id": "785e2401-61d6-4e40-ba27-72eab502149c", "objectType": "RUBIK_CUBE", "name": "Khối  Rubik",
+      "tags": ["khối rubik", "rubik", "rubik's cube", "rubik cube", "đồ chơi", "toy", "khối lập phương", "cube"],
+      "attributes": { "category": "TOY", "shape": "CUBE", "shapeDimension": "3D", "shapeFidelity": "EXACT", "aliases": ["khối rubik", "rubik", "rubik cube"] }
+    },
+    {
+      "id": "5663f1dc-b350-4b9b-ae1f-0d945eb654bb", "objectType": "SHOE_BOX", "name": "Hộp đựng giày",
+      "tags": ["hộp giày", "hộp đựng giày", "shoe box", "box", "cái hộp", "khối hộp chữ nhật", "rectangular prism"],
+      "attributes": { "category": "OBJECT", "shape": "RECTANGULAR_PRISM", "shapeDimension": "3D", "shapeFidelity": "EXACT", "aliases": ["hộp giày", "hộp đựng giày", "shoe box"] }
+    },
+    {
+      "id": "a1bfdd87-7677-4f56-a0f4-3799931d3c11", "objectType": "BRICK", "name": "Viên gạch đỏ",
+      "tags": ["viên gạch", "gạch", "gạch đỏ", "brick", "red brick", "vật liệu xây dựng", "khối hộp chữ nhật", "rectangular prism"],
+      "attributes": { "category": "OBJECT", "shape": "RECTANGULAR_PRISM", "shapeDimension": "3D", "shapeFidelity": "EXACT", "color": "RED", "aliases": ["viên gạch", "gạch", "gạch đỏ", "brick"] }
+    },
+    {
+      "id": "845079de-7322-4d13-958f-b85cb5d72ee0", "objectType": "PENCIL_CASE", "name": "Hộp đựng bút",
+      "tags": ["hộp bút", "hộp đựng bút", "túi bút", "pencil case", "đồ dùng học tập", "school supply", "gần giống khối hộp chữ nhật"],
+      "attributes": { "category": "SCHOOL_SUPPLY", "shape": "RECTANGULAR_PRISM", "shapeDimension": "3D", "shapeFidelity": "APPROXIMATE", "aliases": ["hộp bút", "hộp đựng bút", "túi bút", "pencil case"] }
+    },
+    {
+      "id": "82400b31-aa58-45b6-8e20-3962062d16d3", "objectType": "SOAP_BAR", "name": "Bánh xà phòng",
+      "tags": ["bánh xà phòng", "xà phòng", "xà bông", "soap", "soap bar", "đồ dùng vệ sinh", "gần giống khối hộp chữ nhật"],
+      "attributes": { "category": "HOUSEHOLD", "shape": "RECTANGULAR_PRISM", "shapeDimension": "3D", "shapeFidelity": "APPROXIMATE", "aliases": ["bánh xà phòng", "xà phòng", "xà bông", "soap bar", "soap"] }
+    },
+    {
+      "id": "ee64b13a-436c-4b49-86a9-279cedf2cde9", "objectType": "CEREAL_BOX", "name": "Hộp ngũ cốc",
+      "tags": ["hộp ngũ cốc", "ngũ cốc", "cereal box", "cereal", "đồ ăn", "food", "khối hộp chữ nhật", "rectangular prism"],
+      "attributes": { "category": "FOOD", "shape": "RECTANGULAR_PRISM", "shapeDimension": "3D", "shapeFidelity": "EXACT", "aliases": ["hộp ngũ cốc", "ngũ cốc", "cereal box"] }
+    },
+    {
+      "id": "9bb950e9-9407-4420-91aa-bf27a2a4b729", "objectType": "PARTY_HAT", "name": "Mũ sinh nhật",
+      "tags": ["mũ sinh nhật", "nón sinh nhật", "mũ chóp", "party hat", "birthday hat", "sinh nhật", "birthday", "khối nón", "cone"],
+      "attributes": { "category": "OBJECT", "shape": "CONE", "shapeDimension": "3D", "shapeFidelity": "EXACT", "aliases": ["mũ sinh nhật", "nón sinh nhật", "mũ chóp", "party hat", "birthday hat"] }
+    },
+    {
+      "id": "5496cc24-df2f-4437-8f09-856919fbb4d6", "objectType": "TRAFFIC_CONE", "name": "Cọc tiêu giao thông",
+      "tags": ["cọc tiêu", "cọc tiêu giao thông", "nón giao thông", "traffic cone", "safety cone", "giao thông", "traffic", "khối nón", "cone"],
+      "attributes": { "category": "TRAFFIC", "shape": "CONE", "shapeDimension": "3D", "shapeFidelity": "PART", "color": "ORANGE", "aliases": ["cọc tiêu", "cọc tiêu giao thông", "nón giao thông", "traffic cone"] }
+    },
+    {
+      "id": "114ab91a-89be-4f09-8490-bcdbb991a97a", "objectType": "DRINK_CAN", "name": "Lon nước ngọt",
+      "tags": ["lon nước ngọt", "lon nước", "lon", "drink can", "soda can", "can", "đồ uống", "drink", "khối trụ", "cylinder"],
+      "attributes": { "category": "FOOD", "shape": "CYLINDER", "shapeDimension": "3D", "shapeFidelity": "EXACT", "color": "RED", "aliases": ["lon nước ngọt", "lon nước", "drink can", "soda can"] }
+    },
+    {
+      "id": "0c279d56-d91d-43bf-b54d-7d83ac672a47", "objectType": "TIN_CAN", "name": "Lon thiếc",
+      "tags": ["lon thiếc", "hộp thiếc", "lon đồ hộp", "đồ hộp", "tin can", "can", "khối trụ", "cylinder"],
+      "attributes": { "category": "OBJECT", "shape": "CYLINDER", "shapeDimension": "3D", "shapeFidelity": "EXACT", "aliases": ["lon thiếc", "hộp thiếc", "lon đồ hộp", "tin can"] }
+    },
+    {
+      "id": "0c0bf746-502c-4f67-b34b-46ab545e9a9a", "objectType": "GLOBE", "name": "Quả địa cầu",
+      "tags": ["quả địa cầu", "địa cầu", "globe", "earth globe", "đồ dùng học tập", "school supply", "khối cầu", "sphere"],
+      "attributes": { "category": "SCHOOL_SUPPLY", "shape": "SPHERE", "shapeDimension": "3D", "shapeFidelity": "PART", "aliases": ["quả địa cầu", "địa cầu", "globe"] }
+    },
+    {
+      "id": "1b8e31ff-707d-4255-b1e7-bf1005f72f79", "objectType": "SOCCER_BALL", "name": "Quả bóng đá",
+      "tags": ["quả bóng đá", "bóng đá", "quả bóng", "trái banh", "soccer ball", "football", "ball", "đồ chơi", "toy", "khối cầu", "sphere"],
+      "attributes": { "category": "TOY", "shape": "SPHERE", "shapeDimension": "3D", "shapeFidelity": "EXACT", "aliases": ["quả bóng đá", "bóng đá", "quả bóng", "trái banh", "soccer ball", "football"] }
+    }
+  ]
+}

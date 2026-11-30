@@ -1,4 +1,18 @@
-import { planAssetEnrichment, type AssetSnapshot } from './asset-enrichment.js';
+import { readFileSync } from 'node:fs';
+import {
+  AI_ASSET_ATTRIBUTE_KEYS,
+  PLANE_SHAPES,
+  SHAPE_DIMENSIONS,
+  SHAPE_FIDELITIES,
+  SOLID_SHAPES,
+  countingColorSchema,
+} from '@lumikids/shared';
+import {
+  MAX_TAGS,
+  planAssetEnrichment,
+  type AssetSnapshot,
+  type EnrichmentEntry,
+} from './asset-enrichment.js';
 
 const entry = {
   id: 'a',
@@ -64,3 +78,33 @@ describe('planAssetEnrichment', () => {
     ).toMatchObject({ reason: 'TOO_MANY_TAGS' });
   });
 });
+
+describe('shapes-01 manifest (Chỉ số 45)', () => {
+  const manifest = JSON.parse(
+    readFileSync(new URL('../../../../infra/asset-packs/shapes-01/metadata.json', import.meta.url), 'utf8'),
+  ) as { common: Record<string, unknown>; assets: EnrichmentEntry[] };
+  const allowed = new Set<string>(AI_ASSET_ATTRIBUTE_KEYS);
+
+  it('lists each asset once, with a shape that matches its dimension and a known fidelity', () => {
+    expect(new Set(manifest.assets.map((asset) => asset.id)).size).toBe(manifest.assets.length);
+    for (const { objectType, attributes } of manifest.assets) {
+      const shape = attributes.shape as string;
+      const dimension = attributes.shapeDimension;
+      expect(dimension === '2D' ? PLANE_SHAPES : SOLID_SHAPES, objectType).toContain(shape);
+      expect(SHAPE_DIMENSIONS).toContain(dimension);
+      expect(SHAPE_FIDELITIES).toContain(attributes.shapeFidelity);
+    }
+  });
+  it('writes only attribute keys the generator knows, and colors it can count', () => {
+    for (const { attributes, tags } of manifest.assets) {
+      for (const key of Object.keys({ ...manifest.common, ...attributes })) expect(allowed).toContain(key);
+      if (attributes.color !== undefined) expect(countingColorSchema.options).toContain(attributes.color);
+      expect(tags.length).toBeLessThanOrEqual(MAX_TAGS);
+    }
+  });
+  it('keeps the standard shapes distinct although they share objectType SHAPE', () => {
+    const shapes = manifest.assets.filter((asset) => asset.objectType === 'SHAPE');
+    expect(shapes.map((asset) => asset.attributes.shape).sort((a, b) => String(a).localeCompare(String(b)))).toEqual(['CIRCLE', 'RECTANGLE', 'SQUARE', 'TRIANGLE']);
+  });
+});
+

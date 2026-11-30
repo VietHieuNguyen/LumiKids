@@ -116,9 +116,13 @@ export {
   ASSET_LIFE_STAGES,
   ASSET_VISUAL_STYLES,
   MEASUREMENT_ASSET_ROLES,
+  PLANE_SHAPES,
+  SOLID_SHAPES,
+  SHAPE_DIMENSIONS,
+  SHAPE_FIDELITIES,
   parseVisualBounds,
 } from "./game-content/asset-metadata.js";
-export type { MeasurementAssetRole, VisualBounds } from "./game-content/asset-metadata.js";
+export type { MeasurementAssetRole, ShapeFidelity, VisualBounds } from "./game-content/asset-metadata.js";
 export type {
   InteractionResult,
   CountingInteraction,
