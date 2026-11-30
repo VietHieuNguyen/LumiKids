@@ -1,33 +1,38 @@
 import { NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '../../../prisma/prisma.service.js';
 import { PrismaAssessmentProfileReader } from './prisma-assessment-profile-reader.js';
+import type { PrismaAssessmentSnapshots } from './prisma-assessment-snapshots.js';
 
 const current = new Date('2026-11-29T16:59:59.999Z');
 const computedAt = new Date('2026-11-27T12:00:00Z');
 const scope = {
   childId: 'child',
   ageGroup: '5-6',
-  context: 'SCHOOL',
-  difficulty: 'MEDIUM',
+  context: null,
+  difficulty: null,
 };
 const state = {
   ...scope,
-  scopeVersion: 'cognitive-games-v1',
+  scopeVersion: 'cognitive-games-v2',
   level: 'LEVEL_3',
   computedAt,
-  windowEnd: new Date('2026-11-29T00:00:00Z'),
+  windowEnd: new Date('2026-12-27T00:00:00Z'),
   insufficientEvidenceReasons: [],
 };
 const criterion = {
   ...state,
   criterionCode: '42',
   scoreCS: 75,
-  ruleVersion: 'cs-score-v1',
+  ruleVersion: 'cs-score-v2',
   evidenceSessionCount: 3,
   evidenceDayCount: 2,
   evidenceContentSetCount: 2,
   evidenceTaskCount: 15,
   evidenceExclusionReasons: [],
+  evidenceBreakdown: {
+    context: { SCHOOL: 2, HOME: 1 },
+    difficulty: { EASY: 1, MEDIUM: 2, HARD: 0 },
+  },
   sessionIds: ['private-session-id'],
 };
 
@@ -42,7 +47,7 @@ function fixture() {
           skillCode: '15',
           scoreSS: 75,
           criterionCount: 3,
-          ruleVersion: 'ss-score-v1',
+          ruleVersion: 'ss-score-v2',
         },
       ]),
     },
@@ -50,17 +55,24 @@ function fixture() {
       findMany: vi
         .fn()
         .mockResolvedValue([
-          { ...state, scoreCDP: 75, ruleVersion: 'cdp-score-v1' },
+          { ...state, scoreCDP: 75, ruleVersion: 'cdp-score-v2' },
         ]),
+    },
+    playSession: {
+      count: vi.fn().mockResolvedValue(0),
+      findMany: vi.fn().mockResolvedValue([{ ageGroup: '5-6' }]),
     },
   };
   const prisma = {
     $transaction: (run: (db: typeof tx) => Promise<unknown>) => run(tx),
   };
+  const snapshots = { computeProfile: vi.fn() };
   return {
     tx,
+    snapshots,
     service: new PrismaAssessmentProfileReader(
       prisma as unknown as PrismaService,
+      snapshots as unknown as PrismaAssessmentSnapshots,
     ),
   };
 }
@@ -72,7 +84,7 @@ describe('Assessment profile read', () => {
     classId: 'class',
   } as const;
 
-  it('returns school-only data scoped to the teacher’s active class and assessment consent', async () => {
+  it('returns the combined profile to the teacher of an active class with assessment consent', async () => {
     const { tx, service } = fixture();
     tx.criterionState.findMany.mockResolvedValue([
       criterion,
@@ -81,19 +93,19 @@ describe('Assessment profile read', () => {
     const result = await service.read(teacher, scope.childId, '5-6', current);
     expect(result).toMatchObject({
       childId: scope.childId,
-      contexts: ['SCHOOL'],
+      contexts: ['SCHOOL', 'HOME'],
       profiles: [
         {
           ageGroup: '5-6',
-          context: 'SCHOOL',
           criteria: [
             {
               criterionCode: '42',
-              ruleVersion: 'cs-score-v1',
+              ruleVersion: 'cs-score-v2',
               level: 'LEVEL_3',
               scoreCS: 75,
               evidenceSessionCount: 3,
               evidenceDayCount: 2,
+              evidenceBreakdown: criterion.evidenceBreakdown,
               computedAt: computedAt.toISOString(),
             },
           ],
@@ -117,13 +129,59 @@ describe('Assessment profile read', () => {
     );
     expect(tx.criterionState.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({
-          context: { in: ['SCHOOL'] },
-          ruleVersion: 'cs-score-v1',
+        where: {
+          childId: scope.childId,
           ageGroup: '5-6',
-        }),
+          scopeVersion: 'cognitive-games-v2',
+          ruleVersion: 'cs-score-v2',
+        },
       }),
     );
+    expect(tx.playSession.count).not.toHaveBeenCalled();
+  });
+
+  it('rebuilds the profile from school sessions only when staff may not see home practice', async () => {
+    const { tx, snapshots, service } = fixture();
+    tx.child.findFirst
+      .mockResolvedValueOnce({ childId: scope.childId })
+      .mockResolvedValueOnce(null);
+    tx.playSession.count.mockResolvedValue(2);
+    snapshots.computeProfile.mockResolvedValue({
+      criteria: [{ ...criterion, windowEnd: '2026-11-29' }],
+      skills: [],
+      profile: {
+        ...state,
+        windowEnd: '2026-11-29',
+        scoreCDP: null,
+        level: 'LEVEL_0',
+        ruleVersion: 'cdp-score-v2',
+        insufficientEvidenceReasons: ['thiếu bằng chứng cho chuẩn 16'],
+      },
+    });
+    const result = await service.read(teacher, scope.childId, '5-6', current);
+    expect(result.contexts).toEqual(['SCHOOL']);
+    expect(snapshots.computeProfile).toHaveBeenCalledWith(
+      tx,
+      { childId: scope.childId, ageGroup: '5-6' },
+      ['SCHOOL'],
+      current,
+    );
+    expect(tx.criterionState.findMany).not.toHaveBeenCalled();
+    expect(result.profiles[0]).toMatchObject({
+      ageGroup: '5-6',
+      level: 'LEVEL_0',
+      criteria: [{ criterionCode: '42', scoreCS: 75 }],
+    });
+  });
+
+  it('shows staff the stored profile when a child without consent has no home practice', async () => {
+    const { tx, snapshots, service } = fixture();
+    tx.child.findFirst
+      .mockResolvedValueOnce({ childId: scope.childId })
+      .mockResolvedValueOnce(null);
+    const result = await service.read({ kind: 'admin' }, scope.childId);
+    expect(result.contexts).toEqual(['SCHOOL', 'HOME']);
+    expect(snapshots.computeProfile).not.toHaveBeenCalled();
   });
 
   it('rejects the wrong class, unrelated guardian, and access to a different child before reading snapshots', async () => {
@@ -172,36 +230,79 @@ describe('Assessment profile read', () => {
     );
   });
 
-  it('masks expired scores at every layer as soon as the Vietnam calendar day ends', async () => {
-    const { service } = fixture();
-    const result = await service.read(
-      { kind: 'admin' },
-      scope.childId,
-      undefined,
-      new Date(+current + 1),
-    );
-    expect(result.contexts).toEqual(['SCHOOL']);
-    expect(result.profiles[0]).toMatchObject({
-      scoreCDP: null,
-      level: 'LEVEL_0',
-      insufficientEvidenceReasons: ['hết cửa sổ bằng chứng'],
+  it('recomputes an age group on read once a snapshot passes its windowEnd, and keeps the last sufficient result', async () => {
+    const { tx, snapshots, service } = fixture();
+    const expiredDay = new Date('2026-11-29T00:00:00Z');
+    tx.criterionState.findMany
+      .mockResolvedValueOnce([{ ...criterion, windowEnd: expiredDay }])
+      .mockResolvedValueOnce([criterion]);
+    snapshots.computeProfile.mockResolvedValue({
       criteria: [
         {
+          ...criterion,
+          // One session is still inside the window, so it keeps a windowEnd.
+          windowEnd: '2026-12-20',
           scoreCS: null,
           level: 'LEVEL_0',
-          evidenceSessionCount: 3,
-          insufficientEvidenceReasons: ['hết cửa sổ bằng chứng'],
+          evidenceSessionCount: 1,
+          insufficientEvidenceReasons: ['chỉ có 1 phiên'],
         },
       ],
-      skills: [
+      skills: [],
+      profile: {
+        ...state,
+        windowEnd: null,
+        scoreCDP: null,
+        level: 'LEVEL_0',
+        ruleVersion: 'cdp-score-v2',
+        insufficientEvidenceReasons: ['thiếu bằng chứng cho chuẩn 15'],
+      },
+    });
+    const day = new Date(+current + 1);
+    const result = await service.read({ kind: 'admin' }, scope.childId, undefined, day);
+    expect(snapshots.computeProfile).toHaveBeenCalledWith(
+      tx,
+      { childId: scope.childId, ageGroup: '5-6' },
+      ['SCHOOL', 'HOME'],
+      day,
+    );
+    expect(result.profiles[0].criteria).toHaveLength(1);
+    expect(result.profiles[0]).toMatchObject({
+      level: 'LEVEL_0',
+      criteria: [
         {
-          scoreSS: null,
+          criterionCode: '42',
           level: 'LEVEL_0',
-          criterionCount: 0,
-          insufficientEvidenceReasons: ['hết cửa sổ bằng chứng'],
+          scoreCS: null,
+          evidenceSessionCount: 1,
+          insufficientEvidenceReasons: ['chỉ có 1 phiên'],
+          lastSufficient: {
+            level: 'LEVEL_3',
+            score: 75,
+            computedAt: computedAt.toISOString(),
+          },
         },
       ],
     });
+  });
+
+  it('does not recompute a current snapshot and hides earlier results from a school-only view', async () => {
+    const { tx, snapshots, service } = fixture();
+    await service.read({ kind: 'admin' }, scope.childId, undefined, current);
+    expect(snapshots.computeProfile).not.toHaveBeenCalled();
+
+    tx.child.findFirst
+      .mockResolvedValueOnce({ childId: scope.childId })
+      .mockResolvedValueOnce(null);
+    tx.playSession.count.mockResolvedValue(1);
+    snapshots.computeProfile.mockResolvedValue({
+      criteria: [{ ...criterion, windowEnd: '2026-12-27' }],
+      skills: [],
+      profile: null,
+    });
+    const schoolOnly = await service.read(teacher, scope.childId, '5-6', current);
+    expect(schoolOnly.contexts).toEqual(['SCHOOL']);
+    expect(tx.criterionState.findMany).toHaveBeenCalledTimes(2);
   });
 
   it('allows a child to read their own profile and includes allowed contexts for an empty result', async () => {
