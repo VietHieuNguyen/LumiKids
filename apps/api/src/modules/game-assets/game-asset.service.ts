@@ -75,6 +75,13 @@ export class GameAssetService {
     this.authorizeGeneration(user);
     return this.repository.findForGeneration([...new Set(ids)].slice(0, 40));
   }
+  async generationCategoryAssets(
+    user: Principal,
+    categories: readonly string[],
+  ) {
+    this.authorizeGeneration(user);
+    return this.repository.findActiveByCategories(categories);
+  }
   // Callers must scope the id first: the signed per-user preview scope, or the role-filtered
   // measurement picture list built by GameGenerationService.measurementAssetChoices.
   async generatedPreviewReadUrl(user: Principal, id: string) {

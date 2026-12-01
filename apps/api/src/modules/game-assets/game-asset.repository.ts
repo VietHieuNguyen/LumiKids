@@ -50,6 +50,31 @@ export class GameAssetRepository {
     });
   }
 
+  findActiveByCategories(
+    categories: readonly string[],
+    limit = 160,
+  ): Promise<GenerationAssetRow[]> {
+    if (!categories.length) return Promise.resolve([]);
+    return this.prisma.gameAsset.findMany({
+      where: {
+        status: 'ACTIVE',
+        OR: categories.map((category) => ({
+          attributes: { path: ['category'], equals: category },
+        })),
+      },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      take: limit,
+      select: {
+        id: true,
+        name: true,
+        objectType: true,
+        tags: true,
+        attributes: true,
+        status: true,
+      },
+    }) as Promise<GenerationAssetRow[]>;
+  }
+
   create(data: Prisma.GameAssetUncheckedCreateInput) {
     return this.prisma.gameAsset.create({ data });
   }
