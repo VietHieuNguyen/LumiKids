@@ -1,3 +1,4 @@
+import { spatialOptionsSchema, spatialPositionStructureSchema } from "@lumikids/shared";
 import { z } from "zod";
 import {
   gameTypeSchema,
@@ -94,13 +95,14 @@ export const timeSequenceOptionsSchema = z.strictObject({
 });
 export type TimeSequenceOptions = z.infer<typeof timeSequenceOptionsSchema>;
 export const generateGameSchema = generateGameShape
-  .extend({ pattern: patternGenerationOptionsSchema.optional(), quantity: quantityOptionsSchema.optional(), comparisonDifficulty:gameDifficultySchema.optional(), measurement: measurementOptionsSchema.optional(), clock: clockOptionsSchema.optional(), timeSequence: timeSequenceOptionsSchema.optional() })
+  .extend({ spatialPosition: spatialOptionsSchema.optional(), pattern: patternGenerationOptionsSchema.optional(), quantity: quantityOptionsSchema.optional(), comparisonDifficulty:gameDifficultySchema.optional(), measurement: measurementOptionsSchema.optional(), clock: clockOptionsSchema.optional(), timeSequence: timeSequenceOptionsSchema.optional() })
   .refine((input) => input.gameType === "PATTERN" || input.pattern === undefined, {
     path: ["pattern"],
     message: "Pattern options are only accepted for PATTERN.",
   }).refine(input=>input.gameType==="QUANTITY_COMPARISON_CHANGE"||input.comparisonDifficulty===undefined,{path:["comparisonDifficulty"],message:"Comparison difficulty is only for comparison/change games."});
 export type GenerateGameInput = z.infer<typeof generateGameSchema>;
 export const quantityRequestSchema = generateGameSchema
+  .refine(input => input.gameType === "SPATIAL_POSITION" ? !!input.spatialPosition : input.spatialPosition === undefined, { path: ["spatialPosition"], message: "Spatial options required only for SPATIAL_POSITION." })
   .refine(input => input.gameType === "QUANTITY" ? !!input.quantity : input.quantity === undefined, {message:"Quantity options required only for QUANTITY."})
   .refine(
     (input) => (input.gameType === "NON_STANDARD_MEASUREMENT" ? !!input.measurement : input.measurement === undefined),
@@ -205,6 +207,7 @@ const structures = {
   // The model only reads the request (mode, objects); Nest builds options, answers and wording.
   SHAPE_RECOGNITION: shapeRecognitionDraftSchema,
   // Composed in Nest without a model call; listed so the map stays exhaustive.
+  SPATIAL_POSITION: spatialPositionStructureSchema,
   CLOCK_TIME: clockTimeStructureSchema,
   // The model only reads the request (stages, days, activities); Nest builds cards, answers, wording.
   TIME_SEQUENCE: timeSequenceDraftSchema,

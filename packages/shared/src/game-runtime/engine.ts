@@ -1,3 +1,4 @@
+import { evaluateSpatialPosition } from "./spatial-position.js";
 import {evaluateComparisonChange} from "./comparison-change.js";
 import { evaluateQuantity } from "./quantity.js";
 import { evaluateMeasurement } from "./measurement.js";
@@ -38,6 +39,8 @@ export function createInitialState(content: GameContent): GameState {
       return { ...base, gameType: "NON_STANDARD_MEASUREMENT", solvedStageIds: [] };
     case "SHAPE_RECOGNITION":
       return { ...base, gameType: "SHAPE_RECOGNITION", solvedQuestionIds: [] };
+    case "SPATIAL_POSITION":
+      return { ...base, gameType: "SPATIAL_POSITION", solvedQuestionIds: [] };
     case "CLOCK_TIME":
       return { ...base, gameType: "CLOCK_TIME", solvedQuestionIds: [] };
     case "TIME_SEQUENCE":
@@ -104,6 +107,8 @@ export function getGameProgress(
         total: content.questions.length,
         correct: state.gameType === "SHAPE_RECOGNITION" ? state.solvedQuestionIds.length : 0,
       };
+    case "SPATIAL_POSITION":
+      return { total: content.questions.length, correct: state.gameType === "SPATIAL_POSITION" ? state.solvedQuestionIds.length : 0 };
     case "CLOCK_TIME":
       return {
         total: content.questions.length,
@@ -195,6 +200,9 @@ export function applyGameAction(
     case "SHAPE_RECOGNITION":
       if (state.gameType === "SHAPE_RECOGNITION")
         evaluation = evaluateShapeRecognition(content, state, action);
+      break;
+    case "SPATIAL_POSITION":
+      if (state.gameType === "SPATIAL_POSITION") evaluation = evaluateSpatialPosition(content, state, action);
       break;
     case "CLOCK_TIME":
       if (state.gameType === "CLOCK_TIME") evaluation = evaluateClockTime(content, state, action);

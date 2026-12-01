@@ -28,6 +28,7 @@ function solvedTaskIds(content: GameContent, state: GameState): Set<string> {
     case "QUANTITY_COMPARISON_CHANGE":
     case "NON_STANDARD_MEASUREMENT":
     case "SHAPE_RECOGNITION":
+    case "SPATIAL_POSITION":
     case "CLOCK_TIME":
     case "TIME_SEQUENCE":
     case "QUANTITY": return new Set();
@@ -51,6 +52,7 @@ export function getHintTargets(content: GameContent): HintTarget[] {
     // Shape recognition has no hint: the child looks and chooses.
     case "SHAPE_RECOGNITION":
     // Setting the clock has no hint.
+    case "SPATIAL_POSITION":
     case "CLOCK_TIME":
     // Placing days and activities has no hint.
     case "TIME_SEQUENCE":

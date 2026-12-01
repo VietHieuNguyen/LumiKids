@@ -13,6 +13,7 @@ export const gameTypeSchema = z.enum([
   "SHAPE_RECOGNITION",
   "CLOCK_TIME",
   "TIME_SEQUENCE",
+  "SPATIAL_POSITION",
 ]);
 export type GameType = z.infer<typeof gameTypeSchema>;
 

@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "gameType": "SPATIAL_POSITION",
+  "instruction": "Bé hãy kéo con vật tới vị trí được yêu cầu rồi bấm Hoàn thành nhé!",
+  "boxes": {
+    "OPEN": {
+      "assetId": "47000000-0000-4000-8000-000000000001",
+      "bounds": {
+        "left": 0,
+        "top": 0,
+        "right": 1,
+        "bottom": 1
+      },
+      "frontPolygon": [
+        {
+          "x": 0,
+          "y": 0.5
+        },
+        {
+          "x": 1,
+          "y": 0.5
+        },
+        {
+          "x": 1,
+          "y": 1
+        },
+        {
+          "x": 0,
+          "y": 1
+        }
+      ]
+    },
+    "CLOSED": {
+      "assetId": "47000000-0000-4000-8000-000000000002",
+      "bounds": {
+        "left": 0,
+        "top": 0,
+        "right": 1,
+        "bottom": 1
+      }
+    }
+  },
+  "questions": [
+    {
+      "id": "q1",
+      "animal": {
+        "assetId": "47000000-0000-4000-8000-000000000003",
+        "label": "Con sư tử"
+      },
+      "zoneId": "FRONT",
+      "instruction": "Bé hãy đặt con sư tử phía trước chiếc hộp nhé!"
+    },
+    {
+      "id": "q2",
+      "animal": {
+        "assetId": "47000000-0000-4000-8000-000000000003",
+        "label": "Con sư tử"
+      },
+      "zoneId": "INSIDE",
+      "instruction": "Bé hãy đặt con sư tử bên trong chiếc hộp nhé!"
+    }
+  ],
+  "completionRule": "ALL_QUESTIONS_COMPLETED"
+}
