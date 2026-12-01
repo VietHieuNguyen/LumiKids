@@ -20,6 +20,7 @@ const typeStyles = {
   PATTERN: { cover: "bg-[#f4ecfb]", badge: "bg-[#f4ecfb] text-[#5d4380]" },
   NON_STANDARD_MEASUREMENT: { cover: "bg-leaf-soft", badge: "bg-leaf-soft text-[#27633b]" },
   SHAPE_RECOGNITION: { cover: "bg-[#fdeee4]", badge: "bg-[#fdeee4] text-[#8a4a24]" },
+  SPATIAL_POSITION: { cover: "bg-leaf-soft", badge: "bg-leaf-soft text-leaf" },
   CLOCK_TIME: { cover: "bg-[#e8f1fb]", badge: "bg-[#e8f1fb] text-[#2e5a86]" },
   TIME_SEQUENCE: { cover: "bg-[#fdf0e1]", badge: "bg-[#fdf0e1] text-[#8a5a1c]" },
 };

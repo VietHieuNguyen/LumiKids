@@ -14,6 +14,7 @@ const tracks: Record<GameContent["gameType"], string> = {
   PATTERN: "/audio/game/matching.mp3",
   NON_STANDARD_MEASUREMENT: "/audio/game/matching.mp3",
   SHAPE_RECOGNITION: "/audio/game/matching.mp3",
+  SPATIAL_POSITION: "/audio/game/matching.mp3",
   CLOCK_TIME: "/audio/game/matching.mp3",
   TIME_SEQUENCE: "/audio/game/matching.mp3",
 };

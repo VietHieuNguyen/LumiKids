@@ -2,6 +2,14 @@ import { HttpException } from '@nestjs/common';
 
 /** Only static, reviewed public messages belong here; never pass SDK errors. */
 const problems = {
+  SPATIAL_ASSETS_INSUFFICIENT: [
+    422,
+    'Cần hộp mở, hộp đóng có metadata không gian và ảnh con vật đang sử dụng.',
+  ],
+  SPATIAL_QUESTION_INVALID: [
+    422,
+    'Con vật hoặc vị trí đã chọn chưa hợp lệ. Hãy tải lại học liệu và chọn lại.',
+  ],
   COUNTING_OBJECT_NOT_FOUND: [
     422,
     'Một học liệu trong danh sách chưa khớp tên. Hãy bổ sung aliases đúng cho ảnh ACTIVE hoặc dùng tên cụ thể trong thư viện.',
@@ -152,7 +160,10 @@ const problems = {
     409,
     'Nhận xét đã phát hành không xóa được; hãy sửa có lý do để giữ lịch sử.',
   ],
-  ASSESSMENT_PERIOD_INVALID: [400, 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.'],
+  ASSESSMENT_PERIOD_INVALID: [
+    400,
+    'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.',
+  ],
   CLASSROOM_NOT_EMPTY: [
     409,
     'Lớp còn trẻ đang học. Hãy chuyển trẻ sang lớp khác trước khi lưu trữ.',
@@ -165,7 +176,10 @@ const problems = {
   ],
   CHILD_NOT_ENROLLED: [409, 'Trẻ hiện không học lớp này.'],
   CHILD_DISABLED: [409, 'Tài khoản của trẻ đang bị khóa.'],
-  CHILD_LOGIN_LOCKED: [403, 'Trẻ đang bị khóa đăng nhập. Hãy liên hệ giáo viên lớp.'],
+  CHILD_LOGIN_LOCKED: [
+    403,
+    'Trẻ đang bị khóa đăng nhập. Hãy liên hệ giáo viên lớp.',
+  ],
   CHILD_LOGIN_ALREADY_LOCKED: [409, 'Trẻ đã bị khóa đăng nhập.'],
   CHILD_LOGIN_NOT_LOCKED: [409, 'Trẻ hiện không bị khóa đăng nhập.'],
   ACCOUNT_EMAIL_TAKEN: [409, 'Email này đã có tài khoản.'],
@@ -208,7 +222,10 @@ const problems = {
     429,
     'Đã nhập sai quá số lần cho phép. Hãy yêu cầu gửi mã mới.',
   ],
-  VERIFICATION_TOO_SOON: [429, 'Vừa gửi mã. Vui lòng đợi một phút rồi thử lại.'],
+  VERIFICATION_TOO_SOON: [
+    429,
+    'Vừa gửi mã. Vui lòng đợi một phút rồi thử lại.',
+  ],
   VERIFICATION_RATE_LIMITED: [
     429,
     'Email này đã nhận quá nhiều mã trong một giờ. Vui lòng thử lại sau.',
@@ -239,7 +256,10 @@ const problems = {
     404,
     'Lời mời không còn hiệu lực (sai mã, đã hết hạn, bị thu hồi hoặc đã dùng hết).',
   ],
-  JOIN_REQUEST_PENDING: [409, 'Trẻ đã có yêu cầu đang chờ giáo viên lớp này duyệt.'],
+  JOIN_REQUEST_PENDING: [
+    409,
+    'Trẻ đã có yêu cầu đang chờ giáo viên lớp này duyệt.',
+  ],
   JOIN_REQUEST_DECIDED: [409, 'Yêu cầu tham gia đã được xử lý.'],
   CHILD_HAS_CLASS: [
     409,
@@ -247,7 +267,10 @@ const problems = {
   ],
   CONSENT_REQUIRED: [422, 'Cần đồng ý chia sẻ dữ liệu học tập với lớp.'],
   FAMILY_CHILD_NOT_FOUND: [404, 'Không tìm thấy hồ sơ trẻ của bạn.'],
-  SUPPORT_ACCESS_REQUIRED: [403, 'Chưa có quyền hỗ trợ cho hồ sơ này, hoặc quyền đã hết hạn.'],
+  SUPPORT_ACCESS_REQUIRED: [
+    403,
+    'Chưa có quyền hỗ trợ cho hồ sơ này, hoặc quyền đã hết hạn.',
+  ],
   SUPPORT_GRANT_NOT_FOUND: [404, 'Không tìm thấy quyền hỗ trợ này.'],
   FAMILY_CHILD_CLASS_MANAGED: [
     409,

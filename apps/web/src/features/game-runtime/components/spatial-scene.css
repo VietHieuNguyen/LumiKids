@@ -1,0 +1,26 @@
+/* Smaller play area that lets the game background show through (fits a tablet without scrolling). */
+.spatial-game { width: min(100%, 620px, calc(58vh * 4 / 3)); margin: 0 auto; color: var(--color-ink, #30463d); }
+.spatial-controls { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.spatial-scene { position: relative; isolation: isolate; aspect-ratio: 4 / 3; width: 100%; overflow: hidden; border: 1px solid rgb(255 255 255 / 55%); border-radius: 24px; background: linear-gradient(rgb(255 255 255 / 30%) 0 55%, rgb(238 233 215 / 45%) 55%); backdrop-filter: blur(3px); }
+.spatial-icon-button { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 999px; border: 1px solid var(--color-line, #18382924); background: rgb(255 253 247 / 92%); color: var(--color-ink, #183829); box-shadow: 0 2px 6px rgb(24 56 41 / 12%); cursor: pointer; }
+.spatial-icon-button.is-primary { background: var(--color-ink, #183829); color: #fff; border-color: transparent; }
+.spatial-icon-button:disabled { opacity: .4; cursor: default; }
+.spatial-icon-button:focus-visible { outline: 3px solid #9482ad; outline-offset: 2px; }
+.spatial-icon-button svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.spatial-floor { position: absolute; left: 28%; top: 62%; width: 44%; height: 5%; border-radius: 50%; background: #b9aa8630; filter: blur(6px); }
+.spatial-box, .spatial-box-front { position: absolute; z-index: 2; pointer-events: none; }
+.spatial-box-front { z-index: 4; }
+.spatial-box .shape-preserved-picture { width: 100%; height: 100%; object-fit: contain; }
+.spatial-zone { position: absolute; z-index: 5; min-width: 44px; min-height: 44px; border: 2px solid transparent; border-radius: 24px; background: transparent; cursor: pointer; touch-action: manipulation; }
+.spatial-zone.is-hovered, .spatial-zone:focus-visible { border-color: #9482ad; background: #cbbbe02b; outline: none; }
+.spatial-zone:disabled { cursor: default; }
+.spatial-animal { position: absolute; height: 26%; transform: translate(-50%, -100%); padding: 0; border: 0; background: transparent; cursor: grab; touch-action: none; min-height: 44px; min-width: 44px; transition: left .18s ease-out, top .18s ease-out, width .18s ease-out; }
+.spatial-animal .shape-preserved-picture { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.spatial-animal:focus-visible { outline: 3px solid #9482ad; border-radius: 16px; }
+.spatial-animal.is-dragging { transition: none; cursor: grabbing; }
+.spatial-animal-picture { pointer-events: none; }
+.spatial-drag-handle { z-index: 7; }
+.spatial-controls { margin-top: 12px; }
+.spatial-game button { min-height: 44px; }
+.spatial-game p { margin: 12px 0; line-height: 1.6; }
+@media (prefers-reduced-motion: reduce) { .spatial-animal { transition: none; } }

@@ -11,11 +11,13 @@ import type {
   SelectShapeInteraction,
   SetClockInteraction,
   ConfirmTimeSequenceInteraction,
+  ConfirmSpatialPositionInteraction,
   GameInteraction,
   HintInteraction,
 } from "../game-content/interaction.schema.js";
 
 export type GameAction =
+  | Pick<ConfirmSpatialPositionInteraction, "actionType" | "sourceId" | "zoneId">
   | Pick<ConfirmMeasurementInteraction, "actionType" | "sourceId" | "selectedAnswer" | "blocks" | "pours" | "adjustmentCount">
   | Pick<SelectShapeInteraction, "actionType" | "sourceId" | "targetId">
   | Pick<SetClockInteraction, "actionType" | "sourceId" | "hands" | "adjustmentCount">
@@ -62,7 +64,8 @@ export interface ShapeRecognitionState extends BaseState { gameType: "SHAPE_RECO
 /** Questions answered correctly so far; the hands themselves are local UI state until confirmed. */
 export interface ClockTimeState extends BaseState { gameType: "CLOCK_TIME"; solvedQuestionIds: readonly string[] }
 export interface TimeSequenceState extends BaseState { gameType: "TIME_SEQUENCE"; solvedStageIds: readonly string[] }
-export type GameState = TimeSequenceState | ClockTimeState | ShapeRecognitionState | MeasurementState | ComparisonChangeState | QuantityState | CountingState | MatchingState | ClassificationState | PatternState;
+export interface SpatialPositionState extends BaseState { gameType: "SPATIAL_POSITION"; solvedQuestionIds: readonly string[] }
+export type GameState = SpatialPositionState | TimeSequenceState | ClockTimeState | ShapeRecognitionState | MeasurementState | ComparisonChangeState | QuantityState | CountingState | MatchingState | ClassificationState | PatternState;
 export interface GameProgress {
   correct: number;
   total: number;

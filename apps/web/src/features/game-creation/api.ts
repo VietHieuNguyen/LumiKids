@@ -1,3 +1,4 @@
+import { spatialOptionsSchema } from "@lumikids/shared";
 import { parseMeasurementAssetChoices } from "./measurement-assets";
 import {
   gameContentSchema, MEASUREMENT_STAGE_KINDS, gameAssetIdSchema,
@@ -29,6 +30,8 @@ export class GameGenerationApiError extends Error {
   }
 }
 const messages: Record<string, string> = {
+  SPATIAL_ASSETS_INSUFFICIENT: "Cần hộp mở, hộp đóng có metadata không gian và ảnh con vật đang sử dụng.",
+  SPATIAL_QUESTION_INVALID: "Con vật hoặc vị trí không còn hợp lệ. Hãy tải lại học liệu và chọn lại.",
   TIME_SEQUENCE_ASSETS_INSUFFICIENT: "Kho chưa đủ ba tranh hoạt động khác nhau. Nhờ quản trị viên bổ sung học liệu hoặc chọn màn chuyến tàu.",
   TIME_SEQUENCE_STAGES_INVALID: "Các màn chưa hợp lệ. Hãy kiểm tra ngày thiếu, số thẻ và ba tranh hoạt động khác nhau.",
   SHAPE_ASSETS_INSUFFICIENT: "Kho chưa đủ hình chuẩn hoặc đồ vật phù hợp cho yêu cầu này. Hãy chọn đồ vật khác, đổi độ khó hoặc nhờ quản trị viên bổ sung học liệu.",
@@ -127,6 +130,11 @@ export function validateGameRequest(
       throw new GameGenerationApiError("Học liệu phải thuộc màn đã chọn và có mã hợp lệ.", 400, "INVALID_INPUT");
     return { gameType: value.gameType, prompt: "Đo lường", measurement: { stages: [...options.stages], difficulty: options.difficulty, ...(options.stageAssets ? { stageAssets: { ...options.stageAssets } } : {}) } };
   }
+  if (value.gameType === "SPATIAL_POSITION") {
+    const options = spatialOptionsSchema.safeParse(value.spatialPosition);
+    if (!options.success) throw new GameGenerationApiError("Chọn con vật và vị trí cho một đến năm phiên.", 400, "INVALID_INPUT");
+    return { gameType: value.gameType, prompt: "Vị trí trong không gian", spatialPosition: options.data };
+  }
   if (value.gameType === "CLOCK_TIME") {
     const times = value.clock?.times;
     const parsed = Array.isArray(times) ? times.map((time) => clockTimeValueSchema.safeParse(time)) : [];
@@ -190,7 +198,7 @@ export function parseGeneratedGame(
     typeof meta.attempts !== "number" ||
     !Number.isInteger(meta.attempts) ||
     // Deterministic builders use 0 attempts; TIME_SEQUENCE also supports prompt generation (1–2).
-    ((expectedType === "NON_STANDARD_MEASUREMENT" || expectedType === "CLOCK_TIME" || expectedType === "PATTERN" || expectedType === "QUANTITY")
+    ((expectedType === "SPATIAL_POSITION" || expectedType === "NON_STANDARD_MEASUREMENT" || expectedType === "CLOCK_TIME" || expectedType === "PATTERN" || expectedType === "QUANTITY")
       ? meta.attempts !== 0
       : expectedType === "TIME_SEQUENCE" ? meta.attempts < 0 || meta.attempts > 2 : meta.attempts !== 1 && meta.attempts !== 2) ||
     meta.reviewRequired !== true ||
@@ -317,6 +325,14 @@ export class GameGenerationApi {
       clearTimeout(timer);
       signal?.removeEventListener("abort", abort);
     }
+  }
+  async spatialAssets(signal?: AbortSignal): Promise<{ id: string; name: string; category?: string }[]> {
+    const value = await this.request("/spatial-position-assets", undefined, signal, "GET");
+    if (!Array.isArray(value)) return invalidResponse();
+    return value.map((choice: unknown) => {
+      if (!record(choice) || !gameAssetIdSchema.safeParse(choice.id).success || typeof choice.name !== "string") return invalidResponse();
+      return { id: choice.id as string, name: choice.name, ...(typeof choice.category === "string" ? { category: choice.category } : {}) };
+    });
   }
   async measurementAssets(signal?: AbortSignal) {
     return parseMeasurementAssetChoices(await this.request("/measurement-assets", undefined, signal, "GET"));

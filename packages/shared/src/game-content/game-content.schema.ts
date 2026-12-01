@@ -1,3 +1,4 @@
+import { spatialPositionSchema, spatialPositionStructureSchema } from "./spatial-position.schema.js";
 import {comparisonChangeSchema,comparisonChangeStructureSchema} from "./comparison-change.schema.js";
 import { quantityContentSchema, quantityContentStructureSchema } from "./quantity.schema.js";
 import { measurementContentSchema, measurementContentStructureSchema } from "./measurement.schema.js";
@@ -38,6 +39,7 @@ const gameContentV1StructureSchema = z.discriminatedUnion("gameType", [
   shapeRecognitionStructureSchema,
   clockTimeStructureSchema,
   timeSequenceStructureSchema,
+  spatialPositionStructureSchema,
 ]);
 
 /** Use this at trust boundaries: validates structure AND task/answer consistency. */
@@ -52,6 +54,7 @@ export const gameContentV1Schema = z.discriminatedUnion("gameType", [
   shapeRecognitionSchema,
   clockTimeSchema,
   timeSequenceSchema,
+  spatialPositionSchema,
 ]);
 
 export const gameContentStructureSchema = z.union([

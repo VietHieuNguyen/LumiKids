@@ -50,6 +50,7 @@ export function scoredItemIds(content: GameContent): string[] {
     case 'PATTERN':
       return content.sequences.map((sequence) => sequence.id);
     case 'SHAPE_RECOGNITION':
+    case 'SPATIAL_POSITION':
     case 'CLOCK_TIME':
       // One item per question; listening again or turning hands never becomes an event.
       return content.questions.map((question) => question.id);
@@ -86,21 +87,33 @@ function shapeSummary(
   content: ShapeRecognitionContent,
   steps: ReadonlyMap<string, Step[]>,
 ): Pick<SessionPerformance, 'shapeAspects' | 'shapeModes'> {
-  const modes: ShapeModeResult[] = SHAPE_QUESTION_MODES.flatMap((questionMode) => {
-    const questions = content.questions.filter((q) => q.questionMode === questionMode);
-    if (!questions.length) return [];
-    const result: ShapeModeResult = { questionMode, total: questions.length, firstTry: 0, retried: 0, unfinished: 0 };
-    for (const question of questions) {
-      const list = steps.get(question.id) ?? [];
-      const firstCorrect = list.indexOf('CORRECT');
-      if (firstCorrect < 0) result.unfinished++;
-      else if (firstCorrect === 0) result.firstTry++;
-      else result.retried++;
-    }
-    return [result];
-  });
+  const modes: ShapeModeResult[] = SHAPE_QUESTION_MODES.flatMap(
+    (questionMode) => {
+      const questions = content.questions.filter(
+        (q) => q.questionMode === questionMode,
+      );
+      if (!questions.length) return [];
+      const result: ShapeModeResult = {
+        questionMode,
+        total: questions.length,
+        firstTry: 0,
+        retried: 0,
+        unfinished: 0,
+      };
+      for (const question of questions) {
+        const list = steps.get(question.id) ?? [];
+        const firstCorrect = list.indexOf('CORRECT');
+        if (firstCorrect < 0) result.unfinished++;
+        else if (firstCorrect === 0) result.firstTry++;
+        else result.retried++;
+      }
+      return [result];
+    },
+  );
   return {
-    shapeAspects: modes.map((mode) => (mode.questionMode === 'FLAT_SHAPE' ? 'PLANE' : 'SOLID')),
+    shapeAspects: modes.map((mode) =>
+      mode.questionMode === 'FLAT_SHAPE' ? 'PLANE' : 'SOLID',
+    ),
     shapeModes: modes,
   };
 }
@@ -110,19 +123,27 @@ function timeSequenceSummary(
   content: TimeSequenceContent,
   steps: ReadonlyMap<string, Step[]>,
 ): Pick<SessionPerformance, 'timeSequenceModes'> {
-  const modes: TimeSequenceModeResult[] = TIME_SEQUENCE_MODES.flatMap((mode) => {
-    const stages = content.stages.filter((stage) => stage.mode === mode);
-    if (!stages.length) return [];
-    const result: TimeSequenceModeResult = { mode, total: stages.length, firstTry: 0, retried: 0, unfinished: 0 };
-    for (const stage of stages) {
-      const list = steps.get(stage.id) ?? [];
-      const firstCorrect = list.indexOf('CORRECT');
-      if (firstCorrect < 0) result.unfinished++;
-      else if (firstCorrect === 0) result.firstTry++;
-      else result.retried++;
-    }
-    return [result];
-  });
+  const modes: TimeSequenceModeResult[] = TIME_SEQUENCE_MODES.flatMap(
+    (mode) => {
+      const stages = content.stages.filter((stage) => stage.mode === mode);
+      if (!stages.length) return [];
+      const result: TimeSequenceModeResult = {
+        mode,
+        total: stages.length,
+        firstTry: 0,
+        retried: 0,
+        unfinished: 0,
+      };
+      for (const stage of stages) {
+        const list = steps.get(stage.id) ?? [];
+        const firstCorrect = list.indexOf('CORRECT');
+        if (firstCorrect < 0) result.unfinished++;
+        else if (firstCorrect === 0) result.firstTry++;
+        else result.retried++;
+      }
+      return [result];
+    },
+  );
   return { timeSequenceModes: modes };
 }
 
@@ -245,7 +266,9 @@ export function computeSessionPerformance(
       ? {
           measuredAspects: [
             ...new Set(
-              input.content.stages.map((stage) => MEASUREMENT_ASPECT[stage.kind]),
+              input.content.stages.map(
+                (stage) => MEASUREMENT_ASPECT[stage.kind],
+              ),
             ),
           ],
           measurementStages: measurementStages(input.content, ordered),

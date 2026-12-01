@@ -1,3 +1,7 @@
+export { SPATIAL_ZONES, SPATIAL_LABELS, SPATIAL_MAX_QUESTIONS, SPATIAL_OBJECT_CATEGORIES, SPATIAL_OBJECT_GROUPS, isSpatialObjectCategory, spatialZoneSchema, spatialPointSchema, spatialBoundsSchema, spatialQuestionSpecSchema, spatialOptionsSchema, spatialPositionSchema, spatialPositionStructureSchema } from "./game-content/spatial-position.schema.js";
+export type { SpatialZoneId, SpatialQuestionSpec, SpatialPositionContent, SpatialObjectCategory } from "./game-content/spatial-position.schema.js";
+export { currentSpatialQuestion } from "./game-runtime/spatial-position.js";
+export type { SpatialPositionState } from "./game-runtime/types.js";
 export {
   GAME_CONTENT_SCHEMA_VERSION,
   gameTypeSchema,

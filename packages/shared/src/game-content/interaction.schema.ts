@@ -1,3 +1,4 @@
+import { spatialZoneSchema } from "./spatial-position.schema.js";
 import { z } from "zod";
 import { gameElementIdSchema } from "./common.js";
 
@@ -117,6 +118,8 @@ export type MeasurementPours = z.infer<typeof measurementPoursSchema>;
 export type ConfirmMeasurementInteraction = z.infer<typeof confirmMeasurementInteractionSchema>;
 export type CompareQuantitiesInteraction=z.infer<typeof compareQuantitiesInteractionSchema>;
 export type ConfirmQuantityChangeInteraction=z.infer<typeof confirmQuantityChangeInteractionSchema>;
+export const confirmSpatialPositionInteractionSchema = z.strictObject({ ...eventShape, actionType: z.literal("CONFIRM_SPATIAL_POSITION"), zoneId: spatialZoneSchema });
+export type ConfirmSpatialPositionInteraction = z.infer<typeof confirmSpatialPositionInteractionSchema>;
 export const gameInteractionSchema = z.discriminatedUnion("actionType", [
   countingInteractionSchema,
   matchingInteractionSchema,
@@ -130,6 +133,7 @@ export const gameInteractionSchema = z.discriminatedUnion("actionType", [
   setClockInteractionSchema,
   confirmTimeSequenceInteractionSchema,
   hintInteractionSchema,
+  confirmSpatialPositionInteractionSchema,
 ]);
 export type CountingInteraction = z.infer<typeof countingInteractionSchema>;
 export type MatchingInteraction = z.infer<typeof matchingInteractionSchema>;

@@ -1,3 +1,5 @@
+import { composeSpatialPosition } from '../game-generation/spatial-position-composition.js';
+import { spatialOptions, spatialRows } from '../../../test/spatial.fixtures.js';
 import { randomUUID } from 'node:crypto';
 import {
   ACTIVITY_CATALOG,
@@ -68,18 +70,28 @@ describe('Saved game library (offline)', () => {
     criterions: [{ criterionCode: '42' }],
     activity: { name: counting.name, criterionCode: '42' },
     creator: { fullName: 'Giáo viên' },
-    ageGroup: { ageGroupId: 'AGE_5_6', name: 'Lá (5–6 tuổi)', minAge: 5, maxAge: 6 },
+    ageGroup: {
+      ageGroupId: 'AGE_5_6',
+      name: 'Lá (5–6 tuổi)',
+      minAge: 5,
+      maxAge: 6,
+    },
   };
   const activityOf = (gameType: GameType) => {
     const activity = catalogActivity(gameType);
-    return { activityId: activity.activityId, criterionCode: activity.criterionCode };
+    return {
+      activityId: activity.activityId,
+      criterionCode: activity.criterionCode,
+    };
   };
   function fixture() {
     const repository = {
       find: vi.fn().mockResolvedValue(structuredClone(row)),
       findRequest: vi.fn().mockResolvedValue(null),
       ageGroupExists: vi.fn().mockResolvedValue(1),
-      activityFor: vi.fn((gameType: GameType) => Promise.resolve(activityOf(gameType))),
+      activityFor: vi.fn((gameType: GameType) =>
+        Promise.resolve(activityOf(gameType)),
+      ),
       create: vi.fn().mockResolvedValue({ versionId }),
       list: vi.fn().mockResolvedValue({
         items: [structuredClone(row)],
@@ -89,8 +101,12 @@ describe('Saved game library (offline)', () => {
     };
     const curriculum = { list: vi.fn().mockResolvedValue(cognitiveCurriculum) };
     const assets = {
-      generationAssets: vi.fn().mockResolvedValue([{ id: assetId, status: 'ACTIVE' }]),
-      savedGameReadUrl: vi.fn().mockResolvedValue({ url: 'https://fixture.test/image' }),
+      generationAssets: vi
+        .fn()
+        .mockResolvedValue([{ id: assetId, status: 'ACTIVE' }]),
+      savedGameReadUrl: vi
+        .fn()
+        .mockResolvedValue({ url: 'https://fixture.test/image' }),
     };
     const previews = { verifyForSave: vi.fn().mockResolvedValue(undefined) };
     const service = new GameLibraryService(
@@ -112,9 +128,18 @@ describe('Saved game library (offline)', () => {
   it('saves a reviewed game as the next version of its built-in activity, with its single criterion', async () => {
     const { service, repository, previews } = fixture();
     const result = await service.save(user, input);
-    expect(previews.verifyForSave).toHaveBeenCalledWith(user, input.previewToken, input.content);
+    expect(previews.verifyForSave).toHaveBeenCalledWith(
+      user,
+      input.previewToken,
+      input.content,
+    );
     expect(repository.activityFor).toHaveBeenCalledWith('COUNTING');
-    expect(repository.create).toHaveBeenCalledWith(user.userId, input, fingerprint(), activityOf('COUNTING'));
+    expect(repository.create).toHaveBeenCalledWith(
+      user.userId,
+      input,
+      fingerprint(),
+      activityOf('COUNTING'),
+    );
     expect(result).toMatchObject({
       activityName: 'Đếm số lượng',
       name: 'Đếm số lượng (v3)',
@@ -124,8 +149,36 @@ describe('Saved game library (offline)', () => {
     expect(result.criterions.map((c) => c.criterionCode)).toEqual(['42']);
   });
 
+  it('saves spatial content under the catalog activity for CS 47', async () => {
+    const { service, repository, assets } = fixture();
+    const content = composeSpatialPosition(spatialOptions, spatialRows);
+    const activity = catalogActivity('SPATIAL_POSITION');
+    assets.generationAssets.mockResolvedValue(
+      spatialRows.map(({ id, status }) => ({ id, status })),
+    );
+    repository.find.mockResolvedValue({
+      ...structuredClone(row),
+      content,
+      gameType: 'SPATIAL_POSITION',
+      activityId: activity.activityId,
+      activity: { name: activity.name, criterionCode: '47' },
+      criterions: [{ criterionCode: '47' }],
+    });
+    const result = await service.save(user, { ...input, content });
+    expect(repository.activityFor).toHaveBeenCalledWith('SPATIAL_POSITION');
+    expect(repository.create.mock.calls[0][3]).toEqual({
+      activityId: activity.activityId,
+      criterionCode: '47',
+    });
+    expect(
+      result.criterions.map((criterion) => criterion.criterionCode),
+    ).toEqual(['47']);
+  });
+
   it('maps every game type to exactly one criterion (MATCHING and CLASSIFICATION assess 51, COUNTING 42)', () => {
-    expect(new Set(ACTIVITY_CATALOG.map((activity) => activity.gameType)).size).toBe(ACTIVITY_CATALOG.length);
+    expect(
+      new Set(ACTIVITY_CATALOG.map((activity) => activity.gameType)).size,
+    ).toBe(ACTIVITY_CATALOG.length);
     expect(GAME_TYPE_CRITERION).toMatchObject({
       COUNTING: '42',
       QUANTITY: '42',
@@ -142,10 +195,17 @@ describe('Saved game library (offline)', () => {
 
   it('preserves voice instructions through save and read without changing the preview proof', async () => {
     const { service, repository, previews } = fixture();
-    const content = { ...input.content, instructions: 'Bé hãy đếm rồi chạm vào số bé chọn nhé!' };
+    const content = {
+      ...input.content,
+      instructions: 'Bé hãy đếm rồi chạm vào số bé chọn nhé!',
+    };
     repository.find.mockResolvedValue({ ...structuredClone(row), content });
     const result = await service.save(user, { ...input, content });
-    expect(previews.verifyForSave).toHaveBeenCalledWith(user, input.previewToken, content);
+    expect(previews.verifyForSave).toHaveBeenCalledWith(
+      user,
+      input.previewToken,
+      content,
+    );
     expect(repository.create.mock.calls[0][1].content).toEqual(content);
     expect(result.content).toEqual(content);
   });
@@ -154,21 +214,32 @@ describe('Saved game library (offline)', () => {
     const { service, repository } = fixture();
     const legacy = { ...input.content } as Record<string, unknown>;
     delete legacy.instruction;
-    repository.find.mockResolvedValue({ ...structuredClone(row), content: legacy });
+    repository.find.mockResolvedValue({
+      ...structuredClone(row),
+      content: legacy,
+    });
     const result = await service.detail(user, versionId);
     expect(result.content.instruction).toContain('Bé');
     expect(repository.create).not.toHaveBeenCalled();
-    repository.find.mockResolvedValue({ ...structuredClone(row), content: { ...legacy, correctChoiceId: 'absent' } });
+    repository.find.mockResolvedValue({
+      ...structuredClone(row),
+      content: { ...legacy, correctChoiceId: 'absent' },
+    });
     await expect(service.detail(user, versionId)).rejects.toThrow();
   });
 
   it('retries an already committed save without duplicating it or rechecking an expired proof', async () => {
     const { service, repository, previews } = fixture();
-    repository.findRequest.mockResolvedValue({ saveFingerprint: fingerprint(), versionId });
+    repository.findRequest.mockResolvedValue({
+      saveFingerprint: fingerprint(),
+      versionId,
+    });
     await service.save(user, input);
     expect(repository.create).not.toHaveBeenCalled();
     expect(previews.verifyForSave).not.toHaveBeenCalled();
-    await expect(service.save(user, { ...input, description: 'Changed' })).rejects.toMatchObject({ status: 409 });
+    await expect(
+      service.save(user, { ...input, description: 'Changed' }),
+    ).rejects.toMatchObject({ status: 409 });
   });
 
   it('resolves a concurrent duplicate only if its content fingerprint is identical', async () => {
@@ -177,23 +248,35 @@ describe('Saved game library (offline)', () => {
     repository.findRequest
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ saveFingerprint: fingerprint(), versionId });
-    await expect(service.save(user, input)).resolves.toMatchObject({ versionId });
+    await expect(service.save(user, input)).resolves.toMatchObject({
+      versionId,
+    });
     expect(repository.create).toHaveBeenCalledOnce();
   });
 
   it('takes the next version number when another save took the same one', async () => {
     const { service, repository } = fixture();
-    repository.create.mockRejectedValueOnce({ code: 'P2002' }).mockResolvedValueOnce({ versionId });
-    await expect(service.save(user, input)).resolves.toMatchObject({ versionId });
+    repository.create
+      .mockRejectedValueOnce({ code: 'P2002' })
+      .mockResolvedValueOnce({ versionId });
+    await expect(service.save(user, input)).resolves.toMatchObject({
+      versionId,
+    });
     expect(repository.create).toHaveBeenCalledTimes(2);
   });
 
   it('does not write when proof is rejected or an asset becomes inactive', async () => {
     const { service, repository, previews, assets } = fixture();
     previews.verifyForSave.mockRejectedValueOnce({ status: 403 });
-    await expect(service.save(user, input)).rejects.toMatchObject({ status: 403 });
-    assets.generationAssets.mockResolvedValue([{ id: assetId, status: 'INACTIVE' }]);
-    await expect(service.save(user, input)).rejects.toMatchObject({ status: 409 });
+    await expect(service.save(user, input)).rejects.toMatchObject({
+      status: 403,
+    });
+    assets.generationAssets.mockResolvedValue([
+      { id: assetId, status: 'INACTIVE' },
+    ]);
+    await expect(service.save(user, input)).rejects.toMatchObject({
+      status: 409,
+    });
     expect(repository.create).not.toHaveBeenCalled();
   });
 
@@ -222,10 +305,14 @@ describe('Saved game library (offline)', () => {
         completionRule: 'ALL_QUESTIONS_COMPLETED',
       },
     };
-    await expect(service.save(user, { ...measurement, difficulty: 'HARD' })).rejects.toMatchObject({ status: 400 });
+    await expect(
+      service.save(user, { ...measurement, difficulty: 'HARD' }),
+    ).rejects.toMatchObject({ status: 400 });
     expect(repository.create).not.toHaveBeenCalled();
     await service.save(user, measurement);
-    expect(repository.create.mock.calls[0][3]).toEqual(activityOf('NON_STANDARD_MEASUREMENT'));
+    expect(repository.create.mock.calls[0][3]).toEqual(
+      activityOf('NON_STANDARD_MEASUREMENT'),
+    );
   });
 
   it('saves clock, time and shape games under their own activity at any difficulty the adult picks', async () => {
@@ -238,8 +325,17 @@ describe('Saved game library (offline)', () => {
       content: {
         schemaVersion: 1,
         gameType: 'CLOCK_TIME',
-        instruction: 'Bé hãy quay kim giờ và kim phút cho đúng giờ rồi bấm xác nhận nhé!',
-        questions: [{ id: 'q1', hour: 3, minute: 0, start: { hour: 7, minute: 0 }, instruction: 'Bé hãy quay kim để đồng hồ chỉ ba giờ đúng nhé!' }],
+        instruction:
+          'Bé hãy quay kim giờ và kim phút cho đúng giờ rồi bấm xác nhận nhé!',
+        questions: [
+          {
+            id: 'q1',
+            hour: 3,
+            minute: 0,
+            start: { hour: 7, minute: 0 },
+            instruction: 'Bé hãy quay kim để đồng hồ chỉ ba giờ đúng nhé!',
+          },
+        ],
         completionRule: 'ALL_QUESTIONS_COMPLETED',
       },
     });
@@ -251,32 +347,54 @@ describe('Saved game library (offline)', () => {
         schemaVersion: 1,
         gameType: 'TIME_SEQUENCE',
         instruction: 'Bé hãy lắng nghe rồi đặt các thẻ vào đúng chỗ nhé!',
-        stages: [{ id: 's1', mode: 'WEEK_TRAIN', missingDays: ['MONDAY', 'SUNDAY'], cards: ['SUNDAY', 'TUESDAY', 'MONDAY'], instruction: 'Bé hãy tìm Thứ Hai và Chủ Nhật để hoàn thành chuyến tàu nhé!' }],
+        stages: [
+          {
+            id: 's1',
+            mode: 'WEEK_TRAIN',
+            missingDays: ['MONDAY', 'SUNDAY'],
+            cards: ['SUNDAY', 'TUESDAY', 'MONDAY'],
+            instruction:
+              'Bé hãy tìm Thứ Hai và Chủ Nhật để hoàn thành chuyến tàu nhé!',
+          },
+        ],
         completionRule: 'ALL_QUESTIONS_COMPLETED',
       },
     });
-    expect(repository.create.mock.calls.map((call) => call[3])).toEqual([activityOf('CLOCK_TIME'), activityOf('TIME_SEQUENCE')]);
+    expect(repository.create.mock.calls.map((call) => call[3])).toEqual([
+      activityOf('CLOCK_TIME'),
+      activityOf('TIME_SEQUENCE'),
+    ]);
   });
 
   it('refuses a game type with no activity in the catalog', async () => {
     const { service, repository } = fixture();
     repository.activityFor.mockResolvedValueOnce(null as never);
-    await expect(service.save(user, input)).rejects.toMatchObject({ status: 422 });
+    await expect(service.save(user, input)).rejects.toMatchObject({
+      status: 422,
+    });
     expect(repository.create).not.toHaveBeenCalled();
   });
 
   it('shares active versions with another teacher, while hiding other teachers archived versions', async () => {
     const { service, repository } = fixture();
     const other = { ...user, userId: randomUUID() };
-    await expect(service.detail(other, versionId)).resolves.toMatchObject({ createdBy: user.userId });
+    await expect(service.detail(other, versionId)).resolves.toMatchObject({
+      createdBy: user.userId,
+    });
     repository.find.mockResolvedValue({ ...row, status: 'ARCHIVED' });
-    await expect(service.detail(other, versionId)).rejects.toMatchObject({ status: 404 });
-    await expect(service.detail(user, versionId)).resolves.toMatchObject({ status: 'ARCHIVED' });
+    await expect(service.detail(other, versionId)).rejects.toMatchObject({
+      status: 404,
+    });
+    await expect(service.detail(user, versionId)).resolves.toMatchObject({
+      status: 'ARCHIVED',
+    });
   });
 
   it('limits image URLs to the stored version asset scope', async () => {
     const { service, assets } = fixture();
-    await expect(service.readUrl(user, versionId, randomUUID())).rejects.toMatchObject({ status: 403 });
+    await expect(
+      service.readUrl(user, versionId, randomUUID()),
+    ).rejects.toMatchObject({ status: 403 });
     expect(assets.savedGameReadUrl).not.toHaveBeenCalled();
     await service.readUrl(user, versionId, assetId);
     expect(assets.savedGameReadUrl).toHaveBeenCalledWith(user, assetId);
@@ -284,10 +402,20 @@ describe('Saved game library (offline)', () => {
 
   it('lets the creator of a version and an admin change its status, not another teacher', async () => {
     const { service, repository } = fixture();
-    await expect(service.status({ ...user, userId: randomUUID() }, versionId, 'ARCHIVED')).rejects.toMatchObject({ status: 403 });
+    await expect(
+      service.status({ ...user, userId: randomUUID() }, versionId, 'ARCHIVED'),
+    ).rejects.toMatchObject({ status: 403 });
     expect(repository.setStatus).not.toHaveBeenCalled();
     await service.status(user, versionId, 'ARCHIVED');
-    await service.status({ ...user, userId: randomUUID(), permissions: ['READ_GAMES', 'MANAGE_ALL_GAMES'] }, versionId, 'ACTIVE');
+    await service.status(
+      {
+        ...user,
+        userId: randomUUID(),
+        permissions: ['READ_GAMES', 'MANAGE_ALL_GAMES'],
+      },
+      versionId,
+      'ACTIVE',
+    );
     expect(repository.setStatus).toHaveBeenCalledTimes(2);
     expect(repository.setStatus).toHaveBeenCalledWith(versionId, 'ARCHIVED');
   });
@@ -295,20 +423,30 @@ describe('Saved game library (offline)', () => {
   it('blocks a guardian before reading or writing repository data', async () => {
     const { service, repository } = fixture();
     const guardian = { ...user, permissions: [] };
-    await expect(service.detail(guardian, versionId)).rejects.toMatchObject({ status: 403 });
-    await expect(service.save(guardian, input)).rejects.toMatchObject({ status: 403 });
+    await expect(service.detail(guardian, versionId)).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(service.save(guardian, input)).rejects.toMatchObject({
+      status: 403,
+    });
     expect(repository.find).not.toHaveBeenCalled();
     expect(repository.create).not.toHaveBeenCalled();
   });
 
   it('requires adult review and a difficulty; the adult never sends a name or criteria', () => {
-    expect(cognitiveCurriculum.map((s) => s.skillCode)).toEqual(['15', '16', '17']);
+    expect(cognitiveCurriculum.map((s) => s.skillCode)).toEqual([
+      '15',
+      '16',
+      '17',
+    ]);
     for (const patch of [
       { reviewConfirmed: false },
       { difficulty: null },
       { name: 'Bé đếm hình' },
       { criterionCodes: ['42'] },
     ])
-      expect(saveGameSchema.safeParse({ ...input, ...patch }).success).toBe(false);
+      expect(saveGameSchema.safeParse({ ...input, ...patch }).success).toBe(
+        false,
+      );
   });
 });

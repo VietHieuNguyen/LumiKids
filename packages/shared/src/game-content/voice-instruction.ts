@@ -5,6 +5,7 @@ import type { GameType } from "./common.js";
 export const GAME_INSTRUCTIONS: Record<GameType, string> = {
   NON_STANDARD_MEASUREMENT: "Bé hãy dùng khối vuông hoặc cốc nước để đo rồi chọn kết quả nhé!",
   SHAPE_RECOGNITION: "Bé hãy quan sát đồ vật rồi chạm vào hình giống với đồ vật đó nhé!",
+  SPATIAL_POSITION: "Bé hãy kéo con vật tới vị trí được yêu cầu rồi bấm Hoàn thành nhé!",
   CLOCK_TIME: "Bé hãy quay kim giờ và kim phút cho đúng giờ rồi bấm xác nhận nhé!",
   TIME_SEQUENCE: "Bé hãy lắng nghe rồi đặt các thẻ vào đúng chỗ nhé!",
   QUANTITY_COMPARISON_CHANGE: "Bé hãy so sánh, thêm và bớt đồ vật qua ba màn chơi nhé!",
@@ -49,7 +50,7 @@ export function currentVoiceInstruction(content: GameContent, sequenceId?: strin
       content.stages.find((stage) => stage.id === sequenceId)?.instruction ?? content.stages[0].instruction,
     );
   // Each clock or shape question has its own instruction; sequenceId names the current question.
-  if (content.gameType === "CLOCK_TIME" || content.gameType === "SHAPE_RECOGNITION")
+  if (content.gameType === "SPATIAL_POSITION" || content.gameType === "CLOCK_TIME" || content.gameType === "SHAPE_RECOGNITION")
     return voiceInstructionText(
       content.questions.find((question) => question.id === sequenceId)?.instruction ??
         content.questions[0].instruction,

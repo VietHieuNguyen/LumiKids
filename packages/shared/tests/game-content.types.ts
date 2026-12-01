@@ -67,6 +67,9 @@ export function narrowContent(content: GameContent): number {
       void task.correctOptionId;
       return task.questions.length;
     }
+    case "SPATIAL_POSITION": {
+      return content.questions.length;
+    }
     case "CLOCK_TIME": {
       const task: ClockTimeContent = content;
       // @ts-expect-error The asked hour belongs to each question, never to the whole game.
@@ -103,6 +106,8 @@ export function narrowInteraction(event: GameInteraction): string {
       // @ts-expect-error A count confirmation has no drop target.
       void event.targetId;
       return String(event.count);
+    case "CONFIRM_SPATIAL_POSITION":
+      return event.zoneId;
     case "SET_CLOCK":
       // @ts-expect-error A clock confirmation has no drop target.
       void event.targetId;

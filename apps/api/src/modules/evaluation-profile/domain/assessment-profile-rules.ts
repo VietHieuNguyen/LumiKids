@@ -1,7 +1,9 @@
 const criteriaForThreeToFour = {
   '15': ['42', '43', '44'],
   '16': ['45', '46', '47', '48'],
-  '17': ['50', '51'], // CS 51 covers classification only.
+  // CS 51 covers classification only. CS 50 has no game, so it is assessed by the teacher (FR-3.1)
+  // and left out of the automated scope since cognitive-games-v3.
+  '17': ['51'],
 } as const;
 
 const criteriaForFourToSix = {
@@ -14,6 +16,8 @@ const criteriaForFourToSix = {
  * v2 (30/11/2026): one profile per child and age group, combining SCHOOL and HOME sessions and
  * every difficulty with equal weight (BR-18, FR-4.1). v1 snapshots split by context and difficulty
  * stay in the database as history and are no longer written.
+ * Scope v3 (03/12/2026): Chỉ số 50 leaves standard 17 (no game assesses it), so k(17) = 1.
+ * Snapshots of scope v2 stay as history; profiles are recomputed under v3.
  */
 export const assessmentProfileRules = {
   sourceCriterionRuleVersion: 'ce-score-v2',
@@ -22,7 +26,7 @@ export const assessmentProfileRules = {
     skillState: 'ss-score-v2',
     childDevelopmentProfile: 'cdp-score-v2',
   },
-  scopeVersion: 'cognitive-games-v2',
+  scopeVersion: 'cognitive-games-v3',
   criteriaByAgeGroup: {
     '3-4': criteriaForThreeToFour,
     '4-5': criteriaForFourToSix,

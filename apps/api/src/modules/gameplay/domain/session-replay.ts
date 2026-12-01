@@ -58,6 +58,12 @@ function toAction(event: GameInteraction): GameAction {
     case 'SELECT_CHOICE':
     case 'REQUEST_HINT':
       return { actionType: event.actionType, sourceId: event.sourceId };
+    case 'CONFIRM_SPATIAL_POSITION':
+      return {
+        actionType: event.actionType,
+        sourceId: event.sourceId,
+        zoneId: event.zoneId,
+      };
     case 'SET_CLOCK':
       return {
         actionType: event.actionType,
@@ -108,7 +114,11 @@ const measurementOf = (event: GameInteraction) =>
         event.adjustmentCount,
       ])
     : event.actionType === 'SET_CLOCK'
-      ? JSON.stringify([event.hands.hour, event.hands.minute, event.adjustmentCount])
+      ? JSON.stringify([
+          event.hands.hour,
+          event.hands.minute,
+          event.adjustmentCount,
+        ])
       : event.actionType === 'CONFIRM_TIME_SEQUENCE'
         ? JSON.stringify(event.placements.map((p) => [p.slotId, p.cardId]))
         : '';
@@ -121,6 +131,8 @@ function samePayload(a: GameInteraction, b: GameInteraction): boolean {
       ('targetId' in b ? b.targetId : undefined) &&
     ('count' in a ? a.count : undefined) ===
       ('count' in b ? b.count : undefined) &&
+    ('zoneId' in a ? a.zoneId : undefined) ===
+      ('zoneId' in b ? b.zoneId : undefined) &&
     measurementOf(a) === measurementOf(b) &&
     a.attemptIndex === b.attemptIndex &&
     resultOf(a) === resultOf(b) &&

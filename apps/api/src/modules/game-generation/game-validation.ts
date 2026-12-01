@@ -66,6 +66,7 @@ export function validateGeneratedContent(
     content.gameType === 'NON_STANDARD_MEASUREMENT' ||
     // Built by shape-composition from the model's reading of the request, never a model GameContent.
     content.gameType === 'SHAPE_RECOGNITION' ||
+    content.gameType === 'SPATIAL_POSITION' ||
     content.gameType === 'CLOCK_TIME' ||
     // Built by time-sequence-composition from the model's reading of the request.
     content.gameType === 'TIME_SEQUENCE'

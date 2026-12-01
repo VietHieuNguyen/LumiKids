@@ -17,6 +17,7 @@ import {
   stubStorageEnvironment,
 } from './game-asset.fixtures.js';
 import type { Principal } from '../src/common/security/principal.js';
+import { spatialRows, spatialOptions } from './spatial.fixtures.js';
 
 describe('Game generation HTTP (offline)', () => {
   let app: INestApplication;
@@ -114,6 +115,51 @@ describe('Game generation HTTP (offline)', () => {
   afterEach(async () => {
     await app?.close();
     vi.unstubAllEnvs();
+  });
+  it('creates a spatial game and preview proof with teacher generation permission, without raw asset access or AI', async () => {
+    assets.searchForGeneration.mockResolvedValue(spatialRows);
+    assets.findForGeneration.mockResolvedValue(spatialRows);
+    const choices = '/api/v1/game-generation/spatial-position-assets';
+    await request(app.getHttpServer()).get(choices).expect(401);
+    const available = await request(app.getHttpServer())
+      .get(choices)
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(available.body.data).toEqual([
+      { id: spatialRows[2].id, name: 'Con sư tử', category: 'ANIMAL' },
+    ]);
+    const generated = await request(app.getHttpServer())
+      .post(base)
+      .auth(token, { type: 'bearer' })
+      .send({
+        gameType: 'SPATIAL_POSITION',
+        prompt: 'Vị trí trong không gian',
+        spatialPosition: spatialOptions,
+      })
+      .expect(200);
+    expect(generated.body.data.gameContent.gameType).toBe('SPATIAL_POSITION');
+    expect(generated.body.data.gameContent.questions).toHaveLength(2);
+    expect(generated.body.data.generation).toMatchObject({
+      model: 'deterministic',
+      attempts: 0,
+      preview: { token: expect.any(String) },
+    });
+    expect(ai.generate).not.toHaveBeenCalled();
+    await request(app.getHttpServer())
+      .get('/api/v1/game-assets')
+      .auth(token, { type: 'bearer' })
+      .expect(403);
+    await request(app.getHttpServer())
+      .post(base)
+      .auth(token, { type: 'bearer' })
+      .send({
+        gameType: 'SPATIAL_POSITION',
+        prompt: 'Vị trí',
+        spatialPosition: {
+          questions: [{ animalAssetId: spatialRows[2].id, zoneId: 'INVALID' }],
+        },
+      })
+      .expect(400);
   });
   it('protects token reports over HTTP and never accepts another teacher ID for own data', async () => {
     const query = {

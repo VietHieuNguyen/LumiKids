@@ -1,4 +1,7 @@
 "use client";
+import { SpatialPositionOptions } from "./spatial-position-options";
+import type { SpatialQuestionDraft } from "./spatial-position-options";
+import { useSpatialAssets } from "./use-spatial-assets";
 import { TimeSequencePromptCards, TimeSequenceWarnings, TimeSequenceEditor } from "./time-sequence-options";
 import { ClockOptionsForm, clockTimesFromText } from "./clock-options";
 import { ShapePromptCards, ShapeGenerationWarnings } from "./shape-options";
@@ -36,6 +39,7 @@ export const gameCreationOptions: {
   description: string;
   example: string;
 }[] = [
+  { type: "SPATIAL_POSITION", label: "Vị trí trong không gian", description: "Chỉ số 47: kéo con vật tới vị trí so với hộp carton. Tối đa 5 phiên.", example: "Hãy dùng học liệu con sư tử, sắp xếp vị trí của nó ở phía trước vật chuẩn." },
   { type: "TIME_SEQUENCE", label: "Thứ tự thời gian", description: "Chỉ số 48: chuyến tàu bảy ngày và nhật ký ba ngày.", example: "Hãy tạo trò chơi chuyến tàu bảy ngày, trong đó thiếu ngày thứ tư và thứ sáu, đưa ra 5 đáp án." },
   { type: "NON_STANDARD_MEASUREMENT", label: "Đo lường", description: "Chỉ số 44: đo chiều dài, chiều cao và đong nước.", example: "Đo lường" },
   { type: "CLOCK_TIME", label: "Xem giờ", description: "Chỉ số 49: nhập giờ cho từng câu, bé quay kim giờ và kim phút. Không dùng AI.", example: "Xem giờ" },
@@ -86,6 +90,9 @@ export function GameCreator({
   const [clockTimes, setClockTimes] = useState<string[]>(["1:00"]);
   const clock = useMemo(() => clockTimesFromText(clockTimes), [clockTimes]);
   const [gameType, setGameType] = useState<GameType>("COUNTING");
+  const [spatialQuestions, setSpatialQuestions] = useState<SpatialQuestionDraft[]>([{ id: "q1", animalAssetId: "", zoneId: "FRONT" }]);
+  const spatialAssets = useSpatialAssets(api, gameType === "SPATIAL_POSITION");
+  const spatialPosition = useMemo(() => ({ questions: spatialQuestions.map(({ animalAssetId, zoneId }) => ({ animalAssetId, zoneId })) }), [spatialQuestions]);
   const measurementAssets = useMeasurementAssets(api, gameType === "NON_STANDARD_MEASUREMENT");
   const [quantity,setQuantity] = useState<QuantityOptions>({mode:"MERGE",fruits:[{name:"táo",available:2,required:1},{name:"dâu tây",available:1,required:1},{name:"cam",available:4,required:3}],splitCounts:[2,3]});
   const [prompt, setPrompt] = useState("");
@@ -130,7 +137,7 @@ export function GameCreator({
   const draft = snapshot.draft;
   const generatedGame = draft?.game;
   const invalid =
-    (gameType === "CLOCK_TIME" ? !clock : gameType === "NON_STANDARD_MEASUREMENT" ? measurementAssets.loading || !canGenerateMeasurement(measurement, measurementAssets.data) : (gameType !== "QUANTITY" && !prompt.trim()) || prompt.trim().length > MAX_GAME_PROMPT_LENGTH);
+    (gameType === "SPATIAL_POSITION" ? spatialAssets.loading || Boolean(spatialAssets.error) || spatialQuestions.some((question) => !spatialAssets.animals.some((animal) => animal.id === question.animalAssetId)) : gameType === "CLOCK_TIME" ? !clock : gameType === "NON_STANDARD_MEASUREMENT" ? measurementAssets.loading || !canGenerateMeasurement(measurement, measurementAssets.data) : (gameType !== "QUANTITY" && !prompt.trim()) || prompt.trim().length > MAX_GAME_PROMPT_LENGTH);
   useEffect(() => {
     controller.setGateway(api);
   }, [api, controller]);
@@ -141,6 +148,7 @@ export function GameCreator({
   useEffect(() => {
     if (measurementAssets.status === 401) onUnauthorized();
   }, [measurementAssets.status, onUnauthorized]);
+  useEffect(() => { if (spatialAssets.status === 401) onUnauthorized(); }, [spatialAssets.status, onUnauthorized]);
   const reader = useMemo(
     () =>
       generatedGame
@@ -151,18 +159,19 @@ export function GameCreator({
   const changed =
     draft &&
     (draft.source.gameType !== gameType ||
-      (!(gameType === "TIME_SEQUENCE" && draft.source.timeSequence) && draft.source.prompt !== (gameType === "NON_STANDARD_MEASUREMENT" ? "Đo lường" : gameType === "CLOCK_TIME" ? "Xem giờ" : gameType === "QUANTITY" ? prompt.trim() || "Quantity baskets" : prompt.trim())) ||
+      (!(gameType === "TIME_SEQUENCE" && draft.source.timeSequence) && draft.source.prompt !== (gameType === "SPATIAL_POSITION" ? "Vị trí trong không gian" : gameType === "NON_STANDARD_MEASUREMENT" ? "Đo lường" : gameType === "CLOCK_TIME" ? "Xem giờ" : gameType === "QUANTITY" ? prompt.trim() || "Quantity baskets" : prompt.trim())) ||
       (gameType === "NON_STANDARD_MEASUREMENT" && JSON.stringify(draft.source.measurement) !== JSON.stringify(measurement)) ||
       (gameType === "QUANTITY" && JSON.stringify(draft.source.quantity) !== JSON.stringify(quantity)) ||
       (gameType === "QUANTITY_COMPARISON_CHANGE" && draft.source.comparisonDifficulty !== comparisonDifficulty) ||
-      (gameType === "CLOCK_TIME" && JSON.stringify(draft.source.clock) !== JSON.stringify(clock)));
+      (gameType === "CLOCK_TIME" && JSON.stringify(draft.source.clock) !== JSON.stringify(clock)) ||
+      (gameType === "SPATIAL_POSITION" && JSON.stringify(draft.source.spatialPosition) !== JSON.stringify(spatialPosition)));
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setTouched(true);
     if (!invalid)
       void controller
         .generate(
-          gameType === "NON_STANDARD_MEASUREMENT" ? { gameType, prompt: "Đo lường", measurement } : gameType === "QUANTITY_COMPARISON_CHANGE" ? {gameType,prompt,comparisonDifficulty} : gameType === "CLOCK_TIME" ? { gameType, prompt: "Xem giờ", clock: clock! } : gameType === "QUANTITY" ? {gameType,prompt:prompt || "Quantity baskets",quantity} : gameType === "PATTERN"
+          gameType === "SPATIAL_POSITION" ? { gameType, prompt: "Vị trí trong không gian", spatialPosition } : gameType === "NON_STANDARD_MEASUREMENT" ? { gameType, prompt: "Đo lường", measurement } : gameType === "QUANTITY_COMPARISON_CHANGE" ? {gameType,prompt,comparisonDifficulty} : gameType === "CLOCK_TIME" ? { gameType, prompt: "Xem giờ", clock: clock! } : gameType === "QUANTITY" ? {gameType,prompt:prompt || "Quantity baskets",quantity} : gameType === "PATTERN"
             ? { gameType, prompt, pattern: { rules: patternRules, sequenceCount } }
             : { gameType, prompt },
         )
@@ -296,7 +305,7 @@ export function GameCreator({
                       </label>
                     ))}
                   </div>
-                  {gameType !== "QUANTITY" && gameType !== "NON_STANDARD_MEASUREMENT" && gameType !== "CLOCK_TIME" && <>
+                  {gameType !== "QUANTITY" && gameType !== "NON_STANDARD_MEASUREMENT" && gameType !== "CLOCK_TIME" && gameType !== "SPATIAL_POSITION" && <>
                   <label
                     htmlFor={promptId}
                     className="mt-6 block text-base font-semibold"
@@ -343,6 +352,11 @@ export function GameCreator({
                   >
                     Dùng gợi ý cho {selected.label.toLowerCase()}
                   </button>}
+                  </>}
+                  {gameType === "SPATIAL_POSITION" && <>
+                    {spatialAssets.loading && <p role="status">Đang tải học liệu…</p>}
+                    {spatialAssets.error && <p role="alert">{spatialAssets.error}</p>}
+                    <SpatialPositionOptions animals={spatialAssets.animals} value={spatialQuestions} onChange={setSpatialQuestions} />
                   </>}
                   {gameType === "COUNTING" && (
                     <button
@@ -408,7 +422,7 @@ export function GameCreator({
                     ? "Đang tạo trò chơi…"
                     : draft
                       ? "Tạo lại trò chơi"
-                      : gameType === "NON_STANDARD_MEASUREMENT" ? "Tạo trò chơi đo lường" : "Tạo trò chơi từ mô tả"}
+                      : gameType === "SPATIAL_POSITION" ? "Tạo trò chơi vị trí trong không gian" : gameType === "NON_STANDARD_MEASUREMENT" ? "Tạo trò chơi đo lường" : "Tạo trò chơi từ mô tả"}
                 </button>
                 {busy && (
                   <p
@@ -445,7 +459,7 @@ export function GameCreator({
                   controlsPosition="after"
                 />
                 <div className="rounded-xl border border-sun-edge/30 bg-sun-soft px-4 py-3 text-sm leading-6 text-[#805b13]">
-                  {draft.game.gameType === "NON_STANDARD_MEASUREMENT" ? "Trò đo lường được tạo từ học liệu có sẵn. Hãy kiểm tra hình ảnh, hướng dẫn và đáp án trước khi sử dụng với trẻ." : "Đây là nội dung do AI tạo. Hãy kiểm tra hình ảnh, hướng dẫn và đáp án trước khi sử dụng với trẻ."}
+                  {draft.game.gameType === "SPATIAL_POSITION" ? "Trò vị trí được tạo từ học liệu và cấu hình bạn chọn. Hãy kiểm tra trước khi lưu." : draft.game.gameType === "NON_STANDARD_MEASUREMENT" ? "Trò đo lường được tạo từ học liệu có sẵn. Hãy kiểm tra hình ảnh, hướng dẫn và đáp án trước khi sử dụng với trẻ." : "Đây là nội dung do AI tạo. Hãy kiểm tra hình ảnh, hướng dẫn và đáp án trước khi sử dụng với trẻ."}
                 </div>
                 {draft.game.gameContent.gameType === "TIME_SEQUENCE" && <TimeSequenceEditor content={draft.game.gameContent} api={api} busy={busy} onGenerate={controller.generate} onUnauthorized={onUnauthorized} />}
                 <fieldset

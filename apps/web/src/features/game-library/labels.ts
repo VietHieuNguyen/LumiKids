@@ -8,6 +8,7 @@ export const gameTypeLabels = {
   PATTERN: "Sắp xếp theo quy tắc",
   NON_STANDARD_MEASUREMENT: "Đo lường",
   SHAPE_RECOGNITION: "Nhận biết hình",
+  SPATIAL_POSITION: "Vị trí trong không gian",
   CLOCK_TIME: "Xem giờ",
   TIME_SEQUENCE: "Thứ tự thời gian",
 };

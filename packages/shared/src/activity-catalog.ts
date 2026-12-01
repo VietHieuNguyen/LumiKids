@@ -17,6 +17,7 @@ export const ACTIVITY_CATALOG = [
   { activityId: "a0000000-0000-4000-8000-000000000008", gameType: "CLOCK_TIME", criterionCode: "49", name: "Xem giờ" },
   { activityId: "a0000000-0000-4000-8000-000000000009", gameType: "MATCHING", criterionCode: "51", name: "Ghép đôi" },
   { activityId: "a0000000-0000-4000-8000-00000000000a", gameType: "CLASSIFICATION", criterionCode: "51", name: "Phân loại" },
+  { activityId: "a0000000-0000-4000-8000-00000000000b", gameType: "SPATIAL_POSITION", criterionCode: "47", name: "Vị trí trong không gian" },
 ] as const satisfies readonly {
   activityId: string;
   gameType: GameType;

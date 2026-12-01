@@ -45,6 +45,8 @@ export function getGameContentAssetIds(content: GameContent): string[] {
           ),
         ]),
       ];
+    case "SPATIAL_POSITION":
+      return [...new Set([content.boxes.OPEN.assetId, content.boxes.CLOSED.assetId, ...content.questions.map((question) => question.animal.assetId)])];
     case "CLOCK_TIME":
       // The clock face is drawn by the runtime: no picture.
       return [];
