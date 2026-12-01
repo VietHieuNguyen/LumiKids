@@ -58,7 +58,7 @@ Migration và backfill chỉ chạy khi người dùng cho phép trong phase đ�
 
 ## Ngoài phạm vi v1
 
-- Tự chọn bản theo trẻ trong một bài giao (FR-5.3 AC-01).
+- ~~Tự chọn bản theo trẻ trong một bài giao (FR-5.3 AC-01).~~ Đã làm 02/12/2026: giao ADAPTIVE, xem [ADAPTIVE_ASSIGNMENT.md](ADAPTIVE_ASSIGNMENT.md).
 - Điều chỉnh số gợi ý mỗi câu.
 - Mục tiêu kỹ năng do phụ huynh chọn (FR-4.4 AC-02).
 - RAG/LLM giải thích gợi ý (system.md 6.5).
@@ -97,3 +97,10 @@ Migration và backfill chỉ chạy khi người dùng cho phép trong phase đ�
 - Sửa phát hiện khi chạy thật: dọn fixture thiếu `AdaptiveState`; hồ sơ tính lại lúc đọc chỉ liệt kê chỉ số từng có bằng chứng (nhất quán với bản lưu).
 - Backfill dry-run trên dev: tất cả 0 (chưa có phiên chơi) nên không apply.
 - `CHILD_DATA_KEY` (khóa chung của nhóm, do người dùng cung cấp và cho phép) đã thêm vào `apps/api/.env.development` (file bị gitignore). Sao lưu lại DB, chạy `encrypt-child-data` dry-run (5 cần mã hóa) rồi chạy thật (sealed 5); dry-run lại = 0. Kiểm tra giải mã 5/5 đúng dạng. API build khởi động được, route gợi ý đã đăng ký, gọi không token trả 401; đã tắt lại để trống cổng 4000.
+
+## Nhật ký 02/12/2026 (nhánh `feat/adaptive-assignment`)
+
+- Activity thành danh mục cố định (tên + một chỉ số, seed), trò lưu là ActivityVersion có version tự tăng, người tạo, nhóm tuổi.
+- Giao bài ADAPTIVE cho giáo viên và phụ huynh: chọn Activity, hệ thống chọn phiên bản theo ADAPT-1 (bằng → cao hơn một bậc → không có), người lớn xem bảng và đổi tay trong cùng Activity, chốt lúc giao.
+- Gợi ý luyện tập xét mọi phiên bản ACTIVE (trước đây chỉ bản mới nhất của mỗi Activity).
+- Migration `20261202000100_activity_catalog` cần kho trống: chạy `reset-game-library --apply` trước (chỉ khi người dùng cho phép).
