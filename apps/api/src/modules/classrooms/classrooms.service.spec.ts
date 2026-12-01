@@ -392,4 +392,34 @@ describe('ClassroomsService — administration', () => {
     );
     expect(repository.addTeacher).not.toHaveBeenCalled();
   });
+
+  it('maps AgeGroup._count.versions into activityCount for ageGroupUsage', async () => {
+    const { service, repository } = setup();
+    (repository as Record<string, unknown>).ageGroupUsage = vi.fn(() =>
+      Promise.resolve([
+        {
+          ageGroupId: 'AGE_5_6',
+          name: '5–6 tuổi',
+          minAge: 5,
+          maxAge: 6,
+          displayOrder: 3,
+          activeClassroomCount: 1,
+          _count: { classrooms: 2, versions: 5, lessonPlans: 3 },
+        },
+      ]),
+    );
+    await expect(service.ageGroupUsage()).resolves.toEqual([
+      {
+        ageGroupId: 'AGE_5_6',
+        name: '5–6 tuổi',
+        minAge: 5,
+        maxAge: 6,
+        displayOrder: 3,
+        classroomCount: 2,
+        activeClassroomCount: 1,
+        activityCount: 5,
+        lessonPlanCount: 3,
+      },
+    ]);
+  });
 });

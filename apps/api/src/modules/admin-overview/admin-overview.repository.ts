@@ -110,17 +110,30 @@ export class AdminOverviewRepository {
   }
 
   /** Games of open assignments that were archived afterwards: children see them greyed out. */
-  archivedGamesInOpenAssignments(now: Date) {
-    return this.prisma.activityAssignmentItem.count({
-      where: {
-        version: { activity: { status: { not: 'ACTIVE' } } },
-        assignment: {
-          status: 'ACTIVE',
-          opensAt: { lte: now },
-          OR: [{ dueAt: null }, { dueAt: { gt: now } }],
+  async archivedGamesInOpenAssignments(now: Date) {
+    const openAssignment = {
+      status: 'ACTIVE' as const,
+      opensAt: { lte: now },
+      OR: [{ dueAt: null }, { dueAt: { gt: now } }],
+    };
+    const [fixed, adaptive] = await Promise.all([
+      this.prisma.activityAssignmentItem.count({
+        where: {
+          version: { status: { not: 'ACTIVE' } },
+          assignment: openAssignment,
         },
-      },
-    });
+      }),
+      this.prisma.activityRecipientGame.findMany({
+        where: {
+          versionId: { not: null },
+          version: { is: { status: { not: 'ACTIVE' } } },
+          recipient: { assignment: openAssignment },
+        },
+        distinct: ['assignmentId', 'versionId'],
+        select: { assignmentId: true, versionId: true },
+      }),
+    ]);
+    return fixed + adaptive.length;
   }
 
   pendingReplayRequests() {

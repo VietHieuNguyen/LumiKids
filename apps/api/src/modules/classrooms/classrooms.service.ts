@@ -163,7 +163,7 @@ export class ClassroomsService {
       displayOrder: row.displayOrder,
       classroomCount: row._count.classrooms,
       activeClassroomCount: row.activeClassroomCount,
-      activityCount: row._count.activities,
+      activityCount: row._count.versions,
       lessonPlanCount: row._count.lessonPlans,
     }));
   }
