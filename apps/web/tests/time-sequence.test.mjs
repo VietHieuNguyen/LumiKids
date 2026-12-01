@@ -147,8 +147,8 @@ test("teacher sees suggestions, explicit warnings, stage controls, and locked cr
   assert.match(editor, /Nhật ký ba ngày/);
   assert.match(editor, /Đưa xuống màn 1/);
   const panel = render(h(SaveGamePanel, { game: generated(), api: {}, difficulty: "EASY", libraryHref: "/games" }));
-  assert.match(panel, /Đã chọn chỉ số 48/);
-  const source = readFileSync(new URL("../src/features/game-library/save-game-panel.tsx", import.meta.url), "utf8");
-  assert.match(source, /criterionCodes:.*TIME_SEQUENCE.*\["48"\]/);
-  assert.match(source, /disabled=\{[^}]*TIME_SEQUENCE/);
+  // The game type fixes the activity and its single criterion; the adult picks neither.
+  assert.match(panel, /Lưu phiên bản mới của “Thứ tự thời gian”/);
+  assert.match(panel, /Chỉ số 48/);
+  assert.doesNotMatch(panel, /name="criterion"|Tên trò chơi/);
 });
