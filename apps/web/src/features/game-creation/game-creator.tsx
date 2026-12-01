@@ -32,6 +32,8 @@ import { useMeasurementAssets } from "./use-measurement-assets";
 import { canGenerateMeasurement } from "./measurement-assets";
 import { MeasurementOptionsForm } from "./measurement-options";
 import { PatternOptions } from "./pattern-options";
+import { ReferenceAssetsPanel } from "./reference-assets-panel";
+import { useReferenceAssets } from "./use-reference-assets";
 
 export const gameCreationOptions: {
   type: GameType;
@@ -94,6 +96,7 @@ export function GameCreator({
   const spatialAssets = useSpatialAssets(api, gameType === "SPATIAL_POSITION");
   const spatialPosition = useMemo(() => ({ questions: spatialQuestions.map(({ animalAssetId, zoneId }) => ({ animalAssetId, zoneId })) }), [spatialQuestions]);
   const measurementAssets = useMeasurementAssets(api, gameType === "NON_STANDARD_MEASUREMENT");
+  const referenceAssets = useReferenceAssets(api, gameType === "CLASSIFICATION" || gameType === "MATCHING");
   const [quantity,setQuantity] = useState<QuantityOptions>({mode:"MERGE",fruits:[{name:"táo",available:2,required:1},{name:"dâu tây",available:1,required:1},{name:"cam",available:4,required:3}],splitCounts:[2,3]});
   const [prompt, setPrompt] = useState("");
   const [patternRules, setPatternRules] = useState<PatternRule[]>(["AB"]);
@@ -149,6 +152,7 @@ export function GameCreator({
     if (measurementAssets.status === 401) onUnauthorized();
   }, [measurementAssets.status, onUnauthorized]);
   useEffect(() => { if (spatialAssets.status === 401) onUnauthorized(); }, [spatialAssets.status, onUnauthorized]);
+  useEffect(() => { if (referenceAssets.status === 401) onUnauthorized(); }, [referenceAssets.status, onUnauthorized]);
   const reader = useMemo(
     () =>
       generatedGame
@@ -352,6 +356,15 @@ export function GameCreator({
                   >
                     Dùng gợi ý cho {selected.label.toLowerCase()}
                   </button>}
+                  {(gameType === "CLASSIFICATION" || gameType === "MATCHING") && (
+                    <ReferenceAssetsPanel
+                      gameType={gameType}
+                      catalog={referenceAssets.data}
+                      loading={referenceAssets.loading}
+                      error={referenceAssets.error}
+                      onRetry={referenceAssets.reload}
+                    />
+                  )}
                   </>}
                   {gameType === "SPATIAL_POSITION" && <>
                     {spatialAssets.loading && <p role="status">Đang tải học liệu…</p>}
