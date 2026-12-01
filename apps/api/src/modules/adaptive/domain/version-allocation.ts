@@ -19,14 +19,12 @@ export interface AllocationPick {
   reason: string;
 }
 
-function step(difficulty: AdaptiveDifficulty): AdaptiveDifficulty | null {
-  return rules.ladder[rules.ladder.indexOf(difficulty) + 1] ?? null;
-}
-
 /**
- * Picks the version one child plays for one activity: a version at the ADAPT-1 target difficulty,
- * else one step harder; never an easier one. Among equals: not played within the fresh window first,
- * then the newest version, then the id (stable). `initial` marks a target with no evidence yet.
+ * Picks the version one child plays for one activity: only a version at the ADAPT-1 target
+ * difficulty. Without one the system picks nothing; the adult may choose another version of the
+ * activity or leave the child out, so a child is never moved to another level by a gap in the library.
+ * Among equals: not played within the fresh window first, then the newest version, then the id
+ * (stable). `initial` marks a target with no evidence yet.
  */
 export function allocateVersion(
   target: AdaptiveDifficulty,
@@ -50,15 +48,8 @@ export function allocateVersion(
   const label = difficultyLabels[target];
   const exact = best(target);
   if (exact) return { version: exact, reason: `${prefix}Độ khó mục tiêu: ${label}.` };
-  const higher = step(target);
-  const harder = higher ? best(higher) : null;
-  if (harder && higher)
-    return {
-      version: harder,
-      reason: `${prefix}Chưa có bản ${label} phù hợp; dùng bản ${difficultyLabels[higher]} (cao hơn một bậc).`,
-    };
   return {
     version: null,
-    reason: `${prefix}Chưa có phiên bản ${label}${higher ? ` hoặc ${difficultyLabels[higher]}` : ''} hợp tuổi của trẻ.`,
+    reason: `${prefix}Chưa có phiên bản ${label} hợp tuổi của trẻ; người lớn chọn bản khác hoặc không giao.`,
   };
 }
