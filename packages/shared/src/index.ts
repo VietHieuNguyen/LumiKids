@@ -107,6 +107,7 @@ export {
 } from "./game-content/habitats.js";
 export { gameDifficultySchema } from "./game-content/authoring.js";
 export * from "./game-library.js";
+export * from "./activity-catalog.js";
 export { cognitiveCurriculum } from "./cognitive-curriculum.js";
 export type { GameDifficulty } from "./game-content/authoring.js";
 export {
