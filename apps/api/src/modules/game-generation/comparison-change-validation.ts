@@ -62,7 +62,7 @@ export function prepareComparisonVoice(
   return {
     ...content,
     instructions:
-      'Bé hãy so sánh hai nhóm, thêm rồi bớt đồ vật qua ba màn chơi nhé!',
+      'Bé hãy so sánh, thêm hoặc bớt đồ vật qua từng màn chơi nhé!',
     instruction: 'Cùng bé so sánh, thêm và bớt số lượng trong phạm vi mười.',
     questions: content.questions.map((q) => {
       const label = (assets.get(q.assetId)?.name ?? q.label ?? 'đồ vật').slice(

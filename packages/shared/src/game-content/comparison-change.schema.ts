@@ -8,6 +8,11 @@ import {
 } from "./common.js";
 
 export const COMPARISON_CHANGE_TYPE = "QUANTITY_COMPARISON_CHANGE" as const;
+/**
+ * Rounds per game. The adult's description sets how many rounds there are and in which order
+ * (any mix of COMPARE, ADD and REMOVE); three rounds COMPARE → ADD → REMOVE is only the default.
+ */
+export const COMPARISON_MAX_QUESTIONS = 5;
 export const comparisonQuestionSchema = z.strictObject({
   id: gameElementIdSchema,
   mode: z.enum(["COMPARE", "ADD", "REMOVE"]),
@@ -20,9 +25,9 @@ export const comparisonQuestionSchema = z.strictObject({
 export const comparisonChangeStructureSchema = z.strictObject({
   ...baseContentShape,
   gameType: z.literal(COMPARISON_CHANGE_TYPE),
-  items: z.array(assetItemSchema).min(1).max(3),
+  items: z.array(assetItemSchema).min(1).max(COMPARISON_MAX_QUESTIONS),
   basketAssetId: gameAssetIdSchema,
-  questions: z.array(comparisonQuestionSchema).length(3),
+  questions: z.array(comparisonQuestionSchema).min(1).max(COMPARISON_MAX_QUESTIONS),
   completionRule: z.literal("ALL_QUESTIONS_COMPLETED"),
 });
 export const comparisonChangeSchema =
@@ -34,12 +39,9 @@ export const comparisonChangeSchema =
       ],
       ctx,
     );
-    const modes = ["COMPARE", "ADD", "REMOVE"];
     content.questions.forEach((q, index) => {
       const issue = (message: string) =>
         ctx.addIssue({ code: "custom", path: ["questions", index], message });
-      if (q.mode !== modes[index])
-        issue("Exactly three rounds in order: COMPARE, ADD, REMOVE.");
       if (!content.items.some((item) => item.assetId === q.assetId))
         issue("Question must reference a supplied picture.");
       if (q.mode === "ADD" && q.targetCount <= q.initialCount)

@@ -48,7 +48,7 @@ export const gameCreationOptions: {
   { type: "NON_STANDARD_MEASUREMENT", label: "Đo lường", description: "Chỉ số 44: đo chiều dài, chiều cao và đong nước.", example: "Đo lường" },
   { type: "CLOCK_TIME", label: "Xem giờ", description: "Chỉ số 49: nhập giờ cho từng câu, bé quay kim giờ và kim phút. Không dùng AI.", example: "Xem giờ" },
   { type: "SHAPE_RECOGNITION", label: "Nhận biết hình", description: "Chỉ số 45: hình phẳng và hình khối qua đồ vật quen thuộc.", example: "Tạo trò chơi giúp trẻ nhận biết hình phẳng và hình khối qua đồng hồ, cánh cửa, quả bóng và lon nước ngọt." },
-  {type:"QUANTITY_COMPARISON_CHANGE",label:"So sánh · Thêm · Bớt",description:"Chỉ số 43: ba màn liên tiếp trong phạm vi mười.",example:"Dùng ô tô: so sánh hai nhóm ba và năm xe, thêm từ hai lên sáu xe, bớt từ bảy còn bốn xe."},
+  {type:"QUANTITY_COMPARISON_CHANGE",label:"So sánh · Thêm · Bớt",description:"Chỉ số 43: một đến năm màn so sánh, thêm, bớt trong phạm vi mười.",example:"Dùng ô tô: so sánh hai nhóm ba và năm xe, thêm từ hai lên sáu xe, bớt từ bảy còn bốn xe."},
   { type: "QUANTITY", label: "Tách / Gộp số lượng", description: "Chuẩn 15 - Chỉ số 42, kéo quả vào giỏ trong phạm vi 10.", example: "Tách hoặc gộp quả vào giỏ" },
   {
     type: "COUNTING",
@@ -407,7 +407,7 @@ export function GameCreator({
                     </button>
                   )}
                   {gameType === "CLOCK_TIME" && <ClockOptionsForm value={clockTimes} onChange={setClockTimes} showErrors={touched} />}
-                  {gameType === "QUANTITY_COMPARISON_CHANGE" && <p className="mt-2 text-xs text-ink-soft">Luôn gồm ba màn: So sánh → Thêm → Bớt, số lượng trong phạm vi mười. Có thể mô tả học liệu và số lượng riêng cho từng màn. Độ khó chọn sau khi chơi thử.</p>}
+                  {gameType === "QUANTITY_COMPARISON_CHANGE" && <p className="mt-2 text-xs text-ink-soft">Mỗi phần so sánh, thêm hoặc bớt bạn mô tả là một màn (tối đa năm màn, theo đúng thứ tự mô tả); không nêu thì mặc định ba màn So sánh → Thêm → Bớt. Số lượng trong phạm vi mười. Độ khó chọn sau khi chơi thử.</p>}
                   {gameType === "NON_STANDARD_MEASUREMENT" && <MeasurementOptionsForm value={measurement} onChange={setMeasurement} choices={measurementAssets.data} loading={measurementAssets.loading} error={measurementAssets.error} onRetry={measurementAssets.reload} />}
                   {gameType === "QUANTITY" && <QuantityOptionsForm value={quantity} onChange={setQuantity}/>}
                   {gameType === "PATTERN" && (

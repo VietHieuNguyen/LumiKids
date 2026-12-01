@@ -76,7 +76,7 @@ function fixture() {
   });
 }
 describe('comparison/change', () => {
-  it('validates all boundaries, mode order, identities and rejects invented answer fields', () => {
+  it('validates all boundaries, round count, identities and rejects invented answer fields', () => {
     const c = fixture();
     for (const invalid of [-1, 11, 1.5])
       expect(
@@ -96,11 +96,27 @@ describe('comparison/change', () => {
           ),
         }).success,
       ).toBe(false);
+    // Any order and repeated modes, as the teacher describes them, up to five rounds.
+    const rounds = [...c.questions, c.questions[0], c.questions[1]].map(
+      (q, i) => ({ ...q, id: `round-${i}` }),
+    );
     expect(
       comparisonChangeSchema.safeParse({
         ...c,
         questions: [...c.questions].reverse(),
       }).success,
+    ).toBe(true);
+    expect(
+      comparisonChangeSchema.safeParse({ ...c, questions: rounds }).success,
+    ).toBe(true);
+    expect(
+      comparisonChangeSchema.safeParse({
+        ...c,
+        questions: [...rounds, { ...rounds[0], id: 'round-6' }],
+      }).success,
+    ).toBe(false);
+    expect(
+      comparisonChangeSchema.safeParse({ ...c, questions: [] }).success,
     ).toBe(false);
     expect(
       comparisonChangeSchema.safeParse({
