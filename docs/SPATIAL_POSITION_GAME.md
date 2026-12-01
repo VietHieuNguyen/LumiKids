@@ -2,7 +2,7 @@
 
 ## Tạo và lưu trong luồng chính
 
-Trang `/admin/games/create` và `/teacher/games/create` có loại **Vị trí trong không gian** trong cùng danh sách các trò khác. Chọn học liệu con vật, vị trí cho từng câu; nút **+ Thêm phiên** thêm câu hỏi, tối đa **5 câu hỏi / phiên bản**. Mỗi câu có một con vật và một yêu cầu. Form hiển thị prompt mẫu theo cấu hình, ví dụ “Hãy dùng học liệu Con sư tử, sắp xếp vị trí của nó ở phía trước vật chuẩn.”
+Trang `/admin/games/create` và `/teacher/games/create` có loại **Vị trí trong không gian** trong cùng danh sách các trò khác. Chọn hình cần đặt (con vật, hoa quả hoặc đồ vật, chia nhóm trong ô chọn), vị trí cho từng câu; nút **+ Thêm phiên** thêm câu hỏi, tối đa **5 câu hỏi / phiên bản**. Mỗi câu có một con vật và một yêu cầu. Form hiển thị prompt mẫu theo cấu hình, ví dụ “Hãy dùng học liệu Con sư tử, sắp xếp vị trí của nó ở phía trước vật chuẩn.”
 
 Bấm **Tạo trò chơi vị trí trong không gian** để server dựng nội dung xác định, không gọi Gemini. Nội dung được chơi thử ngay trong màn tạo trò. Giáo viên chọn độ khó sau khi ưng ý với preview, xác nhận duyệt và lưu phiên bản vào Activity **Vị trí trong không gian**, Chỉ số **47**. Độ khó là nhãn chung của ActivityVersion, không thay đổi đáp án hoặc gọi lại generation.
 
@@ -23,7 +23,7 @@ Engine shared chỉ chấp nhận xác nhận cho câu hiện tại. Sai thì �
 
 ## API và quyền
 
-- `GET /api/v1/game-generation/spatial-position-assets`: danh sách `{ id, name }` của con vật hợp lệ, dùng quyền GENERATE_GAME_CONTENT. Không cấp READ_GAME_ASSETS cho giáo viên.
+- `GET /api/v1/game-generation/spatial-position-assets`: danh sách `{ id, name, category }` các hình đặt được (con vật, hoa quả, đồ vật), dùng quyền GENERATE_GAME_CONTENT. Không cấp READ_GAME_ASSETS cho giáo viên.
 - `POST /api/v1/game-generation/generate`: `{ gameType: "SPATIAL_POSITION", prompt: "Vị trí trong không gian", spatialPosition: { questions: [{ animalAssetId, zoneId }] } }`.
 - Phản hồi theo generation chung: nội dung, `model: deterministic`, `attempts: 0`, preview proof. Dùng luồng đọc ảnh preview có chữ ký hiện có.
 - Nest tìm hộp/con vật qua GameAssetService, kiểm tra ACTIVE, metadata vai trò, ảnh NORMAL; dựng lời đọc theo cấu hình rồi đọc lại học liệu trước khi cấp preview.
@@ -47,7 +47,9 @@ Engine shared chỉ chấp nhận xác nhận cho câu hiện tại. Sai thì �
 - OPEN_CARDBOARD_BOX: `boxState: OPEN`, `spatialRole: REFERENCE_BOX`, `visualBounds`, `spatialFrontPolygon`.
 - CLOSE_CARDBOARD_BOX: `boxState: CLOSED`, `spatialRole: REFERENCE_BOX`, `visualBounds`.
 
-Không suy trạng thái hộp từ tên/objectType. Runtime không hardcode ID hoặc URL học liệu. Con vật lọc ACTIVE, `category: ANIMAL`, `variant: NORMAL`.
+Không suy trạng thái hộp từ tên/objectType. Runtime không hardcode ID hoặc URL học liệu. Hình đặt được lọc ACTIVE, `variant: NORMAL`, `category` thuộc `SPATIAL_OBJECT_CATEGORIES` (ANIMAL, FRUIT, OBJECT, SCHOOL_SUPPLY, TOY, HOUSEHOLD, KITCHENWARE; 03/12/2026). Trường nội dung vẫn tên `animal` (schema v1).
+
+Giao diện chơi (03/12/2026): khung nhỏ (tối đa 620px, vừa 58% chiều cao màn hình), nền trong suốt để thấy cảnh nền; không hiện chữ — yêu cầu được đọc (nút loa chung của runtime), chữ chỉ còn cho trình đọc màn hình; nút Làm lại / Xong là icon.
 
 Sao lưu metadata trước sửa: `tmp/spatial-position/box-metadata-before.csv`. Ảnh và screenshot kiểm tra nằm trong tmp, không commit. Metadata dev không tự xuất hiện trên máy khác; cần bổ sung qua công cụ quản lý học liệu hiện có.
 

@@ -71,10 +71,12 @@ export function SpatialScene({ animal, boxes, frontPolygon, instruction, progres
     cancel();
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   }
+  // Children listen rather than read: the request is spoken (the runtime's speaker button replays
+  // it), so the scene shows pictures and icons only; the words stay for screen readers.
+  void onReadInstruction;
   return <section className="spatial-game" aria-labelledby={titleId}>
-    <div className="spatial-heading"><span>Phiên {progress.current}/{progress.total}</span><button type="button" className="asset-button-secondary" onClick={onReadInstruction} aria-label="Nghe lại yêu cầu">Nghe lại</button></div>
-    <h2 id={titleId}>{instruction}</h2>
-    <div ref={scene} className="spatial-scene" aria-label="Kéo con vật tới vị trí so với hộp">
+    <h2 id={titleId} className="sr-only">{instruction} ({progress.current}/{progress.total})</h2>
+    <div ref={scene} className="spatial-scene" aria-label={`Kéo ${animal.label} tới vị trí so với hộp`}>
       <div className="spatial-floor" aria-hidden="true" />
       <div className="spatial-box" style={{ left: `${BOX_RECT.x * 100}%`, top: `${BOX_RECT.y * 100}%`, width: `${BOX_RECT.width * 100}%`, height: `${BOX_RECT.height * 100}%` }}>
         <ShapePicture {...assets} assetId={boxId} label={boxState === "OPEN" ? "Hộp carton mở nắp" : "Hộp carton đóng kín"} />
@@ -86,9 +88,16 @@ export function SpatialScene({ animal, boxes, frontPolygon, instruction, progres
       <button type="button" className={`spatial-animal spatial-drag-handle ${drag ? "is-dragging" : ""}`} aria-label={`Kéo ${animal.label}${zoneId ? `, ${SPATIAL_LABELS[zoneId]} hộp` : " từ chỗ xuất phát"}`} disabled={disabled} style={{ left: `${visual.x * 100}%`, top: `${visual.y * 100}%`, width: `${18 * (drag ? 1.05 : zone?.scale ?? 1)}%` }} onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={cancel} onLostPointerCapture={cancel} onKeyDown={(event) => { if (event.key === "Escape") cancel(); if (event.key === "Delete" || event.key === "Backspace") { event.preventDefault(); select(null); } }} />
       {!drag && zoneId === "INSIDE" && insideReady && <OpenBoxFront assetId={boxes.OPEN} polygon={frontPolygon!} bounds={assets.assetBounds![boxes.OPEN]!} {...assets} />}
     </div>
-    <div className="spatial-controls"><button type="button" className="asset-button-secondary" disabled={disabled} onClick={() => { cancel(); select(null); }}>Làm lại</button><button type="button" className="asset-button-primary" disabled={disabled || !zoneId || submitted || Boolean(drag)} onClick={() => { if (zoneId && !submitted) { setSubmitted(true); onConfirm(zoneId); } }}>Hoàn thành</button></div>
-    <p role="status" aria-live="polite">{submitted ? feedback || "Đã gửi vị trí. Bé có thể đổi vị trí để thử lại." : "Kéo con vật hoặc chạm vào vị trí muốn đặt, rồi bấm Hoàn thành."}</p>
-    {!insideReady && <p className="spatial-warning">Chưa thể đặt trong hộp: thiếu lớp che thành hộp hoặc thông tin căn ảnh.</p>}
+    <div className="spatial-controls">
+      <button type="button" className="spatial-icon-button" aria-label="Làm lại" title="Làm lại" disabled={disabled} onClick={() => { cancel(); select(null); }}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7" /><path d="M4 4v4.5h4.5" /></svg>
+      </button>
+      <button type="button" className="spatial-icon-button is-primary" aria-label="Xong" title="Xong" disabled={disabled || !zoneId || submitted || Boolean(drag)} onClick={() => { if (zoneId && !submitted) { setSubmitted(true); onConfirm(zoneId); } }}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+      </button>
+    </div>
+    <p role="status" aria-live="polite" className="sr-only">{submitted ? feedback || "Đã gửi vị trí." : ""}</p>
+    {!insideReady && <p className="sr-only">Chưa thể đặt trong hộp: thiếu lớp che thành hộp hoặc thông tin căn ảnh.</p>}
   </section>;
 }
 

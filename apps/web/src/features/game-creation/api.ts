@@ -326,12 +326,12 @@ export class GameGenerationApi {
       signal?.removeEventListener("abort", abort);
     }
   }
-  async spatialAssets(signal?: AbortSignal): Promise<{ id: string; name: string }[]> {
+  async spatialAssets(signal?: AbortSignal): Promise<{ id: string; name: string; category?: string }[]> {
     const value = await this.request("/spatial-position-assets", undefined, signal, "GET");
     if (!Array.isArray(value)) return invalidResponse();
     return value.map((choice: unknown) => {
       if (!record(choice) || !gameAssetIdSchema.safeParse(choice.id).success || typeof choice.name !== "string") return invalidResponse();
-      return { id: choice.id as string, name: choice.name };
+      return { id: choice.id as string, name: choice.name, ...(typeof choice.category === "string" ? { category: choice.category } : {}) };
     });
   }
   async measurementAssets(signal?: AbortSignal) {

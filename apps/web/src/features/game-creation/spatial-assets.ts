@@ -1,4 +1,4 @@
-import { parseVisualBounds } from "@lumikids/shared";
+import { isSpatialObjectCategory, parseVisualBounds } from "@lumikids/shared";
 import type { GameAsset } from "../game-assets/types";
 import type { ScenePoint } from "../game-runtime/model/spatial-zones";
 
@@ -8,7 +8,8 @@ export function spatialAssetChoices(assets: readonly GameAsset[]) {
   return {
     open: boxes.find((asset) => asset.attributes.boxState === "OPEN"),
     closed: boxes.find((asset) => asset.attributes.boxState === "CLOSED"),
-    animals: active.filter((asset) => asset.attributes.category === "ANIMAL" && asset.attributes.variant === "NORMAL"),
+    // Placeable pictures: animals, fruit and everyday items.
+    animals: active.filter((asset) => isSpatialObjectCategory(asset.attributes.category) && asset.attributes.variant === "NORMAL"),
   };
 }
 

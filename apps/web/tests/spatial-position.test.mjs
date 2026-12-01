@@ -4,7 +4,7 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { SPATIAL_ZONES, spatialZones, snapZone, scenePoint, releaseZone, boxStateForZone } from "../src/features/game-runtime/model/spatial-zones.ts";
 import { SpatialScene } from "../src/features/game-runtime/components/spatial-scene.tsx";
-import { SpatialPositionOptions, spatialPrompt } from "../src/features/game-creation/spatial-position-options.tsx";
+import { SpatialPositionOptions, spatialChoiceGroups, spatialPrompt } from "../src/features/game-creation/spatial-position-options.tsx";
 import { spatialAssetChoices, spatialFrontPolygon } from "../src/features/game-creation/spatial-assets.ts";
 import { GameCreator, gameCreationOptions } from "../src/features/game-creation/game-creator.tsx";
 import { GameGenerationApi, validateGameRequest, parseGeneratedGame } from "../src/features/game-creation/api.ts";
@@ -45,6 +45,9 @@ test("reads actual metadata rather than inferring box state from objectType or d
   assert.equal(spatialFrontPolygon({ attributes: { spatialFrontPolygon: [{ x: NaN, y: .2 }, { x: 0, y: 0 }, { x: 1, y: 1 }] } }), undefined);
   const animal = { ...box, id: "lion", attributes: { category: "ANIMAL", variant: "NORMAL" } };
   assert.deepEqual(spatialAssetChoices([animal, { ...animal, attributes: { category: "ANIMAL", variant: "SHADOW" } }]).animals, [animal]);
+  const orange = { ...box, id: "orange", attributes: { category: "FRUIT", variant: "NORMAL" } };
+  const number = { ...box, id: "three", attributes: { category: "NUMBER", variant: "NORMAL" } };
+  assert.deepEqual(spatialAssetChoices([animal, orange, number]).animals, [animal, orange]);
 });
 
 test("scene displays the supplied question, all seven targets and no hint or preselected answer", () => {
@@ -54,11 +57,11 @@ test("scene displays the supplied question, all seven targets and no hint or pre
     assetUrls: {}, instruction: "Bé đặt con sư tử phía trước hộp nhé!", progress: { current: 2, total: 5 },
     onReadInstruction() {}, onConfirm() { confirmations++; },
   }));
-  assert.match(html, /Phiên 2\/5/);
-  assert.match(html, /Bé đặt con sư tử phía trước hộp nhé!/);
-  assert.match(html, /Hoàn thành/);
-  assert.match(html, /Làm lại/);
-  assert.match(html, /Nghe lại/);
+  // Pictures and icons only: the request is spoken; its words stay for screen readers.
+  assert.match(html, /class="sr-only">Bé đặt con sư tử phía trước hộp nhé! \(2\/5\)/);
+  assert.match(html, /aria-label="Xong"/);
+  assert.match(html, /aria-label="Làm lại"/);
+  assert.doesNotMatch(html, />Nghe lại<|>Hoàn thành<|>Làm lại</);
   assert.equal((html.match(/class="spatial-zone /g) ?? []).length, 7);
   assert.doesNotMatch(html, /REQUEST_HINT|is-correct|is-hovered/);
   assert.equal(confirmations, 0);
@@ -71,6 +74,10 @@ test("five-question editor offers teacher prompts and disables adding a sixth qu
     onChange() {}, onPreview() {},
   }));
   assert.match(html, /Hãy dùng học liệu con sư tử, sắp xếp vị trí của nó ở phía trước vật chuẩn\./);
+  assert.deepEqual(
+    spatialChoiceGroups([{ id: "c", name: "Quả cam", category: "FRUIT" }, { id: "b", name: "Quả bóng", category: "TOY" }, { id: "a", name: "Con mèo", category: "ANIMAL" }]).map((group) => [group.label, group.choices.map((choice) => choice.name)]),
+    [["Con vật", ["Con mèo"]], ["Hoa quả", ["Quả cam"]], ["Đồ vật", ["Quả bóng"]]],
+  );
   assert.match(html, /disabled="">\+ Thêm phiên \(5\/5\)/);
   assert.equal((html.match(/<fieldset/g) ?? []).length, 5);
   for (const zone of SPATIAL_ZONES) assert.ok(spatialPrompt("con sư tử", zone).includes("vật chuẩn"));
