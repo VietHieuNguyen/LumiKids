@@ -50,7 +50,7 @@ function setup() {
   const profiles = { contexts: vi.fn(() => Promise.resolve(['SCHOOL'])) };
   const adaptive = {
     // The strong child is at HARD for criterion 49; the others have no evidence.
-    compute: vi.fn((_tx: unknown, scope: { childId: string }) =>
+    compute: vi.fn((_tx: unknown, scope: { childId: string }, _codes?: unknown, _contexts?: unknown) =>
       Promise.resolve(
         scope.childId === strong
           ? [{ criterionCode: '49', targetDifficulty: 'HARD', decision: 'RAISE', sessionIds: ['s1'] }]
