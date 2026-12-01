@@ -76,6 +76,15 @@ export class GameGenerationController {
     return this.generation.timeSequenceAssetChoices(user);
   }
 
+  /** Read-only catalog of ACTIVE animals and environments with images for adult prompt reference. */
+  @Get('reference-assets')
+  @Permissions('GENERATE_GAME_CONTENT')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  referenceAssets(@CurrentUser() user: Principal) {
+    return this.generation.referenceAssetCatalog(user);
+  }
+
   @Post('preview-assets/:id/read-url')
   @HttpCode(200)
   @Permissions('GENERATE_GAME_CONTENT')
