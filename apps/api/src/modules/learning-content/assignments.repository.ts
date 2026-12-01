@@ -8,20 +8,32 @@ const versionSelect = {
   gameType: true,
   difficulty: true,
   content: true,
-  activity: {
-    select: {
-      name: true,
-      status: true,
-      ageGroup: { select: { name: true, minAge: true, maxAge: true } },
-    },
-  },
+  versionNumber: true,
+  status: true,
+  ageGroup: { select: { name: true, minAge: true, maxAge: true } },
+  activity: { select: { name: true } },
 } as const satisfies Prisma.ActivityVersionSelect;
+
+/** ADAPTIVE: what one child was given for one activity (null version = nothing fitted). */
+const recipientGameSelect = {
+  activityId: true,
+  versionId: true,
+  targetDifficulty: true,
+  chosenBy: true,
+  reason: true,
+  activity: { select: { name: true } },
+  version: { select: versionSelect },
+} as const satisfies Prisma.ActivityRecipientGameSelect;
 
 const assignmentInclude = {
   creator: { select: { fullName: true } },
   items: {
     orderBy: { position: 'asc' },
     select: { version: { select: versionSelect } },
+  },
+  activities: {
+    orderBy: { position: 'asc' },
+    select: { activityId: true },
   },
   recipients: {
     select: {
@@ -32,6 +44,7 @@ const assignmentInclude = {
         where: { status: 'PENDING' },
         select: { requestId: true, requestedAt: true },
       },
+      games: { select: recipientGameSelect },
     },
   },
 } as const satisfies Prisma.ActivityAssignmentInclude;
@@ -42,6 +55,18 @@ export type AssignmentVersion = Prisma.ActivityVersionGetPayload<{
 export type AssignmentRow = Prisma.ActivityAssignmentGetPayload<{
   include: typeof assignmentInclude;
 }>;
+export type RecipientGame = Prisma.ActivityRecipientGameGetPayload<{
+  select: typeof recipientGameSelect;
+}>;
+/** ADAPTIVE: one child × one activity to store when the assignment is created. */
+export interface AllocationToStore {
+  childId: string;
+  activityId: string;
+  versionId: string | null;
+  targetDifficulty: 'EASY' | 'MEDIUM' | 'HARD';
+  chosenBy: 'SYSTEM' | 'ADULT';
+  reason: string;
+}
 export interface SessionFact {
   childId: string;
   assignmentId: string | null;
@@ -59,7 +84,7 @@ export class AssignmentsRepository {
     return this.prisma.activityVersion.findMany({
       where: {
         versionId: { in: [...versionIds] },
-        activity: { status: 'ACTIVE' },
+        status: 'ACTIVE',
       },
       select: versionSelect,
     });
@@ -85,22 +110,44 @@ export class AssignmentsRepository {
     targetLabel: string;
     versionIds: readonly string[];
     childIds: readonly string[];
+    /** ADAPTIVE: the chosen activities and the version given to each child. */
+    adaptive?: { activityIds: readonly string[]; allocations: readonly AllocationToStore[] };
   }): Promise<string> {
-    const { versionIds, childIds, ...fields } = data;
-    const row = await this.prisma.activityAssignment.create({
-      data: {
-        ...fields,
-        items: {
-          create: versionIds.map((versionId, position) => ({
-            versionId,
-            position,
-          })),
+    const { versionIds, childIds, adaptive, ...fields } = data;
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.activityAssignment.create({
+        data: {
+          ...fields,
+          allocation: adaptive ? 'ADAPTIVE' : 'FIXED',
+          items: {
+            create: versionIds.map((versionId, position) => ({
+              versionId,
+              position,
+            })),
+          },
+          recipients: { create: childIds.map((childId) => ({ childId })) },
+          ...(adaptive
+            ? {
+                activities: {
+                  create: adaptive.activityIds.map((activityId, position) => ({
+                    activityId,
+                    position,
+                  })),
+                },
+              }
+            : {}),
         },
-        recipients: { create: childIds.map((childId) => ({ childId })) },
-      },
-      select: { assignmentId: true },
+        select: { assignmentId: true },
+      });
+      if (adaptive)
+        await tx.activityRecipientGame.createMany({
+          data: adaptive.allocations.map((allocation) => ({
+            assignmentId: row.assignmentId,
+            ...allocation,
+          })),
+        });
+      return row.assignmentId;
     });
-    return row.assignmentId;
   }
 
   listForClass(classId: string) {
@@ -212,6 +259,7 @@ export class AssignmentsRepository {
         recipientId: true,
         child: { select: { dob: true } },
         extendedUntil: true,
+        games: { where: { versionId: { not: null } }, select: { versionId: true } },
         replayRequests: {
           orderBy: { requestedAt: 'desc' },
           take: 1,
@@ -221,6 +269,7 @@ export class AssignmentsRepository {
           select: {
             assignmentId: true,
             source: true,
+            allocation: true,
             title: true,
             note: true,
             status: true,
@@ -256,15 +305,17 @@ export class AssignmentsRepository {
       select: {
         child: { select: { dob: true } },
         extendedUntil: true,
+        games: { where: { versionId }, select: { versionId: true } },
         assignment: {
           select: {
             classId: true,
             source: true,
+            allocation: true,
             status: true,
             opensAt: true,
             dueAt: true,
             items: {
-              where: { versionId, version: { activity: { status: 'ACTIVE' } } },
+              where: { versionId, version: { status: 'ACTIVE' } },
               select: { version: { select: versionSelect } },
             },
           },

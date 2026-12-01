@@ -66,7 +66,7 @@ model User {
   roles                  UserRole[]
   authSessions           AuthSession[]
   gameAssets             GameAsset[]
-  activities             Activity[]
+  activityVersions       ActivityVersion[]
   classrooms             ClassroomTeacher[]
   classGroups            ClassGroup[]
   assignments            ActivityAssignment[]
@@ -257,13 +257,13 @@ model SchoolYear {
 }
 
 model AgeGroup {
-  ageGroupId   String       @id @db.VarChar(20)
-  name         String       @unique @db.VarChar(50)
+  ageGroupId   String            @id @db.VarChar(20)
+  name         String            @unique @db.VarChar(50)
   minAge       Int
   maxAge       Int
   displayOrder Int
   classrooms   Classroom[]
-  activities   Activity[]
+  versions     ActivityVersion[]
   lessonPlans  LessonPlan[]
 }
 
@@ -575,6 +575,7 @@ model AssessmentCriterion {
   displayOrder   Int
   skill          Skill                      @relation(fields: [skillCode], references: [skillCode], onDelete: Restrict)
   versions       ActivityVersionCriterion[]
+  activities     Activity[]
   evaluations    CriterionEvaluation[]
   states         CriterionState[]
   adaptiveStates AdaptiveState[]
@@ -582,45 +583,57 @@ model AssessmentCriterion {
   @@index([skillCode, displayOrder])
 }
 
+/// A built-in conceptual activity (ACTIVITY_CATALOG in shared): one game type, exactly one criterion.
+/// Seeded by migration; saved games are its versions.
 model Activity {
-  activityId      String            @id @default(uuid()) @db.Uuid
-  name            String            @db.VarChar(200)
-  description     String            @default("") @db.VarChar(1000)
-  createdBy       String            @db.Uuid
-  creator         User              @relation(fields: [createdBy], references: [userId], onDelete: Restrict)
-  status          ActivityStatus    @default(ACTIVE)
-  /// Target age group (FR-5.1 AC-01); null only for games saved before age groups were required.
-  ageGroupId      String?           @db.VarChar(20)
-  ageGroup        AgeGroup?         @relation(fields: [ageGroupId], references: [ageGroupId], onDelete: Restrict)
-  saveRequestId   String            @db.Uuid
-  saveFingerprint String            @db.Char(64)
-  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime          @updatedAt @db.Timestamptz(3)
-  versions        ActivityVersion[]
-
-  @@unique([createdBy, saveRequestId])
-  @@index([status, createdAt, activityId])
-  @@index([createdBy, status])
+  activityId    String                       @id @db.Uuid
+  name          String                       @db.VarChar(200)
+  description   String                       @default("") @db.VarChar(1000)
+  gameType      GameType                     @unique
+  criterionCode String                       @db.VarChar(20)
+  criterion     AssessmentCriterion          @relation(fields: [criterionCode], references: [criterionCode], onDelete: Restrict)
+  createdAt     DateTime                     @default(now()) @db.Timestamptz(3)
+  versions      ActivityVersion[]
+  assignments   ActivityAssignmentActivity[]
+  allocations   ActivityRecipientGame[]
 }
 
+/// A saved game: one version of a built-in Activity, with its own difficulty, age group and creator.
+/// Content is immutable; the version number grows per activity.
 model ActivityVersion {
-  versionId      String                     @id @default(uuid()) @db.Uuid
-  activityId     String                     @db.Uuid
-  activity       Activity                   @relation(fields: [activityId], references: [activityId], onDelete: Restrict)
-  versionNumber  Int
-  instruction    String
-  difficulty     GameDifficulty
-  gameType       GameType
-  content        Json                       @db.JsonB
-  completionRule CompletionRule
-  createdAt      DateTime                   @default(now()) @db.Timestamptz(3)
-  criterions     ActivityVersionCriterion[]
-  playSessions   PlaySession[]
-  assignments    ActivityAssignmentItem[]
-  lessonBlocks   LessonBlock[]
+  versionId       String                     @id @default(uuid()) @db.Uuid
+  activityId      String                     @db.Uuid
+  activity        Activity                   @relation(fields: [activityId], references: [activityId], onDelete: Restrict)
+  versionNumber   Int
+  /// Version note written by its creator ("Ghi chú phiên bản").
+  description     String                     @default("") @db.VarChar(1000)
+  createdBy       String                     @db.Uuid
+  creator         User                       @relation(fields: [createdBy], references: [userId], onDelete: Restrict)
+  status          ActivityStatus             @default(ACTIVE)
+  /// Target age group (FR-5.1 AC-01).
+  ageGroupId      String                     @db.VarChar(20)
+  ageGroup        AgeGroup                   @relation(fields: [ageGroupId], references: [ageGroupId], onDelete: Restrict)
+  saveRequestId   String                     @db.Uuid
+  saveFingerprint String                     @db.Char(64)
+  instruction     String
+  difficulty      GameDifficulty
+  gameType        GameType
+  content         Json                       @db.JsonB
+  completionRule  CompletionRule
+  createdAt       DateTime                   @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime                   @updatedAt @db.Timestamptz(3)
+  criterions      ActivityVersionCriterion[]
+  playSessions    PlaySession[]
+  assignments     ActivityAssignmentItem[]
+  allocations     ActivityRecipientGame[]
+  lessonBlocks    LessonBlock[]
 
   @@unique([activityId, versionNumber])
+  @@unique([createdBy, saveRequestId])
   @@index([gameType, difficulty])
+  @@index([activityId, status, difficulty])
+  @@index([status, createdAt, versionId])
+  @@index([createdBy, status])
 }
 
 model ActivityVersionCriterion {
@@ -790,27 +803,30 @@ model ClassGroupMember {
 
 /// A teacher hands a class (or a group, or picked children) a set of game versions to play.
 model ActivityAssignment {
-  assignmentId String                   @id @default(uuid()) @db.Uuid
+  assignmentId String                       @id @default(uuid()) @db.Uuid
   /// TEACHER: a class assignment. GUARDIAN: a family pick for the guardian's own child (no class).
-  source       AssignmentSource         @default(TEACHER)
-  classId      String?                  @db.Uuid
-  classroom    Classroom?               @relation(fields: [classId], references: [classId], onDelete: Restrict)
-  title        String                   @db.VarChar(200)
-  note         String                   @default("") @db.VarChar(1000)
-  createdBy    String                   @db.Uuid
-  creator      User                     @relation(fields: [createdBy], references: [userId], onDelete: Restrict)
+  source       AssignmentSource             @default(TEACHER)
+  /// FIXED: recipients play every item. ADAPTIVE: one version per activity per child (ActivityRecipientGame).
+  allocation   AssignmentAllocation         @default(FIXED)
+  classId      String?                      @db.Uuid
+  classroom    Classroom?                   @relation(fields: [classId], references: [classId], onDelete: Restrict)
+  title        String                       @db.VarChar(200)
+  note         String                       @default("") @db.VarChar(1000)
+  createdBy    String                       @db.Uuid
+  creator      User                         @relation(fields: [createdBy], references: [userId], onDelete: Restrict)
   /// Children see the assignment from this instant.
-  opensAt      DateTime                 @db.Timestamptz(3)
+  opensAt      DateTime                     @db.Timestamptz(3)
   /// Optional deadline; after it only children with an extension may still start a game.
-  dueAt        DateTime?                @db.Timestamptz(3)
+  dueAt        DateTime?                    @db.Timestamptz(3)
   targetType   AssignmentTargetType
   /// Name of the group or "N trẻ" at assignment time; recipients are a snapshot.
-  targetLabel  String                   @db.VarChar(120)
-  status       AssignmentStatus         @default(ACTIVE)
-  createdAt    DateTime                 @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime                 @updatedAt @db.Timestamptz(3)
+  targetLabel  String                       @db.VarChar(120)
+  status       AssignmentStatus             @default(ACTIVE)
+  createdAt    DateTime                     @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime                     @updatedAt @db.Timestamptz(3)
   items        ActivityAssignmentItem[]
   recipients   ActivityRecipient[]
+  activities   ActivityAssignmentActivity[]
 
   @@index([classId, opensAt])
   @@index([source, createdBy])
@@ -831,19 +847,62 @@ model ActivityAssignmentItem {
 
 /// One child receiving an assignment. Completion is derived from COMPLETED play sessions, never stored.
 model ActivityRecipient {
-  recipientId    String             @id @default(uuid()) @db.Uuid
-  assignmentId   String             @db.Uuid
-  assignment     ActivityAssignment @relation(fields: [assignmentId], references: [assignmentId], onDelete: Cascade)
-  childId        String             @db.Uuid
-  child          Child              @relation(fields: [childId], references: [childId], onDelete: Restrict)
+  recipientId    String                  @id @default(uuid()) @db.Uuid
+  assignmentId   String                  @db.Uuid
+  assignment     ActivityAssignment      @relation(fields: [assignmentId], references: [assignmentId], onDelete: Cascade)
+  childId        String                  @db.Uuid
+  child          Child                   @relation(fields: [childId], references: [childId], onDelete: Restrict)
   /// Set by an approved replay request or a teacher extension: the child may play until then.
-  extendedUntil  DateTime?          @db.Timestamptz(3)
-  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
+  extendedUntil  DateTime?               @db.Timestamptz(3)
+  createdAt      DateTime                @default(now()) @db.Timestamptz(3)
   replayRequests ReplayRequest[]
   playSessions   PlaySession[]
+  games          ActivityRecipientGame[]
 
   @@unique([assignmentId, childId])
   @@index([childId])
+}
+
+enum AssignmentAllocation {
+  FIXED
+  ADAPTIVE
+}
+
+/// ADAPTIVE assignment: the built-in activities the adult chose, in order.
+model ActivityAssignmentActivity {
+  assignmentId String             @db.Uuid
+  assignment   ActivityAssignment @relation(fields: [assignmentId], references: [assignmentId], onDelete: Cascade)
+  activityId   String             @db.Uuid
+  activity     Activity           @relation(fields: [activityId], references: [activityId], onDelete: Restrict)
+  position     Int
+
+  @@id([assignmentId, activityId])
+  @@unique([assignmentId, position])
+}
+
+enum AllocationChooser {
+  SYSTEM
+  ADULT
+}
+
+/// ADAPTIVE assignment: the version one child plays for one activity, fixed when assigned.
+/// versionId is null when no version fitted the child (listed for the adult).
+model ActivityRecipientGame {
+  assignmentId     String            @db.Uuid
+  childId          String            @db.Uuid
+  recipient        ActivityRecipient @relation(fields: [assignmentId, childId], references: [assignmentId, childId], onDelete: Cascade)
+  activityId       String            @db.Uuid
+  activity         Activity          @relation(fields: [activityId], references: [activityId], onDelete: Restrict)
+  versionId        String?           @db.Uuid
+  version          ActivityVersion?  @relation(fields: [versionId], references: [versionId], onDelete: Restrict)
+  /// ADAPT-1 target difficulty of the activity's criterion when assigned.
+  targetDifficulty GameDifficulty
+  chosenBy         AllocationChooser @default(SYSTEM)
+  reason           String            @db.VarChar(300)
+
+  @@id([assignmentId, childId, activityId])
+  @@index([childId])
+  @@index([versionId])
 }
 
 /// A child asks to play an assignment again after its deadline; a teacher approves (new deadline) or rejects.

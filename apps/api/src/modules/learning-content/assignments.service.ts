@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
+  versionLabel,
   ageGroupAccepts,
   ageInMonths,
   assignmentState,
@@ -11,8 +12,10 @@ import {
   playableUntil,
 } from '@lumikids/shared';
 import type {
+  AllocationRow,
   AssignmentDetail,
   AssignmentGame,
+  AssignmentTarget,
   AssignmentSummary,
   ChildAssignment,
   CreateAssignmentData,
@@ -30,8 +33,10 @@ import { ClassroomsService } from '../classrooms/classrooms.service.js';
 import { recipientProgress, sessionsByChild } from './assignment-progress.js';
 import { AssignmentsRepository } from './assignments.repository.js';
 import type {
+  AllocationToStore,
   AssignmentRow,
   AssignmentVersion,
+  RecipientGame,
   SessionFact,
 } from './assignments.repository.js';
 
@@ -42,17 +47,49 @@ function ageOnOpeningDay(dob: string, opensAt: Date): number {
 }
 
 function isPlayableForAge(version: AssignmentVersion, months: number): boolean {
-  const { ageGroup, status } = version.activity;
+  const { ageGroup, status } = version;
   return status === 'ACTIVE' && !!ageGroup && ageGroupAccepts(ageGroup, months);
 }
 
 function game(version: AssignmentVersion): AssignmentGame {
   return {
     versionId: version.versionId,
-    name: version.activity.name,
+    name: versionLabel(version.activity.name, version.versionNumber),
     gameType: version.gameType,
     difficulty: version.difficulty,
-    available: version.activity.status === 'ACTIVE',
+    available: version.status === 'ACTIVE',
+  };
+}
+/**
+ * The versions one recipient plays: every item of a FIXED assignment, or only the versions given to
+ * this child in an ADAPTIVE one (none when no version fitted).
+ */
+function recipientVersionIds(
+  assignment: { allocation: 'FIXED' | 'ADAPTIVE'; items: { version: { versionId: string } }[] },
+  games: readonly { versionId: string | null }[],
+): string[] {
+  if (assignment.allocation === 'FIXED')
+    return assignment.items.map((item) => item.version.versionId);
+  return games.flatMap((entry) => (entry.versionId ? [entry.versionId] : []));
+}
+function allocationRow(
+  childId: string,
+  fullName: string,
+  entry: RecipientGame,
+): AllocationRow {
+  return {
+    childId,
+    fullName,
+    activityId: entry.activityId,
+    activityName: entry.activity.name,
+    targetDifficulty: entry.targetDifficulty,
+    versionId: entry.version?.versionId ?? null,
+    versionName: entry.version
+      ? versionLabel(entry.version.activity.name, entry.version.versionNumber)
+      : null,
+    difficulty: entry.version?.difficulty ?? null,
+    chosenBy: entry.chosenBy,
+    reason: entry.reason,
   };
 }
 function coverAssetIds(version: AssignmentVersion): string[] {
@@ -82,7 +119,7 @@ export class AssignmentsService {
     const versions = await this.repository.playableVersions(versionIds);
     if (versions.length !== versionIds.length)
       throw new ApiProblem('ASSIGNMENT_GAMES_INVALID');
-    const groups = versions.map((version) => version.activity.ageGroup);
+    const groups = versions.map((version) => version.ageGroup);
     if (groups.some((group) => group === null))
       throw new ApiProblem('GAME_AGE_GROUP_MISSING');
     const children = await this.repository.childDobs(childIds);
@@ -150,9 +187,9 @@ export class AssignmentsService {
         state: state === 'UPCOMING' ? 'OPEN' : state,
         games: row.items.map(({ version }) => ({
           versionId: version.versionId,
-          name: version.activity.name,
+          name: versionLabel(version.activity.name, version.versionNumber),
           completed: done.has(version.versionId),
-          available: version.activity.status === 'ACTIVE',
+          available: version.status === 'ACTIVE',
         })),
       };
     });
@@ -179,24 +216,7 @@ export class AssignmentsService {
     if (dueAt && (dueAt <= opensAt || dueAt <= now))
       throw new ApiProblem('ASSIGNMENT_PERIOD_INVALID');
 
-    const current = await this.classrooms.currentChildren(classId);
-    const inClass = new Set(current.map((child) => child.childId));
-    let childIds: string[];
-    let targetLabel: string;
-    if (input.target.type === 'CLASS') {
-      childIds = current.map((child) => child.childId);
-      targetLabel = 'Cả lớp';
-    } else if (input.target.type === 'GROUP') {
-      const group = await this.classrooms.group(classId, input.target.groupId);
-      childIds = group.childIds;
-      targetLabel = `Nhóm ${group.name}`.slice(0, 120);
-    } else {
-      if (input.target.childIds.some((id) => !inClass.has(id)))
-        throw new ApiProblem('ASSIGNMENT_RECIPIENTS_INVALID');
-      childIds = input.target.childIds;
-      targetLabel = `${childIds.length} trẻ`;
-    }
-    if (!childIds.length) throw new ApiProblem('ASSIGNMENT_NO_RECIPIENTS');
+    const { childIds, targetLabel } = await this.recipients(classId, input.target);
     await this.requireAgeFit(input.versionIds, childIds, opensAt);
 
     const assignmentId = await this.repository.create({
@@ -212,6 +232,78 @@ export class AssignmentsService {
       childIds,
     });
     return this.detail(teacher, classId, assignmentId);
+  }
+
+  /** Children currently in the class who receive the work (whole class, a group, or chosen children). */
+  private async recipients(classId: string, target: AssignmentTarget) {
+    const current = await this.classrooms.currentChildren(classId);
+    const inClass = new Set(current.map((child) => child.childId));
+    let childIds: string[];
+    let targetLabel: string;
+    if (target.type === 'CLASS') {
+      childIds = current.map((child) => child.childId);
+      targetLabel = 'Cả lớp';
+    } else if (target.type === 'GROUP') {
+      const group = await this.classrooms.group(classId, target.groupId);
+      childIds = group.childIds;
+      targetLabel = `Nhóm ${group.name}`.slice(0, 120);
+    } else {
+      if (target.childIds.some((id) => !inClass.has(id)))
+        throw new ApiProblem('ASSIGNMENT_RECIPIENTS_INVALID');
+      childIds = target.childIds;
+      targetLabel = `${childIds.length} trẻ`;
+    }
+    if (!childIds.length) throw new ApiProblem('ASSIGNMENT_NO_RECIPIENTS');
+    return { childIds, targetLabel };
+  }
+
+  /** ADAPTIVE: the teacher of an active class and the children who would receive the work. */
+  async adaptiveRecipients(
+    teacher: Principal,
+    classId: string,
+    target: AssignmentTarget,
+  ) {
+    await this.classrooms.requireTeacherOfActive(teacher, classId);
+    return this.recipients(classId, target);
+  }
+
+  /**
+   * Stores an ADAPTIVE assignment whose allocation the adaptive module computed. Every given version
+   * must be active and fit its own child's age on the opening day; a child may be given nothing.
+   */
+  async createAdaptive(input: {
+    source: 'TEACHER' | 'GUARDIAN';
+    classId: string | null;
+    createdBy: string;
+    title: string;
+    note: string;
+    opensAt: Date;
+    dueAt: Date | null;
+    targetType: 'CLASS' | 'GROUP' | 'CHILDREN';
+    targetLabel: string;
+    childIds: readonly string[];
+    activityIds: readonly string[];
+    allocations: readonly AllocationToStore[];
+  }): Promise<string> {
+    if (input.dueAt && (input.dueAt <= input.opensAt || input.dueAt <= this.now()))
+      throw new ApiProblem('ASSIGNMENT_PERIOD_INVALID');
+    const versionIds = [
+      ...new Set(input.allocations.flatMap((entry) => (entry.versionId ? [entry.versionId] : []))),
+    ];
+    if (!versionIds.length) throw new ApiProblem('ADAPTIVE_NO_VERSION');
+    for (const childId of input.childIds) {
+      const own = input.allocations.flatMap((entry) =>
+        entry.childId === childId && entry.versionId ? [entry.versionId] : [],
+      );
+      if (own.length) await this.requireAgeFit(own, [childId], input.opensAt);
+    }
+    const { allocations, activityIds, ...fields } = input;
+    return this.repository.create({
+      ...fields,
+      versionIds,
+      childIds: [...input.childIds],
+      adaptive: { activityIds, allocations },
+    });
   }
 
   async list(
@@ -252,11 +344,10 @@ export class AssignmentsService {
     byChild: Map<string, SessionFact[]>,
     now: Date,
   ): AssignmentSummary {
-    const versionIds = row.items.map((item) => item.version.versionId);
     const completedCount = row.recipients.filter(
       (recipient) =>
         recipientProgress(
-          versionIds,
+          recipientVersionIds(row, recipient.games),
           row.opensAt,
           byChild.get(recipient.childId) ?? [],
           row.assignmentId,
@@ -269,6 +360,7 @@ export class AssignmentsService {
       opensAt: row.opensAt.toISOString(),
       dueAt: row.dueAt?.toISOString() ?? null,
       state: assignmentState(row, now),
+      allocation: row.allocation,
       targetType: row.targetType,
       targetLabel: row.targetLabel,
       createdByName: row.creator.fullName,
@@ -315,10 +407,18 @@ export class AssignmentsService {
     return {
       ...this.summary(row, byChild, this.now()),
       games: row.items.map((item) => game(item.version)),
+      allocations: row.recipients
+        .flatMap((recipient) =>
+          recipient.games.map((entry) =>
+            allocationRow(recipient.childId, names.get(recipient.childId) ?? '', entry),
+          ),
+        )
+        .sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi') || a.activityName.localeCompare(b.activityName, 'vi')),
       recipients: row.recipients
         .map((recipient) => {
+          const own = recipientVersionIds(row, recipient.games);
           const progress = recipientProgress(
-            versionIds,
+            own,
             row.opensAt,
             byChild.get(recipient.childId) ?? [],
             row.assignmentId,
@@ -329,6 +429,7 @@ export class AssignmentsService {
             fullName: names.get(recipient.childId) ?? '',
             inClass: inClass.has(recipient.childId),
             extendedUntil: recipient.extendedUntil?.toISOString() ?? null,
+            versionIds: own,
             ...progress,
             pendingReplay: pending
               ? {
@@ -457,7 +558,7 @@ export class AssignmentsService {
     const items = rows.map((row): ChildAssignment => {
       const assignment = row.assignment;
       const months = ageOnOpeningDay(row.child.dob, assignment.opensAt);
-      const ids = assignment.items.map((item) => item.version.versionId);
+      const ids = recipientVersionIds(assignment, row.games);
       const progress = recipientProgress(
         ids, assignment.opensAt, sessions, assignment.assignmentId,
       );
@@ -473,9 +574,11 @@ export class AssignmentsService {
         playableUntil: until?.toISOString() ?? null,
         state: canStart(assignment, row.extendedUntil, now) ? 'OPEN' : 'CLOSED',
         completionStatus: progress.completionStatus,
-        games: assignment.items.map(({ version }) => ({
+        games: assignment.items
+          .filter(({ version }) => ids.includes(version.versionId))
+          .map(({ version }) => ({
           versionId: version.versionId,
-          name: version.activity.name,
+          name: versionLabel(version.activity.name, version.versionNumber),
           gameType: version.gameType,
           difficulty: version.difficulty,
           coverAssetIds: coverAssetIds(version),
@@ -545,9 +648,11 @@ export class AssignmentsService {
       assignment.source === 'GUARDIAN'
         ? assignment.classId === null
         : classId !== null && assignment.classId === classId;
-    if (!version || !reachable || !canStart(assignment, extendedUntil, this.now()))
+    // ADAPTIVE: only the version given to this child.
+    const own = assignment.allocation === 'FIXED' || recipient.games.length > 0;
+    if (!version || !own || !reachable || !canStart(assignment, extendedUntil, this.now()))
       throw new NotFoundException(NOT_FOUND);
-    const { ageGroup } = version.activity;
+    const { ageGroup } = version;
     if (!ageGroup) throw new ApiProblem('GAME_AGE_GROUP_MISSING');
     if (!ageGroupAccepts(ageGroup, ageOnOpeningDay(recipient.child.dob, assignment.opensAt)))
       throw new ApiProblem('ASSIGNMENT_AGE_MISMATCH');
@@ -562,10 +667,11 @@ export class AssignmentsService {
     return new Set(
       rows
         .filter((row) => canStart(row.assignment, row.extendedUntil, now))
-        .flatMap(({ assignment, child }) => {
+        .flatMap(({ assignment, child, games }) => {
           const months = ageOnOpeningDay(child.dob, assignment.opensAt);
+          const own = new Set(recipientVersionIds(assignment, games));
           return assignment.items
-            .filter(({ version }) => isPlayableForAge(version, months))
+            .filter(({ version }) => own.has(version.versionId) && isPlayableForAge(version, months))
             .map(({ version }) => version.versionId);
         }),
     );

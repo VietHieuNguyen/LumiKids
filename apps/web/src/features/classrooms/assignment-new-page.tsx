@@ -17,13 +17,20 @@ import { ChildPicker } from "./groups-panel";
 import { useClassroomSession } from "./use-classroom-session";
 import { useResource } from "./use-resource";
 import { useNavigationMemory } from "./navigation-memory";
+import { ActivityPicker, AllocationReview, overridesFor } from "../adaptive/adaptive-assignment";
+import type { AllocationOverrides } from "../adaptive/adaptive-assignment";
 
 const MAX_GAMES = 10;
 const steps = ["Người nhận và lịch", "Chọn trò chơi", "Kiểm tra và giao"] as const;
 type Step = 0 | 1 | 2;
 type Target = "CLASS" | "GROUP" | "CHILDREN";
+/** FIXED: the teacher picks the games. ADAPTIVE: the teacher picks activities, each child gets a version at their level. */
+type Mode = "FIXED" | "ADAPTIVE";
 type Draft = {
   step: Step;
+  mode: Mode;
+  activityIds: string[];
+  overrides: AllocationOverrides;
   title: string;
   note: string;
   games: SavedGame[];
@@ -67,6 +74,9 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialGame,
   const today = vietnamDate(new Date()).toISOString().slice(0, 10);
   const memory = useNavigationMemory(drafts, draftKey, (): Draft => ({
     step: 0,
+    mode: "FIXED",
+    activityIds: [],
+    overrides: {},
     title: "",
     note: "",
     games: [],
@@ -77,7 +87,8 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialGame,
     hasDeadline: true,
     dueOn: addDays(today, 7),
   }));
-  const { step, title, note, games, target, groupId, picked, opensOn, hasDeadline, dueOn } = memory.value;
+  const { step, mode, activityIds, overrides, title, note, games, target, groupId, picked, opensOn, hasDeadline, dueOn } = memory.value;
+  const adaptive = mode === "ADAPTIVE";
   function edit(patch: Partial<Draft>) {
     memory.update((previous) => ({ ...previous, ...patch }));
   }
@@ -106,11 +117,25 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialGame,
   const selectedGames = games.filter((game) => ageGroup && game.ageGroup?.ageGroupId === ageGroup.ageGroupId);
   const peopleProblem = !recipients.length ? "Chọn ít nhất một trẻ nhận bài."
     : opensOn < today ? "Ngày mở bài phải từ hôm nay trở đi."
-    : band === "mixed" ? "Người nhận thuộc nhiều nhóm tuổi vào ngày mở bài. Hãy chọn trẻ cùng nhóm tuổi và giao bài riêng."
+    // Adaptive work fits each child's own age group; fixed games need one shared age group.
+    : band === "mixed" && !adaptive ? "Người nhận thuộc nhiều nhóm tuổi vào ngày mở bài. Hãy chọn trẻ cùng nhóm tuổi và giao bài riêng, hoặc giao theo năng lực từng trẻ."
     : band === "unsupported" ? "Có trẻ ngoài nhóm 3–6 tuổi vào ngày mở bài."
     : hasDeadline && (!dueOn || dueOn < opensOn) ? "Chọn hạn chơi từ ngày mở bài trở đi."
     : "";
   const targetLabel = target === "CLASS" ? "Cả lớp" : target === "GROUP" ? chosenGroup?.name : "Trẻ đã chọn";
+  const targetInput = target === "CLASS" ? { type: "CLASS" as const }
+    : target === "GROUP" && chosenGroup ? { type: "GROUP" as const, groupId: chosenGroup.groupId }
+    : { type: "CHILDREN" as const, childIds: recipients.map((child) => child.childId) };
+  const opensAtInput = opensOn > today ? new Date(`${opensOn}T00:00:00+07:00`).toISOString() : undefined;
+  const activities = useResource(adaptive ? (signal) => libraryApi.activities(signal) : null, `activities:${adaptive}`);
+  // The allocation is read again on submit; this preview is what the teacher reviews.
+  const preview = useResource(
+    adaptive && step === 2 && activityIds.length && recipients.length
+      ? (signal) => assignments.previewAdaptive({ activityIds, target: targetInput, opensAt: opensAtInput }, signal)
+      : null,
+    `preview:${step}:${activityIds.join(",")}:${recipients.map((child) => child.childId).join(",")}:${opensOn}`,
+  );
+  const ready = adaptive ? activityIds.length > 0 : selectedGames.length > 0;
 
   function goTo(next: Step) {
     setError("");
@@ -122,12 +147,21 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialGame,
     event.preventDefault();
     if (busy) return;
     if (step === 0 && !peopleProblem) { goTo(1); return; }
-    if (step === 1 && selectedGames.length) { goTo(2); return; }
-    if (step !== 2 || peopleProblem || !selectedGames.length || !title.trim()) return;
+    if (step === 1 && ready) { goTo(2); return; }
+    if (step !== 2 || peopleProblem || !ready || !title.trim()) return;
+    if (adaptive && !preview.data) return;
     setBusy(true);
     setError("");
     try {
-      const created = await assignments.create({
+      const created = adaptive && preview.data ? await assignments.createAdaptive({
+        title: title.trim(),
+        note: note.trim(),
+        opensAt: opensAtInput,
+        dueAt: hasDeadline ? new Date(`${dueOn}T23:59:59.999+07:00`).toISOString() : null,
+        activityIds,
+        target: targetInput,
+        overrides: overridesFor(preview.data, overrides),
+      }) : await assignments.create({
         title: title.trim(),
         note: note.trim(),
         opensAt: opensOn > today ? new Date(`${opensOn}T00:00:00+07:00`).toISOString() : undefined,
@@ -156,6 +190,17 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialGame,
       </ol>
       <h2 ref={heading} tabIndex={-1} className="sr-only">{steps[step]}</h2>
       {step === 0 && <Panel title="Người nhận và lịch mở bài">
+        <fieldset className="mb-5 border-b border-line pb-4">
+          <legend className="asset-label">Cách giao bài</legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {([["FIXED", "Chọn trò cụ thể", "Mọi trẻ chơi đúng các trò cô chọn."], ["ADAPTIVE", "Theo năng lực từng trẻ", "Cô chọn hoạt động; hệ thống chọn phiên bản đúng độ khó của từng bé."]] as const).map(([value, label, hint]) => (
+              <label key={value} className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border px-3 py-2 text-sm ${mode === value ? "border-leaf bg-leaf-soft" : "border-line bg-white"}`}>
+                <input type="radio" name="assignment-mode" value={value} checked={mode === value} onChange={() => edit({ mode: value, overrides: {} })} className="mt-1 accent-leaf" />
+                <span><span className="block font-semibold">{label}</span><span className="block text-xs text-ink-soft">{hint}</span></span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <fieldset>
           <legend className="asset-label">Ai sẽ nhận bài?</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-3">
@@ -197,7 +242,12 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialGame,
         </div>
         {peopleProblem && <p role="status" className="mt-4 rounded-xl bg-sun-soft p-3 text-sm text-ink">{peopleProblem}</p>}
       </Panel>}
-      {step === 1 && (ageGroup ? (
+      {step === 1 && adaptive && <Panel title="Chọn hoạt động" description={`Chọn tối đa ${MAX_GAMES} hoạt động. Mỗi bé nhận một phiên bản của từng hoạt động, đúng nhóm tuổi và độ khó mục tiêu của bé (hoặc khó hơn một bậc khi chưa có bản phù hợp).`}>
+        {activities.error && <ErrorBanner message={activities.error} onRetry={activities.reload} />}
+        {!activities.data && !activities.error && <p role="status">Đang tải hoạt động…</p>}
+        {activities.data && <ActivityPicker activities={activities.data} selected={activityIds} onChange={(value) => edit({ activityIds: value, overrides: {} })} />}
+      </Panel>}
+      {step === 1 && !adaptive && (ageGroup ? (
         <GamePicker key={ageGroup.ageGroupId} libraryApi={libraryApi} ageGroup={ageGroup} selected={selectedGames} onChange={(value) => edit({ games: value })} />
       ) : <Panel title="Chọn trò chơi">{ageGroups.error ? <ErrorBanner message={ageGroups.error} onRetry={ageGroups.reload} /> : <p role="status">{ageGroups.loading ? "Đang tải nhóm tuổi…" : "Chưa có nhóm tuổi phù hợp trong kho trò chơi."}</p>}</Panel>)}
       {step === 2 && <Panel title="Kiểm tra bài trước khi giao">
@@ -216,17 +266,24 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialGame,
             <div><dt className="text-ink-soft">Hạn chơi</dt><dd className="font-semibold">{hasDeadline ? formatDateOnly(dueOn) : "Không đặt hạn"}</dd></div>
           </dl>
           {target !== "CLASS" && <p className="break-words text-sm text-ink-soft">{recipients.map((child) => child.fullName).join(", ")}</p>}
-          <h3 className="font-semibold">Thứ tự trò chơi</h3>
-          <ol className="list-decimal space-y-1 pl-5 text-sm">{selectedGames.map((game) => <li key={game.versionId} className="break-words">{game.name}</li>)}</ol>
+          {adaptive ? <>
+            <h3 className="font-semibold">Phiên bản cho từng trẻ</h3>
+            {preview.error && <ErrorBanner message={preview.error} onRetry={preview.reload} />}
+            {!preview.data && !preview.error && <p role="status">Đang chọn phiên bản theo năng lực…</p>}
+            {preview.data && <AllocationReview preview={preview.data} overrides={overrides} disabled={busy} onChange={(value) => edit({ overrides: value })} />}
+          </> : <>
+            <h3 className="font-semibold">Thứ tự trò chơi</h3>
+            <ol className="list-decimal space-y-1 pl-5 text-sm">{selectedGames.map((game) => <li key={game.versionId} className="break-words">{game.name}</li>)}</ol>
+          </>}
           {peopleProblem && <ErrorBanner message={peopleProblem} />}
           {error && <ErrorBanner message={error} />}
         </div>
       </Panel>}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-paper p-3">
         {step > 0 ? <button type="button" className="asset-button-secondary" disabled={busy} onClick={() => goTo(step === 2 ? 1 : 0)}>Quay lại</button> : <span />}
-        {step === 1 && <p role="status" className="text-sm text-ink-soft">Đã chọn {selectedGames.length}/{MAX_GAMES} trò</p>}
-        <button className="asset-button-primary" disabled={busy || (step === 0 ? !!peopleProblem : !selectedGames.length || (step === 2 && (!title.trim() || !!peopleProblem)))}>
-          {busy ? "Đang giao…" : step === 0 ? "Tiếp tục chọn trò" : step === 1 ? "Kiểm tra bài" : "Giao bài"}
+        {step === 1 && <p role="status" className="text-sm text-ink-soft">Đã chọn {adaptive ? activityIds.length : selectedGames.length}/{MAX_GAMES} {adaptive ? "hoạt động" : "trò"}</p>}
+        <button className="asset-button-primary" disabled={busy || (step === 0 ? !!peopleProblem : !ready || (step === 2 && (!title.trim() || !!peopleProblem || (adaptive && !preview.data))))}>
+          {busy ? "Đang giao…" : step === 0 ? (adaptive ? "Tiếp tục chọn hoạt động" : "Tiếp tục chọn trò") : step === 1 ? "Kiểm tra bài" : "Giao bài"}
         </button>
       </div>
     </form>

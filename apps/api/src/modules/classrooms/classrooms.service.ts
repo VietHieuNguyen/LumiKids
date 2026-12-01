@@ -2,7 +2,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import appConfig from '../../common/config/app.config.js';
 import { AuditService } from '../audit/audit.service.js';
-import { ADMIN_CHILD_ID_LIMIT, sessionPerformanceSchema } from '@lumikids/shared';
+import { ADMIN_CHILD_ID_LIMIT, sessionPerformanceSchema, versionLabel } from '@lumikids/shared';
 import type { CriterionEvaluationView } from '@lumikids/shared';
 import type {
   AdminChild,
@@ -729,7 +729,7 @@ export class ClassroomsService {
       items: rows.map((row) => ({
         sessionId: row.sessionId,
         versionId: row.versionId,
-        gameName: row.version.activity.name,
+        gameName: versionLabel(row.version.activity.name, row.version.versionNumber),
         gameType: row.version.gameType,
         status: row.status,
         // Answers only: hint requests are events too but not attempts.

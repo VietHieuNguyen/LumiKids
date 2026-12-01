@@ -64,7 +64,7 @@ export class TeacherAccountsRepository {
   async workCounts(userId: string) {
     const [assignmentCount, gameCount] = await Promise.all([
       this.prisma.activityAssignment.count({ where: { createdBy: userId } }),
-      this.prisma.activity.count({ where: { createdBy: userId } }),
+      this.prisma.activityVersion.count({ where: { createdBy: userId } }),
     ]);
     return { assignmentCount, gameCount };
   }

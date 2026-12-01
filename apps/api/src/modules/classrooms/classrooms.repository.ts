@@ -650,7 +650,7 @@ export class ClassroomsRepository {
             },
           },
           version: {
-            select: { gameType: true, activity: { select: { name: true } } },
+            select: { gameType: true, versionNumber: true, activity: { select: { name: true } } },
           },
         },
       }),

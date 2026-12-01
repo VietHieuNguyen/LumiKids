@@ -4,6 +4,9 @@ import {
   teacherAssessmentListSchema,
   teacherAssessmentSchema,
   teacherAssessmentDetailSchema,
+  allocationPreviewSchema,
+  adaptiveAssignmentPreviewSchema,
+  createAdaptiveAssignmentSchema,
   assignmentDetailSchema,
   assignmentSummaryListSchema,
   classGroupListSchema,
@@ -37,6 +40,8 @@ import type {
   CreateTeacherAssessmentInput,
   UpdateTeacherAssessmentInput,
   CreateAssignmentInput,
+  AdaptiveAssignmentPreviewInput,
+  CreateAdaptiveAssignmentInput,
   CreateClassGroupInput,
   DecideReplayInput,
   ExtendAssignmentInput,
@@ -355,6 +360,24 @@ export class AssignmentApi {
   async create(input: CreateAssignmentInput) {
     return assignmentDetailSchema.parse(
       await this.classrooms.raw(this.path("/assignments"), { method: "POST", body: createAssignmentSchema.parse(input) }),
+    );
+  }
+  /** ADAPTIVE: the version each recipient would get for each activity (nothing is written). */
+  async previewAdaptive(input: AdaptiveAssignmentPreviewInput, signal?: AbortSignal) {
+    return allocationPreviewSchema.parse(
+      await this.classrooms.raw(`${classPath("teacher", this.classId)}/adaptive-assignments/preview`, {
+        method: "POST",
+        body: adaptiveAssignmentPreviewSchema.parse(input),
+        signal,
+      }),
+    );
+  }
+  async createAdaptive(input: CreateAdaptiveAssignmentInput) {
+    return assignmentDetailSchema.parse(
+      await this.classrooms.raw(`${classPath("teacher", this.classId)}/adaptive-assignments`, {
+        method: "POST",
+        body: createAdaptiveAssignmentSchema.parse(input),
+      }),
     );
   }
   async update(assignmentId: string, input: UpdateAssignmentInput) {

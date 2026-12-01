@@ -49,6 +49,83 @@ export const createAssignmentSchema = z
     target: assignmentTargetSchema,
   })
   .strict();
+// ---------- Adaptive assignments: built-in activities, one version picked per child ----------
+
+/** FIXED: every recipient plays the chosen versions. ADAPTIVE: one version per activity per child (ADAPT-1). */
+export const assignmentAllocationSchema = z.enum(["FIXED", "ADAPTIVE"]);
+const activityIdsSchema = z
+  .array(z.uuid())
+  .min(1)
+  .max(MAX_GAMES_PER_ASSIGNMENT)
+  .refine((values) => new Set(values).size === values.length, "Duplicate activities");
+/** The adult replaces the system's pick for one child with another version of the same activity. */
+export const allocationOverrideSchema = z
+  .object({ childId: z.uuid(), activityId: z.uuid(), versionId: z.uuid() })
+  .strict();
+const overridesSchema = z
+  .array(allocationOverrideSchema)
+  .max(MAX_GROUP_MEMBERS * MAX_GAMES_PER_ASSIGNMENT)
+  .default([])
+  .refine(
+    (values) => new Set(values.map((o) => `${o.childId}:${o.activityId}`)).size === values.length,
+    "Duplicate overrides",
+  );
+export const adaptiveAssignmentPreviewSchema = z
+  .object({
+    activityIds: activityIdsSchema,
+    target: assignmentTargetSchema,
+    /** Age and evidence are read as of this instant; defaults to now. */
+    opensAt: z.iso.datetime().optional(),
+  })
+  .strict();
+export const createAdaptiveAssignmentSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    note: z.string().trim().max(1000).default(""),
+    opensAt: z.iso.datetime().optional(),
+    dueAt: z.iso.datetime().nullable().default(null),
+    activityIds: activityIdsSchema,
+    target: assignmentTargetSchema,
+    overrides: overridesSchema,
+  })
+  .strict();
+export const adaptiveFamilyPreviewSchema = z.object({ activityIds: activityIdsSchema }).strict();
+export const createAdaptiveFamilyActivitySchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    activityIds: activityIdsSchema,
+    dueAt: z.iso.datetime().nullable().default(null),
+    overrides: overridesSchema,
+  })
+  .strict();
+
+export const allocationChoiceSchema = z.object({
+  versionId: z.uuid(),
+  /** "Xem giờ (v3)". */
+  name: z.string(),
+  difficulty: gameDifficultySchema,
+  creatorName: z.string(),
+});
+/** One child × one activity: the version given, or none when no version fits (listed for the adult). */
+export const allocationRowSchema = z.object({
+  childId: z.uuid(),
+  fullName: z.string(),
+  activityId: z.uuid(),
+  activityName: z.string(),
+  /** ADAPT-1 target difficulty for the activity's criterion (EASY without evidence). */
+  targetDifficulty: gameDifficultySchema,
+  versionId: z.uuid().nullable(),
+  versionName: z.string().nullable(),
+  difficulty: gameDifficultySchema.nullable(),
+  chosenBy: z.enum(["SYSTEM", "ADULT"]),
+  reason: z.string(),
+});
+export const allocationPreviewSchema = z.object({
+  rows: z.array(allocationRowSchema),
+  /** Versions the adult may switch to, per child and activity ("childId:activityId"). */
+  choices: z.record(z.string(), z.array(allocationChoiceSchema)),
+});
+
 export const updateAssignmentSchema = z
   .object({
     title: z.string().trim().min(1).max(200).optional(),
@@ -83,6 +160,7 @@ export const assignmentSummarySchema = z.object({
   opensAt: z.iso.datetime(),
   dueAt: z.iso.datetime().nullable(),
   state: assignmentStateSchema,
+  allocation: assignmentAllocationSchema,
   targetType: assignmentTargetTypeSchema,
   targetLabel: z.string(),
   createdByName: z.string(),
@@ -106,6 +184,8 @@ export const assignmentRecipientSchema = z.object({
   /** False when the child has moved to another class since. */
   inClass: z.boolean(),
   extendedUntil: z.iso.datetime().nullable(),
+  /** The versions this child plays: all games (FIXED) or the child's own picks (ADAPTIVE). */
+  versionIds: z.array(z.uuid()),
   completedVersionIds: z.array(z.uuid()),
   completionStatus: completionStatusSchema,
   pendingReplay: z.object({ requestId: z.uuid(), requestedAt: z.iso.datetime() }).nullable(),
@@ -113,6 +193,8 @@ export const assignmentRecipientSchema = z.object({
 export const assignmentDetailSchema = assignmentSummarySchema.extend({
   games: z.array(assignmentGameSchema),
   recipients: z.array(assignmentRecipientSchema),
+  /** ADAPTIVE only: the snapshot taken when the assignment was created; empty for FIXED. */
+  allocations: z.array(allocationRowSchema),
 });
 
 // ---------- Child view ----------
@@ -160,3 +242,13 @@ export type AssignmentRecipient = z.infer<typeof assignmentRecipientSchema>;
 export type AssignmentDetail = z.infer<typeof assignmentDetailSchema>;
 export type ChildAssignmentGame = z.infer<typeof childAssignmentGameSchema>;
 export type ChildAssignment = z.infer<typeof childAssignmentSchema>;
+export type AssignmentAllocation = z.infer<typeof assignmentAllocationSchema>;
+export type AllocationOverride = z.infer<typeof allocationOverrideSchema>;
+export type AdaptiveAssignmentPreviewInput = z.infer<typeof adaptiveAssignmentPreviewSchema>;
+export type CreateAdaptiveAssignmentInput = z.input<typeof createAdaptiveAssignmentSchema>;
+export type CreateAdaptiveAssignmentData = z.infer<typeof createAdaptiveAssignmentSchema>;
+export type AdaptiveFamilyPreviewInput = z.infer<typeof adaptiveFamilyPreviewSchema>;
+export type CreateAdaptiveFamilyActivityData = z.infer<typeof createAdaptiveFamilyActivitySchema>;
+export type AllocationChoice = z.infer<typeof allocationChoiceSchema>;
+export type AllocationRow = z.infer<typeof allocationRowSchema>;
+export type AllocationPreview = z.infer<typeof allocationPreviewSchema>;

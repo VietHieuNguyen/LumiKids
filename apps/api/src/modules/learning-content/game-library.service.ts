@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import {
   gameContentSchema,
+  versionLabel,
   withLegacyInstruction,
   getGameContentAssetIds,
   getGameContentAssetIssues,
@@ -46,8 +47,8 @@ export class GameLibraryService {
     const row = await this.repository.find(id);
     if (
       !row ||
-      (row.activity.status === 'ARCHIVED' &&
-        row.activity.createdBy !== user.userId &&
+      (row.status === 'ARCHIVED' &&
+        row.createdBy !== user.userId &&
         !this.canManageAll(user))
     )
       throw new NotFoundException(
@@ -67,14 +68,15 @@ export class GameLibraryService {
       activityId: row.activityId,
       versionId: row.versionId,
       versionNumber: row.versionNumber,
-      name: row.activity.name,
-      description: row.activity.description,
+      activityName: row.activity.name,
+      name: versionLabel(row.activity.name, row.versionNumber),
+      description: row.description,
       gameType: row.gameType,
       difficulty: row.difficulty,
-      ageGroup: row.activity.ageGroup,
-      status: row.activity.status,
-      createdBy: row.activity.createdBy,
-      creatorName: row.activity.creator.fullName,
+      ageGroup: row.ageGroup,
+      status: row.status,
+      createdBy: row.createdBy,
+      creatorName: row.creator.fullName,
       createdAt: row.createdAt.toISOString(),
       criterions: criteria.filter((c) =>
         row.criterions.some(
@@ -109,41 +111,20 @@ export class GameLibraryService {
   async save(user: Principal, input: SaveGameInput) {
     this.authorize(user, 'SAVE_GAMES');
     this.authorize(user, 'READ_GAMES');
-    if(input.content.gameType==='QUANTITY' && (input.criterionCodes.length!==1 || input.criterionCodes[0]!=='42')) throw new BadRequestException('Quantity games require criterion 42.');
-    if(input.content.gameType==='QUANTITY_COMPARISON_CHANGE' && (input.criterionCodes.length!==1 || input.criterionCodes[0]!=='43')) throw new BadRequestException('Comparison games require criterion 43.');
     if (input.content.gameType === 'NON_STANDARD_MEASUREMENT') {
-      if (input.criterionCodes.length !== 1 || input.criterionCodes[0] !== '44')
-        throw new BadRequestException('Measurement games require criterion 44.');
       // The measured amounts were drawn for this difficulty; the version must say the same.
       if (input.content.difficulty !== input.difficulty)
         throw new BadRequestException(
           'Độ khó của trò đo lường phải trùng với độ khó đã chọn khi tạo.',
         );
     }
-    // The difficulty of a clock game is the adult's label, chosen after playing the preview.
-    if (
-      input.content.gameType === 'CLOCK_TIME' &&
-      (input.criterionCodes.length !== 1 || input.criterionCodes[0] !== '49')
-    )
-      throw new BadRequestException('Clock games require criterion 49.');
-    // The difficulty of a shape game is the adult's label, chosen after playing the preview.
-    if (
-      input.content.gameType === 'SHAPE_RECOGNITION' &&
-      (input.criterionCodes.length !== 1 || input.criterionCodes[0] !== '45')
-    )
-      throw new BadRequestException('Shape recognition games require criterion 45.');
-    // The difficulty of a time game is the adult's label, chosen after playing the preview.
-    if (
-      input.content.gameType === 'TIME_SEQUENCE' &&
-      (input.criterionCodes.length !== 1 || input.criterionCodes[0] !== '48')
-    )
-      throw new BadRequestException('Time sequence games require criterion 48.');
+    // Each game type belongs to one built-in activity, which fixes the single assessed criterion.
+    const activity = await this.repository.activityFor(input.content.gameType);
+    if (!activity) throw new ApiProblem('GAME_TYPE_UNSUPPORTED');
     const fingerprint = contentDigest({
-      name: input.name,
       description: input.description,
       difficulty: input.difficulty,
       ageGroupId: input.ageGroupId,
-      criterionCodes: [...input.criterionCodes].sort(),
       content: input.content,
     });
     const existing = await this.repository.findRequest(
@@ -155,10 +136,9 @@ export class GameLibraryService {
         throw new ConflictException(
           'Yêu cầu lưu này đã được dùng cho nội dung khác.',
         );
-      return this.detail(user, existing.versions[0].versionId);
+      return this.detail(user, existing.versionId);
     }
     await this.previews.verifyForSave(user, input.previewToken, input.content);
-    await this.curriculum.requireCodes(input.criterionCodes);
     if (!(await this.repository.ageGroupExists(input.ageGroupId)))
       throw new ApiProblem('AGE_GROUP_INVALID');
     const assets = await this.assets.generationAssets(
@@ -169,29 +149,44 @@ export class GameLibraryService {
       throw new ConflictException(
         'Học liệu của trò chơi không còn tồn tại hoặc đã ngừng sử dụng.',
       );
-    let saved;
-    try {
-      saved = await this.repository.create(user.userId, input, fingerprint);
-    } catch (error) {
-      // A concurrent retry of the same request must not create a second game.
-      if (
-        typeof error !== 'object' ||
-        error === null ||
-        !('code' in error) ||
-        error.code !== 'P2002'
-      )
-        throw error;
-      const retry = await this.repository.findRequest(
-        user.userId,
-        input.saveRequestId,
-      );
-      if (!retry || retry.saveFingerprint !== fingerprint)
-        throw new ConflictException(
-          'Yêu cầu lưu đã thay đổi. Vui lòng tải lại kho.',
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        const saved = await this.repository.create(
+          user.userId,
+          input,
+          fingerprint,
+          activity,
         );
-      saved = retry;
+        return await this.detail(user, saved.versionId);
+      } catch (error) {
+        if (
+          typeof error !== 'object' ||
+          error === null ||
+          !('code' in error) ||
+          error.code !== 'P2002'
+        )
+          throw error;
+        // A concurrent retry of the same request must not create a second version.
+        const retry = await this.repository.findRequest(
+          user.userId,
+          input.saveRequestId,
+        );
+        if (retry) {
+          if (retry.saveFingerprint !== fingerprint)
+            throw new ConflictException(
+              'Yêu cầu lưu đã thay đổi. Vui lòng tải lại kho.',
+            );
+          return this.detail(user, retry.versionId);
+        }
+        // Another save took the same version number: take the next one.
+        if (attempt >= 4) throw error;
+      }
     }
-    return this.detail(user, saved.versions[0].versionId);
+  }
+  /** The built-in activities (one per game type) and how many active versions each has. */
+  async activities(user: Principal) {
+    this.authorize(user, 'READ_GAMES');
+    return this.repository.activities();
   }
   async readUrl(user: Principal, versionId: string, assetId: string) {
     this.authorize(user, 'READ_GAMES');
@@ -208,7 +203,7 @@ export class GameLibraryService {
   private requireManager(user: Principal, row: LibraryVersion) {
     if (this.canManageAll(user)) return;
     this.authorize(user, 'SAVE_GAMES');
-    if (row.activity.createdBy !== user.userId)
+    if (row.createdBy !== user.userId)
       throw new ForbiddenException(
         'Bạn chỉ có thể quản lý trò chơi do mình tạo.',
       );
@@ -219,7 +214,7 @@ export class GameLibraryService {
     this.requireManager(user, row);
     if (!(await this.repository.ageGroupExists(ageGroupId)))
       throw new ApiProblem('AGE_GROUP_INVALID');
-    await this.repository.setAgeGroup(row.activityId, ageGroupId);
+    await this.repository.setAgeGroup(row.versionId, ageGroupId);
     return this.detail(user, versionId);
   }
   async status(
@@ -231,14 +226,14 @@ export class GameLibraryService {
     const row = await this.requireVersion(user, versionId);
     if (!this.canManageAll(user)) {
       this.authorize(user, 'SAVE_GAMES');
-      if (row.activity.createdBy !== user.userId)
+      if (row.createdBy !== user.userId)
         throw new ForbiddenException(
           'Bạn chỉ có thể quản lý trò chơi do mình tạo.',
         );
     }
     if (!['ACTIVE', 'ARCHIVED'].includes(status))
       throw new BadRequestException();
-    await this.repository.setStatus(row.activityId, status);
+    await this.repository.setStatus(row.versionId, status);
     return this.detail(user, versionId);
   }
 }

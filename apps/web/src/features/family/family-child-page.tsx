@@ -17,6 +17,8 @@ import { useResource } from "../classrooms/use-resource";
 import type { GameLibraryApi } from "../game-library/api";
 import { difficultyLabels, gameTypeLabels } from "../game-library/labels";
 import { FamilyApi } from "./api";
+import { ActivityPicker, AllocationReview, overridesFor } from "../adaptive/adaptive-assignment";
+import type { AllocationOverrides } from "../adaptive/adaptive-assignment";
 import { ChildFormDialog } from "./child-form-dialog";
 import { childPlace } from "./family-home-page";
 import { SupportAccessPanel } from "./support-access-panel";
@@ -42,7 +44,7 @@ function ChildDetail({ api, library, childId }: { api: ClassroomApi; library: Ga
   const [page, setPage] = useState(1);
   const history = useResource(child ? (signal) => family.playHistory(childId, page, signal) : null, `${childId}:${page}`);
   const notes = useResource(child ? (signal) => family.teacherNotes(childId, signal) : null, childId);
-  const [dialog, setDialog] = useState<"edit" | "code" | "pick" | null>(null);
+  const [dialog, setDialog] = useState<"edit" | "code" | "pick" | "adaptive" | null>(null);
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
   const back = { href: "/family", label: "Con của tôi" };
@@ -102,6 +104,7 @@ function ChildDetail({ api, library, childId }: { api: ClassroomApi; library: Ga
       actions={
         <>
           <button type="button" className="lumi-button-sun" onClick={() => setDialog("pick")}>Chọn trò cho con</button>
+          <button type="button" className="asset-button-secondary" onClick={() => setDialog("adaptive")}>Cho con luyện theo năng lực</button>
           {atHome && (
             <>
               <button type="button" className="asset-button-secondary" onClick={() => setDialog("code")}>
@@ -276,6 +279,18 @@ function ChildDetail({ api, library, childId }: { api: ClassroomApi; library: Ga
           onIssued={(issued) => replaceChild({ ...child, loginCodeIssuedAt: issued.issuedAt })}
         />
       )}
+      {dialog === "adaptive" && (
+        <AdaptivePickDialog
+          family={family}
+          library={library}
+          child={child}
+          onClose={() => setDialog(null)}
+          onCreated={() => {
+            setDialog(null);
+            activities.reload();
+          }}
+        />
+      )}
       {dialog === "pick" && (
         <PickGamesDialog
           family={family}
@@ -293,6 +308,90 @@ function ChildDetail({ api, library, childId }: { api: ClassroomApi; library: Ga
 }
 
 /** Up to 10 active games of the child's age group (R-01), with an optional due date. */
+/**
+ * The guardian chooses activities; the system gives the child one version of each at their level
+ * (ADAPT-1, home and school practice). The guardian reviews, may switch a version, then confirms.
+ */
+function AdaptivePickDialog({ family, library, child, onClose, onCreated }: { family: FamilyApi; library: GameLibraryApi; child: FamilyChild; onClose: () => void; onCreated: () => void }) {
+  const activities = useResource((signal) => library.activities(signal), "activities");
+  const [activityIds, setActivityIds] = useState<string[]>([]);
+  const [reviewing, setReviewing] = useState(false);
+  const [overrides, setOverrides] = useState<AllocationOverrides>({});
+  const preview = useResource(
+    reviewing && activityIds.length ? (signal) => family.previewAdaptive(child.childId, activityIds, signal) : null,
+    `adaptive:${child.childId}:${reviewing}:${activityIds.join(",")}`,
+  );
+  const [title, setTitle] = useState(`Luyện tập của ${child.fullName.trim().split(/\s+/).pop() ?? "con"}`);
+  const [due, setDue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const given = preview.data?.rows.filter((row) => (overrides[`${row.childId}:${row.activityId}`] ?? row.versionId)) ?? [];
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !preview.data || !given.length || !title.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      await family.createAdaptive(child.childId, {
+        title: title.trim(),
+        activityIds,
+        dueAt: due ? new Date(`${due}T23:59:59+07:00`).toISOString() : null,
+        overrides: overridesFor(preview.data, overrides),
+      });
+      onCreated();
+    } catch (failure) {
+      setError(classroomError(failure));
+      setBusy(false);
+    }
+  }
+  return (
+    <Dialog title="Cho con luyện theo năng lực" onClose={onClose} wide>
+      <form className="space-y-4" onSubmit={submit}>
+        {!reviewing ? (
+          <>
+            <p className="text-sm text-ink-soft">
+              Chọn hoạt động. Hệ thống chọn cho con một phiên bản của từng hoạt động, đúng nhóm tuổi và độ khó con đang
+              luyện (chưa có kết quả thì bắt đầu ở mức Dễ).
+            </p>
+            {activities.error && <ErrorBanner message={activities.error} onRetry={activities.reload} />}
+            {!activities.data && !activities.error && <p role="status" className="text-sm">Đang tải hoạt động…</p>}
+            {activities.data && <ActivityPicker activities={activities.data} selected={activityIds} onChange={setActivityIds} />}
+          </>
+        ) : (
+          <>
+            {preview.error && <ErrorBanner message={preview.error} onRetry={preview.reload} />}
+            {!preview.data && !preview.error && <p role="status" className="text-sm">Đang chọn phiên bản…</p>}
+            {preview.data && <AllocationReview preview={preview.data} overrides={overrides} onChange={setOverrides} disabled={busy} />}
+            <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
+              <div>
+                <label className="asset-label" htmlFor="adaptive-title">Tên lượt chơi</label>
+                <input id="adaptive-title" className="asset-input mt-1" required maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} />
+              </div>
+              <div>
+                <label className="asset-label" htmlFor="adaptive-due">Hạn (tùy chọn)</label>
+                <input id="adaptive-due" type="date" className="asset-input mt-1" min={localToday()} value={due} onChange={(event) => setDue(event.target.value)} />
+              </div>
+            </div>
+          </>
+        )}
+        {error && <p role="alert" className="asset-error">{error}</p>}
+        <div className="flex justify-end gap-2">
+          {reviewing ? (
+            <button type="button" className="asset-button-secondary" disabled={busy} onClick={() => { setReviewing(false); setOverrides({}); }}>Chọn lại hoạt động</button>
+          ) : (
+            <button type="button" className="asset-button-secondary" onClick={onClose}>Hủy</button>
+          )}
+          {reviewing ? (
+            <button className="asset-button-primary" disabled={busy || !preview.data || !given.length || !title.trim()}>{busy ? "Đang lưu…" : "Giao cho con"}</button>
+          ) : (
+            <button type="button" className="asset-button-primary" disabled={!activityIds.length} onClick={() => setReviewing(true)}>Xem phiên bản cho con</button>
+          )}
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
 function PickGamesDialog({ family, library, child, onClose, onCreated }: { family: FamilyApi; library: GameLibraryApi; child: FamilyChild; onClose: () => void; onCreated: () => void }) {
   const groups = useResource((signal) => library.ageGroups(signal), "age-groups");
   const months = ageInMonths(child.dob, vietnamDate(new Date()));

@@ -34,11 +34,10 @@ function version(versionId: string, status: 'ACTIVE' | 'ARCHIVED' = 'ACTIVE') {
     gameType: 'COUNTING' as const,
     difficulty: 'EASY' as const,
     content: {},
-    activity: {
-      name: `Trò ${versionId.slice(0, 4)}`,
-      status,
-      ageGroup: { name: 'Lá (5–6 tuổi)', minAge: 5, maxAge: 6 },
-    },
+    versionNumber: 1,
+    status,
+    ageGroup: { name: 'Lá (5–6 tuổi)', minAge: 5, maxAge: 6 } as { name: string; minAge: number; maxAge: number } | null,
+    activity: { name: `Trò ${versionId.slice(0, 4)}` },
   };
 }
 
@@ -124,9 +123,11 @@ function setup() {
     child: { dob: '2021-06-01' },
     extendedUntil: opts.extendedUntil ?? null,
     replayRequests: [],
+    games: [],
     assignment: {
       assignmentId: randomUUID(),
       source: opts.source ?? 'TEACHER',
+      allocation: 'FIXED',
       title: 'Bài',
       note: '',
       status: 'ACTIVE',
@@ -228,10 +229,7 @@ describe('AssignmentsService — teacher', () => {
       repository.playableVersions.mockResolvedValueOnce([
         {
           ...version(v1),
-          activity: {
-            ...version(v1).activity,
-            ageGroup: { name: 'Age group', minAge, maxAge },
-          },
+          ageGroup: { name: 'Age group', minAge, maxAge },
         },
       ]);
       const result = service.create(teacher, classId, {
@@ -260,13 +258,10 @@ describe('AssignmentsService — teacher', () => {
     repository.playableVersions.mockImplementation(async (ids: string[]) =>
       ids.map((id) => ({
         ...version(id),
-        activity: {
-          ...version(id).activity,
-          ageGroup: {
-            name: 'Age group',
-            minAge: id === v1 ? 4 : 5,
-            maxAge: id === v1 ? 5 : 6,
-          },
+        ageGroup: {
+          name: 'Age group',
+          minAge: id === v1 ? 4 : 5,
+          maxAge: id === v1 ? 5 : 6,
         },
       })),
     );
@@ -307,7 +302,7 @@ describe('AssignmentsService — teacher', () => {
       service.create(teacher, classId, input),
     ).resolves.toBeDefined();
     repository.playableVersions.mockResolvedValueOnce([
-      { ...version(v1), activity: { ...version(v1).activity, ageGroup: null } },
+      { ...version(v1), ageGroup: null },
     ] as never);
     await expect(service.create(teacher, classId, input)).rejects.toMatchObject(
       {
@@ -524,5 +519,82 @@ describe('AssignmentsService — child', () => {
     await expect(
       service.requestReplay(child, randomUUID()),
     ).resolves.toMatchObject({ status: 'PENDING' });
+  });
+});
+
+describe('AssignmentsService — ADAPTIVE (one version per activity per child)', () => {
+  const activityId = randomUUID();
+  const adaptiveRow = (
+    recipientRow: ReturnType<typeof setup>['recipientRow'],
+    own: string[],
+    versions: string[],
+  ) => {
+    const row = recipientRow({ versions });
+    return {
+      ...row,
+      games: own.map((versionId) => ({ versionId })),
+      assignment: { ...row.assignment, allocation: 'ADAPTIVE' },
+    };
+  };
+
+  it('shows and opens only the versions given to this child', async () => {
+    const { service, forChildRows, recipientRow, child, v1, v2 } = setup();
+    forChildRows.push(adaptiveRow(recipientRow, [v2], [v1, v2]) as never);
+    const [work] = await service.forChild(child);
+    expect(work.games.map((game) => game.versionId)).toEqual([v2]);
+    await expect(service.playableVersionIds(child.childId)).resolves.toEqual(new Set([v2]));
+  });
+
+  it('refuses to start a version given to another child', async () => {
+    const { service, repository, classId, child, recipientRow, v1, v2 } = setup();
+    const row = adaptiveRow(recipientRow, [], [v1, v2]);
+    repository.findRecipientGame.mockResolvedValueOnce({
+      ...row,
+      assignment: { ...row.assignment, classId, source: 'TEACHER' },
+    });
+    await expect(
+      service.requirePlayableAssignment(child.childId, row.assignment.assignmentId, v1),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('stores the union of given versions and checks each child only against their own versions', async () => {
+    const { service, repository, classId, an, binh, v1, v2, dobs } = setup();
+    dobs.set(binh, '2023-01-01'); // Too young for the "Lá" versions.
+    const base = {
+      source: 'TEACHER' as const,
+      classId,
+      createdBy: teacher.userId,
+      title: 'Theo năng lực',
+      note: '',
+      opensAt: at(12),
+      dueAt: null,
+      targetType: 'CHILDREN' as const,
+      targetLabel: '2 trẻ',
+      childIds: [an, binh],
+      activityIds: [activityId],
+    };
+    const entry = (childId: string, versionId: string | null) => ({
+      childId,
+      activityId,
+      versionId,
+      targetDifficulty: 'EASY' as const,
+      chosenBy: 'SYSTEM' as const,
+      reason: 'Độ khó mục tiêu: Dễ.',
+    });
+    // A child given nothing is allowed; the age check covers only given versions.
+    await service.createAdaptive({ ...base, allocations: [entry(an, v1), entry(binh, null)] });
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        versionIds: [v1],
+        childIds: [an, binh],
+        adaptive: { activityIds: [activityId], allocations: [entry(an, v1), entry(binh, null)] },
+      }),
+    );
+    await expect(
+      service.createAdaptive({ ...base, allocations: [entry(an, v1), entry(binh, v2)] }),
+    ).rejects.toMatchObject(problem('ASSIGNMENT_AGE_MISMATCH'));
+    await expect(
+      service.createAdaptive({ ...base, allocations: [entry(an, null), entry(binh, null)] }),
+    ).rejects.toMatchObject(problem('ADAPTIVE_NO_VERSION'));
   });
 });

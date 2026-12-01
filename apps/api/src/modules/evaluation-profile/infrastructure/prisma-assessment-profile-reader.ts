@@ -308,6 +308,21 @@ export class PrismaAssessmentProfileReader {
   }
 
   /**
+   * The play contexts a viewer may draw on for this child, without reading the profile: school and
+   * home, or school only for staff without the guardian's sharing consent. The caller has checked
+   * that the viewer may act for the child (class recipient or managed child).
+   */
+  async contexts(
+    viewer: AssessmentProfileViewer,
+    childId: string,
+  ): Promise<AssessmentContext[]> {
+    const hidden = await this.prisma.$transaction((tx) =>
+      this.homeHidden(tx, viewer, childId),
+    );
+    return hidden ? ['SCHOOL'] : ['SCHOOL', 'HOME'];
+  }
+
+  /**
    * The stored profile combines school and home practice. Staff may see it only while the
    * guardian's sharing consent is in force; a school-created child without consent who has home
    * sessions is shown a profile rebuilt from school sessions (BR-15, FR-3.6 AC-03).

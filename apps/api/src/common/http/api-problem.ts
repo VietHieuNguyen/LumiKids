@@ -222,6 +222,19 @@ const problems = {
     'Nhóm tuổi của trò chơi không khớp với tuổi của trẻ vào ngày mở bài. Hãy chọn trò phù hợp hoặc điều chỉnh người nhận.',
   ],
   AGE_GROUP_INVALID: [422, 'Nhóm tuổi không tồn tại.'],
+  ADAPTIVE_NO_VERSION: [
+    422,
+    'Chưa trẻ nào có phiên bản phù hợp với các hoạt động đã chọn. Hãy tạo thêm phiên bản (đúng nhóm tuổi và độ khó) hoặc chọn hoạt động khác.',
+  ],
+  ADAPTIVE_OVERRIDE_INVALID: [
+    422,
+    'Phiên bản đổi tay phải thuộc đúng hoạt động, còn dùng được và hợp tuổi của trẻ. Hãy tải lại bảng phân bổ.',
+  ],
+  ACTIVITY_UNKNOWN: [422, 'Hoạt động không tồn tại trong danh mục.'],
+  GAME_TYPE_UNSUPPORTED: [
+    422,
+    'Loại trò chơi này chưa có hoạt động trong danh mục. Hãy nhờ quản trị viên kiểm tra dữ liệu hệ thống.',
+  ],
   INVITE_INVALID: [
     404,
     'Lời mời không còn hiệu lực (sai mã, đã hết hạn, bị thu hồi hoặc đã dùng hết).',

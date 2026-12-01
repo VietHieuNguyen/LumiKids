@@ -118,7 +118,12 @@ function Summary({ detail }: { detail: AssignmentDetail }) {
         <div className="flex justify-between gap-3"><dt className="text-ink-soft">Hạn</dt><dd className="font-semibold">{detail.dueAt ? formatDateTime(detail.dueAt) : "Không hạn"}</dd></div>
       </dl>
       {detail.note && <p className="mt-4 rounded-2xl bg-sun-soft p-3 text-sm">“{detail.note}”</p>}
-      <h3 className="mt-5 text-sm font-bold">Trò chơi</h3>
+      {detail.allocation === "ADAPTIVE" && (
+        <p className="mt-4 rounded-2xl bg-leaf-soft p-3 text-sm">
+          Giao theo năng lực: mỗi bé nhận một phiên bản của từng hoạt động, đúng độ khó mục tiêu lúc giao.
+        </p>
+      )}
+      <h3 className="mt-5 text-sm font-bold">{detail.allocation === "ADAPTIVE" ? "Các phiên bản đã giao" : "Trò chơi"}</h3>
       <ol className="mt-2 space-y-2">
         {detail.games.map((game, index) => (
           <li key={game.versionId} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-2.5">
@@ -239,7 +244,10 @@ function Recipients({
       <ul className="divide-y divide-line">
         {visible.map((recipient) => {
           const done = new Set(recipient.completedVersionIds);
-          const missing = detail.games.filter((game) => !done.has(game.versionId));
+          // ADAPTIVE: only the versions given to this child count.
+          const own = detail.games.filter((game) => recipient.versionIds.includes(game.versionId));
+          const missing = own.filter((game) => !done.has(game.versionId));
+          const given = detail.allocations.filter((row) => row.childId === recipient.childId);
           return (
             <li key={recipient.childId} className="flex items-start gap-3 py-4">
               {editable && recipient.inClass && (
@@ -255,9 +263,18 @@ function Recipients({
                   <StatusPill tone={completionTones[recipient.completionStatus]}>{completionLabels[recipient.completionStatus]}</StatusPill>
                 </div>
                 <p className="mt-1 text-sm text-ink-soft">
-                  <span className="font-semibold text-ink">{detail.games.length - missing.length}/{detail.games.length} trò đã xong</span>
+                  <span className="font-semibold text-ink">{own.length - missing.length}/{own.length} trò đã xong</span>
                   {!recipient.inClass ? " · Đã chuyển lớp" : recipient.extendedUntil ? ` · Được chơi đến ${formatDateTime(recipient.extendedUntil)}` : ""}
                 </p>
+                {given.length > 0 && (
+                  <ul className="mt-1 text-xs text-ink-soft">
+                    {given.map((row) => (
+                      <li key={row.activityId}>
+                        {row.activityName}: {row.versionName ? `${row.versionName} · ${row.chosenBy === "ADULT" ? "giáo viên chọn" : row.reason}` : "chưa có trò phù hợp"}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {missing.length > 0 && (
                   <details className="mt-2 text-sm text-ink-soft">
                     <summary className="min-h-11 cursor-pointer rounded-lg py-3 font-medium text-ink [overflow-wrap:anywhere]">

@@ -39,7 +39,9 @@ const detailSelect = {
         select: {
           versionId: true,
           gameType: true,
-          activity: { select: { name: true, status: true } },
+          versionNumber: true,
+          status: true,
+          activity: { select: { name: true } },
         },
       },
     },

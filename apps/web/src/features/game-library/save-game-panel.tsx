@@ -1,10 +1,15 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { catalogActivity } from "@lumikids/shared";
 import type { AgeGroup, GameDifficulty, SavedGameDetail, Skill } from "@lumikids/shared";
 import type { GeneratedGame } from "../game-creation/types";
 import { GameLibraryApi, libraryError } from "./api";
 
+/**
+ * Saves the reviewed game as a new version of its built-in activity. The activity (name) and the one
+ * criterion it assesses come from the game type; the adult chooses the age group and may add a note.
+ */
 export function SaveGamePanel({
   api,
   game,
@@ -18,10 +23,9 @@ export function SaveGamePanel({
   libraryHref: string;
   disabled: boolean;
 }) {
-  const [name, setName] = useState("");
+  const activity = catalogActivity(game.gameType);
   const [description, setDescription] = useState("");
   const [skills, setSkills] = useState<Skill[]>([]);
-  const [codes, setCodes] = useState<string[]>(game.gameType === "NON_STANDARD_MEASUREMENT" ? ["44"] : game.gameType === "SHAPE_RECOGNITION" ? ["45"] : game.gameType === "TIME_SEQUENCE" ? ["48"] : game.gameType === "CLOCK_TIME" ? ["49"] : game.gameType === "QUANTITY" ? ["42"] : game.gameType === "QUANTITY_COMPARISON_CHANGE" ? ["43"] : []);
   const [ageGroups, setAgeGroups] = useState<AgeGroup[]>([]);
   const [ageGroupId, setAgeGroupId] = useState("");
   const [review, setReview] = useState(false);
@@ -45,9 +49,7 @@ export function SaveGamePanel({
         if (abort.signal.aborted) return;
         setSkills(value);
         setAgeGroups(groups);
-        setCatalogError(
-          value.length ? "" : "Danh mục Chuẩn và Chỉ số chưa được thiết lập.",
-        );
+        setCatalogError(value.length ? "" : "Danh mục Chuẩn và Chỉ số chưa được thiết lập.");
       })
       .catch((failure) => {
         if (!abort.signal.aborted) setCatalogError(libraryError(failure));
@@ -57,18 +59,11 @@ export function SaveGamePanel({
       });
     return () => abort.abort();
   }, [api, retry]);
+  const criterion = skills
+    .flatMap((skill) => skill.criterions)
+    .find((entry) => entry.criterionCode === activity.criterionCode);
   async function save() {
-    if (
-      busy ||
-      disabled ||
-      !difficulty ||
-      !review ||
-      !name.trim() ||
-      !codes.length ||
-      !ageGroupId ||
-      saved
-    )
-      return;
+    if (busy || disabled || !difficulty || !review || !ageGroupId || saved) return;
     const abort = new AbortController();
     operation.current = abort;
     setBusy(true);
@@ -77,11 +72,9 @@ export function SaveGamePanel({
       const result = await api.save(
         {
           saveRequestId: requestId,
-          name,
           description,
           difficulty,
           ageGroupId,
-          criterionCodes: game.gameType === "NON_STANDARD_MEASUREMENT" ? ["44"] : game.gameType === "SHAPE_RECOGNITION" ? ["45"] : game.gameType === "TIME_SEQUENCE" ? ["48"] : game.gameType === "CLOCK_TIME" ? ["49"] : codes,
           content: game.gameContent,
           previewToken: game.generation.preview.token,
           reviewConfirmed: true,
@@ -106,11 +99,11 @@ export function SaveGamePanel({
             Kho trò chơi chung
           </p>
           <h2 className="mt-2 font-display text-2xl font-bold text-ink">
-            Lưu trò chơi đã duyệt
+            Lưu phiên bản mới của “{activity.name}”
           </h2>
           <p className="mt-2 text-sm leading-6 text-ink-soft">
-            Chọn một chỉ số mà trò chơi này đánh giá. Mọi giáo viên có thể mở
-            và dùng lại trò đã lưu.
+            Trò chơi được lưu thành một phiên bản của hoạt động “{activity.name}”, số phiên bản
+            tăng tự động và ghi “Tạo bởi” bạn. Mọi giáo viên có thể dùng lại.
           </p>
         </div>
         <Link href={libraryHref} className="asset-button-secondary">
@@ -118,36 +111,38 @@ export function SaveGamePanel({
         </Link>
       </div>
       {saved ? (
-        <div
-          role="status"
-          className="mt-5 rounded-2xl bg-leaf-soft p-5 text-ink"
-        >
+        <div role="status" className="mt-5 rounded-2xl bg-leaf-soft p-5 text-ink">
           <strong>Đã lưu “{saved.name}” vào kho.</strong>
           <p className="mt-2 text-sm">
-            Nội dung, độ khó và chỉ số đánh giá đã được lưu lại.
+            Nội dung, độ khó, nhóm tuổi và chỉ số đánh giá đã được lưu lại.
           </p>
-          <Link
-            className="asset-button-primary mt-4"
-            href={`${libraryHref}/${saved.versionId}`}
-          >
-            Mở trò chơi đã lưu →
+          <Link className="asset-button-primary mt-4" href={`${libraryHref}/${saved.versionId}`}>
+            Mở phiên bản đã lưu →
           </Link>
         </div>
       ) : (
         <>
           <fieldset disabled={busy || disabled} className="mt-6 space-y-5">
+            <div className="rounded-2xl border border-line p-4 text-sm leading-6">
+              <p>
+                <strong>Hoạt động:</strong> {activity.name}
+              </p>
+              <p>
+                <strong>Chỉ số đánh giá:</strong> Chỉ số {activity.criterionCode}
+                {criterion ? `. ${criterion.description}` : ""}
+              </p>
+              {loading && <p role="status">Đang tải danh mục…</p>}
+              {catalogError && (
+                <div className="asset-error mt-3" role="alert">
+                  {catalogError}
+                  <button type="button" className="asset-text-button ml-3" onClick={() => setRetry((n) => n + 1)}>
+                    Thử lại
+                  </button>
+                </div>
+              )}
+            </div>
             <label className="block text-sm font-semibold">
-              Tên trò chơi <span className="text-berry">*</span>
-              <input
-                className="asset-input mt-2"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={200}
-                placeholder="Ví dụ: Bé tìm đúng môi trường sống"
-              />
-            </label>
-            <label className="block text-sm font-semibold">
-              Ghi chú cho giáo viên{" "}
+              Ghi chú phiên bản{" "}
               <span className="font-normal text-ink-soft/70">· tùy chọn</span>
               <textarea
                 className="asset-input mt-2"
@@ -155,7 +150,7 @@ export function SaveGamePanel({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 maxLength={1000}
-                placeholder="Mục tiêu, cách hướng dẫn hoặc lưu ý khi tổ chức…"
+                placeholder="Điểm khác của phiên bản này, cách hướng dẫn hoặc lưu ý khi tổ chức…"
               />
             </label>
             <div>
@@ -183,74 +178,6 @@ export function SaveGamePanel({
                 ))}
               </div>
             </div>
-            <div>
-              <h3 className="text-sm font-bold">
-                Chỉ số đánh giá <span className="text-berry">*</span>
-              </h3>
-              <p className="mt-1 text-xs leading-5 text-ink-soft">
-                Mỗi trò chơi đánh giá đúng một chỉ số. Khi trẻ chơi xong, hệ thống
-                tính điểm của lượt chơi cho chỉ số này.
-              </p>
-              {loading && (
-                <p className="mt-3 text-sm" role="status">
-                  Đang tải danh mục…
-                </p>
-              )}
-              {catalogError && (
-                <div className="asset-error mt-3" role="alert">
-                  {catalogError}
-                  <button
-                    type="button"
-                    className="asset-text-button ml-3"
-                    onClick={() => setRetry((n) => n + 1)}
-                  >
-                    Thử lại
-                  </button>
-                </div>
-              )}
-              <div className="mt-3 space-y-3">
-                {skills.filter(skill => !["QUANTITY","QUANTITY_COMPARISON_CHANGE"].includes(game.gameType) || skill.skillCode === "15").map((skill) => (
-                  <details
-                    key={skill.skillCode}
-                    open
-                    className="rounded-2xl border border-line p-4"
-                  >
-                    <summary className="cursor-pointer text-sm font-bold text-ink">
-                      Chuẩn {skill.skillCode} · {skill.name}
-                    </summary>
-                    <p className="mt-2 text-xs leading-5 text-ink-soft">
-                      {skill.description}
-                    </p>
-                    <div className="mt-3 space-y-2">
-                      {skill.criterions.filter(c => !["QUANTITY","QUANTITY_COMPARISON_CHANGE"].includes(game.gameType) || c.criterionCode === (game.gameType === "QUANTITY"?"42":"43")).map((c) => (
-                        <label
-                          key={c.criterionCode}
-                          className={`flex cursor-pointer gap-3 rounded-xl border p-3 text-sm leading-6 ${codes.includes(c.criterionCode) ? "border-leaf bg-leaf-soft" : "border-line hover:bg-cream"}`}
-                        >
-                          <input
-                            type="radio"
-                            name="criterion"
-                            className="mt-1 h-4 w-4 shrink-0 accent-leaf"
-                            checked={codes.includes(c.criterionCode)}
-                            disabled={game.gameType === "NON_STANDARD_MEASUREMENT" || game.gameType === "SHAPE_RECOGNITION" || game.gameType === "CLOCK_TIME" || game.gameType === "TIME_SEQUENCE"}
-                            onChange={() => setCodes([c.criterionCode])}
-                          />
-                          <span>
-                            <strong>Chỉ số {c.criterionCode}.</strong>{" "}
-                            {c.description}
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  </details>
-                ))}
-              </div>
-              <p className="mt-3 text-sm font-medium text-leaf">
-                {codes.length
-                  ? `Đã chọn chỉ số ${codes.join(", ")}.`
-                  : "Chưa chọn chỉ số."}
-              </p>
-            </div>
             <label className="flex cursor-pointer gap-3 rounded-xl bg-sun-soft p-4 text-sm leading-6 text-[#805b13]">
               <input
                 type="checkbox"
@@ -259,8 +186,8 @@ export function SaveGamePanel({
                 className="mt-1 h-4 w-4 shrink-0 accent-leaf"
               />
               <span>
-                Tôi đã kiểm tra hình ảnh, hướng dẫn, đáp án và sự phù hợp với
-                chỉ số đã chọn.
+                Tôi đã kiểm tra hình ảnh, hướng dẫn, đáp án và sự phù hợp với chỉ số{" "}
+                {activity.criterionCode}.
               </span>
             </label>
           </fieldset>
@@ -277,20 +204,10 @@ export function SaveGamePanel({
           <button
             type="button"
             className="lumi-button-sun mt-5"
-            disabled={
-              busy ||
-              disabled ||
-              loading ||
-              !!catalogError ||
-              !difficulty ||
-              !review ||
-              !name.trim() ||
-              !codes.length ||
-              !ageGroupId
-            }
+            disabled={busy || disabled || loading || !!catalogError || !difficulty || !review || !ageGroupId}
             onClick={() => void save()}
           >
-            {busy ? "Đang lưu…" : "Lưu vào kho trò chơi"}
+            {busy ? "Đang lưu…" : "Lưu phiên bản vào kho"}
           </button>
           <p className="mt-3 text-xs text-ink-soft">
             Lưu không gọi lại AI và không thay đổi lượt chơi hiện tại.

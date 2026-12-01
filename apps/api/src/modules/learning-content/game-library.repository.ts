@@ -8,13 +8,10 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 const include = {
-  activity: {
-    include: {
-      creator: { select: { fullName: true } },
-      ageGroup: {
-        select: { ageGroupId: true, name: true, minAge: true, maxAge: true },
-      },
-    },
+  activity: { select: { name: true, criterionCode: true } },
+  creator: { select: { fullName: true } },
+  ageGroup: {
+    select: { ageGroupId: true, name: true, minAge: true, maxAge: true },
   },
   criterions: { select: { criterionCode: true } },
 } as const;
@@ -43,67 +40,88 @@ export class GameLibraryRepository {
     });
   }
   findRequest(createdBy: string, saveRequestId: string) {
-    return this.prisma.activity.findUnique({
+    return this.prisma.activityVersion.findUnique({
       where: { createdBy_saveRequestId: { createdBy, saveRequestId } },
-      include: {
-        versions: {
-          select: { versionId: true },
-          orderBy: { versionNumber: 'desc' },
-          take: 1,
-        },
-      },
+      select: { versionId: true, saveFingerprint: true },
     });
   }
-  async create(userId: string, input: SaveGameInput, saveFingerprint: string) {
-    return this.prisma.activity.create({
-      data: {
-        name: input.name,
-        description: input.description,
-        ageGroupId: input.ageGroupId,
-        createdBy: userId,
-        saveRequestId: input.saveRequestId,
-        saveFingerprint,
-        versions: {
-          create: {
-            versionNumber: 1,
-            instruction: input.content.instruction,
-            difficulty: input.difficulty,
-            gameType: input.content.gameType,
-            completionRule: input.content.completionRule,
-            content: input.content as Prisma.InputJsonValue,
-            criterions: {
-              create: input.criterionCodes.map((criterionCode) => ({
-                criterionCode,
-              })),
-            },
-          },
+  /**
+   * Saves a new version of the built-in activity: the next version number of that activity and the
+   * activity's single criterion. A save racing for the same number fails with P2002 (the caller retries).
+   */
+  create(
+    userId: string,
+    input: SaveGameInput,
+    saveFingerprint: string,
+    activity: { activityId: string; criterionCode: string },
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const latest = await tx.activityVersion.findFirst({
+        where: { activityId: activity.activityId },
+        orderBy: { versionNumber: 'desc' },
+        select: { versionNumber: true },
+      });
+      return tx.activityVersion.create({
+        data: {
+          activityId: activity.activityId,
+          versionNumber: (latest?.versionNumber ?? 0) + 1,
+          description: input.description,
+          createdBy: userId,
+          ageGroupId: input.ageGroupId,
+          saveRequestId: input.saveRequestId,
+          saveFingerprint,
+          instruction: input.content.instruction,
+          difficulty: input.difficulty,
+          gameType: input.content.gameType,
+          completionRule: input.content.completionRule,
+          content: input.content as Prisma.InputJsonValue,
+          criterions: { create: { criterionCode: activity.criterionCode } },
         },
-      },
-      include: { versions: { select: { versionId: true }, take: 1 } },
+        select: { versionId: true },
+      });
+    });
+  }
+  /** Built-in activities with their active versions per difficulty. */
+  async activities() {
+    const [activities, counts] = await Promise.all([
+      this.prisma.activity.findMany({ orderBy: { activityId: 'asc' } }),
+      this.prisma.activityVersion.groupBy({
+        by: ['activityId', 'difficulty'],
+        where: { status: 'ACTIVE' },
+        _count: { _all: true },
+      }),
+    ]);
+    return activities.map((activity) => {
+      const versionCounts = { EASY: 0, MEDIUM: 0, HARD: 0 };
+      for (const row of counts)
+        if (row.activityId === activity.activityId) versionCounts[row.difficulty] = row._count._all;
+      return {
+        activityId: activity.activityId,
+        name: activity.name,
+        gameType: activity.gameType,
+        criterionCode: activity.criterionCode,
+        versionCounts,
+      };
     });
   }
   async list(query: GameLibraryQuery, userId: string, canManageAll: boolean) {
     const where: Prisma.ActivityVersionWhereInput = {
       gameType: query.gameType,
       difficulty: query.difficulty,
-      activity: {
-        status: query.status,
-        ...(query.ageGroupId ? { ageGroupId: query.ageGroupId } : {}),
-        ...(query.mine === 'true' ||
-        (query.status === 'ARCHIVED' && !canManageAll)
-          ? { createdBy: userId }
-          : {}),
-        ...(query.search
-          ? {
-              OR: [
-                { name: { contains: query.search, mode: 'insensitive' } },
-                {
-                  description: { contains: query.search, mode: 'insensitive' },
-                },
-              ],
-            }
-          : {}),
-      },
+      status: query.status,
+      ...(query.ageGroupId ? { ageGroupId: query.ageGroupId } : {}),
+      ...(query.mine === 'true' || (query.status === 'ARCHIVED' && !canManageAll)
+        ? { createdBy: userId }
+        : {}),
+      ...(query.search
+        ? {
+            OR: [
+              { activity: { name: { contains: query.search, mode: 'insensitive' } } },
+              { description: { contains: query.search, mode: 'insensitive' } },
+              { creator: { fullName: { contains: query.search, mode: 'insensitive' } } },
+            ],
+          }
+        : {}),
       ...(query.skillCode || query.criterionCode
         ? {
             criterions: {
@@ -119,7 +137,10 @@ export class GameLibraryRepository {
       this.prisma.activityVersion.findMany({
         where,
         include,
-        orderBy: [{ createdAt: 'desc' }, { versionId: 'desc' }],
+        orderBy: [
+          { activityId: 'asc' },
+          { versionNumber: 'desc' },
+        ],
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),
@@ -137,7 +158,7 @@ export class GameLibraryRepository {
   }
   findPlayable(versionId: string) {
     return this.prisma.activityVersion.findFirst({
-      where: { versionId, activity: { status: 'ACTIVE' } },
+      where: { versionId, status: 'ACTIVE' },
       select: playableSelect,
     });
   }
@@ -151,7 +172,7 @@ export class GameLibraryRepository {
     const where: Prisma.ActivityVersionWhereInput = {
       versionId: { in: [...versionIds] },
       gameType: query.gameType,
-      activity: { status: 'ACTIVE' },
+      status: 'ACTIVE',
     };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.activityVersion.findMany({
@@ -176,16 +197,23 @@ export class GameLibraryRepository {
   ageGroupExists(ageGroupId: string) {
     return this.prisma.ageGroup.count({ where: { ageGroupId } });
   }
-  setAgeGroup(activityId: string, ageGroupId: string) {
-    return this.prisma.activity.update({
-      where: { activityId },
+  setAgeGroup(versionId: string, ageGroupId: string) {
+    return this.prisma.activityVersion.update({
+      where: { versionId },
       data: { ageGroupId },
     });
   }
-  setStatus(activityId: string, status: 'ACTIVE' | 'ARCHIVED') {
-    return this.prisma.activity.update({
-      where: { activityId },
+  setStatus(versionId: string, status: 'ACTIVE' | 'ARCHIVED') {
+    return this.prisma.activityVersion.update({
+      where: { versionId },
       data: { status },
+    });
+  }
+  /** The built-in activity of a game type (seeded by migration). */
+  activityFor(gameType: Prisma.ActivityVersionCreateInput['gameType']) {
+    return this.prisma.activity.findUnique({
+      where: { gameType },
+      select: { activityId: true, criterionCode: true },
     });
   }
 }
