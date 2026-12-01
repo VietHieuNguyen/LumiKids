@@ -126,7 +126,7 @@ describe('Game generation HTTP (offline)', () => {
       .auth(token, { type: 'bearer' })
       .expect(200);
     expect(available.body.data).toEqual([
-      { id: spatialRows[2].id, name: 'Con sư tử' },
+      { id: spatialRows[2].id, name: 'Con sư tử', category: 'ANIMAL' },
     ]);
     const generated = await request(app.getHttpServer())
       .post(base)

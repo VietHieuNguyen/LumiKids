@@ -5,6 +5,19 @@ export const SPATIAL_ZONES = ["TOP", "BOTTOM", "LEFT", "RIGHT", "FRONT", "BEHIND
 export const spatialZoneSchema = z.enum(SPATIAL_ZONES);
 export type SpatialZoneId = z.infer<typeof spatialZoneSchema>;
 export const SPATIAL_MAX_QUESTIONS = 5;
+/**
+ * Pictures a child can place around the box: animals, fruit and everyday items (normal pictures,
+ * not shadows). The content keeps the `animal` field name for the placed picture (schema v1).
+ */
+export const SPATIAL_OBJECT_CATEGORIES = ["ANIMAL", "FRUIT", "OBJECT", "SCHOOL_SUPPLY", "TOY", "HOUSEHOLD", "KITCHENWARE"] as const;
+export type SpatialObjectCategory = (typeof SPATIAL_OBJECT_CATEGORIES)[number];
+/** How the authoring form groups them. */
+export const SPATIAL_OBJECT_GROUPS: Record<SpatialObjectCategory, "Con vật" | "Hoa quả" | "Đồ vật"> = {
+  ANIMAL: "Con vật", FRUIT: "Hoa quả", OBJECT: "Đồ vật", SCHOOL_SUPPLY: "Đồ vật", TOY: "Đồ vật", HOUSEHOLD: "Đồ vật", KITCHENWARE: "Đồ vật",
+};
+export function isSpatialObjectCategory(value: unknown): value is SpatialObjectCategory {
+  return typeof value === "string" && (SPATIAL_OBJECT_CATEGORIES as readonly string[]).includes(value);
+}
 export const SPATIAL_LABELS: Record<SpatialZoneId, string> = {
   TOP: "phía trên", BOTTOM: "phía dưới", LEFT: "bên trái", RIGHT: "bên phải",
   FRONT: "phía trước", BEHIND: "phía sau", INSIDE: "bên trong",

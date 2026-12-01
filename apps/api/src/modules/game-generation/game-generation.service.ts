@@ -1,5 +1,6 @@
 import {
   composeSpatialPosition,
+  SPATIAL_SEARCH_TERMS,
   spatialPool,
 } from './spatial-position-composition.js';
 import { ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
@@ -610,11 +611,15 @@ export class GameGenerationService {
   /** Chỉ số 49: the adult's typed times, no picture and no model call (no tokens). */
   async spatialAssetChoices(user: Principal) {
     const pool = spatialPool(
-      await this.assets.generationCandidates(user, ['reference_box', 'animal']),
+      await this.assets.generationCandidates(user, SPATIAL_SEARCH_TERMS),
     );
     if (!pool.open || !pool.closed)
       throw new ApiProblem('SPATIAL_ASSETS_INSUFFICIENT');
-    return pool.animals.map(({ id, name }) => ({ id, name }));
+    return pool.animals.map(({ id, name, attributes }) => ({
+      id,
+      name,
+      category: (attributes as { category: string }).category,
+    }));
   }
 
   private async composeSpatialGame(
@@ -624,10 +629,10 @@ export class GameGenerationService {
   ) {
     if (!input.spatialPosition)
       throw new ApiProblem('SPATIAL_QUESTION_INVALID');
-    const candidates = await this.assets.generationCandidates(user, [
-      'reference_box',
-      'animal',
-    ]);
+    const candidates = await this.assets.generationCandidates(
+      user,
+      SPATIAL_SEARCH_TERMS,
+    );
     const content = composeSpatialPosition(input.spatialPosition, candidates);
     const current = await this.assets.generationAssets(
       user,

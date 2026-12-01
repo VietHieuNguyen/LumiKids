@@ -1,4 +1,6 @@
 import {
+  isSpatialObjectCategory,
+  SPATIAL_OBJECT_CATEGORIES,
   spatialBoundsSchema,
   spatialOptionsSchema,
   spatialPointSchema,
@@ -23,6 +25,13 @@ function metadata(asset: SpatialAsset): Record<string, unknown> {
     ? (asset.attributes as Record<string, unknown>)
     : {};
 }
+/** Asset search terms: the reference boxes and every placeable category (exact metadata match). */
+export const SPATIAL_SEARCH_TERMS = [
+  'reference_box',
+  ...SPATIAL_OBJECT_CATEGORIES.map(
+    (category) => `"category": "${category.toLowerCase()}"`,
+  ),
+];
 export function spatialPool(assets: readonly SpatialAsset[]) {
   const active = assets
     .filter((asset) => asset.status === 'ACTIVE')
@@ -37,9 +46,10 @@ export function spatialPool(assets: readonly SpatialAsset[]) {
   return {
     open: reference('OPEN'),
     closed: reference('CLOSED'),
+    // Placeable pictures: animals, fruit and everyday items (normal pictures only).
     animals: active.filter(
       (asset) =>
-        metadata(asset).category === 'ANIMAL' &&
+        isSpatialObjectCategory(metadata(asset).category) &&
         metadata(asset).variant === 'NORMAL',
     ),
   };
@@ -84,7 +94,7 @@ export function composeSpatialPosition(
     schemaVersion: 1,
     gameType: 'SPATIAL_POSITION',
     instruction:
-      'Bé hãy kéo con vật tới vị trí được yêu cầu rồi bấm Hoàn thành nhé!',
+      'Bé hãy kéo hình tới vị trí được yêu cầu rồi bấm nút xong nhé!',
     boxes: {
       OPEN: {
         assetId: pool.open.id,
