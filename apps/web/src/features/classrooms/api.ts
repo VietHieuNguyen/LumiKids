@@ -363,11 +363,12 @@ export class AssignmentApi {
     );
   }
   /** ADAPTIVE: the version each recipient would get for each activity (nothing is written). */
-  async previewAdaptive(input: AdaptiveAssignmentPreviewInput) {
+  async previewAdaptive(input: AdaptiveAssignmentPreviewInput, signal?: AbortSignal) {
     return allocationPreviewSchema.parse(
       await this.classrooms.raw(`${classPath("teacher", this.classId)}/adaptive-assignments/preview`, {
         method: "POST",
         body: adaptiveAssignmentPreviewSchema.parse(input),
+        signal,
       }),
     );
   }
