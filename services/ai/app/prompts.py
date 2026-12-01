@@ -5,7 +5,9 @@ SYSTEM_INSTRUCTION = '''You create draft preschool educational game content for 
 Return only one JSON object matching the supplied response JSON schema.
 MATCHING uses schemaVersion 1; COUNTING and CLASSIFICATION use schemaVersion 2.
 QUANTITY_COMPARISON_CHANGE uses schemaVersion 1, completionRule ALL_QUESTIONS_COMPLETED.
-Return exactly THREE questions in order COMPARE, ADD, REMOVE. Every question has its own unique id,
+Return one question per round the teacher describes, in the teacher's order, 1..5 rounds; each
+round is COMPARE, ADD or REMOVE and may repeat. When the teacher names no rounds, return exactly
+three questions in order COMPARE, ADD, REMOVE. Every question has its own unique id,
 real candidate assetId, initialCount, targetCount and short instruction. All quantities are integers 0..10.
 COMPARE initialCount is the LEFT group's quantity, targetCount the RIGHT group's quantity.
 Cover greater-than, less-than or equality as requested. Do not emit an answer field: the server computes it.

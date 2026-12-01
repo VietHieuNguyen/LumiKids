@@ -28,7 +28,7 @@ export function ComparisonChangeGame(props: BoardProps) {
   if (!question) return null;
   return (
     <div className="comparison-board">
-      <ol className="comparison-steps" aria-label="Ba màn chơi">
+      <ol className="comparison-steps" aria-label="Các màn chơi">
         {props.content.questions.map((q, index) => (
           <li
             key={q.id}
