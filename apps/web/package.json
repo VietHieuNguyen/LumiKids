@@ -10,7 +10,7 @@
     "lint": "eslint",
     "test": "pnpm test:game-assets && pnpm test:landing && pnpm test:game-runtime && pnpm test:savanna-scene && pnpm test:game-preview && pnpm test:game-creation && pnpm test:gameplay && pnpm test:classrooms && pnpm test:voice && pnpm test:comparison-change && pnpm test:assessment-profile && pnpm test:recommendations && pnpm test:measurement && pnpm test:shape-recognition && pnpm test:clock-time && pnpm test:time-sequence && pnpm test:adaptive-assignment",
     "test:classrooms": "node --experimental-default-type=module --experimental-strip-types --test tests/classrooms.test.mjs",
-    "test:gameplay": "node --experimental-default-type=module --experimental-strip-types --test tests/gameplay.test.mjs",
+    "test:gameplay": "node --experimental-default-type=module --experimental-strip-types --test tests/gameplay.test.mjs tests/presence.test.mjs",
     "test:game-creation": "pnpm --filter @lumikids/shared build && node --import ./tests/register-tsx.mjs --test tests/game-creation.test.mjs",
     "test:game-preview": "pnpm --filter @lumikids/shared build && node --import ./tests/register-tsx.mjs --test tests/game-preview.test.mjs",
     "test:game-assets": "node --experimental-default-type=module --experimental-strip-types --test tests/game-assets.test.mjs",

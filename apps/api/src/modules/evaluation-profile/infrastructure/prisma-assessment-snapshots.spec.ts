@@ -138,7 +138,28 @@ describe('Assessment snapshot persistence', () => {
       .mockImplementation(() => {});
     let committed = false;
     const tx = {
-      playSession: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+      playSession: {
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        // Started 20 s before completion, no heartbeat since: one in-sync interval.
+        findUniqueOrThrow: vi.fn().mockResolvedValue({
+          status: 'COMPLETED',
+          startedAt: new Date(time.getTime() - 20_000),
+          activeMs: 0,
+          syncGapCount: 0,
+          lastSyncAt: null,
+          presence: 'ACTIVE',
+        }),
+        update: vi.fn().mockResolvedValue({}),
+        // abandon() reads the running session's clock first.
+        findUnique: vi.fn().mockResolvedValue({
+          status: 'IN_PROGRESS',
+          startedAt: time,
+          activeMs: 0,
+          syncGapCount: 0,
+          lastSyncAt: null,
+          presence: 'ACTIVE',
+        }),
+      },
       interactionEvent: { createMany: vi.fn().mockResolvedValue({ count: 1 }) },
       criterionEvaluation: { create: vi.fn().mockResolvedValue({}) },
     };
@@ -186,10 +207,18 @@ describe('Assessment snapshot persistence', () => {
     expect(tx.criterionEvaluation.create).toHaveBeenCalledOnce();
     expect(tx.playSession.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
+        data: expect.objectContaining({ status: 'COMPLETED' }),
+      }),
+    );
+    expect(tx.playSession.update).toHaveBeenCalledWith(
+      expect.objectContaining({
         data: expect.objectContaining({
-          status: 'COMPLETED',
+          activeMs: 20_000,
+          dataCompleteness: 'COMPLETE',
           performance: expect.objectContaining({
             assessmentProfilePending: true,
+            activeDurationSeconds: 20,
+            dataCompleteness: 'COMPLETE',
           }),
         }),
       }),

@@ -1,6 +1,7 @@
 import type {
   GameDifficulty,
   GameInteraction,
+  PlayPresence,
   PlaySessionStatus,
   SessionPerformance,
 } from '@lumikids/shared';
@@ -57,7 +58,17 @@ export abstract class PlaySessionRepository {
   ): Promise<string[]>;
   /** False when another request changed the session first (optimistic concurrency). */
   abstract commitAppend(commit: AppendCommit): Promise<boolean>;
+  /** The child left: ABANDONED, with the interaction time up to now and its completeness. */
   abstract abandon(sessionId: string): Promise<void>;
+  /**
+   * Presence heartbeat of a running session (FR-3.6 AC-05): advances its interaction clock.
+   * Ignored once the session has ended.
+   */
+  abstract recordPresence(
+    sessionId: string,
+    state: PlayPresence,
+    at: Date,
+  ): Promise<void>;
   /**
    * The criterion a version is assessed for. A version has exactly one; versions saved before
    * that rule may have several, and the first by code is used.

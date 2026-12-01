@@ -638,6 +638,8 @@ export class ClassroomsRepository {
           startedAt: true,
           endedAt: true,
           performance: true,
+          activeMs: true,
+          dataCompleteness: true,
           evaluation: {
             select: {
               criterionCode: true,

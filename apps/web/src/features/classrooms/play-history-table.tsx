@@ -3,9 +3,11 @@ import type { PlayHistoryPage } from "@lumikids/shared";
 import { gameTypeLabels } from "../game-library/labels";
 import { StatusPill } from "./classroom-ui";
 import { EvaluationCell } from "./evaluation-cell";
-import { formatDateTime, formatDuration, playStatusLabels } from "./format";
+import { formatDateTime, formatPlayTime, playStatusLabels } from "./format";
 
 const playTones = { COMPLETED: "green", ABANDONED: "slate", IN_PROGRESS: "blue" } as const;
+/** Lost connection or abnormal end: the record may miss part of the play (FR-3.6 AC-05). */
+const interruptedLabel = "Dữ liệu chưa đầy đủ";
 
 /** A child's play sessions with their stored score, newest first, paged (teacher, admin and family views). */
 export function PlayHistoryTable({ data, loading, page, onPage }: { data: PlayHistoryPage; loading: boolean; page: number; onPage: (page: number) => void }) {
@@ -17,9 +19,10 @@ export function PlayHistoryTable({ data, loading, page, onPage }: { data: PlayHi
         <div className="flex flex-wrap gap-2">
           <StatusPill tone="slate">{item.context === "HOME" ? "Ở nhà" : "Ở lớp"}</StatusPill>
           <StatusPill tone={playTones[item.status]}>{playStatusLabels[item.status]}</StatusPill>
+          {item.dataCompleteness === "INTERRUPTED" && <StatusPill tone="amber">{interruptedLabel}</StatusPill>}
         </div>
         <p className="text-xs text-ink-soft">{gameTypeLabels[item.gameType]} · {formatDateTime(item.startedAt)}</p>
-        <p className="text-xs text-ink-soft">Thời lượng: {formatDuration(item.startedAt, item.endedAt) ?? "—"} · {item.attemptCount} lần chọn</p>
+        <p className="text-xs text-ink-soft">Thời gian tương tác: {formatPlayTime(item) ?? "—"} · {item.attemptCount} lần chọn</p>
         <EvaluationCell evaluation={item.evaluation} />
       </li>)}
     </ul>}
@@ -30,7 +33,7 @@ export function PlayHistoryTable({ data, loading, page, onPage }: { data: PlayHi
             <tr>
               <th className="px-4 py-2 font-medium sm:px-2">Trò chơi</th>
               <th className="px-2 py-2 font-medium">Bắt đầu</th>
-              <th className="px-2 py-2 font-medium">Thời lượng</th>
+              <th className="px-2 py-2 font-medium">Thời gian tương tác</th>
               <th className="px-2 py-2 text-right font-medium">Số lần chọn</th>
               <th className="px-2 py-2 font-medium">Kết quả</th>
               <th className="px-2 py-2 font-medium">Điểm · mức · nhận xét</th>
@@ -49,10 +52,11 @@ export function PlayHistoryTable({ data, loading, page, onPage }: { data: PlayHi
                   </span>
                 </td>
                 <td className="px-2 py-3 tabular-nums">{formatDateTime(item.startedAt)}</td>
-                <td className="px-2 py-3">{formatDuration(item.startedAt, item.endedAt) ?? "—"}</td>
+                <td className="px-2 py-3">{formatPlayTime(item) ?? "—"}</td>
                 <td className="px-2 py-3 text-right tabular-nums">{item.attemptCount}</td>
                 <td className="px-2 py-3">
                   <StatusPill tone={playTones[item.status]}>{playStatusLabels[item.status]}</StatusPill>
+                  {item.dataCompleteness === "INTERRUPTED" && <span className="mt-1 block"><StatusPill tone="amber">{interruptedLabel}</StatusPill></span>}
                 </td>
                 <td className="px-2 py-3 align-top">
                   <EvaluationCell evaluation={item.evaluation} />

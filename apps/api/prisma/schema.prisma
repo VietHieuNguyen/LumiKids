@@ -329,6 +329,16 @@ enum PlaySessionStatus {
   ABANDONED
 }
 
+enum PlayPresence {
+  ACTIVE
+  PAUSED
+}
+
+enum DataCompleteness {
+  COMPLETE
+  INTERRUPTED
+}
+
 enum InteractionEventType {
   SELECT_CHOICE
   MATCH_DROP
@@ -376,6 +386,14 @@ model PlaySession {
   lastEventAt      DateTime?               @db.Timestamptz(3)
   /// SessionPerformance value object, written once when the session completes.
   performance      Json?                   @db.JsonB
+  /// FR-3.6 AC-05: interaction time from the sync rhythm (heartbeats + event batches); paused or
+  /// hidden time and lost-connection gaps are not counted. Older sessions keep 0 and a null completeness.
+  activeMs         Int                     @default(0)
+  syncGapCount     Int                     @default(0)
+  presence         PlayPresence            @default(ACTIVE)
+  lastSyncAt       DateTime?               @db.Timestamptz(3)
+  /// Set when the session ends: INTERRUPTED after a lost connection or an abnormal end.
+  dataCompleteness DataCompleteness?
   interactions     InteractionEvent[]
   evaluation       CriterionEvaluation?
 

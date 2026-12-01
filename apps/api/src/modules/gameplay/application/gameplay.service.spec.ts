@@ -140,6 +140,11 @@ class MemoryRepository extends PlaySessionRepository {
     if (session?.status === 'IN_PROGRESS') session.status = 'ABANDONED';
     return Promise.resolve();
   }
+  readonly presence: [string, string][] = [];
+  recordPresence(sessionId: string, state: 'ACTIVE' | 'PAUSED') {
+    this.presence.push([sessionId, state]);
+    return Promise.resolve();
+  }
 }
 
 function setup(source: 'TEACHER' | 'GUARDIAN' = 'TEACHER') {
@@ -370,5 +375,22 @@ describe('GameplayService (offline)', () => {
     await expect(
       service.submit(user, sessionId, [event('one')]),
     ).rejects.toEqual(problem('PLAY_SESSION_CLOSED'));
+  });
+
+  it("records presence only for the child's own running session", async () => {
+    const { service, repository, versionId, assignmentId, register } = setup();
+    const user = register();
+    const { sessionId } = await service.start(user, {
+      assignmentId,
+      versionId,
+      startRequestId: randomUUID(),
+    });
+    await service.presence(user, sessionId, 'PAUSED');
+    await expect(
+      service.presence(register(), sessionId, 'ACTIVE'),
+    ).rejects.toThrow('Không tìm thấy lượt chơi.');
+    await service.abandon(user, sessionId);
+    await service.presence(user, sessionId, 'ACTIVE'); // ended: ignored
+    expect(repository.presence).toEqual([[sessionId, 'PAUSED']]);
   });
 });

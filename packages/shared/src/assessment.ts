@@ -74,8 +74,15 @@ export const sessionPerformanceSchema = z.object({
   totalItemCount: z.number().int().min(0),
   finalizedItemCount: z.number().int().min(0),
   attemptCount: z.number().int().min(0),
-  /** Seconds from session start to completion; pauses are not tracked yet. */
+  /** Wall-clock seconds from session start to completion, pauses included. */
   completionDurationSeconds: z.number().min(0).nullable(),
+  /**
+   * Seconds the game was on screen with the sync rhythm (FR-3.6 AC-05): paused or hidden time and
+   * lost-connection gaps are left out. Absent on sessions recorded before it was measured.
+   */
+  activeDurationSeconds: z.number().min(0).optional(),
+  /** Whether the interaction record is complete; absent on older sessions. */
+  dataCompleteness: z.enum(["COMPLETE", "INTERRUPTED"]).optional(),
   criterionCode: z.string().nullable(),
   criterionPerformance: criterionPerformanceSchema,
   /**

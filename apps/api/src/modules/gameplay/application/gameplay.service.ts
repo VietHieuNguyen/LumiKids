@@ -14,6 +14,7 @@ import type {
   GameContent,
   GameInteraction,
   PlayableGameQuery,
+  PlayPresence,
   PlaySessionView,
   StartPlaySessionInput,
   SubmitInteractionsResult,
@@ -206,6 +207,20 @@ export class GameplayService {
     const saved = await this.sessions.findById(sessionId);
     if (!saved) throw new NotFoundException();
     return view(saved);
+  }
+
+  /**
+   * Presence heartbeat (FR-3.6 AC-05): the game is on screen (ACTIVE) or hidden (PAUSED). The
+   * server keeps the clock; a finished session ignores it.
+   */
+  async presence(
+    child: ChildPrincipal,
+    sessionId: string,
+    state: PlayPresence,
+  ): Promise<void> {
+    const session = await this.owned(child, sessionId, 'SUBMIT_OWN_INTERACTIONS');
+    if (session.status !== 'IN_PROGRESS') return;
+    await this.sessions.recordPresence(sessionId, state, new Date());
   }
 
   /** SessionPerformance and score from the server-verified events of the completing batch. */
