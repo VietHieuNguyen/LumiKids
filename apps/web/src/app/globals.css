@@ -1,3 +1,4 @@
+@import "../features/game-runtime/components/spatial-scene.css";
 @import "tailwindcss";
 @import "../features/game-runtime/components/time-sequence-game.css";
 @import "../features/game-runtime/components/clock-time-game.css";

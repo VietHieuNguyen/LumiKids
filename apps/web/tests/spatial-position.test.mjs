@@ -6,6 +6,12 @@ import { SPATIAL_ZONES, spatialZones, snapZone, scenePoint, releaseZone, boxStat
 import { SpatialScene } from "../src/features/game-runtime/components/spatial-scene.tsx";
 import { SpatialPositionOptions, spatialPrompt } from "../src/features/game-creation/spatial-position-options.tsx";
 import { spatialAssetChoices, spatialFrontPolygon } from "../src/features/game-creation/spatial-assets.ts";
+import { GameCreator, gameCreationOptions } from "../src/features/game-creation/game-creator.tsx";
+import { GameGenerationApi, validateGameRequest, parseGeneratedGame } from "../src/features/game-creation/api.ts";
+import { createGameCreationController } from "../src/features/game-creation/controller.ts";
+import { SpatialPositionGame } from "../src/features/game-runtime/components/spatial-position-game.tsx";
+import { demoContents } from "../src/features/game-runtime/demo-content.ts";
+import { createInitialState } from "@lumikids/shared";
 
 test("seven independent zones hit their anchors identically at mobile and desktop sizes", () => {
   for (const width of [360, 768, 1280]) {
@@ -68,4 +74,29 @@ test("five-question editor offers teacher prompts and disables adding a sixth qu
   assert.match(html, /disabled="">\+ Thêm phiên \(5\/5\)/);
   assert.equal((html.match(/<fieldset/g) ?? []).length, 5);
   for (const zone of SPATIAL_ZONES) assert.ok(spatialPrompt("con sư tử", zone).includes("vật chuẩn"));
+});
+
+test("the real create screen lists spatial position and validates 1–5 configured questions", () => {
+  assert.ok(gameCreationOptions.some((option) => option.type === "SPATIAL_POSITION"));
+  const html = render(h(GameCreator, { api: new GameGenerationApi("fixture"), onUnauthorized() {} }));
+  assert.match(html, /Vị trí trong không gian/);
+  const spatialPosition = { questions: [{ animalAssetId: crypto.randomUUID(), zoneId: "FRONT" }] };
+  assert.deepEqual(validateGameRequest({ gameType: "SPATIAL_POSITION", prompt: "x", spatialPosition }).spatialPosition, spatialPosition);
+  assert.throws(() => validateGameRequest({ gameType: "SPATIAL_POSITION", prompt: "x", spatialPosition: { questions: [] } }));
+});
+
+test("a generated spatial preview uses the regular draft and post-preview difficulty flow", async () => {
+  const content = demoContents.SPATIAL_POSITION;
+  const generated = { gameType: "SPATIAL_POSITION", gameContent: content, generation: { requestId: crypto.randomUUID(), model: "deterministic", attempts: 0, reviewRequired: true, warnings: [], validatedAt: new Date().toISOString(), preview: { token: "fixture-proof", expiresAt: new Date(Date.now() + 60000).toISOString() } } };
+  assert.equal(parseGeneratedGame(generated, "SPATIAL_POSITION").gameContent.gameType, "SPATIAL_POSITION");
+  const calls = [];
+  const controller = createGameCreationController({ async generate(input) { calls.push(input); return generated; } });
+  const spatialPosition = { questions: content.questions.map((question) => ({ animalAssetId: question.animal.assetId, zoneId: question.zoneId })) };
+  assert.equal(await controller.generate({ gameType: "SPATIAL_POSITION", prompt: "x", spatialPosition }), true);
+  assert.equal(controller.getSnapshot().draft.difficulty, null);
+  controller.setDifficulty("MEDIUM");
+  assert.equal(controller.getSnapshot().draft.difficulty, "MEDIUM");
+  assert.equal(calls.length, 1);
+  const html = render(h(SpatialPositionGame, { content, state: createInitialState(content), assetUrls: {}, onAction() {} }));
+  assert.match(html, /Bé hãy đặt con sư tử phía trước chiếc hộp nhé!/);
 });

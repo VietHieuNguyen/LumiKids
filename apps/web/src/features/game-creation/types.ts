@@ -13,6 +13,7 @@ export interface PatternGenerationOptions {
 export interface GenerateGameInput {
   gameType: GameType;
   prompt: string;
+  spatialPosition?: { questions: import("@lumikids/shared").SpatialQuestionSpec[] };
   timeSequence?: { stages: import("@lumikids/shared").TimeSequenceStageSpec[] };
   /** PATTERN only: the rules and number of sequences the adult chose. */
   pattern?: PatternGenerationOptions;

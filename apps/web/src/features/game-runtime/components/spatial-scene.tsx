@@ -16,13 +16,14 @@ export interface SpatialSceneProps extends Pick<RendererCommonProps, "assetUrls"
   frontPolygon?: readonly ScenePoint[];
   instruction: string;
   progress: { current: number; total: number };
+  referenceState?: "OPEN" | "CLOSED";
   disabled?: boolean;
   feedback?: string;
   onReadInstruction: () => void;
   onConfirm: (zoneId: SpatialZoneId) => void;
 }
 
-export function SpatialScene({ animal, boxes, frontPolygon, instruction, progress, disabled = false, feedback, onReadInstruction, onConfirm, ...assets }: SpatialSceneProps) {
+export function SpatialScene({ animal, boxes, frontPolygon, instruction, progress, referenceState = "CLOSED", disabled = false, feedback, onReadInstruction, onConfirm, ...assets }: SpatialSceneProps) {
   const [zoneId, setZoneId] = useState<SpatialZoneId | null>(null);
   const [drag, setDrag] = useState<ScenePoint | null>(null);
   const [hover, setHover] = useState<SpatialZoneId | null>(null);
@@ -31,7 +32,7 @@ export function SpatialScene({ animal, boxes, frontPolygon, instruction, progres
   const pointer = useRef<{ id: number; origin: ScenePoint; moved: boolean } | null>(null);
   const titleId = useId();
   const zone = spatialZones.find((entry) => entry.zoneId === zoneId);
-  const boxState = boxStateForZone(drag ? hover : zoneId);
+  const boxState = referenceState === "OPEN" ? "OPEN" : boxStateForZone(drag ? hover : zoneId);
   const boxId = boxes[boxState];
   const insideReady = Boolean(frontPolygon && frontPolygon.length >= 3 && assets.assetBounds?.[boxes.OPEN]);
   const selected = drag ?? zone?.renderPosition ?? SPATIAL_START;

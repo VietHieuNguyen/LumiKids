@@ -1,6 +1,7 @@
 /** Presentation geometry only. This is not a GameContent or server event contract. */
-export const SPATIAL_ZONES = ["TOP", "BOTTOM", "LEFT", "RIGHT", "FRONT", "BEHIND", "INSIDE"] as const;
-export type SpatialZoneId = (typeof SPATIAL_ZONES)[number];
+export { SPATIAL_ZONES, SPATIAL_LABELS } from "@lumikids/shared";
+import type { SpatialZoneId } from "@lumikids/shared";
+export type { SpatialZoneId } from "@lumikids/shared";
 export interface ScenePoint { x: number; y: number }
 export interface SpatialZone {
   zoneId: SpatialZoneId;
@@ -10,10 +11,6 @@ export interface SpatialZone {
   scale: number;
   layer: number;
 }
-export const SPATIAL_LABELS: Record<SpatialZoneId, string> = {
-  TOP: "phía trên", BOTTOM: "phía dưới", LEFT: "bên trái", RIGHT: "bên phải",
-  FRONT: "phía trước", BEHIND: "phía sau", INSIDE: "bên trong",
-};
 export const SPATIAL_START: ScenePoint = { x: 0.16, y: 0.82 };
 export const BOX_RECT = { x: 0.32, y: 0.23, width: 0.36, height: 0.42 };
 

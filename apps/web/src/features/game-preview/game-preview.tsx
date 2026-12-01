@@ -25,6 +25,7 @@ export interface GamePreviewProps extends RuntimeCallbacks {
 }
 function getAssetLabels(content: GameContent): Map<string, string> {
   // The clock face is drawn by the runtime: no picture to label.
+  if (content.gameType === "SPATIAL_POSITION") return new Map([[content.boxes.OPEN.assetId, "Hộp mở"], [content.boxes.CLOSED.assetId, "Hộp đóng"], ...content.questions.map((question) => [question.animal.assetId, question.animal.label] as [string, string])]);
   if (content.gameType === "CLOCK_TIME") return new Map();
   // Activity pictures stay generic so a label never tells the day.
   if (content.gameType === "TIME_SEQUENCE")

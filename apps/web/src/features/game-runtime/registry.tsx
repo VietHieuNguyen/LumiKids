@@ -1,3 +1,4 @@
+import { SpatialPositionGame } from "./components/spatial-position-game";
 import type { ReactNode } from "react";
 import type { GameType } from "@lumikids/shared";
 import type { GameRendererProps } from "./components/types";
@@ -14,6 +15,10 @@ import { ClockTimeGame } from "./components/clock-time-game";
 
 // A small exhaustive registry; each renderer receives its own narrowed content/state.
 export const gameRegistry = {
+  SPATIAL_POSITION: { label: "Vị trí trong không gian", render: ({ content, state, ...props }: GameRendererProps) => {
+    if (content.gameType !== "SPATIAL_POSITION" || state.gameType !== "SPATIAL_POSITION") throw new Error("Invalid spatial state");
+    return <SpatialPositionGame {...props} content={content} state={state} />;
+  } },
  QUANTITY_COMPARISON_CHANGE: {label:"So sánh · Thêm · Bớt",render:({content,state,...props}:GameRendererProps)=>{if(content.gameType!=="QUANTITY_COMPARISON_CHANGE"||state.gameType!=="QUANTITY_COMPARISON_CHANGE") throw new Error("Invalid comparison game state");return <ComparisonChangeGame content={content} state={state} {...props}/>;}},
   QUANTITY: { label: "Tách / Gộp số lượng", render: ({content,state,...props}:GameRendererProps) => { if(content.gameType!=="QUANTITY"||state.gameType!=="QUANTITY") throw new Error("Invalid quantity state"); return <QuantityGame {...props} content={content} state={state}/>; } },
   COUNTING: {

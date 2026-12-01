@@ -1,55 +1,69 @@
-# SPATIAL_POSITION — giao diện snap zones (CS 47)
+# Trò chơi Vị trí trong không gian — SPATIAL_POSITION (CS 47)
 
-## Phạm vi hiện tại
+## Tạo và lưu trong luồng chính
 
-Nhánh `feat/spatial-position-game`, triển khai theo yêu cầu chỉ làm frontend. Chưa có `SPATIAL_POSITION` trong GameContent canonical, engine shared, generation hoặc Prisma. Chưa đăng ký GameType giả vào registry và chưa gửi event/API mới.
+Trang `/admin/games/create` và `/teacher/games/create` có loại **Vị trí trong không gian** trong cùng danh sách các trò khác. Chọn học liệu con vật, vị trí cho từng câu; nút **+ Thêm phiên** thêm câu hỏi, tối đa **5 câu hỏi / phiên bản**. Mỗi câu có một con vật và một yêu cầu. Form hiển thị prompt mẫu theo cấu hình, ví dụ “Hãy dùng học liệu Con sư tử, sắp xếp vị trí của nó ở phía trước vật chuẩn.”
 
-Xem thử tại `/admin/game-preview/spatial-position`, hoặc nút trên `/admin/game-preview`. Trang dùng quyền `READ_GAME_ASSETS` và các API đọc GameAsset hiện có. Giáo viên hiện không có quyền đọc kho học liệu thô; không mở thêm quyền này để nối tạm. Bản thử không lưu kho, không tạo PlaySession và không chấm ScoreCE.
+Bấm **Tạo trò chơi vị trí trong không gian** để server dựng nội dung xác định, không gọi Gemini. Nội dung được chơi thử ngay trong màn tạo trò. Giáo viên chọn độ khó sau khi ưng ý với preview, xác nhận duyệt và lưu phiên bản vào Activity **Vị trí trong không gian**, Chỉ số **47**. Độ khó là nhãn chung của ActivityVersion, không thay đổi đáp án hoặc gọi lại generation.
 
-Mỗi phiên là một câu hỏi, tối đa 5 câu hỏi trong một phiên bản. Form có nút thêm/xóa phiên, chọn con vật, chọn quan hệ và câu prompt mẫu theo dữ liệu đã chọn, ví dụ: “Hãy dùng học liệu Con sư tử, sắp xếp vị trí của nó ở phía trước vật chuẩn.” Prompt hiện là gợi ý hiển thị, chưa gửi LLM hoặc generation. Giáo viên chọn một độ khó chung cho phiên bản sau khi tạo và chơi thử; chưa thêm thao tác lưu khi backend chưa hỗ trợ.
+`/admin/game-preview/spatial-position` vẫn là bàn thử giao diện dành cho người có quyền đọc kho ảnh, không phải lối tạo/lưu chính.
 
-## Hình học và thao tác
+## Contract canonical
 
-`game-runtime/model/spatial-zones.ts` định nghĩa 7 vùng TOP, BOTTOM, LEFT, RIGHT, FRONT, BEHIND, INSIDE. Mỗi vùng có bounding region, anchor nhận thả, render position, scale và layer. Tọa độ chuẩn hóa 0–1, đổi từ pointer theo `getBoundingClientRect()` hiện tại. Bố cục giữ tỉ lệ 4:3; không lưu pixel.
+Nguồn: `packages/shared/src/game-content/spatial-position.schema.ts`.
 
-- Vùng nhận thả độc lập với đáp án. Hover màu tím trung tính; không đánh dấu vùng đúng.
-- Ngoài vùng: giữ vị trí trước; sai vùng vẫn được đặt.
-- Kéo chỉ cập nhật trạng thái UI. Nút Hoàn thành gọi callback với đúng zoneId đã chọn. Chưa có logic đánh giá trong callback bản thử.
-- Pointer capture, cancel/lost capture, reset, chạm vùng và bàn phím được hỗ trợ. Không có hint.
-- Đổi câu hỏi remount scene bằng key; render lại cùng câu không mất vị trí. URL học liệu được resolver hiện có làm mới và thử lại khi lỗi.
+- `schemaVersion: 1`, `gameType: SPATIAL_POSITION`, `instruction`, `completionRule: ALL_QUESTIONS_COMPLETED`.
+- `boxes.OPEN`: `assetId`, `bounds`, `frontPolygon`; `boxes.CLOSED`: `assetId`, `bounds`. Hình học hộp được chụp trong nội dung bất biến của phiên bản.
+- `questions[1..5]`: `id`, `animal: { assetId, label }`, `zoneId`, `instruction`. ID câu hỏi duy nhất; nội dung không có difficulty.
+- Quan hệ: `TOP`, `BOTTOM`, `LEFT`, `RIGHT`, `FRONT`, `BEHIND`, `INSIDE`.
+- Event `CONFIRM_SPATIAL_POSITION`: `sourceId` là ID câu hỏi, `zoneId` là vị trí trẻ chọn, cùng identity/result/attemptIndex theo contract interaction chung.
+- Không có hint. Nghe lại hoặc kéo đổi vị trí không tạo event.
 
-TOP đặt chân trên nắp hộp đóng. BOTTOM là phía dưới trong bố cục màn hình, không mô phỏng con vật chui dưới đáy hộp. FRONT dùng lớp con vật phía trước hộp. LEFT/RIGHT luôn theo hướng nhìn trẻ.
+Engine shared chỉ chấp nhận xác nhận cho câu hiện tại. Sai thì ở lại câu, đúng thì sang câu tiếp theo; câu cuối đúng thì hoàn thành. Server phát lại event để kiểm tra result và attemptIndex; cùng eventId nhưng zoneId khác bị từ chối. Mỗi câu là một nhiệm vụ chấm. ScoreCE giữ nguyên: `(F + 0,5R + 0,25H) / N × 100`, ở trò này H = 0. CE gắn CS 47; phạm vi hồ sơ và scopeVersion hiện có giữ nguyên.
 
-BEHIND dùng một ảnh con vật ở layer 1, hộp ở layer 2; anchor nâng đầu con vật khỏi mép nắp, che thân. Tay nắm kéo trong suốt ở layer cao hơn giúp kéo lại được khi thân bị che; chỉ có một ảnh con vật.
+## API và quyền
 
-INSIDE dùng hộp mở: ảnh hộp đầy đủ làm nền, con vật ở giữa, rồi vẽ lại riêng thành trước/nắp trước bằng SVG clipPath lấy từ metadata. Không tạo ảnh ghép mới. Polygon và ảnh dùng cùng hệ tọa độ ảnh gốc; viewBox dùng visualBounds, giữ tỉ lệ ảnh. Thiếu polygon hoặc bounds thì khóa vùng INSIDE và báo thiếu thông tin, không hiển thị sai.
+- `GET /api/v1/game-generation/spatial-position-assets`: danh sách `{ id, name }` của con vật hợp lệ, dùng quyền GENERATE_GAME_CONTENT. Không cấp READ_GAME_ASSETS cho giáo viên.
+- `POST /api/v1/game-generation/generate`: `{ gameType: "SPATIAL_POSITION", prompt: "Vị trí trong không gian", spatialPosition: { questions: [{ animalAssetId, zoneId }] } }`.
+- Phản hồi theo generation chung: nội dung, `model: deterministic`, `attempts: 0`, preview proof. Dùng luồng đọc ảnh preview có chữ ký hiện có.
+- Nest tìm hộp/con vật qua GameAssetService, kiểm tra ACTIVE, metadata vai trò, ảnh NORMAL; dựng lời đọc theo cấu hình rồi đọc lại học liệu trước khi cấp preview.
+- Lưu/giao/chơi dùng API kho, FIXED/ADAPTIVE và gameplay hiện có. Không tạo API scoring riêng, không đổi công thức đánh giá.
 
-## Metadata hai hộp
+## Snap zones và chiều sâu
 
-Đã cập nhật đúng hai học liệu hiện có trong DB dev theo quyền người dùng cho phép, giữ nguyên objectType và metadata cũ:
+`game-runtime/model/spatial-zones.ts` giữ bounding region, anchor nhận thả, render position, scale và layer cho từng vùng. Tọa độ chuẩn hóa 0–1 trong scene 4:3; đổi pointer theo kích thước scene thực. Các vùng nhận thả độc lập với đáp án.
 
-- `OPEN_CARDBOARD_BOX`: `boxState: OPEN`, `spatialRole: REFERENCE_BOX`, `visualBounds`, `spatialFrontPolygon`.
-- `CLOSE_CARDBOARD_BOX`: `boxState: CLOSED`, `spatialRole: REFERENCE_BOX`, `visualBounds`.
+- Hover tím trung tính; không đánh dấu đáp án. Thả ngoài vùng giữ vị trí trước. Đặt sai vùng vẫn được giữ lại.
+- Pointer capture, cancel/lost capture, touch, chạm vùng, bàn phím và reset được hỗ trợ. Chỉ nút Hoàn thành gửi action.
+- TOP đặt chân trên nắp hộp đóng. BOTTOM là phía dưới theo bố cục màn hình, không giả lập con vật chui xuyên đáy hộp. LEFT/RIGHT theo hướng nhìn trẻ.
+- FRONT vẽ con vật trước hộp. BEHIND vẽ một ảnh con vật sau hộp, nâng đầu khỏi mép nắp; tay nắm kéo trong suốt ở lớp cao giúp kéo lại khi thân bị che.
+- INSIDE dùng hộp mở: ảnh hộp nền → con vật → SVG clipPath vẽ lại riêng thành trước/nắp trước từ chính ảnh hộp. Không có ảnh ghép sẵn. Thiếu polygon/bounds thì không dựng cảnh “trong” sai.
+- Câu hỏi yêu cầu INSIDE dùng hộp mở ngay từ đầu. Các câu khác ưu tiên hộp đóng; khi trẻ tự chọn vùng INSIDE vẫn mở hộp để biểu diễn đúng vùng mà trẻ đã đặt.
 
-Trạng thái hộp được đọc từ metadata thực, không suy ra từ tên/objectType. ID và URL không hardcode trong mã frontend. Dữ liệu con vật lọc ACTIVE, `category: ANIMAL`, `variant: NORMAL`; không dùng ảnh bóng thay con vật.
+## Metadata học liệu
 
-Bản sao metadata trước khi sửa: `tmp/spatial-position/box-metadata-before.csv`. Ảnh gốc và hình kiểm tra lưu trong `tmp/spatial-position/`, không commit. Không chạy migration/seed/reset. Metadata dev không tự có trên máy khác; cần bổ sung qua công cụ quản lý học liệu hiện có.
+Đã bổ sung metadata đúng hai hộp trong DB dev theo quyền người dùng cho phép, giữ nguyên objectType:
 
-Đã đối chiếu trực quan với ảnh sư tử thật trong kho. Các dáng động vật có khoảng trắng, chiều cao hoặc vị trí đầu khác biệt cần kiểm tra thêm; backend nên trả visualBounds và có thể cần anchor riêng theo học liệu. Không khẳng định mọi động vật đã được kiểm tra trực quan.
+- OPEN_CARDBOARD_BOX: `boxState: OPEN`, `spatialRole: REFERENCE_BOX`, `visualBounds`, `spatialFrontPolygon`.
+- CLOSE_CARDBOARD_BOX: `boxState: CLOSED`, `spatialRole: REFERENCE_BOX`, `visualBounds`.
 
-## Phần cần Claude/backend bổ sung
+Không suy trạng thái hộp từ tên/objectType. Runtime không hardcode ID hoặc URL học liệu. Con vật lọc ACTIVE, `category: ANIMAL`, `variant: NORMAL`.
 
-1. Contract shared chính thức cho nội dung 1–5 câu hỏi: học liệu con vật, hộp chuẩn, quan hệ trong 7 giá trị, instruction từng câu. Tái sử dụng contract khi có; kiểu props hiện tại chỉ là presentation/form state.
-2. Action/event xác nhận mang zoneId (hoặc ánh xạ targetId thống nhất); server phát lại để tính result/attemptIndex, chống event trùng và giả kết quả. Drag không thành event. Không có REQUEST_HINT cho trò này.
-3. Generation từ cấu hình/prompt giáo viên, endpoint lấy học liệu dành cho quyền GENERATE_GAME_CONTENT, phân biệt hộp bằng metadata. INSIDE dùng hộp mở; các quan hệ còn lại ưu tiên hộp đóng.
-4. GameType, InteractionEventType, Activity catalog CS 47, migration và tính SessionPerformance theo câu hỏi; giữ công thức ScoreCE.
-5. Nối form vào luồng tạo → preview → chọn độ khó → lưu → giao → trẻ chơi. Dùng cơ chế voice và batch events hiện có khi nối GameContent chính thức; bản thử chỉ đọc instruction bằng SpeechSynthesis, không ghi kết quả.
-6. Chốt nhóm tuổi: system.md 6.1.2 yêu cầu bản thân ở 3–4, người khác ở 4–5, vật chuẩn ở 5–6. Trò hộp hiện là bản thử cho vật chuẩn, chưa đủ căn cứ nhận đáp ứng hai nhóm nhỏ.
+Sao lưu metadata trước sửa: `tmp/spatial-position/box-metadata-before.csv`. Ảnh và screenshot kiểm tra nằm trong tmp, không commit. Metadata dev không tự xuất hiện trên máy khác; cần bổ sung qua công cụ quản lý học liệu hiện có.
+
+Đã kiểm tra trực quan với sư tử trong kho. Dáng con vật có khoảng trắng hoặc đầu/chân khác biệt cần kiểm tra thêm và có thể cần visualBounds/anchor riêng. Không khẳng định mọi con vật đã được kiểm tra trực quan.
+
+## Migration và giới hạn
+
+Migration mới `20261203000200_spatial_position` chỉ thêm hai enum và INSERT Activity UUID `a0000000-0000-4000-8000-00000000000b` gắn CS 47. Không yêu cầu kho trống, không reset dữ liệu. **Chưa chạy migration vì yêu cầu ban đầu cấm chạy khi chưa được phép.** Cần áp dụng trước khi lưu ActivityVersion SPATIAL_POSITION và ghi event gameplay vào DB.
+
+Trò hộp biểu diễn vật chuẩn trên màn hình. Ma trận system.md 6.1.2 yêu cầu bản thân ở 3–4, người khác ở 4–5; không xem trò hộp là bằng chứng đã bao phủ hai yêu cầu đó. Quan sát trẻ tự di chuyển ngoài đời nằm ngoài phạm vi chấm của trò này. Không sửa system.md.
 
 ## Kiểm chứng
 
-- Test mới `apps/web/tests/spatial-position.test.mjs`: hình học 360/768/1280, thả ngoài vùng, đổi vùng sai, metadata hộp, lựa chọn con vật, render câu hỏi và giới hạn 5 phiên.
-- VERIFIED/RUN: `pnpm --filter web test:spatial-position`: 5/5 pass. Suite đã được nối vào `pnpm --filter web test`.
-- VERIFIED/RUN: toàn bộ các suite web hiện có pass; web typecheck pass; lint 0 lỗi, còn cảnh báo `ARCTIC_HOLDS` có sẵn.
-- VERIFIED/RUN: Chromium chạy fixture với component thật và ảnh thật: 7 vùng, chuột, cảm ứng, thả ngoài vùng, touch cancel, reset, submit và giữ trạng thái khi render lại. Đã xem ảnh desktop và mobile 360px cho vùng sau/trong; ảnh TOP/FRONT/BEHIND/INSIDE nằm trong tmp. Đây là kiểm tra component, chưa phải luồng đăng nhập → tạo/lưu/giao/chấm end-to-end.
-- VERIFIED/RUN: production build Next.js (webpack) pass trong bản sao tạm, có route `/admin/game-preview/spatial-position`. Không ghi đè `.next` của dev server. Build còn cảnh báo `metadataBase` của dự án.
+- Shared: 93 test pass, gồm schema/engine/voice/không hint; TypeScript narrowing pass.
+- API: 601 unit test và 90 e2e test pass. Có kiểm tra tạo trò không gọi AI, quyền giáo viên, preview proof, lưu đúng Activity/CS 47, replay chống giả kết quả, round-trip zoneId và ScoreCE 75 cho một câu đúng đầu tiên + một câu sửa đúng.
+- Web: toàn bộ suite pass, gồm 7 test spatial. Typecheck pass; lint không lỗi, còn cảnh báo ARCTIC_HOLDS có sẵn. API lint không lỗi, còn cảnh báo có sẵn.
+- Chromium trên route `/admin/games/create` với API fixture: thấy thẻ trò, tạo 5 câu, mở preview, chọn độ khó và hiển thị CS 47 ở panel lưu. Không ghi DB trong phép thử này. Component cũng đã được kiểm tra kéo chuột/cảm ứng, thả ngoài vùng, touch cancel, reset và giữ trạng thái ở desktop/mobile.
+- API build và production web build pass. Web build chạy trong bản sao tạm để không ghi đè `.next` của dev server. Smoke test chỉ đọc DB dev qua GameAssetRepository/GameAssetService thật tìm được 31 ảnh con vật, tạo hai câu FRONT/INSIDE với hộp thật, không ghi DB hoặc gọi model.
+- Chưa kiểm tra lưu/giao/chơi với DB sau migration; không chạy migration/seed/reset hoặc gọi Gemini trong phiên này.
