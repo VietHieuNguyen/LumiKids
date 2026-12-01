@@ -18,13 +18,14 @@ export const curriculumSchema = z.array(skillSchema);
 export const saveGameSchema = z
   .object({
     saveRequestId: z.uuid(),
-    name: z.string().trim().min(1).max(200),
+    /**
+     * Version note shown with the version ("Ghi chú phiên bản"). The name and the assessed criterion
+     * come from the built-in Activity of the game type (ACTIVITY_CATALOG); the adult picks neither.
+     */
     description: z.string().trim().max(1000).default(""),
     difficulty: gameDifficultySchema,
-    /** Target age group (FR-5.1 AC-01): e.g. AGE_5_6. */
+    /** Target age group of this version (FR-5.1 AC-01): e.g. AGE_5_6. */
     ageGroupId: z.string().min(1).max(20),
-    // One ActivityVersion is assessed for exactly one AssessmentCriterion.
-    criterionCodes: z.array(z.string().regex(/^\d{2}$/)).length(1),
     content: gameContentSchema,
     previewToken: z.string().min(1).max(20000),
     reviewConfirmed: z.literal(true),
@@ -59,7 +60,11 @@ export const savedGameSchema = z.object({
   activityId: z.uuid(),
   versionId: z.uuid(),
   versionNumber: z.number().int().positive(),
+  /** Base name of the built-in Activity ("Xem giờ"). */
+  activityName: z.string(),
+  /** Display name of this version: activity name + version number ("Xem giờ (v3)"). */
   name: z.string(),
+  /** Version note written by its creator. */
   description: z.string(),
   gameType: gameTypeSchema,
   difficulty: gameDifficultySchema,
