@@ -159,7 +159,8 @@ export class PrismaAssessmentSnapshots {
     });
     if (
       source?.status !== 'COMPLETED' ||
-      source.evaluation?.ruleVersion !== rules.sourceCriterionRuleVersion ||
+      !source.evaluation ||
+      !rules.sourceCriterionRuleVersions.includes(source.evaluation.ruleVersion) ||
       jsonField(source.performance, ASSESSMENT_PROFILE_PENDING) !== true
     )
       return;
@@ -370,7 +371,7 @@ export class PrismaAssessmentSnapshots {
       FROM "PlaySession" p
       JOIN "CriterionEvaluation" e USING ("sessionId")
       WHERE p."status" = 'COMPLETED' AND p."endedAt" <= ${asOf}
-        AND e."ruleVersion" = ${rules.sourceCriterionRuleVersion}
+        AND e."ruleVersion" = ANY(${[...rules.sourceCriterionRuleVersions]})
         AND p."ageGroup" IS NOT NULL AND p."context" IS NOT NULL AND p."difficulty" IS NOT NULL
       GROUP BY p."childId", p."ageGroup", e."criterionCode"
       ORDER BY p."childId", p."ageGroup", e."criterionCode"
@@ -497,7 +498,7 @@ export class PrismaAssessmentSnapshots {
       .filter(
         (row) =>
           row.ageGroup === scope.ageGroup &&
-          row.evaluation?.ruleVersion === rules.sourceCriterionRuleVersion &&
+          rules.sourceCriterionRuleVersions.includes(row.evaluation?.ruleVersion ?? '') &&
           jsonField(row.performance, ASSESSMENT_PROFILE_PENDING) === true,
       )
       .map((row) => row.sessionId);

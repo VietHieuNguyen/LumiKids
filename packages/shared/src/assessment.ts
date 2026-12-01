@@ -20,8 +20,12 @@ export const criterionPerformanceSchema = z.object({
   finalizedScoredItems: z.number().int().min(0),
   /** F: items solved on the first attempt. */
   firstAttemptCorrectCount: z.number().int().min(0),
-  /** R: items answered wrong first, then corrected without a hint. */
+  /** R: items answered wrong first, then corrected without a hint (all retries together). */
   retryCorrectCount: z.number().int().min(0),
+  /** R₂: of R, items correct on the second answer (rule ce-score-v3; absent in older evaluations). */
+  secondAttemptCorrectCount: z.number().int().min(0).optional(),
+  /** R₃: of R, items correct on the third answer (ce-score-v3). R₄₊ = R − R₂ − R₃ score nothing. */
+  thirdAttemptCorrectCount: z.number().int().min(0).optional(),
   /** H: items solved after the child asked for a hint (rule ce-score-v2; 0 in older evaluations). */
   hintCorrectCount: z.number().int().min(0).default(0),
   /** Hints requested in the session (at most one per item). */

@@ -218,9 +218,9 @@ export class PrismaPlaySessionRepository extends PlaySessionRepository {
   async commitAppend(commit: AppendCommit) {
     const completion = commit.completion;
     const now = completion?.completedAt ?? new Date();
-    const pending =
-      completion?.evaluation?.ruleVersion ===
-      assessmentProfileRules.sourceCriterionRuleVersion;
+    const pending = assessmentProfileRules.sourceCriterionRuleVersions.includes(
+      completion?.evaluation?.ruleVersion ?? '',
+    );
     let committed: boolean;
     try {
       committed = await this.prisma.$transaction(async (tx) => {

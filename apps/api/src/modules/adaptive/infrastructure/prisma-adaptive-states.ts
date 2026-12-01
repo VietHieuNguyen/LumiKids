@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma/client.js';
+import { assessmentProfileRules } from '../../evaluation-profile/domain/assessment-profile-rules.js';
 import { adaptiveRules as rules } from '../domain/adaptive-rules.js';
 import { replayAdaptiveState } from '../domain/adaptive-replay.js';
 import type {
@@ -9,8 +10,8 @@ import type {
 
 type Context = 'SCHOOL' | 'HOME';
 export const ALL_PLAY_CONTEXTS: readonly Context[] = ['SCHOOL', 'HOME'];
-/** Evaluations produced by this scoring rule are the only ADAPT-1 input. */
-const SOURCE_RULE_VERSION = 'ce-score-v2';
+/** Evaluations produced by these scoring rules are the only ADAPT-1 input (same as the profile). */
+const SOURCE_RULE_VERSIONS = [...assessmentProfileRules.sourceCriterionRuleVersions];
 
 export interface AdaptiveScope {
   childId: string;
@@ -49,7 +50,7 @@ export class PrismaAdaptiveStates {
         difficulty: { not: null },
         evaluation: {
           criterionCode: { in: [...criterionCodes] },
-          ruleVersion: SOURCE_RULE_VERSION,
+          ruleVersion: { in: SOURCE_RULE_VERSIONS },
           minimumItemsMet: true,
           score: { not: null },
           NOT: { level: 'LEVEL_0' },

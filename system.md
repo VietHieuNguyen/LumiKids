@@ -508,8 +508,9 @@ ChildDevelopmentProfile	Hồ sơ phát triển cá nhân hiển thị tổng h�
 Score có thể để trống (null) khi LEVEL_0 do thiếu bằng chứng; không được hiểu LEVEL_0 là Score = 0%. Mọi bản ghi CriterionEvaluation, CriterionState, SkillState và ChildDevelopmentProfile đều lưu kèm ageGroup ('3-4', '4-5', '5-6'), ruleVersion và scopeVersion. Summary định lượng do engine tạo được lưu riêng với phần diễn giải do LLM sinh.
 6.3. Công thức tính điểm và tổng hợp LEVEL
 6.3.1. CriterionEvaluation - Kết quả một phiên chơi
-ScoreCE = [(F + 0,5 × R + 0,25 × H) / N] × 100 (%)
-Trong đó: F = số nhiệm vụ đúng lần đầu không gợi ý; R = số nhiệm vụ sai rồi tự sửa đúng không gợi ý; H = số nhiệm vụ đúng sau gợi ý; N = tổng nhiệm vụ chấm điểm của chỉ số trong phiên. Nhiệm vụ chưa giải quyết đúng đóng góp 0 điểm nhưng vẫn nằm trong N khi phiên được đánh giá hợp lệ.
+ScoreCE = [(F + 0,5 × R₂ + 0,25 × R₃ + 0 × R₄₊ + 0,25 × H) / N] × 100 (%)   (ruleVersion ce-score-v3)
+Trong đó: F = số nhiệm vụ đúng lần đầu không gợi ý; R₂, R₃, R₄₊ = số nhiệm vụ sai rồi tự sửa đúng không gợi ý, lần lượt đúng ở lần trả lời thứ 2, thứ 3, từ thứ 4 trở đi (R = R₂ + R₃ + R₄₊); H = số nhiệm vụ đúng sau gợi ý (đã xin gợi ý thì tính H, không xét số lần sai trước hay sau gợi ý); N = tổng nhiệm vụ chấm điểm của chỉ số trong phiên. Số lần trả lời chỉ đếm câu trả lời của nhiệm vụ đó, không đếm lượt xin gợi ý. Nhiệm vụ chưa giải quyết đúng đóng góp 0 điểm nhưng vẫn nằm trong N khi phiên được đánh giá hợp lệ.
+Lý do giảm theo số lần sai (02/12/2026): ở ce-score-v2 mọi nhiệm vụ sửa đúng đều được 0,5 nên phiên không xin gợi ý luôn đạt ≥ 50% và quy tắc giảm độ khó của ADAPT-1 (< 40%) không xảy ra; trẻ thử lần lượt mọi lựa chọn cũng được nửa điểm. Hạn chế còn lại: nhiệm vụ chỉ có 3 lựa chọn vẫn cho điểm kỳ vọng khoảng 58% khi đoán ngẫu nhiên, nên bản Vừa/Khó nên có từ 4 lựa chọn. Mỗi phiên giữ đúng một CriterionEvaluation: phiên đã chấm bằng ce-score-v2 giữ nguyên điểm và vẫn là bằng chứng hợp lệ; phiên mới chấm bằng ce-score-v3.
 Mức đánh giá (LEVEL)	Điều kiện quy đổi điểm số
 LEVEL_0	Không đủ bằng chứng hợp lệ để xác định mức (Score có thể null).
 LEVEL_1	0% ≤ Score < 40%.
@@ -531,8 +532,9 @@ ScoreCDP = (ScoreSS15 + ScoreSS16 + ScoreSS17) / 3
 Khi tổng hợp, dùng giá trị Score chưa làm tròn; chỉ làm tròn để hiển thị (khuyến nghị 2 chữ số thập phân). Kết quả luôn lưu kèm ageGroup ('3-4', '4-5', '5-6'), ruleVersion và scopeVersion để truy vết khi trẻ chuyển nhóm tuổi hoặc khi quy tắc thay đổi.
 6.4. Ví dụ xuyên suốt từ một phiên chơi đến hồ sơ
 6.4.1. Tính CriterionEvaluation và CriterionState
-Xét trường hợp trẻ Mẫu giáo lớn (5-6 tuổi, ageGroup = '5-6') chơi một phiên thuộc Chỉ số 46 (sắp xếp theo quy tắc bậc 5-6 tuổi) với N = 6, F = 4, R = 1, H = 1:
+Xét trường hợp trẻ Mẫu giáo lớn (5-6 tuổi, ageGroup = '5-6') chơi một phiên thuộc Chỉ số 46 (sắp xếp theo quy tắc bậc 5-6 tuổi) với N = 6, F = 4, R₂ = 1, H = 1:
 ScoreCE = [(4 + 0,5 × 1 + 0,25 × 1) / 6] × 100 = 79,17% → LEVEL_3
+Nếu nhiệm vụ sửa đúng đó chỉ đúng ở lần trả lời thứ 3 (R₃ = 1 thay cho R₂): [(4 + 0,25 × 1 + 0,25 × 1) / 6] × 100 = 75,00%; nếu từ lần thứ 4 (R₄₊ = 1): [(4 + 0 + 0,25 × 1) / 6] × 100 ≈ 70,83%.
 Trong cửa sổ bằng chứng, trẻ có 3 phiên hợp lệ cùng ageGroup = '5-6', với Score lần lượt 91,67%, 79,17% và 45,83%:
 ScoreCS46 = (91,67 + 79,17 + 45,83) / 3 ≈ 72,22% → LEVEL_3
 Số liệu theo từng dạng nhiệm vụ (ví dụ ABAB, AABB, ABC) vẫn được giữ để AI phân tích điểm mạnh và khó khăn cụ thể; Score chung không thay thế việc xem lại bằng chứng chi tiết.

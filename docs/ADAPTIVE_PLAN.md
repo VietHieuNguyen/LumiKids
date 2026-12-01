@@ -23,7 +23,7 @@ Chốt với người dùng ngày 30/11/2026. Nguồn đặc tả: [system.md](.
 Tính cho mỗi trẻ + ageGroup + chỉ số thuộc phạm vi chấm tự động của nhóm tuổi.
 
 - Thang độ khó: `EASY → MEDIUM → HARD`. Chưa có trạng thái: `EASY`.
-- Bằng chứng xét: các phiên COMPLETED có CriterionEvaluation `ce-score-v2`, `minimumItemsMet`, cùng ageGroup, **ở đúng độ khó mục tiêu hiện tại** và **kết thúc sau lần đổi độ khó gần nhất**, trong 30 ngày gần nhất.
+- Bằng chứng xét: các phiên COMPLETED có CriterionEvaluation `ce-score-v2` hoặc `ce-score-v3` (từ 02/12/2026; v3 trừ điểm theo số lần sai nên quy tắc giảm < 40% xảy ra được cả ở trò không có gợi ý), `minimumItemsMet`, cùng ageGroup, **ở đúng độ khó mục tiêu hiện tại** và **kết thúc sau lần đổi độ khó gần nhất**, trong 30 ngày gần nhất.
 - **Tăng một bậc:** ít nhất 3 phiên như trên, trung bình ScoreCE ≥ 85% (LEVEL_4).
 - **Giảm một bậc:** ít nhất 2 phiên như trên, trung bình ScoreCE < 40% (LEVEL_1).
 - Còn lại giữ nguyên. Đang ở HARD không tăng, đang ở EASY không giảm.

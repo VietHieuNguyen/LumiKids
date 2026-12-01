@@ -20,7 +20,11 @@ const criteriaForFourToSix = {
  * Snapshots of scope v2 stay as history; profiles are recomputed under v3.
  */
 export const assessmentProfileRules = {
-  sourceCriterionRuleVersion: 'ce-score-v2',
+  /**
+   * Session scores the profile and ADAPT-1 read. ce-score-v3 (02/12/2026) is written from now on; a
+   * session keeps the one score it got (one evaluation per session), so v2 sessions still count.
+   */
+  sourceCriterionRuleVersions: ['ce-score-v2', 'ce-score-v3'] as readonly string[],
   ruleVersions: {
     criterionState: 'cs-score-v2',
     skillState: 'ss-score-v2',
