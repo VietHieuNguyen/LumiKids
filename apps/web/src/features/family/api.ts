@@ -2,6 +2,7 @@ import {
   allocationPreviewSchema,
   createAdaptiveFamilyActivitySchema,
   assessmentProfileResponseSchema,
+  assessmentTrendResponseSchema,
   recommendationsResponseSchema,
   familyActivityListSchema,
   familyActivitySchema,
@@ -33,6 +34,9 @@ export class FamilyApi {
   }
   async issueLoginCode(childId: string) {
     return issuedLoginCodeSchema.parse(await this.api.raw(`/family/children/${id(childId)}/login-code`, { method: "POST", body: {} }));
+  }
+  async assessmentTrend(childId: string, signal?: AbortSignal) {
+    return assessmentTrendResponseSchema.parse(await this.api.raw(`/family/children/${id(childId)}/assessment-profile/trend`, { signal }));
   }
   async assessmentProfile(childId: string, signal?: AbortSignal) {
     return assessmentProfileResponseSchema.parse(await this.api.raw(`/family/children/${id(childId)}/assessment-profile`, { signal }));

@@ -126,7 +126,7 @@ function ChildResults({
         </aside>
         <div className="min-w-0 space-y-6">
         {(scope === "admin" || profile.currentlyEnrolled) && (
-          <AssessmentProfilePanel childId={childId} load={(signal) => api.assessmentProfile(childId, signal, scope === "teacher" ? classId : undefined)} />
+          <AssessmentProfilePanel childId={childId} load={(signal) => api.assessmentProfile(childId, signal, scope === "teacher" ? classId : undefined)} loadTrend={(signal) => api.assessmentTrend(childId, signal, scope === "teacher" ? classId : undefined)} />
         )}
         {scope === "teacher" && profile.currentlyEnrolled && (
           <RecommendationsPanel
