@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
 import { createElement as h } from "react";
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { applyGameAction, createInitialState, currentTimeSequenceStage, timeSequenceStageSpec, timeSequenceStageSpecSchema } from "@lumikids/shared";
