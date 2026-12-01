@@ -174,7 +174,7 @@ function DetailContent({
                       Thông tin dành cho giáo viên
                     </h2>
                     <p className="mt-2 text-sm text-ink-soft">
-                      {game.creatorName} · Phiên bản {game.versionNumber} ·{" "}
+                      {game.activityName} · Phiên bản {game.versionNumber} · Tạo bởi {game.creatorName} ·{" "}
                       {new Date(game.createdAt).toLocaleDateString("vi-VN")}
                     </p>
                   </div>

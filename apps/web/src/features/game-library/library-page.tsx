@@ -23,6 +23,22 @@ const typeStyles = {
   CLOCK_TIME: { cover: "bg-[#e8f1fb]", badge: "bg-[#e8f1fb] text-[#2e5a86]" },
   TIME_SEQUENCE: { cover: "bg-[#fdf0e1]", badge: "bg-[#fdf0e1] text-[#8a5a1c]" },
 };
+/** Consecutive versions of one activity, in the order the API returns them. */
+function groupByActivity(items: SavedGame[]) {
+  const groups: { activityId: string; activityName: string; criterionCode: string; items: SavedGame[] }[] = [];
+  for (const item of items) {
+    const last = groups[groups.length - 1];
+    if (last && last.activityId === item.activityId) last.items.push(item);
+    else
+      groups.push({
+        activityId: item.activityId,
+        activityName: item.activityName,
+        criterionCode: item.criterions[0]?.criterionCode ?? "",
+        items: [item],
+      });
+  }
+  return groups;
+}
 function Cover({ api, game }: { api: GameLibraryApi; game: SavedGame }) {
   const [images, setImages] = useState<{ id: string; url: string }[]>([]);
   useEffect(() => {
@@ -449,8 +465,15 @@ function LibraryContent({
             </div>
           ) : (
             <>
+              {/* Versions of the same built-in activity are listed together (the API orders them so). */}
+              {groupByActivity(data.items).map((group) => (
+              <section key={group.activityId} className="mb-8" aria-label={`Hoạt động ${group.activityName}`}>
+              <h3 className="mb-3 font-display text-lg font-bold text-ink">
+                {group.activityName}{" "}
+                <span className="text-sm font-normal text-ink-soft">· Chỉ số {group.criterionCode} · {group.items.length} phiên bản</span>
+              </h3>
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {data.items.map((game) => (
+                {group.items.map((game) => (
                   <article
                     className="flex min-w-0 flex-col overflow-hidden rounded-3xl border border-line bg-paper shadow-sm transition-shadow hover:shadow-md"
                     key={game.versionId}
@@ -498,7 +521,7 @@ function LibraryContent({
                       </div>
                       <div className="mt-auto border-t border-line pt-4">
                         <p className="truncate text-xs text-ink-soft">
-                          {game.creatorName} ·{" "}
+                          Tạo bởi {game.creatorName} ·{" "}
                           {new Date(game.createdAt).toLocaleDateString("vi-VN")}
                         </p>
                         <Link
@@ -513,6 +536,8 @@ function LibraryContent({
                   </article>
                 ))}
               </div>
+              </section>
+              ))}
               {data.pagination.totalPages > 1 && <nav
                 className="mt-7 flex items-center justify-center gap-4"
                 aria-label="Phân trang kho trò chơi"
