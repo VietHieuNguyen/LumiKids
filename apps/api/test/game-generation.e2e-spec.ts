@@ -215,7 +215,7 @@ describe('Game generation HTTP (offline)', () => {
       .expect(401);
     expect(ai.generate).not.toHaveBeenCalled();
   });
-  it('generates three comparison/change questions with real assets, difficulty and per-question voice', async () => {
+  it('generates three comparison/change questions with real assets and per-question voice', async () => {
     const basket = {
       ...assetFixture,
       id: randomUUID(),
@@ -271,7 +271,6 @@ describe('Game generation HTTP (offline)', () => {
       .send({
         gameType: 'QUANTITY_COMPARISON_CHANGE',
         prompt: 'bóng',
-        comparisonDifficulty: 'HARD',
       })
       .expect(200);
     expect(
@@ -283,7 +282,8 @@ describe('Game generation HTTP (offline)', () => {
       'không',
     );
     expect(response.body.data.generation.preview.token).toBeTruthy();
-    expect(ai.generate.mock.calls[0][0].comparisonDifficulty).toBe('HARD');
+    // Difficulty is chosen by the adult after the preview, never sent to the model.
+    expect(ai.generate.mock.calls[0][0]).not.toHaveProperty('comparisonDifficulty');
   });
   it.each(['ROLE_ADMIN', 'ROLE_TEACHER'] as const)(
     'allows %s with GENERATE without READ_GAME_ASSETS',
