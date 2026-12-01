@@ -1,5 +1,7 @@
 import { spatialOptionsSchema } from "@lumikids/shared";
 import { parseMeasurementAssetChoices } from "./measurement-assets";
+import { parseReferenceAssetCatalog } from "./reference-assets";
+import type { ReferenceAssetCatalog } from "./reference-assets";
 import {
   gameContentSchema, MEASUREMENT_STAGE_KINDS, gameAssetIdSchema,
   quantityOptionsSchema, gameDifficultySchema,
@@ -344,6 +346,17 @@ export class GameGenerationApi {
       if (!record(choice) || !gameAssetIdSchema.safeParse(choice.id).success || typeof choice.name !== "string" || typeof choice.objectType !== "string" || typeof choice.phrase !== "string") return invalidResponse();
       return { id: choice.id as string, name: choice.name, objectType: choice.objectType, phrase: choice.phrase, image: choice.image === null ? null : parseAssetReadUrl(choice.image) };
     });
+  }
+  async referenceAssets(signal?: AbortSignal): Promise<ReferenceAssetCatalog> {
+    try {
+      return parseReferenceAssetCatalog(
+        await this.request("/reference-assets", undefined, signal, "GET"),
+      );
+    } catch (error) {
+      if (error instanceof GameGenerationApiError || (error instanceof DOMException && error.name === "AbortError"))
+        throw error;
+      return invalidResponse();
+    }
   }
   async generate(
     input: GenerateGameInput,
