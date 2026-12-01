@@ -13,29 +13,36 @@ const base = {
   targets: [],
 };
 const item = {
-  versionId: "00000000-0000-4000-8000-0000000000aa",
   activityId: "00000000-0000-4000-8000-0000000000bb",
-  gameName: "Quy luật hoa quả",
+  activityName: "Sắp xếp theo quy tắc",
   gameType: "PATTERN",
-  difficulty: "MEDIUM",
   criterionCode: "46",
   level: "LEVEL_2",
   scoreCS: 55,
-  reason: "Chỉ số 46 đang ở Mức 2 (55%). Độ khó gợi ý: Trung bình.",
+  targetDifficulty: "MEDIUM",
+  versionCount: 2,
+  reason: "Chỉ số 46 đang ở Mức 2 (55%). Độ khó luyện: Trung bình.",
   evidenceSessionIds: [],
   alreadyAssigned: false,
 };
 const render = (data, props = {}) =>
   renderToStaticMarkup(createElement(RecommendationsContent, { data, action: (item) => createElement("button", null, props.audience === "guardian" ? "Cho con chơi" : item.alreadyAssigned ? "Giao lại" : "Giao bài này"), ...props }));
 
-test("shows each suggestion with its criterion, level, difficulty, reason and the adult's action", () => {
+test("shows each suggested activity with its criterion, level, practice difficulty, versions, reason and action", () => {
   const html = render({ ...base, recommendations: [item] });
-  for (const text of ["Chỉ số 46 · Mức 2", "Quy luật hoa quả", "Độ khó Trung bình", "Độ khó gợi ý: Trung bình", "Giao bài này"])
+  for (const text of ["Chỉ số 46 · Mức 2", "Sắp xếp theo quy tắc", "Độ khó luyện Trung bình", "2 phiên bản Trung bình", "Độ khó luyện: Trung bình.", "Giao bài này"])
     assert.ok(html.includes(text), text);
 });
 
+test("offers one action for all suggestions only when there are several", () => {
+  const second = { ...item, activityId: "00000000-0000-4000-8000-0000000000cc", activityName: "Xem giờ", criterionCode: "49" };
+  const actionAll = (items) => createElement("button", null, `Giao cả ${items.length} hoạt động`);
+  assert.match(render({ ...base, recommendations: [item, second] }, { actionAll }), /Giao cả 2 hoạt động/);
+  assert.doesNotMatch(render({ ...base, recommendations: [item] }, { actionAll }), /Giao cả/);
+});
+
 test("says plainly when the library has nothing that fits, and when the child is outside 3–6", () => {
-  assert.match(render({ ...base, recommendations: [] }), /Kho chưa có trò phù hợp/);
+  assert.match(render({ ...base, recommendations: [] }), /Kho chưa có phiên bản đúng độ khó/);
   assert.match(render({ ...base, ageGroup: null, recommendations: [] }), /chưa thuộc nhóm 3–6 tuổi/);
 });
 
@@ -62,12 +69,12 @@ test("loading and error with retry replace stale recommendations", () => {
   const loading = render(data, { loading: true });
   assert.match(loading, /role="status"/);
   assert.match(loading, /Đang tìm trò phù hợp/);
-  assert.doesNotMatch(loading, /Quy luật hoa quả/);
+  assert.doesNotMatch(loading, /Sắp xếp theo quy tắc/);
   const error = render(data, { error: "Không tải được gợi ý", onRetry() {} });
   assert.match(error, /role="alert"/);
   assert.match(error, /Không tải được gợi ý/);
   assert.match(error, /Thử lại/);
-  assert.doesNotMatch(error, /Quy luật hoa quả/);
+  assert.doesNotMatch(error, /Sắp xếp theo quy tắc/);
 });
 
 test("each adaptive decision shows the target, previous difficulty, date and reason", () => {

@@ -44,28 +44,28 @@ type Draft = {
 
 const drafts = new Map<string, Draft>();
 
-export function AssignmentNewPage({ classId, initialChild, initialGame }: { classId: string; initialChild?: string; initialGame?: string }) {
+export function AssignmentNewPage({ classId, initialChild, initialActivities }: { classId: string; initialChild?: string; initialActivities?: string[] }) {
   const { session, loading, api, libraryApi, allowed, canAssign } = useClassroomSession("READ_OWN_CLASSROOMS");
   if (loading || !session || !api || !libraryApi) return <Notice>Đang kiểm tra phiên đăng nhập…</Notice>;
   if (!allowed || !canAssign) return <Notice>Tài khoản này chưa được giao bài.</Notice>;
-  const key = `${session.user.userId}:${classId}:${initialChild ?? ""}:${initialGame ?? ""}`;
-  return <NewAssignment key={key} api={api} libraryApi={libraryApi} classId={classId} initialChild={initialChild} initialGame={initialGame} draftKey={key} />;
+  const key = `${session.user.userId}:${classId}:${initialChild ?? ""}:${initialActivities?.join(",") ?? ""}`;
+  return <NewAssignment key={key} api={api} libraryApi={libraryApi} classId={classId} initialChild={initialChild} initialActivities={initialActivities} draftKey={key} />;
 }
 
-function NewAssignment({ api, libraryApi, classId, initialChild, initialGame, draftKey }: { api: ClassroomApi; libraryApi: GameLibraryApi; classId: string; initialChild?: string; initialGame?: string; draftKey: string }) {
+function NewAssignment({ api, libraryApi, classId, initialChild, initialActivities, draftKey }: { api: ClassroomApi; libraryApi: GameLibraryApi; classId: string; initialChild?: string; initialActivities?: string[]; draftKey: string }) {
   const classroom = useResource((signal) => api.myClassroom(classId, signal), classId);
   const back = { href: `/teacher/classrooms/${classId}?tab=${initialChild ? "children" : "assignments"}`, label: initialChild ? "Danh sách trẻ" : "Bài đã giao" };
   return (
     <ClassroomShell title="Giao bài mới" eyebrow={classroom.data ? `Lớp ${classroom.data.className}` : undefined} back={back}>
       {classroom.error && <ErrorBanner message={classroom.error} onRetry={classroom.reload} />}
-      {classroom.data?.status === "ACTIVE" && <AssignmentForm api={api} libraryApi={libraryApi} classroom={classroom.data} initialChild={initialChild} initialGame={initialGame} draftKey={draftKey} />}
+      {classroom.data?.status === "ACTIVE" && <AssignmentForm api={api} libraryApi={libraryApi} classroom={classroom.data} initialChild={initialChild} initialActivities={initialActivities} draftKey={draftKey} />}
       {classroom.data?.status === "ARCHIVED" && <p className="text-ink-soft">Lớp đã lưu trữ.</p>}
       {!classroom.data && !classroom.error && <p role="status">Đang tải lớp…</p>}
     </ClassroomShell>
   );
 }
 
-function AssignmentForm({ api, libraryApi, classroom, initialChild, initialGame, draftKey }: { api: ClassroomApi; libraryApi: GameLibraryApi; classroom: ClassroomDetail; initialChild?: string; initialGame?: string; draftKey: string }) {
+function AssignmentForm({ api, libraryApi, classroom, initialChild, initialActivities, draftKey }: { api: ClassroomApi; libraryApi: GameLibraryApi; classroom: ClassroomDetail; initialChild?: string; initialActivities?: string[]; draftKey: string }) {
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
   const assignments = useMemo(() => new AssignmentApi(api, classroom.classId), [api, classroom.classId]);
@@ -74,8 +74,9 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialGame,
   const today = vietnamDate(new Date()).toISOString().slice(0, 10);
   const memory = useNavigationMemory(drafts, draftKey, (): Draft => ({
     step: 0,
-    mode: "FIXED",
-    activityIds: [],
+    // Suggested activities (FR-4.2) open an adaptive draft; the teacher still reviews and assigns.
+    mode: initialActivities?.length ? "ADAPTIVE" : "FIXED",
+    activityIds: initialActivities?.slice(0, MAX_GAMES) ?? [],
     overrides: {},
     title: "",
     note: "",
@@ -92,19 +93,6 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialGame,
   function edit(patch: Partial<Draft>) {
     memory.update((previous) => ({ ...previous, ...patch }));
   }
-  // A suggested game (FR-4.2) starts in the draft; the teacher still reviews and assigns it.
-  const suggested = useResource(initialGame ? (signal) => libraryApi.detail(initialGame, signal) : null, `suggested:${initialGame ?? ""}`);
-  useEffect(() => {
-    const game = suggested.data;
-    if (!game || game.status !== "ACTIVE") return;
-    memory.update((previous) =>
-      previous.games.some((entry) => entry.versionId === game.versionId)
-        ? previous
-        : { ...previous, games: [...previous.games, game], title: previous.title || game.name },
-    );
-    // Only when the suggested game arrives.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [suggested.data]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -242,7 +230,7 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialGame,
         </div>
         {peopleProblem && <p role="status" className="mt-4 rounded-xl bg-sun-soft p-3 text-sm text-ink">{peopleProblem}</p>}
       </Panel>}
-      {step === 1 && adaptive && <Panel title="Chọn hoạt động" description={`Chọn tối đa ${MAX_GAMES} hoạt động. Mỗi bé nhận một phiên bản của từng hoạt động, đúng nhóm tuổi và độ khó mục tiêu của bé (hoặc khó hơn một bậc khi chưa có bản phù hợp).`}>
+      {step === 1 && adaptive && <Panel title="Chọn hoạt động" description={`Chọn tối đa ${MAX_GAMES} hoạt động. Mỗi bé nhận một phiên bản của từng hoạt động, đúng nhóm tuổi và độ khó mục tiêu của bé. Thiếu bản đúng độ khó thì cô chọn bản khác hoặc không giao cho bé đó.`}>
         {activities.error && <ErrorBanner message={activities.error} onRetry={activities.reload} />}
         {!activities.data && !activities.error && <p role="status">Đang tải hoạt động…</p>}
         {activities.data && <ActivityPicker activities={activities.data} selected={activityIds} onChange={(value) => edit({ activityIds: value, overrides: {} })} />}

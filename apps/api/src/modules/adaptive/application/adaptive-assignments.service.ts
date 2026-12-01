@@ -46,8 +46,8 @@ const key = (childId: string, activityId: string) => `${childId}:${activityId}`;
 /**
  * ADAPTIVE assignments (BR-19, FR-5.3 AC-01): the adult chooses built-in activities; for each
  * recipient the system gives one version per activity at the child's ADAPT-1 target difficulty for
- * that activity's criterion (or one step harder), checked against the child's age on the opening
- * day. The adult reviews the table and may switch a child to another version of the same activity
+ * that activity's criterion only, checked against the child's age on the opening day; without one
+ * the child gets nothing unless the adult picks another version. The adult reviews the table and may switch a child to another version of the same activity
  * before confirming. The allocation is fixed when the assignment is created.
  */
 @Injectable()

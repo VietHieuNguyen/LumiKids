@@ -45,6 +45,12 @@ function ChildDetail({ api, library, childId }: { api: ClassroomApi; library: Ga
   const history = useResource(child ? (signal) => family.playHistory(childId, page, signal) : null, `${childId}:${page}`);
   const notes = useResource(child ? (signal) => family.teacherNotes(childId, signal) : null, childId);
   const [dialog, setDialog] = useState<"edit" | "code" | "pick" | "adaptive" | null>(null);
+  // Activities a suggestion starts the adaptive dialog with (FR-4.2 → FR-5.3).
+  const [suggested, setSuggested] = useState<string[]>([]);
+  const practise = (activityIds: string[]) => {
+    setSuggested(activityIds);
+    setDialog("adaptive");
+  };
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
   const back = { href: "/family", label: "Con của tôi" };
@@ -104,7 +110,7 @@ function ChildDetail({ api, library, childId }: { api: ClassroomApi; library: Ga
       actions={
         <>
           <button type="button" className="lumi-button-sun" onClick={() => setDialog("pick")}>Chọn trò cho con</button>
-          <button type="button" className="asset-button-secondary" onClick={() => setDialog("adaptive")}>Cho con luyện theo năng lực</button>
+          <button type="button" className="asset-button-secondary" onClick={() => practise([])}>Cho con luyện theo năng lực</button>
           {atHome && (
             <>
               <button type="button" className="asset-button-secondary" onClick={() => setDialog("code")}>
@@ -222,13 +228,14 @@ function ChildDetail({ api, library, childId }: { api: ClassroomApi; library: Ga
             childId={childId}
             load={(signal) => family.recommendations(childId, signal)}
             action={(item) => (
-              <PickRecommendation
-                family={family}
-                childId={childId}
-                versionId={item.versionId}
-                title={item.gameName}
-                onPicked={activities.reload}
-              />
+              <button type="button" onClick={() => practise([item.activityId])} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line text-sm font-semibold text-ink hover:border-leaf">
+                Cho con luyện
+              </button>
+            )}
+            actionAll={(items) => (
+              <button type="button" className="asset-button-primary" onClick={() => practise(items.filter((item) => !item.alreadyAssigned).map((item) => item.activityId))}>
+                Cho con luyện cả {items.filter((item) => !item.alreadyAssigned).length} hoạt động
+              </button>
             )}
           />
           <Panel title="Kết quả chơi" description="Mọi lượt chơi của con, ở nhà và ở lớp. Điểm tính khi con chơi xong một trò; lượt bỏ dở không chấm.">
@@ -284,6 +291,7 @@ function ChildDetail({ api, library, childId }: { api: ClassroomApi; library: Ga
           family={family}
           library={library}
           child={child}
+          initialActivityIds={suggested}
           onClose={() => setDialog(null)}
           onCreated={() => {
             setDialog(null);
@@ -312,10 +320,11 @@ function ChildDetail({ api, library, childId }: { api: ClassroomApi; library: Ga
  * The guardian chooses activities; the system gives the child one version of each at their level
  * (ADAPT-1, home and school practice). The guardian reviews, may switch a version, then confirms.
  */
-function AdaptivePickDialog({ family, library, child, onClose, onCreated }: { family: FamilyApi; library: GameLibraryApi; child: FamilyChild; onClose: () => void; onCreated: () => void }) {
+function AdaptivePickDialog({ family, library, child, initialActivityIds = [], onClose, onCreated }: { family: FamilyApi; library: GameLibraryApi; child: FamilyChild; initialActivityIds?: string[]; onClose: () => void; onCreated: () => void }) {
   const activities = useResource((signal) => library.activities(signal), "activities");
-  const [activityIds, setActivityIds] = useState<string[]>([]);
-  const [reviewing, setReviewing] = useState(false);
+  const [activityIds, setActivityIds] = useState<string[]>(initialActivityIds);
+  // Coming from a suggestion, go straight to the versions the child would get.
+  const [reviewing, setReviewing] = useState(initialActivityIds.length > 0);
   const [overrides, setOverrides] = useState<AllocationOverrides>({});
   const preview = useResource(
     reviewing && activityIds.length ? (signal) => family.previewAdaptive(child.childId, activityIds, signal) : null,
@@ -490,39 +499,3 @@ function PickGamesDialog({ family, library, child, onClose, onCreated }: { famil
 }
 
 /** One tap turns a suggestion into a family pick; the guardian is the one confirming (FR-4.2 AC-03). */
-function PickRecommendation({ family, childId, versionId, title, onPicked }: {
-  family: FamilyApi;
-  childId: string;
-  versionId: string;
-  title: string;
-  onPicked: () => void;
-}) {
-  const [state, setState] = useState<"idle" | "busy" | "done">("idle");
-  const [error, setError] = useState("");
-  async function pick() {
-    if (state !== "idle") return;
-    setState("busy");
-    setError("");
-    try {
-      await family.createActivity(childId, { title, versionIds: [versionId], dueAt: null });
-      setState("done");
-      onPicked();
-    } catch (failure) {
-      setError(classroomError(failure));
-      setState("idle");
-    }
-  }
-  return (
-    <div className="space-y-1">
-      <button
-        type="button"
-        onClick={pick}
-        disabled={state !== "idle"}
-        className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line text-sm font-semibold text-ink hover:border-leaf disabled:opacity-60"
-      >
-        {state === "done" ? "Đã thêm cho con" : state === "busy" ? "Đang thêm…" : "Cho con chơi"}
-      </button>
-      {error && <p role="alert" className="text-xs text-ink">{error}</p>}
-    </div>
-  );
-}
