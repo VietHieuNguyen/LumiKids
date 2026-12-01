@@ -70,7 +70,34 @@ export const assessmentProfileResponseSchema = z.object({
   profiles: z.array(childDevelopmentProfileViewSchema),
 });
 
+/**
+ * FR-4.1 AC-03: the profile over time, one point per day with play: each layer as it stood at the
+ * end of that day, computed with the current rules from the contexts the viewer may see.
+ */
+const trendPointSchema = z.object({
+  day: z.iso.date(),
+  sessionCount: countSchema,
+  criteria: z.array(z.object({ criterionCode: z.string(), scoreCS: scoreSchema, level: criterionLevelSchema })),
+  skills: z.array(z.object({ skillCode: z.string(), scoreSS: scoreSchema, level: criterionLevelSchema })),
+  profile: z.object({ scoreCDP: scoreSchema, level: criterionLevelSchema }),
+});
+export const assessmentTrendResponseSchema = z.object({
+  childId: z.uuid(),
+  contexts: z.array(contextSchema),
+  ruleVersions: z.object({
+    criterionState: z.string(),
+    skillState: z.string(),
+    childDevelopmentProfile: z.string(),
+  }),
+  scopeVersion: z.string(),
+  /** Days covered back from today. */
+  horizonDays: z.number().int().positive(),
+  trends: z.array(z.object({ ageGroup: ageGroupSchema, points: z.array(trendPointSchema) })),
+});
+
 export type AssessmentContext = z.infer<typeof contextSchema>;
+export type AssessmentTrendPoint = z.infer<typeof trendPointSchema>;
+export type AssessmentTrendResponse = z.infer<typeof assessmentTrendResponseSchema>;
 export type LastSufficientResult = z.infer<typeof lastSufficientSchema>;
 export type EvidenceBreakdown = z.infer<typeof evidenceBreakdownSchema>;
 export type CriterionStateView = z.infer<typeof criterionStateViewSchema>;

@@ -1,5 +1,6 @@
 import {
   assessmentProfileResponseSchema,
+  assessmentTrendResponseSchema,
   recommendationsResponseSchema,
   teacherAssessmentListSchema,
   teacherAssessmentSchema,
@@ -223,6 +224,11 @@ export class ClassroomApi {
   }
   async myClassroom(classId: string, signal?: AbortSignal) {
     return classroomDetailSchema.parse(await this.request(`/teacher/classrooms/${ClassroomApi.id(classId)}`, { signal }));
+  }
+  /** FR-4.1 AC-03: the profile over time; teacher path with a class, admin path without. */
+  async assessmentTrend(childId: string, signal?: AbortSignal, classId?: string) {
+    const path = classId ? classPath("teacher", classId) : "/admin";
+    return assessmentTrendResponseSchema.parse(await this.request(`${path}/children/${ClassroomApi.id(childId)}/assessment-profile/trend`, { signal }));
   }
   async assessmentProfile(childId: string, signal?: AbortSignal, classId?: string) {
     const path = classId ? classPath("teacher", classId) : "/admin";

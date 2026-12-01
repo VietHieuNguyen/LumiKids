@@ -9,7 +9,7 @@ export function AdminAssessmentProfilePage({ childId }: { childId: string }) {
   if (!allowed) return <Notice>Bạn chưa có quyền quản lý lớp học.</Notice>;
   return (
     <ClassroomShell title="Hồ sơ trẻ" back={{ href: "/admin/children", label: "Quản lý trẻ" }}>
-      <AssessmentProfilePanel key={`${session.user.userId}:${childId}`} childId={childId} load={(signal) => api.assessmentProfile(childId, signal)} />
+      <AssessmentProfilePanel key={`${session.user.userId}:${childId}`} childId={childId} load={(signal) => api.assessmentProfile(childId, signal)} loadTrend={(signal) => api.assessmentTrend(childId, signal)} />
     </ClassroomShell>
   );
 }

@@ -521,6 +521,18 @@ export class PrismaAssessmentSnapshots {
     });
   }
 
+  /** Server-scored evaluations of one child and age group's criteria up to `asOf` (read only). */
+  async evidence(
+    tx: Prisma.TransactionClient,
+    scope: Scope,
+    asOf = new Date(),
+  ): Promise<CriterionEvaluationEvidence[]> {
+    const bySkill: Readonly<Record<string, readonly string[]>> =
+      rules.criteriaByAgeGroup[scope.ageGroup];
+    const codes = rules.skillCodes.flatMap((code) => bySkill[code]);
+    return (await this.evidenceRows(tx, scope, codes, asOf)).flatMap(toEvidence);
+  }
+
   /**
    * Computes every layer for one child and age group from stored evaluations without writing.
    * Used to show a viewer a profile built only from the contexts they may see.
