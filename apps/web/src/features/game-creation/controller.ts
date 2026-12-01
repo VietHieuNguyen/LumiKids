@@ -91,7 +91,7 @@ export function createGameCreationController(
         revision++;
         publish({
           status: "ready",
-          draft: { game, source: input, revision, difficulty: game.gameContent.gameType === "NON_STANDARD_MEASUREMENT" ? game.gameContent.difficulty : input.gameType === "QUANTITY_COMPARISON_CHANGE" ? input.comparisonDifficulty ?? "MEDIUM" : null },
+          draft: { game, source: input, revision, difficulty: game.gameContent.gameType === "NON_STANDARD_MEASUREMENT" ? game.gameContent.difficulty : null },
           error: null,
         });
         return true;

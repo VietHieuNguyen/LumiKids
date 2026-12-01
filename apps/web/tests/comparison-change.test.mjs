@@ -62,15 +62,14 @@ test("correct comparison advances immediately; incorrect confirmation keeps the 
   assert.equal(wrong.state.attemptCount,2);
 });
 
-test("authoring preserves requested difficulty and parses a model draft with three questions",async()=>{
-  const source={gameType:content.gameType,prompt:"ô tô",comparisonDifficulty:"HARD"};
-  assert.deepEqual(validateGameRequest(source),source);
-  assert.throws(()=>validateGameRequest({...source,comparisonDifficulty:"INVALID"}));
+test("authoring leaves difficulty to the adult after preview and parses a model draft with three questions",async()=>{
+  const source={gameType:content.gameType,prompt:"ô tô"};
+  assert.deepEqual(validateGameRequest({...source,comparisonDifficulty:"HARD"}),source);
   const game={gameType:content.gameType,gameContent:content,generation:{requestId:crypto.randomUUID(),model:"fixture",attempts:1,reviewRequired:true,warnings:[],validatedAt:new Date().toISOString(),preview:{token:"proof",expiresAt:new Date(Date.now()+100000).toISOString()}}};
   assert.equal(parseGeneratedGame(game,content.gameType).gameContent.questions.length,3);
   const controller=createGameCreationController({generate:async()=>game});
   assert.equal(await controller.generate(source),true);
-  assert.equal(controller.getSnapshot().draft.difficulty,"HARD");
+  assert.equal(controller.getSnapshot().draft.difficulty,null);
 });
 
 test("ocean actors resolve to existing GLB nodes; no guessed model URLs",()=>{
