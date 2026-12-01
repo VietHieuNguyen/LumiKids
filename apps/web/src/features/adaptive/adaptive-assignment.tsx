@@ -1,7 +1,7 @@
 "use client";
 import type { ActivitySummary, AllocationPreview, AllocationRow } from "@lumikids/shared";
 import { GameSymbol } from "../game-runtime/components/game-symbol";
-import { difficultyLabels } from "../game-library/library-page";
+import { difficultyLabels } from "../game-library/labels";
 import type { GameType } from "@lumikids/shared";
 
 export const MAX_ACTIVITIES = 10;
