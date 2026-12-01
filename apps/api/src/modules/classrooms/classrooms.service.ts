@@ -738,6 +738,10 @@ export class ClassroomsService {
             ?.attemptCount ?? row.eventCount,
         startedAt: row.startedAt.toISOString(),
         endedAt: row.endedAt?.toISOString() ?? null,
+        // Measured since 03/12/2026; older sessions have no completeness and show wall time only.
+        activeSeconds:
+          row.dataCompleteness === null ? null : Math.round(row.activeMs / 1000),
+        dataCompleteness: row.dataCompleteness,
         context: row.context,
         evaluation: evaluationView(row),
       })),

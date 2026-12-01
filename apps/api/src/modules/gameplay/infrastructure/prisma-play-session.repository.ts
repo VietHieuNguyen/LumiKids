@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { gameInteractionSchema } from '@lumikids/shared';
-import type { GameInteraction } from '@lumikids/shared';
+import type { GameInteraction, PlayPresence } from '@lumikids/shared';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { assessmentProfileRules } from '../../evaluation-profile/domain/assessment-profile-rules.js';
@@ -9,6 +9,12 @@ import {
   PrismaAssessmentSnapshots,
 } from '../../evaluation-profile/infrastructure/prisma-assessment-snapshots.js';
 import { PlaySessionRepository } from '../application/play-session.repository.js';
+import {
+  activeSeconds,
+  advanceClock,
+  dataCompleteness,
+  type ActivityClock,
+} from '../domain/active-time.js';
 import type {
   AppendCommit,
   PlaySessionRecord,
@@ -29,6 +35,46 @@ type SessionRow = Prisma.PlaySessionGetPayload<{
   select: typeof sessionSelect;
 }>;
 type EventRow = Prisma.InteractionEventGetPayload<object>;
+
+const clockSelect = {
+  status: true,
+  startedAt: true,
+  activeMs: true,
+  syncGapCount: true,
+  lastSyncAt: true,
+  presence: true,
+} as const satisfies Prisma.PlaySessionSelect;
+type ClockRow = Prisma.PlaySessionGetPayload<{ select: typeof clockSelect }>;
+// A heartbeat and an event batch may cross; a few reloads settle it.
+const CLOCK_ATTEMPTS = 3;
+
+function toClock(row: ClockRow): ActivityClock {
+  return {
+    activeMs: row.activeMs,
+    syncGapCount: row.syncGapCount,
+    lastSyncAt: row.lastSyncAt ?? row.startedAt,
+    presence: row.presence,
+  };
+}
+function clockData(clock: ActivityClock) {
+  return {
+    activeMs: clock.activeMs,
+    syncGapCount: clock.syncGapCount,
+    lastSyncAt: clock.lastSyncAt,
+    presence: clock.presence,
+  };
+}
+/** Optimistic guard: the running session's clock is unchanged since it was read. */
+function sameClock(sessionId: string, row: ClockRow) {
+  return {
+    sessionId,
+    status: 'IN_PROGRESS' as const,
+    activeMs: row.activeMs,
+    syncGapCount: row.syncGapCount,
+    lastSyncAt: row.lastSyncAt,
+    presence: row.presence,
+  };
+}
 
 function toRecord(row: SessionRow): PlaySessionRecord {
   return row;
@@ -136,9 +182,14 @@ export class PrismaPlaySessionRepository extends PlaySessionRepository {
   }
   async start(data: StartSessionData) {
     const row = await this.prisma.$transaction(async (tx) => {
+      // A session left running is an abnormal end: its record is incomplete (FR-3.6 AC-05).
       await tx.playSession.updateMany({
         where: { childId: data.childId, status: 'IN_PROGRESS' },
-        data: { status: 'ABANDONED', endedAt: new Date() },
+        data: {
+          status: 'ABANDONED',
+          endedAt: new Date(),
+          dataCompleteness: 'INTERRUPTED',
+        },
       });
       return tx.playSession.create({ data, select: sessionSelect });
     });
@@ -177,21 +228,41 @@ export class PrismaPlaySessionRepository extends PlaySessionRepository {
           data: {
             eventCount: commit.expectedEventCount + commit.accepted.length,
             lastEventAt: now,
-            ...(completion
+            ...(completion ? { status: 'COMPLETED', endedAt: now } : {}),
+          },
+        });
+        if (updated.count === 0) return false;
+        // The update above holds the row lock. An event batch is a sync of an ACTIVE game.
+        const clock = advanceClock(
+          toClock(
+            await tx.playSession.findUniqueOrThrow({
+              where: { sessionId: commit.sessionId },
+              select: clockSelect,
+            }),
+          ),
+          now,
+          'ACTIVE',
+        );
+        const completeness = completion ? dataCompleteness(clock, true) : null;
+        const performance = completion && {
+          ...completion.performance,
+          activeDurationSeconds: activeSeconds(clock),
+          ...(completeness ? { dataCompleteness: completeness } : {}),
+        };
+        await tx.playSession.update({
+          where: { sessionId: commit.sessionId },
+          data: {
+            ...clockData(clock),
+            ...(performance
               ? {
-                  status: 'COMPLETED',
-                  endedAt: now,
+                  dataCompleteness: completeness,
                   performance: pending
-                    ? {
-                        ...completion.performance,
-                        [ASSESSMENT_PROFILE_PENDING]: true,
-                      }
-                    : completion.performance,
+                    ? { ...performance, [ASSESSMENT_PROFILE_PENDING]: true }
+                    : performance,
                 }
               : {}),
           },
         });
-        if (updated.count === 0) return false;
         await tx.interactionEvent.createMany({
           data: commit.accepted.map((event) =>
             toEventData(commit.sessionId, event),
@@ -276,9 +347,42 @@ export class PrismaPlaySessionRepository extends PlaySessionRepository {
     };
   }
   async abandon(sessionId: string) {
-    await this.prisma.playSession.updateMany({
-      where: { sessionId, status: 'IN_PROGRESS' },
-      data: { status: 'ABANDONED', endedAt: new Date() },
+    await this.updateClock(sessionId, new Date(), (clock, now) => {
+      const next = advanceClock(clock, now, 'PAUSED');
+      return {
+        ...clockData(next),
+        status: 'ABANDONED',
+        endedAt: now,
+        dataCompleteness: dataCompleteness(next, true),
+      };
     });
+  }
+  async recordPresence(sessionId: string, state: PlayPresence, at: Date) {
+    await this.updateClock(sessionId, at, (clock) =>
+      clockData(advanceClock(clock, at, state)),
+    );
+  }
+  /** Read-modify-write of a running session's clock, retried when another sync got there first. */
+  private async updateClock(
+    sessionId: string,
+    at: Date,
+    change: (
+      clock: ActivityClock,
+      now: Date,
+    ) => Prisma.PlaySessionUpdateManyMutationInput,
+  ) {
+    for (let attempt = 1; attempt <= CLOCK_ATTEMPTS; attempt++) {
+      const row = await this.prisma.playSession.findUnique({
+        where: { sessionId },
+        select: clockSelect,
+      });
+      if (!row || row.status !== 'IN_PROGRESS') return;
+      const updated = await this.prisma.playSession.updateMany({
+        where: sameClock(sessionId, row),
+        data: change(toClock(row), at),
+      });
+      if (updated.count) return;
+    }
+    this.logger.warn('PLAY_SESSION_CLOCK_BUSY');
   }
 }

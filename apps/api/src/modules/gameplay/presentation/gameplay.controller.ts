@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Logger,
   Param,
   ParseUUIDPipe,
   Post,
@@ -13,6 +14,7 @@ import {
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import {
   playableGameQuerySchema,
+  presenceSignalSchema,
   startPlaySessionSchema,
   submitInteractionsSchema,
 } from '@lumikids/shared';
@@ -28,6 +30,7 @@ import { GameplayService } from '../application/gameplay.service.js';
 @Controller('gameplay')
 @ChildRoute()
 export class GameplayController {
+  private readonly logger = new Logger(GameplayController.name);
   constructor(private readonly gameplay: GameplayService) {}
 
   @Get('me')
@@ -115,9 +118,34 @@ export class GameplayController {
     @Body() value: unknown,
   ) {
     const parsed = submitInteractionsSchema.safeParse(value);
-    if (!parsed.success)
+    if (!parsed.success) {
+      // FR-3.6 AC-04: rejected and logged (issue paths only, never the child's answers).
+      this.logger.warn(
+        `INTERACTION_SCHEMA_REJECTED session=${sessionId} issues=${parsed.error.issues
+          .slice(0, 5)
+          .map((issue) => issue.path.join('.') || 'root')
+          .join(',')}`,
+      );
       throw new BadRequestException('Dữ liệu thao tác không hợp lệ.');
+    }
     return this.gameplay.submit(child, sessionId, parsed.data.events);
+  }
+
+  /** Heartbeat while the game is on screen, PAUSED when hidden (FR-3.6 AC-05). */
+  @Post('sessions/:sessionId/presence')
+  @HttpCode(204)
+  @Permissions('SUBMIT_OWN_INTERACTIONS')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  async presence(
+    @CurrentChild() child: ChildPrincipal,
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Body() value: unknown,
+  ) {
+    const parsed = presenceSignalSchema.safeParse(value);
+    if (!parsed.success)
+      throw new BadRequestException('Tín hiệu lượt chơi không hợp lệ.');
+    await this.gameplay.presence(child, sessionId, parsed.data.state);
   }
 
   @Post('sessions/:sessionId/abandon')

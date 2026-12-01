@@ -6,6 +6,17 @@ import { gameInteractionSchema } from "./game-content/interaction.schema.js";
 
 export const MAX_INTERACTIONS_PER_BATCH = 50;
 export const MAX_INTERACTIONS_PER_SESSION = 500;
+/**
+ * FR-3.6 AC-05: while the game is on screen the client reports ACTIVE every this many seconds and
+ * PAUSED when the page is hidden. Only intervals with that sync rhythm count as interaction time.
+ */
+export const PRESENCE_HEARTBEAT_SECONDS = 10;
+/** A gap longer than this between two syncs while ACTIVE is a lost connection, not play time. */
+export const PRESENCE_MAX_GAP_SECONDS = 30;
+export const playPresenceSchema = z.enum(["ACTIVE", "PAUSED"]);
+export const presenceSignalSchema = z.object({ state: playPresenceSchema }).strict();
+/** COMPLETE: every interval was in sync. INTERRUPTED: the connection was lost or the session ended abnormally. */
+export const dataCompletenessSchema = z.enum(["COMPLETE", "INTERRUPTED"]);
 
 export const playSessionStatusSchema = z.enum([
   "IN_PROGRESS",
@@ -64,6 +75,8 @@ export const submitInteractionsResultSchema = playSessionSchema.extend({
 });
 
 export type PlaySessionStatus = z.infer<typeof playSessionStatusSchema>;
+export type PlayPresence = z.infer<typeof playPresenceSchema>;
+export type DataCompleteness = z.infer<typeof dataCompletenessSchema>;
 export type PlayableGameQuery = z.infer<typeof playableGameQuerySchema>;
 export type PlayableGame = z.infer<typeof playableGameSchema>;
 export type PlayableGameDetail = z.infer<typeof playableGameDetailSchema>;
