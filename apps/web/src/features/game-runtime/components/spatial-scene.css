@@ -1,0 +1,22 @@
+.spatial-game { max-width: 960px; margin: 0 auto; color: var(--color-ink, #30463d); }
+.spatial-heading, .spatial-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.spatial-game h2 { font-size: clamp(1.1rem, 3vw, 1.5rem); margin: 16px 0; font-weight: 700; }
+.spatial-scene { position: relative; isolation: isolate; aspect-ratio: 4 / 3; width: 100%; overflow: hidden; border: 2px solid #dce5d6; border-radius: 28px; background: linear-gradient(#f4f6ec 0 55%, #eee9d7 55%); }
+.spatial-floor { position: absolute; left: 28%; top: 62%; width: 44%; height: 5%; border-radius: 50%; background: #b9aa8630; filter: blur(6px); }
+.spatial-box, .spatial-box-front { position: absolute; z-index: 2; pointer-events: none; }
+.spatial-box-front { z-index: 4; }
+.spatial-box .shape-preserved-picture { width: 100%; height: 100%; object-fit: contain; }
+.spatial-zone { position: absolute; z-index: 5; min-width: 44px; min-height: 44px; border: 2px solid transparent; border-radius: 24px; background: transparent; cursor: pointer; touch-action: manipulation; }
+.spatial-zone.is-hovered, .spatial-zone:focus-visible { border-color: #9482ad; background: #cbbbe02b; outline: none; }
+.spatial-zone:disabled { cursor: default; }
+.spatial-animal { position: absolute; height: 26%; transform: translate(-50%, -100%); padding: 0; border: 0; background: transparent; cursor: grab; touch-action: none; min-height: 44px; min-width: 44px; transition: left .18s ease-out, top .18s ease-out, width .18s ease-out; }
+.spatial-animal .shape-preserved-picture { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.spatial-animal:focus-visible { outline: 3px solid #9482ad; border-radius: 16px; }
+.spatial-animal.is-dragging { transition: none; cursor: grabbing; }
+.spatial-animal-picture { pointer-events: none; }
+.spatial-drag-handle { z-index: 7; }
+.spatial-controls { justify-content: center; margin-top: 16px; }
+.spatial-game button { min-height: 44px; }
+.spatial-game p { margin: 12px 0; line-height: 1.6; }
+.spatial-warning { color: #805728; }
+@media (prefers-reduced-motion: reduce) { .spatial-animal { transition: none; } }
