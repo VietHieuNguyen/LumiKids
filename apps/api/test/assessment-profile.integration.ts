@@ -541,6 +541,34 @@ describe.skipIf(!testUrl)(
         .auth(await token(otherTeacherId), { type: 'bearer' })
         .expect(404);
 
+      // FR-4.1 AC-03: the profile over time, with the same access as the profile.
+      const trend = (
+        await request(app.getHttpServer())
+          .get(`/api/v1/family/children/${childId}/assessment-profile/trend`)
+          .auth(await token(guardianId), { type: 'bearer' })
+          .expect(200)
+      ).body.data as {
+        contexts: string[];
+        trends: { ageGroup: string; points: { day: string; sessionCount: number }[] }[];
+      };
+      expect(trend.contexts).toEqual(['SCHOOL', 'HOME']);
+      const points = trend.trends.find((item) => item.ageGroup === '5-6')?.points ?? [];
+      expect(points.length).toBeGreaterThan(0);
+      expect(points.map((point) => point.day)).toEqual(
+        [...points.map((point) => point.day)].sort(),
+      );
+      expect(points.every((point) => point.sessionCount > 0)).toBe(true);
+      await request(app.getHttpServer())
+        .get(`/api/v1/family/children/${childId}/assessment-profile/trend`)
+        .auth(await token(unrelatedGuardianId), { type: 'bearer' })
+        .expect(404);
+      await request(app.getHttpServer())
+        .get(
+          `/api/v1/teacher/classrooms/${otherClassId}/children/${childId}/assessment-profile/trend`,
+        )
+        .auth(await token(otherTeacherId), { type: 'bearer' })
+        .expect(404);
+
       const guardianPath = `/api/v1/family/children/${childId}/assessment-profile`;
       const guardianRead = async (expectedStatus = 200) =>
         request(app.getHttpServer())

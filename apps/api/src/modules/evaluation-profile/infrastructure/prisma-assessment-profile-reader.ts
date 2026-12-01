@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type {
   AssessmentContext,
   AssessmentProfileResponse,
+  AssessmentTrendResponse,
   ChildDevelopmentProfileView,
   CriterionLevel,
 } from '@lumikids/shared';
@@ -18,6 +19,7 @@ import {
   isAssessmentAgeGroup,
   type AssessmentAgeGroup,
 } from '../domain/assessment-profile-rules.js';
+import { assessmentTrend, trendRules } from '../domain/assessment-trend.js';
 import {
   PrismaAssessmentSnapshots,
   readBreakdown,
@@ -301,6 +303,65 @@ export class PrismaAssessmentProfileReader {
           ruleVersions: rules.ruleVersions,
           scopeVersion: rules.scopeVersion,
           profiles: profileViews(rows, now, history),
+        };
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
+  }
+
+  /**
+   * FR-4.1 AC-03: the profile over time for each age group the child has scored sessions in. The
+   * same access check and visible contexts as `read`; computed on read, nothing is written.
+   */
+  async trend(
+    viewer: AssessmentProfileViewer,
+    childId: string,
+    ageGroup?: AssessmentAgeGroup,
+    now = new Date(),
+  ): Promise<AssessmentTrendResponse> {
+    if (viewer.kind === 'child') throw new NotFoundException();
+    return this.prisma.$transaction(
+      async (tx) => {
+        const child = await tx.child.findFirst({
+          where: visibleChild(childId, viewer),
+          select: { childId: true },
+        });
+        if (!child) throw new NotFoundException();
+        const contexts: AssessmentContext[] = (await this.homeHidden(
+          tx,
+          viewer,
+          childId,
+        ))
+          ? ['SCHOOL']
+          : ['SCHOOL', 'HOME'];
+        const groups = await tx.playSession.findMany({
+          where: {
+            childId,
+            status: 'COMPLETED',
+            evaluation: { isNot: null },
+            context: { in: contexts },
+            ...(ageGroup ? { ageGroup } : {}),
+          },
+          distinct: ['ageGroup'],
+          select: { ageGroup: true },
+        });
+        const trends = [];
+        for (const { ageGroup: group } of groups) {
+          if (!isAssessmentAgeGroup(group)) continue;
+          const scope = { childId, ageGroup: group };
+          const evidence = await this.snapshots.evidence(tx, scope, now);
+          trends.push({
+            ageGroup: group,
+            points: assessmentTrend(scope, evidence, now, contexts),
+          });
+        }
+        return {
+          childId,
+          contexts,
+          ruleVersions: rules.ruleVersions,
+          scopeVersion: rules.scopeVersion,
+          horizonDays: trendRules.horizonDays,
+          trends: trends.sort((a, b) => a.ageGroup.localeCompare(b.ageGroup)),
         };
       },
       { isolationLevel: 'RepeatableRead' },

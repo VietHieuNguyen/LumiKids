@@ -49,6 +49,51 @@ export class AssessmentProfileController {
     );
   }
 
+  /** FR-4.1 AC-03: the profile over time (same access as the profile). */
+  @Get('teacher/classrooms/:classId/children/:childId/assessment-profile/trend')
+  @Roles('ROLE_TEACHER')
+  @Permissions('READ_OWN_CLASSROOMS')
+  @Header('Cache-Control', 'private, no-store')
+  teacherTrend(
+    @CurrentUser() teacher: Principal,
+    @Param('classId', ParseUUIDPipe) classId: string,
+    @Param('childId', ParseUUIDPipe) childId: string,
+    @Query('ageGroup') ageGroup: unknown,
+  ) {
+    return this.profiles.trend(
+      { kind: 'teacher', userId: teacher.userId, classId },
+      childId,
+      parseAgeGroup(ageGroup),
+    );
+  }
+
+  @Get('admin/children/:childId/assessment-profile/trend')
+  @Roles('ROLE_ADMIN')
+  @Permissions('MANAGE_CLASSROOMS')
+  @Header('Cache-Control', 'private, no-store')
+  adminTrend(
+    @Param('childId', ParseUUIDPipe) childId: string,
+    @Query('ageGroup') ageGroup: unknown,
+  ) {
+    return this.profiles.trend({ kind: 'admin' }, childId, parseAgeGroup(ageGroup));
+  }
+
+  @Get('family/children/:childId/assessment-profile/trend')
+  @Roles('ROLE_GUARDIAN')
+  @Permissions('MANAGE_FAMILY')
+  @Header('Cache-Control', 'private, no-store')
+  guardianTrend(
+    @CurrentUser() guardian: Principal,
+    @Param('childId', ParseUUIDPipe) childId: string,
+    @Query('ageGroup') ageGroup: unknown,
+  ) {
+    return this.profiles.trend(
+      { kind: 'guardian', userId: guardian.userId },
+      childId,
+      parseAgeGroup(ageGroup),
+    );
+  }
+
   @Get('admin/children/:childId/assessment-profile')
   @Roles('ROLE_ADMIN')
   @Permissions('MANAGE_CLASSROOMS')
