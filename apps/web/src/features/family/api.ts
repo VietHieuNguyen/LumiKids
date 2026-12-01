@@ -1,4 +1,6 @@
 import {
+  allocationPreviewSchema,
+  createAdaptiveFamilyActivitySchema,
   assessmentProfileResponseSchema,
   recommendationsResponseSchema,
   familyActivityListSchema,
@@ -12,7 +14,7 @@ import {
   SHARING_CONSENT_VERSION,
 } from "@lumikids/shared";
 import { supportGrantListSchema, supportGrantSchema } from "@lumikids/shared";
-import type { CreateFamilyActivityInput, CreateFamilyChildInput, UpdateFamilyChildInput } from "@lumikids/shared";
+import type { AllocationOverride, CreateFamilyActivityInput, CreateFamilyChildInput, UpdateFamilyChildInput } from "@lumikids/shared";
 import type { ClassroomApi } from "../classrooms/api";
 
 const id = (value: string) => encodeURIComponent(value);
@@ -62,6 +64,20 @@ export class FamilyApi {
   }
   async createActivity(childId: string, input: CreateFamilyActivityInput) {
     return familyActivitySchema.parse(await this.api.raw(`/family/children/${id(childId)}/activities`, { method: "POST", body: input }));
+  }
+  /** The version the child would get for each activity, at their ADAPT-1 level (nothing is written). */
+  async previewAdaptive(childId: string, activityIds: string[], signal?: AbortSignal) {
+    return allocationPreviewSchema.parse(
+      await this.api.raw(`/family/children/${id(childId)}/adaptive-activities/preview`, { method: "POST", body: { activityIds }, signal }),
+    );
+  }
+  async createAdaptive(childId: string, input: { title: string; activityIds: string[]; dueAt: string | null; overrides: AllocationOverride[] }) {
+    return familyActivitySchema.parse(
+      await this.api.raw(`/family/children/${id(childId)}/adaptive-activities`, {
+        method: "POST",
+        body: createAdaptiveFamilyActivitySchema.parse(input),
+      }),
+    );
   }
   async cancelActivity(childId: string, assignmentId: string) {
     await this.api.raw(`/family/children/${id(childId)}/activities/${id(assignmentId)}/cancel`, { method: "POST", body: {} });
