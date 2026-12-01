@@ -13,12 +13,13 @@ export interface PatternGenerationOptions {
 export interface GenerateGameInput {
   gameType: GameType;
   prompt: string;
+  /** CLASSIFICATION built from picks: each animal with the environment that is its answer. */
+  classification?: import("@lumikids/shared").ClassificationPickOptions;
   spatialPosition?: { questions: import("@lumikids/shared").SpatialQuestionSpec[] };
   timeSequence?: { stages: import("@lumikids/shared").TimeSequenceStageSpec[] };
   /** PATTERN only: the rules and number of sequences the adult chose. */
   pattern?: PatternGenerationOptions;
   measurement?: MeasurementGenerationOptions;
-  comparisonDifficulty?: GameDifficulty;
   quantity?: import("@lumikids/shared").QuantityOptions;
   /** CLOCK_TIME only: the 1–5 times typed by the adult, one question each. No difficulty. */
   clock?: { times: import("@lumikids/shared").ClockTimeValue[] };

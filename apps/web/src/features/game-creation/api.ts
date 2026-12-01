@@ -1,4 +1,4 @@
-import { spatialOptionsSchema } from "@lumikids/shared";
+import { classificationPickOptionsSchema, spatialOptionsSchema } from "@lumikids/shared";
 import { parseMeasurementAssetChoices } from "./measurement-assets";
 import { parseReferenceAssetCatalog } from "./reference-assets";
 import type { ReferenceAssetCatalog } from "./reference-assets";
@@ -132,6 +132,11 @@ export function validateGameRequest(
       throw new GameGenerationApiError("Học liệu phải thuộc màn đã chọn và có mã hợp lệ.", 400, "INVALID_INPUT");
     return { gameType: value.gameType, prompt: "Đo lường", measurement: { stages: [...options.stages], difficulty: options.difficulty, ...(options.stageAssets ? { stageAssets: { ...options.stageAssets } } : {}) } };
   }
+  if (value.gameType === "CLASSIFICATION" && value.classification) {
+    const options = classificationPickOptionsSchema.safeParse(value.classification);
+    if (!options.success) throw new GameGenerationApiError("Chọn 1–10 con vật khác nhau và ít nhất hai môi trường.", 400, "INVALID_INPUT");
+    return { gameType: value.gameType, prompt: "Phân loại", classification: options.data };
+  }
   if (value.gameType === "SPATIAL_POSITION") {
     const options = spatialOptionsSchema.safeParse(value.spatialPosition);
     if (!options.success) throw new GameGenerationApiError("Chọn con vật và vị trí cho một đến năm phiên.", 400, "INVALID_INPUT");
@@ -160,9 +165,8 @@ export function validateGameRequest(
     return { gameType: value.gameType, prompt: "Thứ tự thời gian", timeSequence: { stages: specs } };
   }
   if(value.gameType === "QUANTITY_COMPARISON_CHANGE") {
-    const difficulty=gameDifficultySchema.safeParse(value.comparisonDifficulty ?? "MEDIUM");
-    if(!difficulty.success) throw new GameGenerationApiError("Độ khó không hợp lệ.",400,"INVALID_INPUT");
-    return {gameType:value.gameType,prompt,comparisonDifficulty:difficulty.data};
+    // No difficulty here: the adult chooses it after playing the preview.
+    return {gameType:value.gameType,prompt};
   }
   if (value.gameType === "QUANTITY") {
     const parsed=quantityOptionsSchema.safeParse(value.quantity);

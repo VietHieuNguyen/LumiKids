@@ -1,3 +1,4 @@
+import { composeClassificationPick } from './classification-pick-composition.js';
 import {
   composeSpatialPosition,
   SPATIAL_SEARCH_TERMS,
@@ -136,6 +137,9 @@ export class GameGenerationService {
         return await this.composeMeasurementGame(user, input, requestId);
       if (input.gameType === 'SPATIAL_POSITION')
         return await this.composeSpatialGame(user, input, requestId);
+      // Chỉ số 51, animals and environments picked by the adult: no model call.
+      if (input.gameType === 'CLASSIFICATION' && input.classification)
+        return await this.composeClassificationGame(user, input, requestId);
       if (input.gameType === 'CLOCK_TIME')
         return this.composeClockGame(input, requestId);
       // Chỉ số 48, stages edited by the adult: rebuilt by rules, no model call.
@@ -206,9 +210,6 @@ export class GameGenerationService {
               // Only what the AI contract accepts: other adult options stay in Nest.
               gameType: input.gameType,
               prompt: input.prompt,
-              ...(input.comparisonDifficulty
-                ? { comparisonDifficulty: input.comparisonDifficulty }
-                : {}),
               requestId,
               candidates,
               responseSchema,
@@ -698,6 +699,38 @@ export class GameGenerationService {
       name,
       category: (attributes as { category: string }).category,
     }));
+  }
+
+  private async composeClassificationGame(
+    user: Principal,
+    input: GenerateGameInput,
+    requestId: string,
+  ) {
+    const pool = await this.assets.generationCategoryAssets(user, [
+      'ANIMAL',
+      'ENVIRONMENT',
+    ]);
+    const content = composeClassificationPick(input.classification, pool);
+    // Re-read the chosen pictures: an edit or deactivation in the meantime is rejected.
+    const current = await this.assets.generationAssets(
+      user,
+      getGameContentAssetIds(content),
+    );
+    const rebuilt = composeClassificationPick(input.classification, current);
+    if (JSON.stringify(content) !== JSON.stringify(rebuilt))
+      throw new ApiProblem('ASSETS_CHANGED');
+    return {
+      gameType: input.gameType,
+      gameContent: content,
+      generation: {
+        requestId,
+        model: 'deterministic',
+        attempts: 0,
+        reviewRequired: true,
+        warnings: [],
+        validatedAt: new Date().toISOString(),
+      },
+    };
   }
 
   private async composeSpatialGame(

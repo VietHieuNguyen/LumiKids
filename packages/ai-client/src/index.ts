@@ -1,4 +1,4 @@
-import { spatialOptionsSchema, spatialPositionStructureSchema } from "@lumikids/shared";
+import { classificationPickOptionsSchema, spatialOptionsSchema, spatialPositionStructureSchema } from "@lumikids/shared";
 import { z } from "zod";
 import {
   gameTypeSchema,
@@ -95,11 +95,15 @@ export const timeSequenceOptionsSchema = z.strictObject({
 });
 export type TimeSequenceOptions = z.infer<typeof timeSequenceOptionsSchema>;
 export const generateGameSchema = generateGameShape
-  .extend({ spatialPosition: spatialOptionsSchema.optional(), pattern: patternGenerationOptionsSchema.optional(), quantity: quantityOptionsSchema.optional(), comparisonDifficulty:gameDifficultySchema.optional(), measurement: measurementOptionsSchema.optional(), clock: clockOptionsSchema.optional(), timeSequence: timeSequenceOptionsSchema.optional() })
+  .extend({ classification: classificationPickOptionsSchema.optional(), spatialPosition: spatialOptionsSchema.optional(), pattern: patternGenerationOptionsSchema.optional(), quantity: quantityOptionsSchema.optional(), measurement: measurementOptionsSchema.optional(), clock: clockOptionsSchema.optional(), timeSequence: timeSequenceOptionsSchema.optional() })
+  .refine((input) => input.gameType === "CLASSIFICATION" || input.classification === undefined, {
+    path: ["classification"],
+    message: "Classification picks are only accepted for CLASSIFICATION.",
+  })
   .refine((input) => input.gameType === "PATTERN" || input.pattern === undefined, {
     path: ["pattern"],
     message: "Pattern options are only accepted for PATTERN.",
-  }).refine(input=>input.gameType==="QUANTITY_COMPARISON_CHANGE"||input.comparisonDifficulty===undefined,{path:["comparisonDifficulty"],message:"Comparison difficulty is only for comparison/change games."});
+  });
 export type GenerateGameInput = z.infer<typeof generateGameSchema>;
 export const quantityRequestSchema = generateGameSchema
   .refine(input => input.gameType === "SPATIAL_POSITION" ? !!input.spatialPosition : input.spatialPosition === undefined, { path: ["spatialPosition"], message: "Spatial options required only for SPATIAL_POSITION." })
@@ -134,7 +138,6 @@ export const candidateAssetSchema = z.strictObject({
 export type CandidateAsset = z.infer<typeof candidateAssetSchema>;
 export const aiRequestSchema = generateGameShape.extend({
   requestId: z.uuid(),
-  comparisonDifficulty:gameDifficultySchema.optional(),
   candidates: z.array(candidateAssetSchema).min(1).max(40),
   responseSchema: z.record(z.string(), z.unknown()),
   attempt: z.number().int().min(1).max(2),

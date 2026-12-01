@@ -101,3 +101,30 @@ export function getClassificationCorrectGroupIds(
     ? item.correctGroupIds
     : [item.correctGroupId];
 }
+
+/** Most animals a teacher can place in one classification game built from the picker. */
+export const CLASSIFICATION_PICK_MAX_ITEMS = 10;
+/**
+ * CLASSIFICATION built without a model: the teacher picks each animal and the environment it
+ * belongs to. The chosen environment is the answer; distinct environments become the groups.
+ */
+export const classificationPickOptionsSchema = z
+  .strictObject({
+    items: z
+      .array(
+        z.strictObject({
+          animalAssetId: gameAssetIdSchema,
+          environmentAssetId: gameAssetIdSchema,
+        }),
+      )
+      .min(1)
+      .max(CLASSIFICATION_PICK_MAX_ITEMS),
+  })
+  .superRefine((options, context) => {
+    const animals = options.items.map((item) => item.animalAssetId);
+    if (new Set(animals).size !== animals.length)
+      context.addIssue({ code: "custom", path: ["items"], message: "Each animal can be picked once." });
+    if (new Set(options.items.map((item) => item.environmentAssetId)).size < 2)
+      context.addIssue({ code: "custom", path: ["items"], message: "Pick at least two different environments." });
+  });
+export type ClassificationPickOptions = z.infer<typeof classificationPickOptionsSchema>;

@@ -34,6 +34,8 @@ import { MeasurementOptionsForm } from "./measurement-options";
 import { PatternOptions } from "./pattern-options";
 import { ReferenceAssetsPanel } from "./reference-assets-panel";
 import { useReferenceAssets } from "./use-reference-assets";
+import { ClassificationPickOptionsForm, classificationPickIssue, classificationPickOptions } from "./classification-pick-options";
+import type { ClassificationPickDraft } from "./classification-pick-options";
 
 export const gameCreationOptions: {
   type: GameType;
@@ -64,9 +66,8 @@ export const gameCreationOptions: {
   {
     type: "CLASSIFICATION",
     label: "Phân loại",
-    description: "Đưa các đối tượng vào đúng nhóm.",
-    example:
-      "Tạo trò chơi phân loại 6 quả bóng gồm 3 quả đỏ và 3 quả xanh dương vào hai nhóm tương ứng.",
+    description: "Chỉ số 51: chọn tối đa 10 con vật và nơi sống của từng con. Không dùng AI.",
+    example: "Phân loại",
   },
   {
     type: "PATTERN",
@@ -88,7 +89,6 @@ export function GameCreator({
   libraryHref = "/teacher/games",
 }: GameCreatorProps) {
   const [measurement, setMeasurement] = useState<import("./types").MeasurementGenerationOptions>({ stages: ["HORIZONTAL_LENGTH"], difficulty: "EASY" });
-  const [comparisonDifficulty,setComparisonDifficulty]=useState<GameDifficulty>("MEDIUM");
   const [clockTimes, setClockTimes] = useState<string[]>(["1:00"]);
   const clock = useMemo(() => clockTimesFromText(clockTimes), [clockTimes]);
   const [gameType, setGameType] = useState<GameType>("COUNTING");
@@ -97,6 +97,8 @@ export function GameCreator({
   const spatialPosition = useMemo(() => ({ questions: spatialQuestions.map(({ animalAssetId, zoneId }) => ({ animalAssetId, zoneId })) }), [spatialQuestions]);
   const measurementAssets = useMeasurementAssets(api, gameType === "NON_STANDARD_MEASUREMENT");
   const referenceAssets = useReferenceAssets(api, gameType === "CLASSIFICATION" || gameType === "MATCHING");
+  const [classificationRows, setClassificationRows] = useState<ClassificationPickDraft[]>([{ id: "p1", animalAssetId: "", environmentAssetId: "" }, { id: "p2", animalAssetId: "", environmentAssetId: "" }]);
+  const classification = useMemo(() => classificationPickOptions(classificationRows), [classificationRows]);
   const [quantity,setQuantity] = useState<QuantityOptions>({mode:"MERGE",fruits:[{name:"táo",available:2,required:1},{name:"dâu tây",available:1,required:1},{name:"cam",available:4,required:3}],splitCounts:[2,3]});
   const [prompt, setPrompt] = useState("");
   const [patternRules, setPatternRules] = useState<PatternRule[]>(["AB"]);
@@ -140,7 +142,7 @@ export function GameCreator({
   const draft = snapshot.draft;
   const generatedGame = draft?.game;
   const invalid =
-    (gameType === "SPATIAL_POSITION" ? spatialAssets.loading || Boolean(spatialAssets.error) || spatialQuestions.some((question) => !spatialAssets.animals.some((animal) => animal.id === question.animalAssetId)) : gameType === "CLOCK_TIME" ? !clock : gameType === "NON_STANDARD_MEASUREMENT" ? measurementAssets.loading || !canGenerateMeasurement(measurement, measurementAssets.data) : (gameType !== "QUANTITY" && !prompt.trim()) || prompt.trim().length > MAX_GAME_PROMPT_LENGTH);
+    (gameType === "CLASSIFICATION" ? referenceAssets.loading || Boolean(referenceAssets.error) || Boolean(classificationPickIssue(classificationRows, referenceAssets.data?.animals ?? [], referenceAssets.data?.environments ?? [])) : gameType === "SPATIAL_POSITION" ? spatialAssets.loading || Boolean(spatialAssets.error) || spatialQuestions.some((question) => !spatialAssets.animals.some((animal) => animal.id === question.animalAssetId)) : gameType === "CLOCK_TIME" ? !clock : gameType === "NON_STANDARD_MEASUREMENT" ? measurementAssets.loading || !canGenerateMeasurement(measurement, measurementAssets.data) : (gameType !== "QUANTITY" && !prompt.trim()) || prompt.trim().length > MAX_GAME_PROMPT_LENGTH);
   useEffect(() => {
     controller.setGateway(api);
   }, [api, controller]);
@@ -163,11 +165,11 @@ export function GameCreator({
   const changed =
     draft &&
     (draft.source.gameType !== gameType ||
-      (!(gameType === "TIME_SEQUENCE" && draft.source.timeSequence) && draft.source.prompt !== (gameType === "SPATIAL_POSITION" ? "Vị trí trong không gian" : gameType === "NON_STANDARD_MEASUREMENT" ? "Đo lường" : gameType === "CLOCK_TIME" ? "Xem giờ" : gameType === "QUANTITY" ? prompt.trim() || "Quantity baskets" : prompt.trim())) ||
+      (!(gameType === "TIME_SEQUENCE" && draft.source.timeSequence) && draft.source.prompt !== (gameType === "CLASSIFICATION" ? "Phân loại" : gameType === "SPATIAL_POSITION" ? "Vị trí trong không gian" : gameType === "NON_STANDARD_MEASUREMENT" ? "Đo lường" : gameType === "CLOCK_TIME" ? "Xem giờ" : gameType === "QUANTITY" ? prompt.trim() || "Quantity baskets" : prompt.trim())) ||
       (gameType === "NON_STANDARD_MEASUREMENT" && JSON.stringify(draft.source.measurement) !== JSON.stringify(measurement)) ||
       (gameType === "QUANTITY" && JSON.stringify(draft.source.quantity) !== JSON.stringify(quantity)) ||
-      (gameType === "QUANTITY_COMPARISON_CHANGE" && draft.source.comparisonDifficulty !== comparisonDifficulty) ||
       (gameType === "CLOCK_TIME" && JSON.stringify(draft.source.clock) !== JSON.stringify(clock)) ||
+      (gameType === "CLASSIFICATION" && JSON.stringify(draft.source.classification) !== JSON.stringify(classification)) ||
       (gameType === "SPATIAL_POSITION" && JSON.stringify(draft.source.spatialPosition) !== JSON.stringify(spatialPosition)));
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -175,7 +177,7 @@ export function GameCreator({
     if (!invalid)
       void controller
         .generate(
-          gameType === "SPATIAL_POSITION" ? { gameType, prompt: "Vị trí trong không gian", spatialPosition } : gameType === "NON_STANDARD_MEASUREMENT" ? { gameType, prompt: "Đo lường", measurement } : gameType === "QUANTITY_COMPARISON_CHANGE" ? {gameType,prompt,comparisonDifficulty} : gameType === "CLOCK_TIME" ? { gameType, prompt: "Xem giờ", clock: clock! } : gameType === "QUANTITY" ? {gameType,prompt:prompt || "Quantity baskets",quantity} : gameType === "PATTERN"
+          gameType === "CLASSIFICATION" ? { gameType, prompt: "Phân loại", classification } : gameType === "SPATIAL_POSITION" ? { gameType, prompt: "Vị trí trong không gian", spatialPosition } : gameType === "NON_STANDARD_MEASUREMENT" ? { gameType, prompt: "Đo lường", measurement } : gameType === "CLOCK_TIME" ? { gameType, prompt: "Xem giờ", clock: clock! } : gameType === "QUANTITY" ? {gameType,prompt:prompt || "Quantity baskets",quantity} : gameType === "PATTERN"
             ? { gameType, prompt, pattern: { rules: patternRules, sequenceCount } }
             : { gameType, prompt },
         )
@@ -309,7 +311,7 @@ export function GameCreator({
                       </label>
                     ))}
                   </div>
-                  {gameType !== "QUANTITY" && gameType !== "NON_STANDARD_MEASUREMENT" && gameType !== "CLOCK_TIME" && gameType !== "SPATIAL_POSITION" && <>
+                  {gameType !== "QUANTITY" && gameType !== "NON_STANDARD_MEASUREMENT" && gameType !== "CLOCK_TIME" && gameType !== "SPATIAL_POSITION" && gameType !== "CLASSIFICATION" && <>
                   <label
                     htmlFor={promptId}
                     className="mt-6 block text-base font-semibold"
@@ -356,7 +358,7 @@ export function GameCreator({
                   >
                     Dùng gợi ý cho {selected.label.toLowerCase()}
                   </button>}
-                  {(gameType === "CLASSIFICATION" || gameType === "MATCHING") && (
+                  {gameType === "MATCHING" && (
                     <ReferenceAssetsPanel
                       gameType={gameType}
                       catalog={referenceAssets.data}
@@ -365,6 +367,11 @@ export function GameCreator({
                       onRetry={referenceAssets.reload}
                     />
                   )}
+                  </>}
+                  {gameType === "CLASSIFICATION" && <>
+                    {referenceAssets.loading && <p role="status" className="mt-4">Đang tải con vật và môi trường…</p>}
+                    {referenceAssets.error && <p role="alert" className="mt-4">{referenceAssets.error} <button type="button" className="asset-text-button" onClick={referenceAssets.reload}>Thử lại</button></p>}
+                    <ClassificationPickOptionsForm animals={referenceAssets.data?.animals ?? []} environments={referenceAssets.data?.environments ?? []} value={classificationRows} onChange={setClassificationRows} showErrors={touched} />
                   </>}
                   {gameType === "SPATIAL_POSITION" && <>
                     {spatialAssets.loading && <p role="status">Đang tải học liệu…</p>}
@@ -400,7 +407,7 @@ export function GameCreator({
                     </button>
                   )}
                   {gameType === "CLOCK_TIME" && <ClockOptionsForm value={clockTimes} onChange={setClockTimes} showErrors={touched} />}
-                  {gameType === "QUANTITY_COMPARISON_CHANGE" && <label className="asset-label mt-4">Độ khó<select className="asset-input" value={comparisonDifficulty} onChange={e=>setComparisonDifficulty(e.target.value as GameDifficulty)}><option value="EASY">Dễ · thường trong phạm vi năm</option><option value="MEDIUM">Vừa · thường trong phạm vi tám</option><option value="HARD">Khó · trong phạm vi mười</option></select><span className="text-xs">Luôn gồm ba màn: So sánh → Thêm → Bớt. Có thể mô tả bất kỳ học liệu nào có trong kho và số lượng riêng cho từng màn.</span></label>}
+                  {gameType === "QUANTITY_COMPARISON_CHANGE" && <p className="mt-2 text-xs text-ink-soft">Luôn gồm ba màn: So sánh → Thêm → Bớt, số lượng trong phạm vi mười. Có thể mô tả học liệu và số lượng riêng cho từng màn. Độ khó chọn sau khi chơi thử.</p>}
                   {gameType === "NON_STANDARD_MEASUREMENT" && <MeasurementOptionsForm value={measurement} onChange={setMeasurement} choices={measurementAssets.data} loading={measurementAssets.loading} error={measurementAssets.error} onRetry={measurementAssets.reload} />}
                   {gameType === "QUANTITY" && <QuantityOptionsForm value={quantity} onChange={setQuantity}/>}
                   {gameType === "PATTERN" && (

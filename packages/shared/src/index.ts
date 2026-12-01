@@ -50,6 +50,8 @@ export {
   classificationContentV2Schema,
   classificationContentV2StructureSchema,
   getClassificationCorrectGroupIds,
+  CLASSIFICATION_PICK_MAX_ITEMS,
+  classificationPickOptionsSchema,
 } from "./game-content/classification.schema.js";
 export type {
   ClassificationItem,
@@ -57,6 +59,7 @@ export type {
   ClassificationContent,
   ClassificationContentV1,
   ClassificationContentV2,
+  ClassificationPickOptions,
 } from "./game-content/classification.schema.js";
 export {
   gameContentV1Schema,
