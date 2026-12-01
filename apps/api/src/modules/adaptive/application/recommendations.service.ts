@@ -13,8 +13,8 @@ import { PrismaAdaptiveStates } from '../infrastructure/prisma-adaptive-states.j
 import { PrismaRecommendationSources } from '../infrastructure/prisma-recommendation-sources.js';
 
 /**
- * FR-4.2: up to three saved activities for the child's weakest criteria at the ADAPT-1 target
- * difficulty. Access and the contexts the viewer may see come from the assessment profile reader,
+ * FR-4.2: up to three activities for the child's weakest criteria, each with a version at the
+ * ADAPT-1 target difficulty. Assigning one runs the adaptive allocation, which picks the version. Access and the contexts the viewer may see come from the assessment profile reader,
  * so suggestions never draw on home practice the viewer could not see. Nothing is assigned here:
  * a teacher assigns through the class flow, a guardian through a family pick (FR-4.2 AC-03).
  */

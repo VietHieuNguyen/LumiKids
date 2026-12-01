@@ -18,20 +18,26 @@ const adaptiveTargetSchema = z.object({
   evidenceSessionIds: z.array(z.uuid()),
 });
 
-/** A saved, approved activity suggested for the child; an adult confirms before the child plays. */
+/**
+ * An activity suggested for the child (FR-4.2). It has at least one approved version at the
+ * criterion's target difficulty; the version is chosen when an adult assigns it at the child's
+ * level (adaptive allocation), and the adult confirms before the child plays.
+ */
 const recommendationSchema = z.object({
-  versionId: z.uuid(),
   activityId: z.uuid(),
-  gameName: z.string(),
+  activityName: z.string(),
   gameType: gameTypeSchema,
-  difficulty: gameDifficultySchema,
   criterionCode: z.string(),
   level: criterionLevelSchema,
   scoreCS: z.number().min(0).max(100).nullable(),
+  /** ADAPT-1 target difficulty of the criterion. */
+  targetDifficulty: gameDifficultySchema,
+  /** Versions at that difficulty for the child's age group. */
+  versionCount: z.number().int().positive(),
   reason: z.string(),
   /** Sessions the difficulty decision rests on. */
   evidenceSessionIds: z.array(z.uuid()),
-  /** The child can already play this game (an open class assignment or a family pick). */
+  /** The child can already play a version of it (an open class assignment or a family pick). */
   alreadyAssigned: z.boolean(),
 });
 

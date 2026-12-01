@@ -517,7 +517,7 @@ describe.skipIf(!testUrl)(
       // The fixture only has EASY games for CS 51, so nothing fits its MEDIUM target; every
       // suggestion is at its own criterion's target difficulty.
       for (const item of suggestions.recommendations)
-        expect(item.difficulty).toBe(
+        expect(item.targetDifficulty).toBe(
           suggestions.targets.find(
             (target) => target.criterionCode === item.criterionCode,
           )?.targetDifficulty,

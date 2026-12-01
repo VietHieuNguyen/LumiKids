@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ageGroupAccepts, ageInMonths, versionLabel, vietnamDate } from '@lumikids/shared';
+import { ageGroupAccepts, ageInMonths, vietnamDate } from '@lumikids/shared';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import {
@@ -87,7 +87,7 @@ export class PrismaRecommendationSources {
         {
           versionId: version.versionId,
           activityId: version.activityId,
-          gameName: versionLabel(version.activity.name, version.versionNumber),
+          activityName: version.activity.name,
           gameType: version.gameType,
           difficulty: version.difficulty,
           criterionCode,
