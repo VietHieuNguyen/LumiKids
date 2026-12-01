@@ -6,6 +6,10 @@ const problems = {
     422,
     'Cần hộp mở, hộp đóng có metadata không gian và ảnh con vật đang sử dụng.',
   ],
+  CLASSIFICATION_PICK_INVALID: [
+    422,
+    'Con vật hoặc môi trường đã chọn chưa hợp lệ. Chọn 1–10 con vật khác nhau, ít nhất hai môi trường, rồi tải lại học liệu nếu cần.',
+  ],
   SPATIAL_QUESTION_INVALID: [
     422,
     'Con vật hoặc vị trí đã chọn chưa hợp lệ. Hãy tải lại học liệu và chọn lại.',

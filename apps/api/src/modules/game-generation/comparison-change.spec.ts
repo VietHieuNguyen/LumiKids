@@ -300,11 +300,10 @@ describe('comparison/change', () => {
       {
         gameType: 'QUANTITY_COMPARISON_CHANGE',
         prompt: 'ô tô',
-        comparisonDifficulty: 'EASY',
       },
     );
     expect(ai.generate).toHaveBeenCalledOnce();
-    expect(ai.generate.mock.calls[0][0].comparisonDifficulty).toBe('EASY');
+    expect(ai.generate.mock.calls[0][0]).not.toHaveProperty('comparisonDifficulty');
     expect(
       comparisonChangeSchema.parse(result.gameContent).questions[2].instruction,
     ).toContain('không');

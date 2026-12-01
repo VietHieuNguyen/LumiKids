@@ -126,7 +126,7 @@ export class ClassroomsRepository {
         orderBy: { displayOrder: 'asc' },
         include: {
           _count: {
-            select: { classrooms: true, activities: true, lessonPlans: true },
+            select: { classrooms: true, versions: true, lessonPlans: true },
           },
         },
       }),

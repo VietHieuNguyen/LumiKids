@@ -1,3 +1,4 @@
+import { composeClassificationPick } from './classification-pick-composition.js';
 import {
   composeSpatialPosition,
   SPATIAL_SEARCH_TERMS,
@@ -21,6 +22,7 @@ import type {
 import { TokenUsageService } from '../token-usage/token-usage.service.js';
 import {
   buildPatternContent,
+  declaredHabitats,
   gameContentSchema,
   getGameContentAssetIds,
   getGameContentAssetIssues,
@@ -135,6 +137,9 @@ export class GameGenerationService {
         return await this.composeMeasurementGame(user, input, requestId);
       if (input.gameType === 'SPATIAL_POSITION')
         return await this.composeSpatialGame(user, input, requestId);
+      // Chỉ số 51, animals and environments picked by the adult: no model call.
+      if (input.gameType === 'CLASSIFICATION' && input.classification)
+        return await this.composeClassificationGame(user, input, requestId);
       if (input.gameType === 'CLOCK_TIME')
         return this.composeClockGame(input, requestId);
       // Chỉ số 48, stages edited by the adult: rebuilt by rules, no model call.
@@ -205,9 +210,6 @@ export class GameGenerationService {
               // Only what the AI contract accepts: other adult options stay in Nest.
               gameType: input.gameType,
               prompt: input.prompt,
-              ...(input.comparisonDifficulty
-                ? { comparisonDifficulty: input.comparisonDifficulty }
-                : {}),
               requestId,
               candidates,
               responseSchema,
@@ -529,6 +531,83 @@ export class GameGenerationService {
     );
   }
 
+  /** Read-only catalog of ACTIVE animals and environments with pictures so teachers know what exists when writing prompts. */
+  async referenceAssetCatalog(user: Principal) {
+    if (
+      !buildAbility(user).can('GENERATE_GAME_CONTENT', 'GameContentGeneration')
+    )
+      throw new ForbiddenException();
+    const rows = (
+      await this.assets.generationCategoryAssets(user, [
+        'ANIMAL',
+        'ENVIRONMENT',
+      ])
+    ).filter((row) => row.status === 'ACTIVE');
+    const attrsOf = (value: unknown): Record<string, unknown> =>
+      typeof value === 'object' && value !== null && !Array.isArray(value)
+        ? (value as Record<string, unknown>)
+        : {};
+    const shadowKeys = new Set<string>();
+    for (const row of rows) {
+      const attrs = attrsOf(row.attributes);
+      if (
+        attrs.category === 'ANIMAL' &&
+        attrs.variant === 'SHADOW' &&
+        typeof attrs.matchKey === 'string' &&
+        attrs.matchKey
+      )
+        shadowKeys.add(attrs.matchKey);
+    }
+    const animalRows = rows
+      .filter((row) => {
+        const attrs = attrsOf(row.attributes);
+        return attrs.category === 'ANIMAL' && attrs.variant !== 'SHADOW';
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, 'vi'))
+      .slice(0, 80);
+    const environmentRows = rows
+      .filter((row) => {
+        const attrs = attrsOf(row.attributes);
+        return attrs.category === 'ENVIRONMENT' && attrs.variant !== 'SHADOW';
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, 'vi'))
+      .slice(0, 40);
+    const [animals, environments] = await Promise.all([
+      Promise.all(
+        animalRows.map(async (row) => {
+          const attrs = attrsOf(row.attributes);
+          const matchKey =
+            typeof attrs.matchKey === 'string' ? attrs.matchKey : '';
+          return {
+            id: row.id,
+            name: row.name,
+            objectType: row.objectType,
+            habitats: declaredHabitats(attrs),
+            hasShadow: Boolean(matchKey && shadowKeys.has(matchKey)),
+            image: await this.assets
+              .generatedPreviewReadUrl(user, row.id)
+              .catch(() => null),
+          };
+        }),
+      ),
+      Promise.all(
+        environmentRows.map(async (row) => {
+          const attrs = attrsOf(row.attributes);
+          return {
+            id: row.id,
+            name: row.name,
+            objectType: row.objectType,
+            habitat: typeof attrs.habitat === 'string' ? attrs.habitat : null,
+            image: await this.assets
+              .generatedPreviewReadUrl(user, row.id)
+              .catch(() => null),
+          };
+        }),
+      ),
+    ]);
+    return { animals, environments };
+  }
+
   /** Re-reads the chosen pictures so an edit or deactivation in the meantime is rejected. */
   private async recheckTimeSequence(
     user: Principal,
@@ -620,6 +699,38 @@ export class GameGenerationService {
       name,
       category: (attributes as { category: string }).category,
     }));
+  }
+
+  private async composeClassificationGame(
+    user: Principal,
+    input: GenerateGameInput,
+    requestId: string,
+  ) {
+    const pool = await this.assets.generationCategoryAssets(user, [
+      'ANIMAL',
+      'ENVIRONMENT',
+    ]);
+    const content = composeClassificationPick(input.classification, pool);
+    // Re-read the chosen pictures: an edit or deactivation in the meantime is rejected.
+    const current = await this.assets.generationAssets(
+      user,
+      getGameContentAssetIds(content),
+    );
+    const rebuilt = composeClassificationPick(input.classification, current);
+    if (JSON.stringify(content) !== JSON.stringify(rebuilt))
+      throw new ApiProblem('ASSETS_CHANGED');
+    return {
+      gameType: input.gameType,
+      gameContent: content,
+      generation: {
+        requestId,
+        model: 'deterministic',
+        attempts: 0,
+        reviewRequired: true,
+        warnings: [],
+        validatedAt: new Date().toISOString(),
+      },
+    };
   }
 
   private async composeSpatialGame(
