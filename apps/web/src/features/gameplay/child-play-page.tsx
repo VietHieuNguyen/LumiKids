@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GameInteraction, PlayableGameDetail } from "@lumikids/shared";
 import { GamePreview } from "../game-preview/game-preview";
 import type { GameplayApi } from "./api";
+import { startPresence } from "./presence";
 import { gameplayError } from "./api";
 import { createEventOutbox } from "./event-outbox";
 import type { EventOutbox, OutboxSnapshot } from "./event-outbox";
@@ -138,6 +139,15 @@ function PlayContent({
       sessionRef.current = null;
     };
   }, []);
+
+  // Interaction time is measured on the server from this rhythm while the session runs.
+  useEffect(() => {
+    if (!sessionId) return;
+    return startPresence((state) => {
+      if (outboxRef.current?.getSnapshot().sessionStatus === "IN_PROGRESS")
+        apiRef.current.presence(sessionId, state);
+    });
+  }, [sessionId]);
 
   const onInteraction = useCallback((event: GameInteraction) => {
     outboxRef.current?.push(event);

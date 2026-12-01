@@ -54,6 +54,24 @@ export function formatDuration(startedAt: string, endedAt: string | null): strin
   return minutes ? `${minutes} phút ${rest} giây` : `${rest} giây`;
 }
 
+/** "2 phút 5 giây" from a number of seconds. */
+export function formatSeconds(total: number): string {
+  const seconds = Math.max(0, Math.round(total));
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  if (minutes >= 60) return `${Math.floor(minutes / 60)} giờ ${minutes % 60} phút`;
+  return minutes ? `${minutes} phút ${rest} giây` : `${rest} giây`;
+}
+
+/**
+ * Interaction time without pauses when it was measured (FR-3.6 AC-05), else the wall time of
+ * older sessions.
+ */
+export function formatPlayTime(item: { startedAt: string; endedAt: string | null; activeSeconds: number | null }): string | null {
+  if (item.activeSeconds !== null && item.endedAt) return formatSeconds(item.activeSeconds);
+  return formatDuration(item.startedAt, item.endedAt);
+}
+
 /** Local calendar date "YYYY-MM-DD" for date inputs and age computation. */
 export function localToday(): string {
   const now = new Date();

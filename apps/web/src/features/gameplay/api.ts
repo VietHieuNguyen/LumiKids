@@ -8,7 +8,7 @@ import {
   submitInteractionsResultSchema,
   submitInteractionsSchema,
 } from "@lumikids/shared";
-import type { GameInteraction, StartPlaySessionInput } from "@lumikids/shared";
+import type { GameInteraction, PlayPresence, StartPlaySessionInput } from "@lumikids/shared";
 import { parseAssetReadUrl } from "../game-assets/api";
 import type { AssetReadUrl } from "../game-assets/types";
 import type { PreviewAssetReader } from "../game-preview/asset-resolver";
@@ -154,6 +154,17 @@ export class GameplayApi {
         post: true,
       }),
     );
+  }
+  /**
+   * Presence heartbeat (FR-3.6 AC-05). Best effort, kept alive so PAUSED still leaves a page being
+   * hidden; a lost one only shows up as a gap on the server.
+   */
+  presence(sessionId: string, state: PlayPresence) {
+    if (!this.origin) return;
+    void fetch(
+      this.url(`/sessions/${encodeURIComponent(sessionId)}/presence`),
+      this.init({ state }, true),
+    ).catch(() => {});
   }
   /** Best effort while the page unloads; responses are ignored. */
   sendOnExit(sessionId: string, pending: GameInteraction[]) {
