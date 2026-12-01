@@ -1,3 +1,4 @@
+import { catalogActivity } from '@lumikids/shared';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Logger, UnauthorizedException } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
@@ -199,9 +200,8 @@ describe.skipIf(!testUrl)(
           where: { versionId: { in: fixture.versionIds } },
         });
         await tx.activityVersion.deleteMany({
-          where: { activityId: fixture.activityId },
+          where: { versionId: { in: fixture.versionIds } },
         });
-        await tx.activity.delete({ where: { activityId: fixture.activityId } });
         await tx.user.deleteMany({
           where: {
             userId: {
@@ -312,21 +312,17 @@ describe.skipIf(!testUrl)(
             grantedAt: yesterday,
           },
         });
-        const { activityId } = await tx.activity.create({
-          data: {
-            name: 'Profile test game',
-            createdBy: teacherId,
-            ageGroupId: 'AGE_5_6',
-            saveRequestId: randomUUID(),
-            saveFingerprint: '0'.repeat(64),
-          },
-        });
+        const activityId = catalogActivity('CLASSIFICATION').activityId;
         const versionIds: string[] = [];
         for (const versionNumber of [1, 2]) {
           const { versionId } = await tx.activityVersion.create({
             data: {
               activityId,
-              versionNumber,
+              versionNumber: versionNumber + Math.floor(Math.random() * 1_000_000_000) + 1000,
+              createdBy: teacherId,
+              ageGroupId: 'AGE_5_6',
+              saveRequestId: randomUUID(),
+              saveFingerprint: '0'.repeat(64),
               difficulty: 'EASY',
               gameType: 'CLASSIFICATION',
               content,

@@ -1,3 +1,4 @@
+import { catalogActivity } from '@lumikids/shared';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { ClassroomsRepository } from '../src/modules/classrooms/classrooms.repository.js';
@@ -85,19 +86,15 @@ describe.skipIf(!testUrl)(
           )
         ).childId,
       ];
-      const activity = await prisma.activity.create({
+      const activity = { activityId: catalogActivity('COUNTING').activityId };
+      const v = await prisma.activityVersion.create({
         data: {
-          name: 'Game',
+          activityId: activity.activityId,
+          versionNumber: Math.floor(Math.random() * 1_000_000_000) + 1000,
           createdBy: user.userId,
           ageGroupId: 'AGE_5_6',
           saveRequestId: randomUUID(),
           saveFingerprint: '0'.repeat(64),
-        },
-      });
-      const v = await prisma.activityVersion.create({
-        data: {
-          activityId: activity.activityId,
-          versionNumber: 1,
           instruction: 'x',
           difficulty: 'EASY',
           gameType: 'COUNTING',
@@ -135,7 +132,6 @@ describe.skipIf(!testUrl)(
       await prisma.activityVersion.delete({
         where: { versionId: ids.versionId },
       });
-      await prisma.activity.delete({ where: { activityId: ids.activityId } });
       await prisma.user.delete({ where: { userId: ids.userId } });
     });
     afterAll(async () => {

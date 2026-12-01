@@ -1,3 +1,4 @@
+import { catalogActivity } from '@lumikids/shared';
 import { adminChildQuerySchema } from '@lumikids/shared';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -134,18 +135,15 @@ describe.skipIf(!testUrl)(
           passwordHash: 'not-a-real-hash',
         },
       });
-      const activity = await prisma.activity.create({
-        data: {
-          name: 'Integration game',
-          createdBy: author.userId,
-          saveRequestId: randomUUID(),
-          saveFingerprint: '0'.repeat(64),
-        },
-      });
+      const activity = { activityId: catalogActivity('COUNTING').activityId };
       const version = await prisma.activityVersion.create({
         data: {
           activityId: activity.activityId,
-          versionNumber: 1,
+          versionNumber: Math.floor(Math.random() * 1_000_000_000) + 1000,
+          createdBy: author.userId,
+          ageGroupId: 'AGE_5_6',
+          saveRequestId: randomUUID(),
+          saveFingerprint: '0'.repeat(64),
           instruction: 'Fixture',
           difficulty: 'EASY',
           gameType: 'COUNTING',
@@ -159,9 +157,6 @@ describe.skipIf(!testUrl)(
         });
         await prisma.activityVersion.delete({
           where: { versionId: version.versionId },
-        });
-        await prisma.activity.delete({
-          where: { activityId: activity.activityId },
         });
         await prisma.user.delete({ where: { userId: author.userId } });
       });
