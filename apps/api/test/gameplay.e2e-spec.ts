@@ -132,9 +132,11 @@ describe('Gameplay HTTP contract (offline; database mocked)', () => {
           Promise.resolve(childId === child.childId && requestedAssignment === assignmentId ? {
             child: { dob: '2021-06-01' },
             extendedUntil: null,
+            games: [],
             assignment: {
               classId,
               source: 'TEACHER',
+              allocation: 'FIXED',
               status: 'ACTIVE',
               opensAt: new Date('2026-06-01T00:00:00.000Z'),
               dueAt: null,
@@ -143,7 +145,7 @@ describe('Gameplay HTTP contract (offline; database mocked)', () => {
                   versionId,
                   content,
                   difficulty: 'EASY',
-                  activity: { ageGroup: { minAge: 5, maxAge: 6 } },
+                  ageGroup: { minAge: 5, maxAge: 6 },
                 },
               }] : [],
             },
