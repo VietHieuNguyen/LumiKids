@@ -222,6 +222,10 @@ const problems = {
     'Nhóm tuổi của trò chơi không khớp với tuổi của trẻ vào ngày mở bài. Hãy chọn trò phù hợp hoặc điều chỉnh người nhận.',
   ],
   AGE_GROUP_INVALID: [422, 'Nhóm tuổi không tồn tại.'],
+  GAME_TYPE_UNSUPPORTED: [
+    422,
+    'Loại trò chơi này chưa có hoạt động trong danh mục. Hãy nhờ quản trị viên kiểm tra dữ liệu hệ thống.',
+  ],
   INVITE_INVALID: [
     404,
     'Lời mời không còn hiệu lực (sai mã, đã hết hạn, bị thu hồi hoặc đã dùng hết).',

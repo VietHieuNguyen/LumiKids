@@ -8,13 +8,10 @@ const versionSelect = {
   gameType: true,
   difficulty: true,
   content: true,
-  activity: {
-    select: {
-      name: true,
-      status: true,
-      ageGroup: { select: { name: true, minAge: true, maxAge: true } },
-    },
-  },
+  versionNumber: true,
+  status: true,
+  ageGroup: { select: { name: true, minAge: true, maxAge: true } },
+  activity: { select: { name: true } },
 } as const satisfies Prisma.ActivityVersionSelect;
 
 const assignmentInclude = {
@@ -264,7 +261,7 @@ export class AssignmentsRepository {
             opensAt: true,
             dueAt: true,
             items: {
-              where: { versionId, version: { activity: { status: 'ACTIVE' } } },
+              where: { versionId, version: { status: 'ACTIVE' } },
               select: { version: { select: versionSelect } },
             },
           },

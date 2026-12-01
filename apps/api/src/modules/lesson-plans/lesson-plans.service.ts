@@ -4,7 +4,7 @@ import type {
   LessonPlanQuery,
   LessonPlanSummary,
 } from '@lumikids/shared';
-import { createLessonPlanSchema, saveLessonPlanSchema } from '@lumikids/shared';
+import { createLessonPlanSchema, saveLessonPlanSchema, versionLabel } from '@lumikids/shared';
 import type { z } from 'zod';
 import { ApiProblem } from '../../common/http/api-problem.js';
 import type { Principal } from '../../common/security/principal.js';
@@ -57,9 +57,9 @@ function detail(row: LessonPlanRow): LessonPlan {
       game: block.version
         ? {
             versionId: block.version.versionId,
-            name: block.version.activity.name,
+            name: versionLabel(block.version.activity.name, block.version.versionNumber),
             gameType: block.version.gameType,
-            available: block.version.activity.status === 'ACTIVE',
+            available: block.version.status === 'ACTIVE',
           }
         : null,
     })),

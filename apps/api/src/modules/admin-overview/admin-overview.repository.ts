@@ -83,7 +83,7 @@ export class AdminOverviewRepository {
   }
 
   libraryGames() {
-    return this.prisma.activity.count({ where: { status: 'ACTIVE' } });
+    return this.prisma.activityVersion.count({ where: { status: 'ACTIVE' } });
   }
 
   /** `includeHome` (dev mode only) counts family-created children as well. */

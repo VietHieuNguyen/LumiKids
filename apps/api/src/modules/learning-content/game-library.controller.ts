@@ -35,13 +35,19 @@ export class GameLibraryController {
       throw new BadRequestException('Bộ lọc kho trò chơi không hợp lệ.');
     return this.games.list(user, parsed.data);
   }
+  /** Built-in activities (one per game type, one criterion each) with their version counts. */
+  @Get('activities')
+  @Permissions('READ_GAMES')
+  activities(@CurrentUser() user: Principal) {
+    return this.games.activities(user);
+  }
   @Post()
   @Permissions('READ_GAMES', 'SAVE_GAMES', 'GENERATE_GAME_CONTENT')
   save(@CurrentUser() user: Principal, @Body() value: unknown) {
     const parsed = saveGameSchema.safeParse(value);
     if (!parsed.success)
       throw new BadRequestException(
-        'Kiểm tra tên trò chơi, độ khó, chỉ số và xác nhận duyệt nội dung.',
+        'Kiểm tra độ khó, nhóm tuổi và xác nhận duyệt nội dung.',
       );
     return this.games.save(user, parsed.data);
   }

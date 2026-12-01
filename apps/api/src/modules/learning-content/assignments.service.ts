@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
+  versionLabel,
   ageGroupAccepts,
   ageInMonths,
   assignmentState,
@@ -42,17 +43,17 @@ function ageOnOpeningDay(dob: string, opensAt: Date): number {
 }
 
 function isPlayableForAge(version: AssignmentVersion, months: number): boolean {
-  const { ageGroup, status } = version.activity;
+  const { ageGroup, status } = version;
   return status === 'ACTIVE' && !!ageGroup && ageGroupAccepts(ageGroup, months);
 }
 
 function game(version: AssignmentVersion): AssignmentGame {
   return {
     versionId: version.versionId,
-    name: version.activity.name,
+    name: versionLabel(version.activity.name, version.versionNumber),
     gameType: version.gameType,
     difficulty: version.difficulty,
-    available: version.activity.status === 'ACTIVE',
+    available: version.status === 'ACTIVE',
   };
 }
 function coverAssetIds(version: AssignmentVersion): string[] {
@@ -82,7 +83,7 @@ export class AssignmentsService {
     const versions = await this.repository.playableVersions(versionIds);
     if (versions.length !== versionIds.length)
       throw new ApiProblem('ASSIGNMENT_GAMES_INVALID');
-    const groups = versions.map((version) => version.activity.ageGroup);
+    const groups = versions.map((version) => version.ageGroup);
     if (groups.some((group) => group === null))
       throw new ApiProblem('GAME_AGE_GROUP_MISSING');
     const children = await this.repository.childDobs(childIds);
@@ -150,9 +151,9 @@ export class AssignmentsService {
         state: state === 'UPCOMING' ? 'OPEN' : state,
         games: row.items.map(({ version }) => ({
           versionId: version.versionId,
-          name: version.activity.name,
+          name: versionLabel(version.activity.name, version.versionNumber),
           completed: done.has(version.versionId),
-          available: version.activity.status === 'ACTIVE',
+          available: version.status === 'ACTIVE',
         })),
       };
     });
@@ -475,7 +476,7 @@ export class AssignmentsService {
         completionStatus: progress.completionStatus,
         games: assignment.items.map(({ version }) => ({
           versionId: version.versionId,
-          name: version.activity.name,
+          name: versionLabel(version.activity.name, version.versionNumber),
           gameType: version.gameType,
           difficulty: version.difficulty,
           coverAssetIds: coverAssetIds(version),
@@ -547,7 +548,7 @@ export class AssignmentsService {
         : classId !== null && assignment.classId === classId;
     if (!version || !reachable || !canStart(assignment, extendedUntil, this.now()))
       throw new NotFoundException(NOT_FOUND);
-    const { ageGroup } = version.activity;
+    const { ageGroup } = version;
     if (!ageGroup) throw new ApiProblem('GAME_AGE_GROUP_MISSING');
     if (!ageGroupAccepts(ageGroup, ageOnOpeningDay(recipient.child.dob, assignment.opensAt)))
       throw new ApiProblem('ASSIGNMENT_AGE_MISMATCH');

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ageGroupAccepts, ageInMonths, vietnamDate } from '@lumikids/shared';
+import { ageGroupAccepts, ageInMonths, versionLabel, vietnamDate } from '@lumikids/shared';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import {
@@ -37,7 +37,7 @@ export class PrismaRecommendationSources {
     return isAssessmentAgeGroup(label) ? label : null;
   }
 
-  /** Latest version of each active activity for the age group, scored on one of the criteria. */
+  /** Active versions for the age group, scored on one of the criteria (any difficulty). */
   async candidates(
     tx: Prisma.TransactionClient,
     childId: string,
@@ -49,7 +49,8 @@ export class PrismaRecommendationSources {
     const [minAge, maxAge] = ageGroup.split('-').map(Number);
     const versions = await tx.activityVersion.findMany({
       where: {
-        activity: { status: 'ACTIVE', ageGroup: { minAge, maxAge } },
+        status: 'ACTIVE',
+        ageGroup: { minAge, maxAge },
         criterions: { some: { criterionCode: { in: [...criterionCodes] } } },
       },
       orderBy: [{ activityId: 'asc' }, { versionNumber: 'desc' }],
@@ -58,20 +59,16 @@ export class PrismaRecommendationSources {
         activityId: true,
         difficulty: true,
         gameType: true,
+        versionNumber: true,
         activity: { select: { name: true } },
         criterions: { select: { criterionCode: true } },
       },
     });
-    const latest = new Map<string, (typeof versions)[number]>();
-    for (const version of versions)
-      if (!latest.has(version.activityId))
-        latest.set(version.activityId, version);
-
     const played = await tx.playSession.groupBy({
       by: ['versionId'],
       where: {
         childId,
-        versionId: { in: [...latest.values()].map((v) => v.versionId) },
+        versionId: { in: versions.map((v) => v.versionId) },
         context: { in: [...contexts] },
       },
       _max: { startedAt: true },
@@ -80,7 +77,7 @@ export class PrismaRecommendationSources {
       played.map((row) => [row.versionId, row._max.startedAt]),
     );
 
-    return [...latest.values()].flatMap((version) => {
+    return versions.flatMap((version) => {
       // A version is scored on one criterion; legacy versions use the smallest code.
       const criterionCode = version.criterions
         .map((c) => c.criterionCode)
@@ -90,7 +87,7 @@ export class PrismaRecommendationSources {
         {
           versionId: version.versionId,
           activityId: version.activityId,
-          gameName: version.activity.name,
+          gameName: versionLabel(version.activity.name, version.versionNumber),
           gameType: version.gameType,
           difficulty: version.difficulty,
           criterionCode,
