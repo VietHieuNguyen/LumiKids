@@ -1,4 +1,5 @@
 import {
+  activitySummarySchema,
   ageGroupListSchema,
   curriculumSchema,
   gameLibraryPageSchema,
@@ -110,6 +111,12 @@ export class GameLibraryApi {
         body: { ageGroupId },
         signal,
       }),
+    );
+  }
+  /** Built-in activities (one per game type) with their active versions per difficulty. */
+  async activities(signal?: AbortSignal) {
+    return activitySummarySchema.array().parse(
+      await this.request("/game-library/activities", { signal }),
     );
   }
   async list(params: URLSearchParams, signal?: AbortSignal) {
