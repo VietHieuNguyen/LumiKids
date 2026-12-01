@@ -91,6 +91,7 @@ export function toInteraction(row: EventRow): GameInteraction {
     adjustmentCount?: number;
     hands?: unknown;
     placements?: unknown;
+    zoneId?: unknown;
   };
   const measurement =
     row.eventType === 'CONFIRM_MEASUREMENT'
@@ -112,6 +113,9 @@ export function toInteraction(row: EventRow): GameInteraction {
     sourceId: action.sourceId,
     ...(action.targetId === undefined ? {} : { targetId: action.targetId }),
     ...(action.count === undefined ? {} : { count: action.count }),
+    ...(row.eventType === 'CONFIRM_SPATIAL_POSITION'
+      ? { zoneId: action.zoneId }
+      : {}),
     ...measurement,
     ...(row.result === null ? {} : { result: row.result }),
     timestamp: row.clientTimestamp.toISOString(),
@@ -137,18 +141,20 @@ export function toEventData(
             ...(event.pours ? { pours: event.pours } : {}),
           }
         : event.actionType === 'SET_CLOCK'
-        ? {
-            sourceId: event.sourceId,
-            hands: event.hands,
-            adjustmentCount: event.adjustmentCount,
-          }
-        : event.actionType === 'CONFIRM_TIME_SEQUENCE'
-        ? { sourceId: event.sourceId, placements: event.placements }
-        : 'count' in event
-        ? { sourceId: event.sourceId, count: event.count }
-        : 'targetId' in event
-          ? { sourceId: event.sourceId, targetId: event.targetId }
-          : { sourceId: event.sourceId },
+          ? {
+              sourceId: event.sourceId,
+              hands: event.hands,
+              adjustmentCount: event.adjustmentCount,
+            }
+          : event.actionType === 'CONFIRM_TIME_SEQUENCE'
+            ? { sourceId: event.sourceId, placements: event.placements }
+            : event.actionType === 'CONFIRM_SPATIAL_POSITION'
+              ? { sourceId: event.sourceId, zoneId: event.zoneId }
+              : 'count' in event
+                ? { sourceId: event.sourceId, count: event.count }
+                : 'targetId' in event
+                  ? { sourceId: event.sourceId, targetId: event.targetId }
+                  : { sourceId: event.sourceId },
     result: 'result' in event ? event.result : null,
     attemptIndex: event.attemptIndex,
     schemaVersion: event.schemaVersion,

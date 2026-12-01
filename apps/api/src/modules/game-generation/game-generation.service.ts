@@ -1,3 +1,7 @@
+import {
+  composeSpatialPosition,
+  spatialPool,
+} from './spatial-position-composition.js';
 import { ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { createHash, randomUUID } from 'node:crypto';
@@ -128,7 +132,10 @@ export class GameGenerationService {
         return await this.composePattern(user, input, requestId);
       if (input.gameType === 'NON_STANDARD_MEASUREMENT')
         return await this.composeMeasurementGame(user, input, requestId);
-      if (input.gameType === 'CLOCK_TIME') return this.composeClockGame(input, requestId);
+      if (input.gameType === 'SPATIAL_POSITION')
+        return await this.composeSpatialGame(user, input, requestId);
+      if (input.gameType === 'CLOCK_TIME')
+        return this.composeClockGame(input, requestId);
       // Chỉ số 48, stages edited by the adult: rebuilt by rules, no model call.
       if (input.gameType === 'TIME_SEQUENCE' && input.timeSequence)
         return await this.composeTimeSequenceGame(user, input, requestId);
@@ -145,24 +152,26 @@ export class GameGenerationService {
           ? await this.timeSequencePool(user)
           : null;
       const limited =
-        !shapes && !activities && input.gameType !== 'QUANTITY_COMPARISON_CHANGE';
+        !shapes &&
+        !activities &&
+        input.gameType !== 'QUANTITY_COMPARISON_CHANGE';
       if (limited) checkRequestedLimits(input.gameType, input.prompt);
       const candidates = shapes
         ? shapes.objects.map((picture) => picture.asset)
         : activities
           ? activities.map((picture) => picture.asset)
           : selectCandidates(
-            input.prompt,
-            await this.assets.generationCandidates(
-              user,
-              searchTerms(
-                input.gameType === 'QUANTITY_COMPARISON_CHANGE'
-                  ? `${input.prompt} basket`
-                  : input.prompt,
+              input.prompt,
+              await this.assets.generationCandidates(
+                user,
+                searchTerms(
+                  input.gameType === 'QUANTITY_COMPARISON_CHANGE'
+                    ? `${input.prompt} basket`
+                    : input.prompt,
+                ),
               ),
-            ),
-            input.gameType,
-          );
+              input.gameType,
+            );
       if (limited)
         checkRequestedLimits(input.gameType, input.prompt, candidates);
       if (
@@ -398,8 +407,14 @@ export class GameGenerationService {
       !buildAbility(user).can('GENERATE_GAME_CONTENT', 'GameContentGeneration')
     )
       throw new ForbiddenException();
-    const groups = measurementChoices(await this.measurementCandidates(user, []));
-    const describe = async (asset: { id: string; name: string; objectType: string }) => ({
+    const groups = measurementChoices(
+      await this.measurementCandidates(user, []),
+    );
+    const describe = async (asset: {
+      id: string;
+      name: string;
+      objectType: string;
+    }) => ({
       id: asset.id,
       name: asset.name,
       objectType: asset.objectType,
@@ -443,15 +458,19 @@ export class GameGenerationService {
     requestId: string,
   ) {
     const draft = shapeRecognitionDraftSchema.safeParse(raw);
-    if (!draft.success) return { ok: false as const, errors: ['SHAPE_DRAFT_INVALID'] };
+    if (!draft.success)
+      return { ok: false as const, errors: ['SHAPE_DRAFT_INVALID'] };
     const built = buildShapeGame({
       prompt: input.prompt,
       draft: draft.data,
       pool,
-      random: seededRandom(createHash('sha256').update(requestId).digest('hex')),
+      random: seededRandom(
+        createHash('sha256').update(requestId).digest('hex'),
+      ),
     });
     if (!built.ok) {
-      if ('insufficient' in built) throw new ApiProblem('SHAPE_ASSETS_INSUFFICIENT');
+      if ('insufficient' in built)
+        throw new ApiProblem('SHAPE_ASSETS_INSUFFICIENT');
       return { ok: false as const, errors: built.errors };
     }
     const current = await this.assets.generationAssets(
@@ -462,7 +481,9 @@ export class GameGenerationService {
       getGameContentAssetIssues(built.content, current).length ||
       checkShapeContent(
         built.content,
-        shapePool(current.filter((row) => row.status === 'ACTIVE').map(toCandidate)),
+        shapePool(
+          current.filter((row) => row.status === 'ACTIVE').map(toCandidate),
+        ),
       ).length
     )
       throw new ApiProblem('ASSETS_CHANGED');
@@ -481,7 +502,8 @@ export class GameGenerationService {
   /** At most 40 activity pictures for the model; at least three are needed for a diary. */
   private async timeSequencePool(user: Principal): Promise<ActivityPool> {
     const pool = (await this.activityCandidates(user)).slice(0, 40);
-    if (pool.length < 3) throw new ApiProblem('TIME_SEQUENCE_ASSETS_INSUFFICIENT');
+    if (pool.length < 3)
+      throw new ApiProblem('TIME_SEQUENCE_ASSETS_INSUFFICIENT');
     return pool;
   }
 
@@ -507,7 +529,10 @@ export class GameGenerationService {
   }
 
   /** Re-reads the chosen pictures so an edit or deactivation in the meantime is rejected. */
-  private async recheckTimeSequence(user: Principal, content: TimeSequenceContent) {
+  private async recheckTimeSequence(
+    user: Principal,
+    content: TimeSequenceContent,
+  ) {
     const current = await this.assets.generationAssets(
       user,
       getGameContentAssetIds(content),
@@ -540,7 +565,9 @@ export class GameGenerationService {
       prompt,
       draft: draft.data,
       pool,
-      random: seededRandom(createHash('sha256').update(requestId).digest('hex')),
+      random: seededRandom(
+        createHash('sha256').update(requestId).digest('hex'),
+      ),
     });
     if (!built.ok) {
       if ('insufficient' in built)
@@ -560,7 +587,9 @@ export class GameGenerationService {
     if (!input.timeSequence) throw new Error('Time sequence stages required');
     const built = buildTimeSequenceStages(input.timeSequence.stages, {
       pool: await this.activityCandidates(user),
-      random: seededRandom(createHash('sha256').update(requestId).digest('hex')),
+      random: seededRandom(
+        createHash('sha256').update(requestId).digest('hex'),
+      ),
     });
     if (!built.ok) throw new ApiProblem('TIME_SEQUENCE_STAGES_INVALID');
     await this.recheckTimeSequence(user, built.content);
@@ -579,6 +608,48 @@ export class GameGenerationService {
   }
 
   /** Chỉ số 49: the adult's typed times, no picture and no model call (no tokens). */
+  async spatialAssetChoices(user: Principal) {
+    const pool = spatialPool(
+      await this.assets.generationCandidates(user, ['reference_box', 'animal']),
+    );
+    if (!pool.open || !pool.closed)
+      throw new ApiProblem('SPATIAL_ASSETS_INSUFFICIENT');
+    return pool.animals.map(({ id, name }) => ({ id, name }));
+  }
+
+  private async composeSpatialGame(
+    user: Principal,
+    input: GenerateGameInput,
+    requestId: string,
+  ) {
+    if (!input.spatialPosition)
+      throw new ApiProblem('SPATIAL_QUESTION_INVALID');
+    const candidates = await this.assets.generationCandidates(user, [
+      'reference_box',
+      'animal',
+    ]);
+    const content = composeSpatialPosition(input.spatialPosition, candidates);
+    const current = await this.assets.generationAssets(
+      user,
+      getGameContentAssetIds(content),
+    );
+    const rebuilt = composeSpatialPosition(input.spatialPosition, current);
+    if (JSON.stringify(content) !== JSON.stringify(rebuilt))
+      throw new ApiProblem('ASSETS_CHANGED');
+    return {
+      gameType: input.gameType,
+      gameContent: content,
+      generation: {
+        requestId,
+        model: 'deterministic',
+        attempts: 0,
+        reviewRequired: true,
+        warnings: [],
+        validatedAt: new Date().toISOString(),
+      },
+    };
+  }
+
   private composeClockGame(input: GenerateGameInput, requestId: string) {
     if (!input.clock) throw new Error('Clock options required');
     const seed = createHash('sha256').update(requestId).digest('hex');

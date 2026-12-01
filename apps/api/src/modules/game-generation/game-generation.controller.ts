@@ -51,6 +51,14 @@ export class GameGenerationController {
   }
 
   /** Pictures an adult may choose per NON_STANDARD_MEASUREMENT stage, with short-lived image URLs. */
+  @Get('spatial-position-assets')
+  @Permissions('GENERATE_GAME_CONTENT')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  spatialAssets(@CurrentUser() user: Principal) {
+    return this.generation.spatialAssetChoices(user);
+  }
+
   @Get('measurement-assets')
   @Permissions('GENERATE_GAME_CONTENT')
   @UseGuards(ThrottlerGuard)
