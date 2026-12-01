@@ -61,7 +61,7 @@ function criterionState(
     ...criterionTarget,
     criterionCode,
     ruleVersion: 'cs-score-v2',
-    scopeVersion: 'cognitive-games-v2',
+    scopeVersion: 'cognitive-games-v3',
     level: 'LEVEL_3',
     scoreCS: 75,
     windowEnd: '2026-12-28',
@@ -88,7 +88,7 @@ function skillState(
     ...target,
     skillCode,
     ruleVersion: 'ss-score-v2',
-    scopeVersion: 'cognitive-games-v2',
+    scopeVersion: 'cognitive-games-v3',
     level: 'LEVEL_3',
     scoreSS: 75,
     windowEnd: '2026-12-28',
@@ -105,7 +105,7 @@ describe('calculateCriterionState', () => {
       scoreCS: (0 + 80 + 100) / 3,
       level: 'LEVEL_3',
       ruleVersion: 'cs-score-v2',
-      scopeVersion: 'cognitive-games-v2',
+      scopeVersion: 'cognitive-games-v3',
       evidenceSessionCount: 3,
       evidenceDayCount: 2,
       evidenceContentSetCount: 2,
@@ -396,7 +396,7 @@ describe('calculateSkillState', () => {
       ]),
     ).toMatchObject({
       ruleVersion: 'ss-score-v2',
-      scopeVersion: 'cognitive-games-v2',
+      scopeVersion: 'cognitive-games-v3',
       scoreSS: null,
       level: 'LEVEL_0',
       criterionCount: 2,
@@ -445,16 +445,16 @@ describe('calculateSkillState', () => {
     },
   );
 
-  it('uses CS 50 and the classification part of CS 51 for standard 17', () => {
+  it('uses only the classification part of CS 51 for standard 17 (CS 50 is out of scope)', () => {
     expect(
       calculateSkillState({ ...target, skillCode: '17' }, [
-        criterionState('50', { scoreCS: 83.12345 }),
+        criterionState('50', { scoreCS: 10 }),
         criterionState('51', { scoreCS: 60, windowEnd: '2026-12-25' }),
         criterionState('52', { level: 'LEVEL_0', scoreCS: null }),
       ]),
     ).toMatchObject({
-      scoreSS: (83.12345 + 60) / 2,
-      criterionCount: 2,
+      scoreSS: 60,
+      criterionCount: 1,
       windowEnd: '2026-12-25',
     });
   });
@@ -532,7 +532,7 @@ describe('calculateChildDevelopmentProfile', () => {
       scoreCDP: (82.66667 + 77.44444 + 82.5) / 3,
       level: 'LEVEL_3',
       ruleVersion: 'cdp-score-v2',
-      scopeVersion: 'cognitive-games-v2',
+      scopeVersion: 'cognitive-games-v3',
       windowEnd: '2026-12-27',
     });
     expect(

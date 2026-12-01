@@ -78,7 +78,7 @@ describe('RecommendationsService', () => {
     expect(adaptive.compute).toHaveBeenCalledWith(
       tx,
       { childId, ageGroup: '5-6' },
-      ['42', '43', '44', '45', '46', '47', '48', '49', '50', '51'],
+      ['42', '43', '44', '45', '46', '47', '48', '49', '51'],
       ['SCHOOL', 'HOME'],
       now,
     );

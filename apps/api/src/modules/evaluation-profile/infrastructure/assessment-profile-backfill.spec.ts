@@ -9,7 +9,7 @@ const base = {
   context: null,
   difficulty: null,
   computedAt: asOf,
-  scopeVersion: 'cognitive-games-v2',
+  scopeVersion: 'cognitive-games-v3',
 };
 // Oldest evidence ends 28/11 (Vietnam), so the stored snapshot holds through 28/12.
 const windowEnd = new Date('2026-12-28');
