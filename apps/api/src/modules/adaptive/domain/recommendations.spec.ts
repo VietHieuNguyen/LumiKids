@@ -21,15 +21,16 @@ const game = (
   criterionCode: string,
   difficulty: CandidateActivity['difficulty'] = 'EASY',
   lastPlayedAt: Date | null = null,
-  gameName = `Trò ${criterionCode}`,
+  activityName = `Trò ${criterionCode}`,
   alreadyAssigned = false,
+  activityId?: string,
 ): CandidateActivity => {
   next += 1;
   const id = `00000000-0000-4000-8000-${String(next).padStart(12, '0')}`;
   return {
     versionId: id,
-    activityId: id,
-    gameName,
+    activityId: activityId ?? id,
+    activityName,
     gameType: 'COUNTING',
     difficulty,
     criterionCode,
@@ -84,19 +85,37 @@ describe('recommendActivities', () => {
     expect(result.map((item) => item.criterionCode)).toEqual(['49', '48', '46']);
   });
 
-  it('suggests only activities at the ADAPT-1 target difficulty of each criterion', () => {
+  it('suggests an activity only when it has a version at the target difficulty', () => {
+    const pattern = '00000000-0000-4000-8000-0000000000a6';
     const result = recommendActivities(
       [standing('46', 'LEVEL_4', 90)],
       new Map([['46', target('MEDIUM')]]),
-      [game('46', 'EASY'), game('46', 'MEDIUM'), game('46', 'HARD')],
+      [
+        game('46', 'EASY', null, 'Quy tắc', false, pattern),
+        game('46', 'MEDIUM', null, 'Quy tắc', false, pattern),
+        game('46', 'MEDIUM', null, 'Quy tắc', false, pattern),
+        game('46', 'HARD', null, 'Quy tắc', false, pattern),
+      ],
       now,
     );
-    expect(result).toHaveLength(1);
-    expect(result[0]).toMatchObject({
-      difficulty: 'MEDIUM',
-      evidenceSessionIds: ['s1'],
-    });
-    expect(result[0].reason).toContain('Độ khó gợi ý: Trung bình');
+    expect(result).toEqual([
+      expect.objectContaining({
+        activityId: pattern,
+        targetDifficulty: 'MEDIUM',
+        versionCount: 2,
+        evidenceSessionIds: ['s1'],
+      }),
+    ]);
+    expect(result[0].reason).toContain('Độ khó luyện: Trung bình');
+    // Only EASY and HARD versions: nothing at the MEDIUM target, so nothing is suggested.
+    expect(
+      recommendActivities(
+        [standing('46', 'LEVEL_4', 90)],
+        new Map([['46', target('MEDIUM')]]),
+        [game('46', 'EASY'), game('46', 'HARD')],
+        now,
+      ),
+    ).toEqual([]);
   });
 
   it('gives each criterion one activity before a second, never more than three, fresh games first', () => {
@@ -109,10 +128,10 @@ describe('recommendActivities', () => {
       [recent, fresh, never, game('46')],
       now,
     );
-    expect(result.map((item) => item.versionId)).toEqual([
-      never.versionId,
-      result[1].versionId,
-      fresh.versionId,
+    expect(result.map((item) => item.activityId)).toEqual([
+      never.activityId,
+      result[1].activityId,
+      fresh.activityId,
     ]);
     expect(result[1].criterionCode).toBe('46');
   });
@@ -126,9 +145,9 @@ describe('recommendActivities', () => {
       [assigned, fresh],
       now,
     );
-    expect(result.map((item) => [item.versionId, item.alreadyAssigned])).toEqual([
-      [fresh.versionId, false],
-      [assigned.versionId, true],
+    expect(result.map((item) => [item.activityId, item.alreadyAssigned])).toEqual([
+      [fresh.activityId, false],
+      [assigned.activityId, true],
     ]);
   });
 

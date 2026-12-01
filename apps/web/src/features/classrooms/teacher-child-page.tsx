@@ -134,10 +134,15 @@ function ChildResults({
             load={(signal) => api.recommendations(classId, childId, signal)}
             action={(item) => (
               <Link
-                href={`/teacher/classrooms/${classId}/assignments/new?child=${encodeURIComponent(childId)}&game=${encodeURIComponent(item.versionId)}`}
+                href={adaptiveAssignmentHref(classId, childId, [item.activityId])}
                 className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line text-sm font-semibold text-ink hover:border-leaf"
               >
-                {item.alreadyAssigned ? "Giao lại" : "Giao bài này"}
+                {item.alreadyAssigned ? "Giao lại" : "Giao hoạt động này"}
+              </Link>
+            )}
+            actionAll={(items) => (
+              <Link href={adaptiveAssignmentHref(classId, childId, items.map((item) => item.activityId))} className="asset-button-primary inline-flex min-h-11 items-center">
+                Giao cả {items.length} hoạt động
               </Link>
             )}
           />
@@ -167,3 +172,8 @@ function ChildResults({
   );
 }
 
+/** The adaptive assignment for this child with the suggested activities already chosen (FR-4.2 → FR-5.3). */
+function adaptiveAssignmentHref(classId: string, childId: string, activityIds: string[]) {
+  const query = new URLSearchParams({ child: childId, activities: activityIds.join(",") });
+  return `/teacher/classrooms/${classId}/assignments/new?${query}`;
+}

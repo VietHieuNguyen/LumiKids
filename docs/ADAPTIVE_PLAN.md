@@ -101,7 +101,7 @@ Migration và backfill chỉ chạy khi người dùng cho phép trong phase đ�
 ## Nhật ký 02/12/2026 (nhánh `feat/adaptive-assignment`)
 
 - Activity thành danh mục cố định (tên + một chỉ số, seed), trò lưu là ActivityVersion có version tự tăng, người tạo, nhóm tuổi.
-- Giao bài ADAPTIVE cho giáo viên và phụ huynh: chọn Activity, hệ thống chọn phiên bản theo ADAPT-1 (bằng → cao hơn một bậc → không có), người lớn xem bảng và đổi tay trong cùng Activity, chốt lúc giao.
+- Giao bài ADAPTIVE cho giáo viên và phụ huynh: chọn Activity, hệ thống chọn phiên bản theo ADAPT-1 (chỉ đúng độ khó; 03/12/2026 bỏ bước lấy bản cao hơn một bậc), người lớn xem bảng và đổi tay trong cùng Activity, chốt lúc giao.
 - Gợi ý luyện tập xét mọi phiên bản ACTIVE (trước đây chỉ bản mới nhất của mỗi Activity).
 - Migration `20261202000100_activity_catalog` cần kho trống: chạy `reset-game-library --apply` trước (chỉ khi người dùng cho phép).
 - Đã chạy (người dùng cho phép): sao lưu `pg_dump -Fc` vào `tmp/` (gitignore), `reset-game-library --apply` trên dev (xóa 5 trò/phiên bản cũ, không có lượt chơi hay bài giao), `prisma migrate deploy` trên `lumikids_db` và `lumikids_test`; 10 Activity đã seed, `migrate diff` rỗng.

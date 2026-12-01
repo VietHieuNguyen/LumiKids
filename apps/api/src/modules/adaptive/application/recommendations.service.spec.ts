@@ -45,7 +45,7 @@ function fixture(contexts: ('SCHOOL' | 'HOME')[] = ['SCHOOL', 'HOME']) {
       {
         versionId,
         activityId: versionId,
-        gameName: 'Quy luật',
+        activityName: 'Quy luật',
         gameType: 'PATTERN',
         difficulty: 'MEDIUM',
         criterionCode: '46',
@@ -86,7 +86,13 @@ describe('RecommendationsService', () => {
       ageGroup: '5-6',
       ruleVersion: 'adapt-v1',
       recommendations: [
-        { versionId, difficulty: 'MEDIUM', criterionCode: '46', level: 'LEVEL_2' },
+        {
+          activityId: versionId,
+          targetDifficulty: 'MEDIUM',
+          versionCount: 1,
+          criterionCode: '46',
+          level: 'LEVEL_2',
+        },
       ],
     });
     expect(result.targets).toContainEqual({

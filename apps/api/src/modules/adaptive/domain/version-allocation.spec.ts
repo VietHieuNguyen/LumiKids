@@ -8,21 +8,19 @@ const version = (
   lastPlayedAt: Date | null = null,
 ): AllocationCandidate => ({ versionId, name: `Xem giờ (v${versionNumber})`, difficulty, versionNumber, creatorName: 'Cô A', lastPlayedAt });
 
-describe('allocateVersion (ADAPT-1 target, same or one step harder)', () => {
+describe('allocateVersion (ADAPT-1 target difficulty only)', () => {
   it('takes a version at the target difficulty', () => {
     const pick = allocateVersion('MEDIUM', [version('e', 'EASY'), version('m', 'MEDIUM'), version('h', 'HARD')], now);
     expect(pick.version?.versionId).toBe('m');
     expect(pick.reason).toContain('Trung bình');
   });
 
-  it('falls back one step harder, never easier', () => {
-    expect(allocateVersion('EASY', [version('m', 'MEDIUM'), version('h', 'HARD')], now).version?.versionId).toBe('m');
-    const none = allocateVersion('MEDIUM', [version('e', 'EASY')], now);
+  it('picks nothing without a version at the target, neither harder nor easier', () => {
+    const none = allocateVersion('EASY', [version('m', 'MEDIUM'), version('h', 'HARD')], now);
     expect(none.version).toBeNull();
-    expect(none.reason).toContain('Chưa có phiên bản');
+    expect(none.reason).toBe('Chưa có phiên bản Dễ hợp tuổi của trẻ; người lớn chọn bản khác hoặc không giao.');
+    expect(allocateVersion('MEDIUM', [version('e', 'EASY')], now).version).toBeNull();
     expect(allocateVersion('HARD', [version('m', 'MEDIUM')], now).version).toBeNull();
-    // EASY target never skips two steps.
-    expect(allocateVersion('EASY', [version('h', 'HARD')], now).version).toBeNull();
   });
 
   it('prefers a version not played recently, then the newest', () => {

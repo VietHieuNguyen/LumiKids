@@ -43,9 +43,11 @@ export function AdaptiveTargets({ targets }: { targets: AdaptiveTarget[] }) {
   </section>;
 }
 
-export function RecommendationsContent({ data, action, audience = "teacher", loading = false, error = "", onRetry }: {
+export function RecommendationsContent({ data, action, actionAll, audience = "teacher", loading = false, error = "", onRetry }: {
   data: RecommendationsResponse | null;
   action: (item: Recommendation) => ReactNode;
+  /** One action for every suggestion at once (assign them together at the child's level). */
+  actionAll?: (items: Recommendation[]) => ReactNode;
   audience?: "teacher" | "guardian";
   loading?: boolean;
   error?: string;
@@ -60,26 +62,29 @@ export function RecommendationsContent({ data, action, audience = "teacher", loa
     <p className="text-xs leading-5 text-ink-soft">Nhóm {data.ageGroup.replace("-", "–")} tuổi · {data.contexts.includes("HOME") ? "Dựa trên lượt chơi ở lớp và ở nhà" : "Chỉ dựa trên lượt chơi ở lớp"}</p>
     {!data.recommendations.length ?
       <div role="status" className="rounded-2xl border border-dashed border-line bg-cream p-5 text-sm leading-6 text-ink-soft">
-        <p className="font-semibold text-ink">Kho chưa có trò phù hợp với chỉ số và độ khó cần luyện.</p>
+        <p className="font-semibold text-ink">Kho chưa có phiên bản đúng độ khó cần luyện cho các chỉ số của trẻ.</p>
         <p className="mt-1">{audience === "teacher" ? "Hãy tạo thêm trò" : "Bạn có thể nhờ giáo viên tạo thêm trò"} cho nhóm {data.ageGroup.replace("-", "–")} tuổi, hoặc quay lại sau.</p>
       </div> :
+      <>
       <ul className="grid gap-3 xl:grid-cols-3">
         {data.recommendations.map((item) => (
-          <li key={item.versionId} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-paper p-4">
+          <li key={item.activityId} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-paper p-4">
             <div className="flex flex-wrap gap-2">
-              <StatusPill tone="blue">Độ khó {difficultyLabels[item.difficulty]}</StatusPill>
+              <StatusPill tone="blue">Độ khó luyện {difficultyLabels[item.targetDifficulty]}</StatusPill>
               {item.alreadyAssigned && <StatusPill tone="green">Đã có để chơi</StatusPill>}
             </div>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-ink-soft">Chỉ số {item.criterionCode} · {levelText(item.level)}</p>
-              <h3 className="mt-2 text-base font-semibold leading-6 text-ink [overflow-wrap:anywhere]">{item.gameName}</h3>
-              <p className="mt-1 text-xs text-ink-soft">{gameTypeLabels[item.gameType]}</p>
+              <h3 className="mt-2 text-base font-semibold leading-6 text-ink [overflow-wrap:anywhere]">{item.activityName}</h3>
+              <p className="mt-1 text-xs text-ink-soft">{gameTypeLabels[item.gameType]} · {item.versionCount} phiên bản {difficultyLabels[item.targetDifficulty]}</p>
             </div>
             <RecommendationReason reason={item.reason} />
             {!(audience === "guardian" && item.alreadyAssigned) && <div className="mt-auto pt-2">{action(item)}</div>}
           </li>
         ))}
-      </ul>}
+      </ul>
+      {actionAll && data.recommendations.length > 1 && <div className="flex justify-end">{actionAll(data.recommendations)}</div>}
+      </>}
     <AdaptiveTargets targets={data.targets} />
   </div>;
 }
