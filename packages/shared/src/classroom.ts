@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { gameTypeSchema } from "./game-content/common.js";
 import { playSessionStatusSchema } from "./gameplay.js";
-import { criterionEvaluationViewSchema } from "./assessment.js";
+import { criterionEvaluationViewSchema, criterionPerformanceSchema } from "./assessment.js";
+import { activityScopeSchema } from "./game-library.js";
 
 /** Calendar date "YYYY-MM-DD" (no time zone): school years and birthdays. */
 const dateOnlySchema = z.iso.date();
@@ -89,6 +90,7 @@ export const playHistoryQuerySchema = z
   .object({
     page: z.coerce.number().int().min(1).max(100000).default(1),
     pageSize: z.coerce.number().int().min(1).max(50).default(20),
+    scope: activityScopeSchema.default("LIBRARY"),
   })
   .strict();
 
@@ -175,8 +177,13 @@ export const playHistoryItemSchema = z.object({
   dataCompleteness: z.enum(["COMPLETE", "INTERRUPTED"]).nullable(),
   /** Where the child played; null for sessions recorded before the context was stored. */
   context: z.enum(["SCHOOL", "HOME"]).nullable(),
-  /** Stored when the session completed; null for unfinished or unscored sessions. */
+  /** Stored when the session completed; null for unfinished or unscored (FAMILY) sessions. */
   evaluation: criterionEvaluationViewSchema.nullable(),
+  /** Scope of the played version: LIBRARY (scored) or FAMILY (private practice, never scored). */
+  scope: activityScopeSchema.default("LIBRARY"),
+  /** Display-only practice breakdown for unscored FAMILY sessions; never written to CriterionEvaluation. */
+  practicePerformance: criterionPerformanceSchema.nullable().optional(),
+  practiceScore: z.number().nullable().optional(),
 });
 export const playHistoryPageSchema = z.object({
   items: z.array(playHistoryItemSchema),

@@ -3,6 +3,8 @@ import { gameContentSchema } from "./game-content/game-content.schema.js";
 import { gameTypeSchema } from "./game-content/common.js";
 import { gameDifficultySchema } from "./game-content/authoring.js";
 
+export const activityScopeSchema = z.enum(["LIBRARY", "FAMILY"]);
+
 export const assessmentCriterionSchema = z.object({
   criterionCode: z.string(),
   description: z.string(),
@@ -49,6 +51,7 @@ export const gameLibraryQuerySchema = z
     ageGroupId: z.string().max(20).optional(),
     mine: z.enum(["true", "false"]).default("false"),
     status: z.enum(["ACTIVE", "ARCHIVED"]).default("ACTIVE"),
+    scope: activityScopeSchema.default("LIBRARY"),
   })
   .strict();
 export const gameStatusSchema = z
@@ -71,6 +74,7 @@ export const savedGameSchema = z.object({
   /** Null for games saved before age groups were required; they cannot be assigned until set. */
   ageGroup: z.object({ ageGroupId: z.string(), name: z.string(), minAge: z.number().int(), maxAge: z.number().int() }).nullable(),
   status: z.enum(["ACTIVE", "ARCHIVED"]),
+  scope: activityScopeSchema.default("LIBRARY"),
   createdBy: z.uuid(),
   creatorName: z.string(),
   createdAt: z.iso.datetime(),
@@ -89,6 +93,7 @@ export const gameLibraryPageSchema = z.object({
     totalPages: z.number().int(),
   }),
 });
+export type ActivityScope = z.infer<typeof activityScopeSchema>;
 export type Skill = z.infer<typeof skillSchema>;
 export type AssessmentCriterion = z.infer<typeof assessmentCriterionSchema>;
 export type SaveGameInput = z.infer<typeof saveGameSchema>;
