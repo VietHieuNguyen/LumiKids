@@ -128,7 +128,7 @@ màn cuối CORRECT                                        → completed (ALL_QU
 
 ## 7. Đánh giá
 
-- Mỗi màn = 1 nhiệm vụ chấm (N = 1–3). ScoreCE giữ nguyên: (F + 0,5R)/N × 100 (không có H vì không có gợi ý).
+- Mỗi màn = 1 nhiệm vụ chấm (N = 1–3). ScoreCE theo `ce-score-v3` (02/12/2026): (F + 0,5R₂ + 0,25R₃)/N × 100, đúng từ lần xác nhận thứ 4 không có điểm (không có H vì không có gợi ý).
 - Từ 30/11/2026 bỏ điều kiện "≥ 5 nhiệm vụ/phiên" cho mọi trò (`MIN_SCORED_ITEMS = 1`); hồ sơ chỉ số vẫn cần ≥ 3 phiên, ≥ 2 ngày, ≥ 2 bộ nội dung, ≥ 15 nhiệm vụ trong 30 ngày.
 - `SessionPerformance` thêm (chỉ cho trò này):
   - `measuredAspects`: `LENGTH` | `HEIGHT` | `CAPACITY` — phần của Chỉ số 44 đã thực sự đánh giá (trò một phần không coi là phủ toàn bộ chỉ số).

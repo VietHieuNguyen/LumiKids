@@ -108,3 +108,65 @@ test("history LEVEL_0 also hides a zero score and uses a neutral label", () => {
   assert.match(html, /Chưa đủ dữ liệu/);
   assert.doesNotMatch(html, /0%|Mức 0/);
 });
+
+test("dims out-of-scope criteria 50 and 52 in standard 17 and excludes them from the in-scope count", () => {
+  const criterion51 = { ...criterion, criterionCode: "51", level: "LEVEL_2", scoreCS: 52.87 };
+  const skill17 = { ...zero, skillCode: "17", ruleVersion: ruleVersions.skillState, level: "LEVEL_2", scoreSS: 52.87, criterionCount: 1 };
+  const withSkill17 = { ...profile, skills: [skill17], criteria: [criterion51] };
+  const overview = render({ ...empty, profiles: [withSkill17] });
+  assert.match(overview, /1 \/ 1 chỉ số có bằng chứng/);
+  assert.doesNotMatch(overview, /1 \/ 3 chỉ số có bằng chứng/);
+
+  const overview3to4 = render({ ...empty, profiles: [{ ...withSkill17, ageGroup: "3-4" }] });
+  assert.match(overview3to4, /0 \/ 4 chỉ số có bằng chứng/);
+
+  const detail = renderToStaticMarkup(createElement(SkillDetail, { skillCode: "17", profile: withSkill17 }));
+  assert.equal(detail.match(/data-out-of-scope="true"/g)?.length, 2);
+  assert.equal(detail.match(/Ngoài phạm vi đánh giá/g)?.length, 2);
+  assert.match(detail, /opacity-55/);
+  assert.match(detail, /Chỉ số 51/);
+  assert.match(detail, /52,87%/);
+  assert.match(detail, /Chỉ số 50 và 52 ngoài phạm vi đánh giá tự động/);
+  assert.doesNotMatch(detail, /Chưa đủ dữ liệu/);
+  assert.doesNotMatch(detail, /Chưa có lượt chơi phù hợp/);
+});
+
+test("guardian mode uses concise text and renders played game thumbnails separated by difficulty", () => {
+  const games = [
+    { versionId: "11111111-1111-4111-8111-111111111111", name: "Đếm số lượng (v1)", gameType: "COUNTING", difficulty: "EASY", sessionCount: 3, coverAssetId: null },
+    { versionId: "22222222-2222-4222-8222-222222222222", name: "Tách, gộp số lượng (v2)", gameType: "QUANTITY", difficulty: "MEDIUM", sessionCount: 2, coverAssetId: null },
+    { versionId: "33333333-3333-4333-8333-333333333333", name: "Đếm số lượng (v3)", gameType: "COUNTING", difficulty: "HARD", sessionCount: 3, coverAssetId: null },
+  ];
+  const criterion42 = {
+    ...criterion,
+    criterionCode: "42",
+    level: "LEVEL_4",
+    scoreCS: 100,
+    evidenceSessionCount: 8,
+    evidenceDayCount: 7,
+    evidenceTaskCount: 60,
+    evidenceBreakdown: { context: { SCHOOL: 0, HOME: 8 }, difficulty: { EASY: 3, MEDIUM: 2, HARD: 3 } },
+    evidenceGames: games,
+  };
+  const guardianProfile = {
+    ...profile,
+    skills: [{ ...zero, skillCode: "15", ruleVersion: ruleVersions.skillState, level: "LEVEL_4", scoreSS: 100, criterionCount: 1 }],
+    criteria: [criterion42],
+  };
+
+  const overview = renderToStaticMarkup(
+    createElement(AssessmentProfileContent, { data: { ...empty, contexts: ["SCHOOL", "HOME"], profiles: [guardianProfile] }, audience: "guardian" }),
+  );
+  assert.match(overview, /Tổng quan Nhận thức/);
+  assert.match(overview, /Xem chi tiết/);
+  assert.match(overview, /Trò chơi đã luyện/);
+  assert.doesNotMatch(overview, /Chuẩn 18/);
+
+  const detail = renderToStaticMarkup(
+    createElement(SkillDetail, { skillCode: "15", profile: guardianProfile, audience: "guardian" }),
+  );
+  for (const text of ["data-difficulty-group=\"EASY\"", "data-difficulty-group=\"MEDIUM\"", "data-difficulty-group=\"HARD\"", "Đếm số lượng (v1)", "Tách, gộp số lượng (v2)", "Đếm số lượng (v3)", "×3", "×2", "8 lượt", "7 ngày chơi", "60 câu"]) {
+    assert.ok(detail.includes(text), `expected ${text}`);
+  }
+  assert.doesNotMatch(detail, /nhiệm vụ/);
+});

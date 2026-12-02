@@ -33,11 +33,15 @@ export type {
   CountingColor,
 } from "./game-content/counting.schema.js";
 export {
+  MATCHING_MIN_PAIRS,
+  MATCHING_MAX_PAIRS,
+  matchingPickOptionsSchema,
   matchingPairSchema,
   matchingContentSchema,
   matchingContentStructureSchema,
 } from "./game-content/matching.schema.js";
 export type {
+  MatchingPickOptions,
   MatchingPair,
   MatchingContent,
 } from "./game-content/matching.schema.js";
@@ -222,3 +226,5 @@ export * from "./classroom-batch.js";
 export * from "./assessment-profile.js";
 
 export * from "./recommendations.js";
+export * from "./curriculum-catalog.js";
+export * from "./notifications.js";

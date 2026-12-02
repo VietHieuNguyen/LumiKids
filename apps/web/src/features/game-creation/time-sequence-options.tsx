@@ -1,21 +1,482 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { WEEK_DAYS, WEEK_DAY_LABELS, TIME_SLOTS, TIME_SLOT_LABELS, TIME_SEQUENCE_MAX_STAGES, timeSequenceStageSpec } from "@lumikids/shared";
-import type { TimeSequenceContent, TimeSequenceStageSpec, WeekDay, TimeSlot } from "@lumikids/shared";
+import {
+  WEEK_DAYS,
+  WEEK_DAY_LABELS,
+  WEEK_TRAIN_MAX_MISSING,
+  TIME_SLOTS,
+  TIME_SLOT_LABELS,
+  TIME_SEQUENCE_MAX_STAGES,
+  timeSequenceStageSpec,
+} from "@lumikids/shared";
+import type {
+  TimeSequenceContent,
+  TimeSequenceMode,
+  TimeSequenceStageSpec,
+  WeekDay,
+  TimeSlot,
+} from "@lumikids/shared";
 import { GameGenerationApi, GameGenerationApiError } from "./api";
 import type { TimeActivityChoice } from "./api";
 import type { GeneratedGame, GenerateGameInput } from "./types";
 import { ShapePicture } from "../game-runtime/components/shape-picture";
 
-export const timeSequencePrompts = [
-  { title: "Chuyến tàu bảy ngày", prompt: "Hãy tạo trò chơi chuyến tàu bảy ngày, trong đó thiếu ngày thứ tư và thứ sáu, đưa ra 5 đáp án." },
-  { title: "Nhật ký ba ngày", prompt: "Hãy tạo trò chơi nhật ký ba ngày: hôm qua bé tưới cây, hôm nay bé đọc sách, ngày mai bé đá bóng." },
-  { title: "Kết hợp tàu và nhật ký", prompt: "Phiên 1 chuyến tàu thiếu thứ hai và chủ nhật; phiên 2 nhật ký ba ngày với đánh răng, đi học, xếp hình." },
+export interface TimeSequenceStageDraft {
+  id: string;
+  mode: TimeSequenceMode;
+  missingDays: WeekDay[];
+  cardCount: number;
+  activities: Partial<Record<TimeSlot, string>>;
+}
+
+export const INITIAL_TIME_SEQUENCE_STAGES: TimeSequenceStageDraft[] = [
+  {
+    id: "ts-1",
+    mode: "WEEK_TRAIN",
+    missingDays: ["WEDNESDAY", "FRIDAY"],
+    cardCount: 5,
+    activities: {},
+  },
 ];
 
-export function TimeSequencePromptCards({ selected, onSelect }: { selected: string; onSelect: (prompt: string) => void }) {
-  return <div className="mt-4 grid gap-3 sm:grid-cols-3" role="group" aria-label="Gợi ý Thứ tự thời gian">{timeSequencePrompts.map(({ title, prompt }, index) => <button type="button" key={title} aria-pressed={selected === prompt} onClick={() => onSelect(prompt)} className={`min-h-24 rounded-2xl border-2 p-4 text-left text-sm font-semibold ${selected === prompt ? "border-leaf bg-leaf-soft" : "border-line bg-cream"}`}><span className="mb-2 block text-2xl" aria-hidden="true">{["🚂", "☀", "✦"][index]}</span>{title}</button>)}</div>;
+export function toggleWeekTrainDay(
+  current: readonly WeekDay[],
+  day: WeekDay,
+): WeekDay[] {
+  if (current.includes(day)) return current.filter((item) => item !== day);
+  if (current.length >= WEEK_TRAIN_MAX_MISSING) return [...current];
+  return WEEK_DAYS.filter((item) => item === day || current.includes(item));
+}
+
+export function addTimeSequenceStage(
+  current: readonly TimeSequenceStageDraft[],
+  mode: TimeSequenceMode,
+  choices: readonly TimeActivityChoice[],
+): TimeSequenceStageDraft[] {
+  if (current.length >= TIME_SEQUENCE_MAX_STAGES) return [...current];
+  const nextId = `ts-${Date.now().toString(36)}-${current.length + 1}`;
+  if (mode === "WEEK_TRAIN") {
+    return [
+      ...current,
+      {
+        id: nextId,
+        mode: "WEEK_TRAIN",
+        missingDays: ["WEDNESDAY", "FRIDAY"],
+        cardCount: 5,
+        activities: {},
+      },
+    ];
+  }
+  const defaults: Partial<Record<TimeSlot, string>> =
+    choices.length >= 3
+      ? {
+          YESTERDAY: choices[0].id,
+          TODAY: choices[1].id,
+          TOMORROW: choices[2].id,
+        }
+      : {};
+  return [
+    ...current,
+    {
+      id: nextId,
+      mode: "DAILY_TIMELINE",
+      missingDays: ["WEDNESDAY"],
+      cardCount: 4,
+      activities: defaults,
+    },
+  ];
+}
+
+export function removeTimeSequenceStage(
+  current: readonly TimeSequenceStageDraft[],
+  index: number,
+): TimeSequenceStageDraft[] {
+  if (current.length <= 1) return [...current];
+  return current.filter((_, position) => position !== index);
+}
+
+export function moveTimeSequenceStage(
+  current: readonly TimeSequenceStageDraft[],
+  index: number,
+  direction: -1 | 1,
+): TimeSequenceStageDraft[] {
+  const target = index + direction;
+  if (target < 0 || target >= current.length) return [...current];
+  const next = [...current];
+  [next[index], next[target]] = [next[target], next[index]];
+  return next;
+}
+
+/** First validation issue blocking generation, or "" when every stage is ready. */
+export function timeSequenceStagesIssue(
+  stages: readonly TimeSequenceStageDraft[],
+  choices: readonly TimeActivityChoice[],
+): string {
+  if (stages.length < 1 || stages.length > TIME_SEQUENCE_MAX_STAGES)
+    return `Thiết lập từ 1 đến ${TIME_SEQUENCE_MAX_STAGES} màn chơi.`;
+  const availableIds = new Set(choices.map((choice) => choice.id));
+  for (let i = 0; i < stages.length; i++) {
+    const stage = stages[i];
+    if (stage.mode === "WEEK_TRAIN") {
+      if (
+        stage.missingDays.length < 1 ||
+        stage.missingDays.length > WEEK_TRAIN_MAX_MISSING
+      )
+        return `Màn ${i + 1}: chọn từ 1 đến ${WEEK_TRAIN_MAX_MISSING} ngày bị thiếu.`;
+      if (
+        stage.cardCount < stage.missingDays.length ||
+        stage.cardCount > WEEK_DAYS.length
+      )
+        return `Màn ${i + 1}: số thẻ phải từ ${stage.missingDays.length} đến ${WEEK_DAYS.length}.`;
+    } else {
+      if (choices.length < 3)
+        return "Kho cần ít nhất 3 tranh hoạt động khác nhau để tạo màn Nhật ký ba ngày.";
+      const picked = TIME_SLOTS.map((slot) => stage.activities[slot]);
+      if (picked.some((id) => !id || !availableIds.has(id)))
+        return `Màn ${i + 1}: chọn đủ 3 tranh cho Hôm qua, Hôm nay và Ngày mai.`;
+      if (new Set(picked).size !== 3)
+        return `Màn ${i + 1}: 3 tranh hoạt động phải khác nhau.`;
+    }
+  }
+  return "";
+}
+
+export function timeSequenceStageSpecs(
+  stages: readonly TimeSequenceStageDraft[],
+): TimeSequenceStageSpec[] {
+  return stages.map((stage) =>
+    stage.mode === "WEEK_TRAIN"
+      ? {
+          mode: "WEEK_TRAIN",
+          missingDays: WEEK_DAYS.filter((day) => stage.missingDays.includes(day)),
+          cardCount: Math.min(
+            WEEK_DAYS.length,
+            Math.max(stage.missingDays.length, stage.cardCount),
+          ),
+        }
+      : {
+          mode: "DAILY_TIMELINE",
+          activities: {
+            YESTERDAY: stage.activities.YESTERDAY ?? "",
+            TODAY: stage.activities.TODAY ?? "",
+            TOMORROW: stage.activities.TOMORROW ?? "",
+          },
+        },
+  );
+}
+
+export function TimeSequenceOptionsForm({
+  choices,
+  loadingChoices,
+  value,
+  onChange,
+  onRefreshChoices,
+  showErrors,
+}: {
+  choices: readonly TimeActivityChoice[];
+  loadingChoices: boolean;
+  value: readonly TimeSequenceStageDraft[];
+  onChange: (next: TimeSequenceStageDraft[]) => void;
+  onRefreshChoices?: () => void;
+  showErrors: boolean;
+}) {
+  const urls = Object.fromEntries(
+    choices.filter((choice) => choice.image).map((choice) => [choice.id, choice.image!.url]),
+  );
+  const bounds = Object.fromEntries(
+    choices.map((choice) => [choice.id, choice.image?.visualBounds ?? null]),
+  );
+  const issue = timeSequenceStagesIssue(value, choices);
+
+  function updateStage(
+    index: number,
+    updater: (stage: TimeSequenceStageDraft) => TimeSequenceStageDraft,
+  ) {
+    onChange(value.map((stage, pos) => (pos === index ? updater(stage) : stage)));
+  }
+
+  return (
+    <div className="mt-6 space-y-4">
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-base font-semibold">
+            2. Thiết lập các màn Thứ tự thời gian ({value.length}/{TIME_SEQUENCE_MAX_STAGES})
+          </p>
+        </div>
+        <p className="mt-1 text-xs leading-5 text-ink-soft">
+          Mỗi màn chọn Chuyến tàu 7 ngày hoặc Nhật ký 3 ngày từ kho hoạt động có sẵn. Độ khó chọn sau khi xem trước. Không dùng AI.
+        </p>
+      </div>
+
+      <ol className="space-y-4">
+        {value.map((stage, index) => (
+          <li
+            key={stage.id}
+            data-time-stage={index + 1}
+            className="space-y-3 rounded-2xl border border-line bg-cream/35 p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-leaf px-2.5 py-0.5 text-xs font-bold text-paper">
+                  Màn {index + 1}
+                </span>
+                <div
+                  role="group"
+                  aria-label={`Chọn dạng cho màn ${index + 1}`}
+                  className="inline-flex rounded-xl border border-line bg-paper p-0.5"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={stage.mode === "WEEK_TRAIN"}
+                    onClick={() =>
+                      updateStage(index, (current) => ({
+                        ...current,
+                        mode: "WEEK_TRAIN",
+                        missingDays: current.missingDays.length
+                          ? current.missingDays
+                          : ["WEDNESDAY", "FRIDAY"],
+                        cardCount: Math.max(
+                          current.missingDays.length || 2,
+                          Math.min(7, current.cardCount || 5),
+                        ),
+                      }))
+                    }
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                      stage.mode === "WEEK_TRAIN"
+                        ? "bg-leaf-soft text-leaf"
+                        : "text-ink-soft hover:text-ink"
+                    }`}
+                  >
+                    🚂 Chuyến tàu 7 ngày
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={stage.mode === "DAILY_TIMELINE"}
+                    disabled={!loadingChoices && choices.length < 3}
+                    onClick={() =>
+                      updateStage(index, (current) => ({
+                        ...current,
+                        mode: "DAILY_TIMELINE",
+                        activities:
+                          TIME_SLOTS.every((slot) => current.activities[slot]) || choices.length < 3
+                            ? current.activities
+                            : {
+                                YESTERDAY: choices[0].id,
+                                TODAY: choices[1].id,
+                                TOMORROW: choices[2].id,
+                              },
+                      }))
+                    }
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition disabled:opacity-40 ${
+                      stage.mode === "DAILY_TIMELINE"
+                        ? "bg-leaf-soft text-leaf"
+                        : "text-ink-soft hover:text-ink"
+                    }`}
+                  >
+                    ☀ Nhật ký 3 ngày
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label={`Đưa lên màn ${index + 1}`}
+                  disabled={index === 0}
+                  onClick={() => onChange(moveTimeSequenceStage(value, index, -1))}
+                  className="rounded-lg border border-line bg-paper px-2 py-1 text-xs disabled:opacity-40"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Đưa xuống màn ${index + 1}`}
+                  disabled={index === value.length - 1}
+                  onClick={() => onChange(moveTimeSequenceStage(value, index, 1))}
+                  className="rounded-lg border border-line bg-paper px-2 py-1 text-xs disabled:opacity-40"
+                >
+                  ↓
+                </button>
+                {value.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label={`Xóa màn ${index + 1}`}
+                    onClick={() => onChange(removeTimeSequenceStage(value, index))}
+                    className="rounded-lg border border-line bg-paper px-2 py-1 text-xs text-berry"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {stage.mode === "WEEK_TRAIN" ? (
+              <div className="space-y-3">
+                <div>
+                  <p className="text-xs font-semibold text-ink">
+                    Chọn các ngày bị thiếu trên đoàn tàu ({stage.missingDays.length}/{WEEK_TRAIN_MAX_MISSING} ngày):
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {WEEK_DAYS.map((day) => {
+                      const picked = stage.missingDays.includes(day);
+                      const disabled =
+                        !picked && stage.missingDays.length >= WEEK_TRAIN_MAX_MISSING;
+                      return (
+                        <button
+                          key={day}
+                          type="button"
+                          aria-pressed={picked}
+                          disabled={disabled}
+                          onClick={() =>
+                            updateStage(index, (current) => {
+                              const nextDays = toggleWeekTrainDay(current.missingDays, day);
+                              return {
+                                ...current,
+                                missingDays: nextDays,
+                                cardCount: Math.min(
+                                  WEEK_DAYS.length,
+                                  Math.max(nextDays.length, current.cardCount),
+                                ),
+                              };
+                            })
+                          }
+                          className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-40 ${
+                            picked
+                              ? "border-leaf bg-leaf-soft text-leaf"
+                              : "border-line bg-paper text-ink hover:border-leaf/50"
+                          }`}
+                        >
+                          {WEEK_DAY_LABELS[day]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <label className="flex flex-wrap items-center gap-2 text-xs font-semibold text-ink">
+                  <span>Số thẻ ngày cho bé chọn:</span>
+                  <select
+                    aria-label={`Số thẻ màn ${index + 1}`}
+                    className="asset-input min-h-9 w-auto py-1 text-xs"
+                    value={Math.max(stage.missingDays.length || 1, stage.cardCount)}
+                    onChange={(event) =>
+                      updateStage(index, (current) => ({
+                        ...current,
+                        cardCount: Number(event.target.value),
+                      }))
+                    }
+                  >
+                    {Array.from(
+                      { length: WEEK_DAYS.length - Math.max(1, stage.missingDays.length) + 1 },
+                      (_, offset) => Math.max(1, stage.missingDays.length) + offset,
+                    ).map((count) => (
+                      <option key={count} value={count}>
+                        {count} thẻ
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {choices.length < 3 ? (
+                  <p className="rounded-xl border border-line bg-paper p-3 text-xs text-ink-soft">
+                    {loadingChoices
+                      ? "Đang tải tranh hoạt động…"
+                      : "Kho cần ít nhất 3 tranh hoạt động khác nhau để tạo màn Nhật ký ba ngày."}
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {TIME_SLOTS.map((slot) => (
+                      <fieldset key={slot}>
+                        <legend className="mb-1.5 text-xs font-semibold text-ink">
+                          {TIME_SLOT_LABELS[slot]}
+                        </legend>
+                        <div className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">
+                          {choices.map((choice) => {
+                            const selected = stage.activities[slot] === choice.id;
+                            const takenElsewhere = TIME_SLOTS.some(
+                              (other) =>
+                                other !== slot && stage.activities[other] === choice.id,
+                            );
+                            return (
+                              <button
+                                key={choice.id}
+                                type="button"
+                                disabled={takenElsewhere}
+                                aria-pressed={selected}
+                                onClick={() =>
+                                  updateStage(index, (current) => ({
+                                    ...current,
+                                    activities: {
+                                      ...current.activities,
+                                      [slot]: choice.id,
+                                    },
+                                  }))
+                                }
+                                className={`flex flex-col items-center gap-1 rounded-xl border p-2 text-center text-[11px] transition disabled:opacity-35 ${
+                                  selected
+                                    ? "border-leaf bg-leaf-soft font-semibold text-ink ring-2 ring-leaf/25"
+                                    : "border-line bg-paper text-ink hover:border-leaf/50"
+                                }`}
+                              >
+                                <span className="block h-14 w-14">
+                                  <ShapePicture
+                                    assetId={choice.id}
+                                    label={choice.name}
+                                    assetUrls={urls}
+                                    assetBounds={bounds}
+                                    onAssetError={onRefreshChoices}
+                                  />
+                                </span>
+                                <span className="line-clamp-2 leading-tight">
+                                  {choice.phrase}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </fieldset>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="asset-button-secondary text-xs"
+          disabled={value.length >= TIME_SEQUENCE_MAX_STAGES}
+          onClick={() => onChange(addTimeSequenceStage(value, "WEEK_TRAIN", choices))}
+        >
+          + Thêm màn Chuyến tàu 7 ngày
+        </button>
+        <button
+          type="button"
+          className="asset-button-secondary text-xs"
+          disabled={
+            value.length >= TIME_SEQUENCE_MAX_STAGES ||
+            loadingChoices ||
+            choices.length < 3
+          }
+          onClick={() => onChange(addTimeSequenceStage(value, "DAILY_TIMELINE", choices))}
+        >
+          + Thêm màn Nhật ký 3 ngày
+        </button>
+      </div>
+
+      {showErrors && issue && (
+        <p role="alert" className="text-xs text-berry">
+          {issue}
+        </p>
+      )}
+    </div>
+  );
 }
 
 export function TimeSequenceWarnings({ generation }: { generation: GeneratedGame["generation"] }) {

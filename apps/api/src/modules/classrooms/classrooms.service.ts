@@ -2,6 +2,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import appConfig from '../../common/config/app.config.js';
 import { AuditService } from '../audit/audit.service.js';
+import { criterionScore } from '../gameplay/domain/criterion-evaluation.js';
 import { ADMIN_CHILD_ID_LIMIT, sessionPerformanceSchema, versionLabel } from '@lumikids/shared';
 import type { CriterionEvaluationView } from '@lumikids/shared';
 import type {
@@ -682,7 +683,7 @@ export class ClassroomsService {
     teacher: Principal,
     classId: string,
     childId: string,
-    query: PlayHistoryQuery,
+    query: Partial<PlayHistoryQuery> & { page: number; pageSize: number },
   ): Promise<PlayHistoryPage> {
     await this.requireTeacherOf(teacher, classId);
     return this.classPlayHistory(classId, childId, query);
@@ -691,19 +692,19 @@ export class ClassroomsService {
   async classPlayHistory(
     classId: string,
     childId: string,
-    query: PlayHistoryQuery,
+    query: Partial<PlayHistoryQuery> & { page: number; pageSize: number },
   ): Promise<PlayHistoryPage> {
     const { periods } = await this.childInClass(classId, childId);
     const includeHome = await this.repository.sharesPlayResults(
       classId,
       childId,
     );
-    return this.playHistory(childId, periods, query, includeHome);
+    return this.playHistory(childId, periods, { ...query, scope: 'LIBRARY' }, includeHome);
   }
   /** Every session of the child (the guardian's view; the family service checks the link first). */
   childPlayHistory(
     childId: string,
-    query: PlayHistoryQuery,
+    query: Partial<PlayHistoryQuery> & { page: number; pageSize: number },
   ): Promise<PlayHistoryPage> {
     return this.playHistory(
       childId,
@@ -715,36 +716,60 @@ export class ClassroomsService {
   private async playHistory(
     childId: string,
     periods: readonly { startedAt: Date; endedAt: Date | null }[],
-    query: PlayHistoryQuery,
+    query: Partial<PlayHistoryQuery> & { page: number; pageSize: number },
     includeHome: boolean,
   ): Promise<PlayHistoryPage> {
+    const scope = query.scope ?? 'LIBRARY';
+    const filters = {
+      ...(query.skillCode ? { skillCode: query.skillCode } : {}),
+      ...(query.criterionCode ? { criterionCode: query.criterionCode } : {}),
+      ...(query.context ? { context: query.context } : {}),
+      ...(query.difficulty ? { difficulty: query.difficulty } : {}),
+      ...(query.status ? { status: query.status } : {}),
+    };
     const { total, rows } = await this.repository.listPlaySessions(
       childId,
       periods,
       query.page,
       query.pageSize,
       includeHome,
+      scope,
+      ...(Object.keys(filters).length ? [filters] : []),
     );
     return {
-      items: rows.map((row) => ({
-        sessionId: row.sessionId,
-        versionId: row.versionId,
-        gameName: versionLabel(row.version.activity.name, row.version.versionNumber),
-        gameType: row.version.gameType,
-        status: row.status,
-        // Answers only: hint requests are events too but not attempts.
-        attemptCount:
-          sessionPerformanceSchema.safeParse(row.performance).data
-            ?.attemptCount ?? row.eventCount,
-        startedAt: row.startedAt.toISOString(),
-        endedAt: row.endedAt?.toISOString() ?? null,
-        // Measured since 03/12/2026; older sessions have no completeness and show wall time only.
-        activeSeconds:
-          row.dataCompleteness === null ? null : Math.round(row.activeMs / 1000),
-        dataCompleteness: row.dataCompleteness,
-        context: row.context,
-        evaluation: evaluationView(row),
-      })),
+      items: rows.map((row) => {
+        const parsedPerf = sessionPerformanceSchema.safeParse(row.performance).data;
+        const rowScope = row.version.scope ?? 'LIBRARY';
+        const practicePerf =
+          rowScope === 'FAMILY' && row.status === 'COMPLETED' && parsedPerf
+            ? parsedPerf.criterionPerformance
+            : null;
+        return {
+          sessionId: row.sessionId,
+          versionId: row.versionId,
+          gameName: versionLabel(row.version.activity.name, row.version.versionNumber),
+          gameType: row.version.gameType,
+          status: row.status,
+          // Answers only: hint requests are events too but not attempts.
+          attemptCount: parsedPerf?.attemptCount ?? row.eventCount,
+          startedAt: row.startedAt.toISOString(),
+          endedAt: row.endedAt?.toISOString() ?? null,
+          // Measured since 03/12/2026; older sessions have no completeness and show wall time only.
+          activeSeconds:
+            row.dataCompleteness === null ? null : Math.round(row.activeMs / 1000),
+          dataCompleteness: row.dataCompleteness,
+          context: row.context,
+          difficulty: row.difficulty ?? row.version.difficulty ?? null,
+          evaluation: rowScope === 'FAMILY' ? null : evaluationView(row),
+          scope: rowScope,
+          ...(practicePerf
+            ? {
+                practicePerformance: practicePerf,
+                practiceScore: criterionScore(practicePerf),
+              }
+            : {}),
+        };
+      }),
       pagination: {
         page: query.page,
         pageSize: query.pageSize,
@@ -792,5 +817,46 @@ export class ClassroomsService {
     const { code, issuedAt } = await this.childAuth.issueLoginCode(childId);
     await this.audit.record({ actorUserId: teacher.userId, action: 'CHILD_LOGIN_CODE_ISSUED', targetType: 'Child', targetId: childId, detail: { channel: 'CLASS', classId } });
     return { childId, code, issuedAt: issuedAt.toISOString() };
+  }
+
+  /** FR-1.5: a class teacher can view, lock, and unlock sign-in codes for children currently in their active class. */
+  async teacherChildLoginLock(teacher: Principal, classId: string, childId: string) {
+    await this.requireChildInClass(teacher, classId, childId);
+    return this.childAuth.currentLoginLock(childId);
+  }
+
+  async lockChildLoginAsTeacher(
+    teacher: Principal,
+    classId: string,
+    childId: string,
+    reason: string,
+  ) {
+    const { child, periods } = await this.requireChildInClass(teacher, classId, childId);
+    if (!periods.some((period) => period.endedAt === null))
+      throw new ApiProblem('CHILD_NOT_ENROLLED');
+    if (child.status !== 'ACTIVE') throw new ApiProblem('CHILD_DISABLED');
+    const classroom = await this.repository.findClassroom(classId);
+    if (classroom?.status !== 'ACTIVE')
+      throw new ApiProblem('CLASSROOM_ARCHIVED');
+    await this.childAuth.lockLogin(teacher.userId, childId, reason, new Date(), {
+      requireEnrollment: true,
+      channel: 'TEACHER',
+      classId,
+    });
+    return this.childAuth.currentLoginLock(childId);
+  }
+
+  async unlockChildLoginAsTeacher(teacher: Principal, classId: string, childId: string) {
+    const { periods } = await this.requireChildInClass(teacher, classId, childId);
+    if (!periods.some((period) => period.endedAt === null))
+      throw new ApiProblem('CHILD_NOT_ENROLLED');
+    const classroom = await this.repository.findClassroom(classId);
+    if (classroom?.status !== 'ACTIVE')
+      throw new ApiProblem('CLASSROOM_ARCHIVED');
+    await this.childAuth.unlockLogin(teacher.userId, childId, new Date(), {
+      channel: 'TEACHER',
+      classId,
+    });
+    return this.childAuth.currentLoginLock(childId);
   }
 }

@@ -1,4 +1,4 @@
-import type { CriterionLevel } from '@lumikids/shared';
+import type { CriterionLevel, GameDifficulty } from '@lumikids/shared';
 import {
   ALL_CONTEXTS,
   calculateChildDevelopmentProfile,
@@ -18,6 +18,24 @@ export const trendRules = { horizonDays: 90, maxPoints: 60 } as const;
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
+export interface TrendVersionInfo {
+  gameName: string;
+  gameType: string | null;
+}
+
+export interface TrendSessionItem {
+  sessionId: string;
+  criterionCode: string;
+  versionId: string;
+  gameName: string;
+  gameType: string | null;
+  difficulty: GameDifficulty | null;
+  context: AssessmentContext | null;
+  score: number | null;
+  scoredTaskCount: number | null;
+  completedAt: string;
+}
+
 export interface TrendPoint {
   /** Vietnam calendar day (YYYY-MM-DD): the profile as it stood at the end of that day. */
   day: string;
@@ -26,6 +44,8 @@ export interface TrendPoint {
   criteria: { criterionCode: string; scoreCS: number | null; level: CriterionLevel }[];
   skills: { skillCode: string; scoreSS: number | null; level: CriterionLevel }[];
   profile: { scoreCDP: number | null; level: CriterionLevel };
+  /** Completed sessions on that day, ordered chronologically, for interactive inspection. */
+  sessions: TrendSessionItem[];
 }
 
 /** End of a Vietnam calendar day (the evidence time zone is fixed at UTC+7). */
@@ -44,9 +64,10 @@ export function assessmentTrend(
   evidence: readonly CriterionEvaluationEvidence[],
   now: Date,
   contexts: readonly AssessmentContext[] = ALL_CONTEXTS,
+  versions?: ReadonlyMap<string, TrendVersionInfo>,
 ): TrendPoint[] {
   const since = now.getTime() - trendRules.horizonDays * MILLISECONDS_PER_DAY;
-  const perDay = new Map<string, number>();
+  const perDay = new Map<string, CriterionEvaluationEvidence[]>();
   for (const row of evidence) {
     const completed = row.completedAt?.getTime();
     if (
@@ -60,7 +81,9 @@ export function assessmentTrend(
     )
       continue;
     const day = localDay(completed);
-    perDay.set(day, (perDay.get(day) ?? 0) + 1);
+    const list = perDay.get(day) ?? [];
+    list.push(row);
+    perDay.set(day, list);
   }
   const bySkill: Readonly<Record<string, readonly string[]>> =
     rules.criteriaByAgeGroup[scope.ageGroup];
@@ -79,9 +102,29 @@ export function assessmentTrend(
         (skillCode) => calculateSkillState({ ...target, skillCode }, criteria) ?? [],
       );
       const profile = calculateChildDevelopmentProfile(target, skills);
+      const dayRows = [...(perDay.get(day) ?? [])].sort(
+        (a, b) =>
+          (a.completedAt?.getTime() ?? 0) - (b.completedAt?.getTime() ?? 0) ||
+          a.sessionId.localeCompare(b.sessionId),
+      );
+      const sessions: TrendSessionItem[] = dayRows.map((row) => {
+        const meta = versions?.get(row.versionId);
+        return {
+          sessionId: row.sessionId,
+          criterionCode: row.criterionCode,
+          versionId: row.versionId,
+          gameName: meta?.gameName ?? `Trò chơi (CS ${row.criterionCode})`,
+          gameType: meta?.gameType ?? null,
+          difficulty: row.difficulty,
+          context: row.context,
+          score: row.score,
+          scoredTaskCount: row.scoredTaskCount,
+          completedAt: row.completedAt!.toISOString(),
+        };
+      });
       return {
         day,
-        sessionCount: perDay.get(day) ?? 0,
+        sessionCount: dayRows.length,
         criteria: criteria.map((row) => ({
           criterionCode: row.criterionCode,
           scoreCS: row.scoreCS,
@@ -93,6 +136,7 @@ export function assessmentTrend(
           level: row.level,
         })),
         profile: { scoreCDP: profile.scoreCDP, level: profile.level },
+        sessions,
       };
     });
 }

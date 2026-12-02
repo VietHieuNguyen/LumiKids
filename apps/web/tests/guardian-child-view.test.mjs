@@ -1,0 +1,227 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { GuardianPlayLogList, playItemStats } from "../src/features/family/guardian-play-log.tsx";
+import {
+  CatalogPagination,
+  GUARDIAN_CATALOG_PAGE_SIZE,
+  guardianCatalogParams,
+} from "../src/features/family/guardian-catalog-pagination.tsx";
+import {
+  GuardianNotificationPanel,
+  formatNotificationTime,
+} from "../src/features/family/guardian-notification-panel.tsx";
+import { PlayHistoryFilterBar, playHistoryFilterParams } from "../src/features/classrooms/play-history-filter-bar.tsx";
+
+const completedItem = {
+  sessionId: "00000000-0000-4000-8000-000000000001",
+  versionId: "00000000-0000-4000-8000-000000000010",
+  gameName: "Nhận biết hình (v2)",
+  gameType: "SHAPE_RECOGNITION",
+  status: "COMPLETED",
+  attemptCount: 7,
+  startedAt: "2026-12-01T08:00:00.000Z",
+  endedAt: "2026-12-01T08:03:00.000Z",
+  activeSeconds: 95,
+  dataCompleteness: "COMPLETE",
+  context: "HOME",
+  evaluation: {
+    criterionCode: "45",
+    criterionDescription: "Nhận biết hình phẳng và hình khối.",
+    score: 85,
+    level: "LEVEL_4",
+    minimumItemsMet: true,
+    ruleVersion: "ce-score-v3",
+    summary: null,
+    performance: {
+      totalScoredItems: 5,
+      finalizedScoredItems: 5,
+      firstAttemptCorrectCount: 4,
+      retryCorrectCount: 1,
+      secondAttemptCorrectCount: 1,
+      thirdAttemptCorrectCount: 0,
+      hintCorrectCount: 0,
+      hintCount: 0,
+      attemptCount: 7,
+    },
+  },
+};
+
+test("playItemStats calculates score, first-try, retried, and wrong counts accurately", () => {
+  const stats = playItemStats(completedItem);
+  assert.equal(stats.scoreText, "85%");
+  assert.equal(stats.totalTasks, 5);
+  assert.equal(stats.correctCount, 5);
+  assert.equal(stats.firstTryCount, 4);
+  assert.equal(stats.retryCount, 1);
+  assert.equal(stats.wrongCount, 2);
+
+  const unfinished = playItemStats({ ...completedItem, status: "ABANDONED", attemptCount: 3, evaluation: null });
+  assert.equal(unfinished.scoreText, "Chưa xong");
+  assert.equal(unfinished.wrongCount, 3);
+});
+
+test("GuardianPlayLogList renders compact clickable rows with game name and score pill", () => {
+  const html = renderToStaticMarkup(
+    createElement(GuardianPlayLogList, {
+      data: {
+        items: [completedItem],
+        pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+      },
+      loading: false,
+      page: 1,
+      onPage() {},
+    }),
+  );
+  assert.match(html, /Nhận biết hình \(v2\)/);
+  assert.match(html, /Ở nhà/);
+  assert.match(html, /85%/);
+  assert.match(html, /aria-expanded="false"/);
+});
+
+test("GuardianPlayLogList displays FAMILY unscored practice sessions without criterion level", () => {
+  const familyItem = {
+    ...completedItem,
+    sessionId: "00000000-0000-4000-8000-000000000002",
+    gameName: "Ghép cặp (v9)",
+    scope: "FAMILY",
+    evaluation: null,
+    practiceScore: 90,
+    practicePerformance: completedItem.evaluation.performance,
+  };
+  const stats = playItemStats(familyItem);
+  assert.equal(stats.isFamilyPractice, true);
+  assert.equal(stats.scoreText, "90%");
+  assert.equal(stats.levelText, null);
+  assert.equal(stats.firstTryCount, 4);
+  assert.equal(stats.wrongCount, 2);
+
+  const html = renderToStaticMarkup(
+    createElement(GuardianPlayLogList, {
+      data: {
+        items: [familyItem],
+        pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+      },
+      loading: false,
+      page: 1,
+      onPage() {},
+    }),
+  );
+  assert.match(html, /Ghép cặp \(v9\)/);
+  assert.match(html, /Không tính chỉ số/);
+  assert.match(html, /90%/);
+  assert.doesNotMatch(html, /Mức 4/);
+});
+
+test("PlayHistoryFilterBar renders skill, context, difficulty, status filters and serializes query params", () => {
+  assert.deepEqual(
+    playHistoryFilterParams({ skillCode: "15", context: "SCHOOL", difficulty: "HARD", status: "COMPLETED" }),
+    { skillCode: "15", context: "SCHOOL", difficulty: "HARD", status: "COMPLETED" },
+  );
+  const html = renderToStaticMarkup(
+    createElement(PlayHistoryFilterBar, {
+      value: { skillCode: "16", difficulty: "MEDIUM" },
+      onChange() {},
+    }),
+  );
+  assert.match(html, /Chuẩn 15/);
+  assert.match(html, /Ở lớp/);
+  assert.match(html, /Trung bình/);
+  assert.match(html, /Xóa lọc/);
+});
+
+test("guardianCatalogParams builds server-side paginated search params and CatalogPagination renders page controls", () => {
+  const params = guardianCatalogParams({
+    ageGroupId: "age-5-6",
+    difficulty: "MEDIUM",
+    search: "  hình khối  ",
+    page: 2,
+  });
+  assert.equal(params.get("page"), "2");
+  assert.equal(params.get("pageSize"), String(GUARDIAN_CATALOG_PAGE_SIZE));
+  assert.equal(params.get("status"), "ACTIVE");
+  assert.equal(params.get("ageGroupId"), "age-5-6");
+  assert.equal(params.get("difficulty"), "MEDIUM");
+  assert.equal(params.get("search"), "hình khối");
+
+  const familyParams = guardianCatalogParams({ scope: "FAMILY", page: 0 });
+  assert.equal(familyParams.get("page"), "1");
+  assert.equal(familyParams.get("scope"), "FAMILY");
+  assert.equal(familyParams.get("search"), null);
+
+  const hidden = renderToStaticMarkup(
+    createElement(CatalogPagination, {
+      page: 1,
+      totalPages: 1,
+      total: 12,
+      loading: false,
+      onPage() {},
+    }),
+  );
+  assert.equal(hidden, "");
+
+  const multiPage = renderToStaticMarkup(
+    createElement(CatalogPagination, {
+      page: 2,
+      totalPages: 3,
+      total: 65,
+      loading: false,
+      onPage() {},
+    }),
+  );
+  assert.match(multiPage, /Trang trước/);
+  assert.match(multiPage, /Trang 2\/3 · 65 trò chơi/);
+  assert.match(multiPage, /Trang sau/);
+});
+
+test("GuardianNotificationPanel renders unread activity notifications and relative time", () => {
+  const now = Date.parse("2026-12-03T08:30:00.000Z");
+  assert.equal(formatNotificationTime("2026-12-03T08:25:00.000Z", now), "5 phút trước");
+  assert.equal(formatNotificationTime("2026-12-03T06:00:00.000Z", now), "2 giờ trước");
+
+  const emptyHtml = renderToStaticMarkup(
+    createElement(GuardianNotificationPanel, {
+      items: [],
+      unreadCount: 0,
+      loading: false,
+      error: "",
+      onSelect() {},
+      onMarkAllRead() {},
+    }),
+  );
+  assert.match(emptyHtml, /Chưa có thông báo bài giao nào/);
+
+  const html = renderToStaticMarkup(
+    createElement(GuardianNotificationPanel, {
+      items: [
+        {
+          notificationId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          type: "ACTIVITY_ASSIGNED",
+          childId: "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+          childName: "Bé Minh An",
+          assignmentId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          title: "Bài giao mới: Ôn tập hình khối",
+          body: "Giáo viên Cô Minh (Lá 1) vừa giao 2 trò chơi.",
+          targetUrl:
+            "/family/children/cccccccc-cccc-4ccc-8ccc-ccccccccccc1?assignment=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          deliveryStatus: "DELIVERED",
+          attempts: 1,
+          deliveredAt: "2026-12-03T08:25:00.000Z",
+          readAt: null,
+          createdAt: "2026-12-03T08:25:00.000Z",
+        },
+      ],
+      unreadCount: 1,
+      loading: false,
+      error: "",
+      onSelect() {},
+      onMarkAllRead() {},
+    }),
+  );
+  assert.match(html, /1 mới/);
+  assert.match(html, /Đọc tất cả/);
+  assert.match(html, /Bé Minh An/);
+  assert.match(html, /Bài giao mới: Ôn tập hình khối/);
+  assert.match(html, /Giáo viên Cô Minh/);
+});

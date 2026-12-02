@@ -43,7 +43,7 @@ describe('PrismaAdaptiveStates', () => {
           status: 'COMPLETED',
           context: { in: ['SCHOOL'] },
           evaluation: expect.objectContaining({
-            ruleVersion: 'ce-score-v2',
+            ruleVersion: { in: ['ce-score-v2', 'ce-score-v3'] },
             minimumItemsMet: true,
             NOT: { level: 'LEVEL_0' },
           }),

@@ -3,6 +3,7 @@ import {
   SHAPE_OPTION_COUNT,
   SHAPE_QUESTION_MODES,
   SHAPES_BY_MODE,
+  shapePickOptionsSchema,
   shapeRecognitionSchema,
   shapeValueSchema,
   voiceInstructionText,
@@ -17,6 +18,7 @@ import type {
   ShapeValue,
 } from '@lumikids/shared';
 import type { CandidateAsset } from '@lumikids/ai-client';
+import { ApiProblem } from '../../common/http/api-problem.js';
 import { normalize } from './asset-selection.js';
 import { assetAliases as aliases, namedAssetIds } from './named-assets.js';
 
@@ -330,4 +332,90 @@ export function checkShapeContent(content: ShapeRecognitionContent, pool: ShapeP
       errors.add('SHAPE_OPTION_CHANGED');
   }
   return [...errors];
+}
+
+/** Safe Vietnamese focus phrases for PART-fidelity objects (never naming the shape). */
+const DEFAULT_PART_FOCUS: Readonly<Record<string, string>> = {
+  ROAD_SIGN: 'mặt biển báo',
+  GLOBE: 'phần quả địa cầu bên trên',
+  GIFT_BOX: 'mặt trước hộp quà',
+  TRAFFIC_CONE: 'phần thân cọc tiêu',
+};
+
+function defaultPartFocus(picture: ShapePicture): string {
+  const custom = DEFAULT_PART_FOCUS[picture.asset.objectType.toUpperCase()];
+  if (custom && !mentionsShape(custom)) return custom;
+  return 'phần chính của đồ vật';
+}
+
+/** Every verified object in the pool that can form a clear 3-option question right now. */
+export function usableShapeObjects(pool: ShapePool): ShapePicture[] {
+  const standards = (questionMode: ShapeQuestionMode) =>
+    SHAPES_BY_MODE[questionMode].filter((shape) => pool.standards.has(shape));
+  return pool.objects.filter(
+    (picture) =>
+      safeObjectName(picture.asset) !== null &&
+      shapeOptionShapes(picture, standards(picture.questionMode), () => 0) !== null,
+  );
+}
+
+/**
+ * Chỉ số 45 (Nhận biết hình) without a model call: the adult chooses mode (FLAT_SHAPE, SOLID_SHAPE,
+ * or MIXED) and 1–20 verified everyday objects. Options and answers come from asset metadata.
+ */
+export function composeShapePickGame(input: {
+  options: unknown;
+  pool: ShapePool;
+  random: () => number;
+}): ShapeRecognitionContent {
+  const parsed = shapePickOptionsSchema.safeParse(input.options);
+  if (!parsed.success) throw new ApiProblem('SHAPE_PICK_INVALID');
+  const { mode, objectAssetIds } = parsed.data;
+  const usable = usableShapeObjects(input.pool);
+  const byId = new Map(usable.map((picture) => [picture.asset.id, picture]));
+
+  const list = objectAssetIds.map((id) => {
+    const picture = byId.get(id);
+    if (!picture) throw new ApiProblem('SHAPE_PICK_INVALID');
+    if (mode !== 'MIXED' && picture.questionMode !== mode)
+      throw new ApiProblem('SHAPE_PICK_INVALID');
+    return picture;
+  });
+
+  if (mode === 'MIXED' && list.length >= 2 && new Set(list.map((p) => p.questionMode)).size < 2)
+    throw new ApiProblem('SHAPE_PICK_INVALID');
+
+  const standards = (questionMode: ShapeQuestionMode) =>
+    SHAPES_BY_MODE[questionMode].filter((shape) => input.pool.standards.has(shape));
+  const ordered = mode === 'MIXED' ? mixQuestions(list, input.random) : list;
+  const questions: ShapeQuestion[] = ordered.map((picture, index) => {
+    const id = `q${index + 1}`;
+    const shapes = shapeOptionShapes(picture, standards(picture.questionMode), input.random);
+    if (!shapes) throw new ApiProblem('SHAPE_ASSETS_INSUFFICIENT');
+    const options = shapes.map((shape, optionIndex) => ({
+      id: `${id}-o${optionIndex + 1}`,
+      shape,
+      assetId: input.pool.standards.get(shape)!.id,
+    }));
+    const focus = picture.fidelity === 'PART' ? defaultPartFocus(picture) : undefined;
+    return {
+      id,
+      questionMode: picture.questionMode,
+      objectAssetId: picture.asset.id,
+      ...(focus ? { focus } : {}),
+      options,
+      correctOptionId: options.find((option) => option.shape === picture.shape)!.id,
+      instruction: questionInstruction(picture, safeObjectName(picture.asset)!, focus),
+    };
+  });
+
+  return shapeRecognitionSchema.parse({
+    schemaVersion: 1,
+    gameType: 'SHAPE_RECOGNITION',
+    instruction: voiceInstructionText('Bé hãy quan sát đồ vật rồi chạm vào hình giống với đồ vật đó nhé!'),
+    instructions: 'Nhận biết hình phẳng và hình khối qua đồ vật quen thuộc.',
+    mode,
+    questions,
+    completionRule: 'ALL_QUESTIONS_COMPLETED',
+  });
 }

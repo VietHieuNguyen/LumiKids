@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import {
   versionLabel,
   ageGroupAccepts,
@@ -30,6 +30,7 @@ import type {
   Principal,
 } from '../../common/security/principal.js';
 import { ClassroomsService } from '../classrooms/classrooms.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { recipientProgress, sessionsByChild } from './assignment-progress.js';
 import { AssignmentsRepository } from './assignments.repository.js';
 import type {
@@ -106,6 +107,7 @@ export class AssignmentsService {
   constructor(
     private readonly repository: AssignmentsRepository,
     private readonly classrooms: ClassroomsService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   /**
@@ -115,9 +117,19 @@ export class AssignmentsService {
     versionIds: readonly string[],
     childIds: readonly string[],
     opensAt: Date,
+    guardianUserId?: string,
   ): Promise<void> {
     const versions = await this.repository.playableVersions(versionIds);
     if (versions.length !== versionIds.length)
+      throw new ApiProblem('ASSIGNMENT_GAMES_INVALID');
+    // FAMILY games are strictly private to the creating guardian; teachers can only assign LIBRARY games.
+    if (
+      versions.some((version) =>
+        version.scope === 'FAMILY'
+          ? !guardianUserId || version.createdBy !== guardianUserId
+          : false,
+      )
+    )
       throw new ApiProblem('ASSIGNMENT_GAMES_INVALID');
     const groups = versions.map((version) => version.ageGroup);
     if (groups.some((group) => group === null))
@@ -141,7 +153,7 @@ export class AssignmentsService {
     const now = this.now();
     const dueAt = input.dueAt ? new Date(input.dueAt) : null;
     if (dueAt && dueAt <= now) throw new ApiProblem('ASSIGNMENT_PERIOD_INVALID');
-    await this.requireAgeFit(input.versionIds, [childId], now);
+    await this.requireAgeFit(input.versionIds, [childId], now, guardian.userId);
     const assignmentId = await this.repository.create({
       source: 'GUARDIAN',
       classId: null,
@@ -165,27 +177,44 @@ export class AssignmentsService {
   async familyPicks(childId: string): Promise<FamilyActivity[]> {
     const rows = await this.repository.listFamilyPicks(childId);
     if (!rows.length) return [];
+    const versionsForRow = (row: AssignmentRow): AssignmentVersion[] => {
+      if (row.allocation === 'FIXED') return row.items.map((item) => item.version);
+      const recipient = row.recipients.find((entry) => entry.childId === childId);
+      if (!recipient) return [];
+      const unique = new Map<string, AssignmentVersion>();
+      for (const entry of recipient.games) {
+        if (entry.version && !unique.has(entry.version.versionId))
+          unique.set(entry.version.versionId, entry.version);
+      }
+      return [...unique.values()];
+    };
+    const rowGames = rows
+      .map((row) => ({ row, versions: versionsForRow(row) }))
+      .filter(({ versions }) => versions.length > 0);
+    if (!rowGames.length) return [];
     const versionIds = [
-      ...new Set(rows.flatMap((row) => row.items.map((i) => i.version.versionId))),
+      ...new Set(rowGames.flatMap(({ versions }) => versions.map((v) => v.versionId))),
     ];
-    const since = new Date(Math.min(...rows.map((row) => row.opensAt.getTime())));
+    const since = new Date(Math.min(...rowGames.map(({ row }) => row.opensAt.getTime())));
     const sessions = await this.repository.sessions([childId], versionIds, since);
     const now = this.now();
-    return rows.map((row) => {
-      const ids = row.items.map((item) => item.version.versionId);
+    return rowGames.map(({ row, versions }) => {
+      const ids = versions.map((version) => version.versionId);
       const done = new Set(
-        recipientProgress(
-          ids, row.opensAt, sessions, row.assignmentId,
-        ).completedVersionIds,
+        recipientProgress(ids, row.opensAt, sessions, row.assignmentId).completedVersionIds,
       );
       const state = assignmentState(row, now);
       return {
         assignmentId: row.assignmentId,
+        source: row.source,
         title: row.title,
+        note: row.note,
+        className: row.classroom?.className ?? null,
+        teacherName: row.source === 'TEACHER' ? row.creator.fullName : null,
         opensAt: row.opensAt.toISOString(),
         dueAt: row.dueAt?.toISOString() ?? null,
         state: state === 'UPCOMING' ? 'OPEN' : state,
-        games: row.items.map(({ version }) => ({
+        games: versions.map((version) => ({
           versionId: version.versionId,
           name: versionLabel(version.activity.name, version.versionNumber),
           completed: done.has(version.versionId),
@@ -230,6 +259,12 @@ export class AssignmentsService {
       targetLabel,
       versionIds: input.versionIds,
       childIds,
+    });
+    await this.notifications?.notifyActivityAssigned({
+      assignmentId,
+      title: input.title,
+      dueAt,
+      childGameCounts: new Map(childIds.map((childId) => [childId, input.versionIds.length])),
     });
     return this.detail(teacher, classId, assignmentId);
   }
@@ -298,12 +333,25 @@ export class AssignmentsService {
       if (own.length) await this.requireAgeFit(own, [childId], input.opensAt);
     }
     const { allocations, activityIds, ...fields } = input;
-    return this.repository.create({
+    const assignmentId = await this.repository.create({
       ...fields,
       versionIds,
       childIds: [...input.childIds],
       adaptive: { activityIds, allocations },
     });
+    if (input.source === 'TEACHER') {
+      const counts = new Map<string, number>();
+      for (const entry of allocations) {
+        if (entry.versionId) counts.set(entry.childId, (counts.get(entry.childId) ?? 0) + 1);
+      }
+      await this.notifications?.notifyActivityAssigned({
+        assignmentId,
+        title: input.title,
+        dueAt: input.dueAt,
+        childGameCounts: counts,
+      });
+    }
+    return assignmentId;
   }
 
   async list(

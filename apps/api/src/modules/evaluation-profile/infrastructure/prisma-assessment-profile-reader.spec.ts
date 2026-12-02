@@ -316,4 +316,91 @@ describe('Assessment profile read', () => {
       profiles: [],
     });
   });
+
+  it('aggregates played evidence games by version and difficulty without exposing sessionIds', async () => {
+    const { tx, service } = fixture();
+    const assetId = '11111111-1111-4111-8111-111111111111';
+    const vEasy = '22222222-2222-4222-8222-222222222222';
+    const vMed = '33333333-3333-4333-8333-333333333333';
+    tx.criterionState.findMany.mockResolvedValue([
+      { ...criterion, sessionIds: ['s1', 's2', 's3'] },
+    ]);
+    const countingContent = {
+      schemaVersion: 1,
+      gameType: 'COUNTING',
+      instruction: 'Đếm số táo',
+      completionRule: 'CORRECT_CHOICE',
+      items: [{ id: 'i1', assetId }],
+      choices: [
+        { id: 'c1', value: 1 },
+        { id: 'c2', value: 2 },
+      ],
+      correctChoiceId: 'c1',
+    };
+    tx.playSession.findMany.mockResolvedValue([
+      {
+        sessionId: 's1',
+        difficulty: 'MEDIUM',
+        versionId: vMed,
+        version: {
+          versionNumber: 2,
+          gameType: 'COUNTING',
+          difficulty: 'MEDIUM',
+          content: countingContent,
+          activity: { name: 'Đếm số lượng' },
+        },
+      },
+      {
+        sessionId: 's2',
+        difficulty: 'EASY',
+        versionId: vEasy,
+        version: {
+          versionNumber: 1,
+          gameType: 'COUNTING',
+          difficulty: 'EASY',
+          content: countingContent,
+          activity: { name: 'Đếm số lượng' },
+        },
+      },
+      {
+        sessionId: 's3',
+        difficulty: 'EASY',
+        versionId: vEasy,
+        version: {
+          versionNumber: 1,
+          gameType: 'COUNTING',
+          difficulty: 'EASY',
+          content: countingContent,
+          activity: { name: 'Đếm số lượng' },
+        },
+      },
+    ]);
+
+    const result = await service.read(
+      { kind: 'guardian', userId: 'guardian' },
+      scope.childId,
+      '5-6',
+      current,
+    );
+    const crit = result.profiles[0].criteria[0];
+    expect(crit).not.toHaveProperty('sessionIds');
+    expect(crit.evidenceGames).toEqual([
+      {
+        versionId: vEasy,
+        name: 'Đếm số lượng (v1)',
+        gameType: 'COUNTING',
+        difficulty: 'EASY',
+        sessionCount: 2,
+        coverAssetId: assetId,
+      },
+      {
+        versionId: vMed,
+        name: 'Đếm số lượng (v2)',
+        gameType: 'COUNTING',
+        difficulty: 'MEDIUM',
+        sessionCount: 1,
+        coverAssetId: assetId,
+      },
+    ]);
+  });
 });

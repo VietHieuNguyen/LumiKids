@@ -1,10 +1,19 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  gameContentSchema,
+  getGameContentAssetIds,
+  versionLabel,
+  withLegacyInstruction,
+} from '@lumikids/shared';
 import type {
   AssessmentContext,
   AssessmentProfileResponse,
   AssessmentTrendResponse,
   ChildDevelopmentProfileView,
   CriterionLevel,
+  EvidenceGame,
+  GameDifficulty,
+  GameType,
 } from '@lumikids/shared';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
@@ -105,6 +114,51 @@ interface CriterionRow extends SnapshotRow {
   evidenceTaskCount: number;
   evidenceExclusionReasons: string[];
   evidenceBreakdown: Prisma.JsonValue | EvidenceBreakdown | null;
+  sessionIds?: readonly string[];
+}
+interface SessionGameSummary {
+  versionId: string;
+  name: string;
+  gameType: GameType;
+  difficulty: GameDifficulty;
+  coverAssetId: string | null;
+}
+type SessionGameMap = ReadonlyMap<string, SessionGameSummary>;
+const difficultyRank: Record<GameDifficulty, number> = {
+  EASY: 0,
+  MEDIUM: 1,
+  HARD: 2,
+};
+
+function extractCoverAssetId(content: unknown): string | null {
+  const parsed = gameContentSchema.safeParse(withLegacyInstruction(content));
+  if (!parsed.success) return null;
+  return getGameContentAssetIds(parsed.data)[0] ?? null;
+}
+
+function aggregateEvidenceGames(
+  sessionIds: readonly string[] | undefined,
+  sessionGames: SessionGameMap,
+): EvidenceGame[] {
+  if (!sessionIds?.length || sessionGames.size === 0) return [];
+  const grouped = new Map<string, EvidenceGame>();
+  for (const sessionId of sessionIds) {
+    const game = sessionGames.get(sessionId);
+    if (!game) continue;
+    const key = `${game.versionId}:${game.difficulty}`;
+    const existing = grouped.get(key);
+    if (existing) {
+      existing.sessionCount += 1;
+    } else {
+      grouped.set(key, { ...game, sessionCount: 1 });
+    }
+  }
+  return [...grouped.values()].sort(
+    (a, b) =>
+      difficultyRank[a.difficulty] - difficultyRank[b.difficulty] ||
+      b.sessionCount - a.sessionCount ||
+      a.name.localeCompare(b.name, 'vi'),
+  );
 }
 interface SkillRow extends SnapshotRow {
   skillCode: string;
@@ -179,6 +233,7 @@ function profileViews(
   rows: ProfileRows,
   now: Date,
   history: LastSufficientMap,
+  sessionGames: SessionGameMap,
 ): ChildDevelopmentProfileView[] {
   const last = (key: string) => history.get(key) ?? null;
   return rows.profiles.flatMap((profile): ChildDevelopmentProfileView[] => {
@@ -206,6 +261,9 @@ function profileViews(
             evidenceTaskCount: row.evidenceTaskCount,
             evidenceExclusionReasons: row.evidenceExclusionReasons,
             evidenceBreakdown: readBreakdown(row.evidenceBreakdown),
+            evidenceGames: expired
+              ? []
+              : aggregateEvidenceGames(row.sessionIds, sessionGames),
             lastSufficient: last(`${ageGroup}/${row.criterionCode}`),
           },
         };
@@ -296,13 +354,14 @@ export class PrismaAssessmentProfileReader {
         const history = combined
           ? await this.lastSufficient(tx, childId, ageGroup)
           : noHistory;
+        const sessionGames = await this.playedGamesBySession(tx, rows.criteria);
 
         return {
           childId,
           contexts,
           ruleVersions: rules.ruleVersions,
           scopeVersion: rules.scopeVersion,
-          profiles: profileViews(rows, now, history),
+          profiles: profileViews(rows, now, history, sessionGames),
         };
       },
       { isolationLevel: 'RepeatableRead' },
@@ -350,9 +409,30 @@ export class PrismaAssessmentProfileReader {
           if (!isAssessmentAgeGroup(group)) continue;
           const scope = { childId, ageGroup: group };
           const evidence = await this.snapshots.evidence(tx, scope, now);
+          const versionIds = [...new Set(evidence.map((row) => row.versionId))];
+          const versionRows =
+            versionIds.length > 0
+              ? await tx.activityVersion.findMany({
+                  where: { versionId: { in: versionIds } },
+                  select: {
+                    versionId: true,
+                    versionNumber: true,
+                    activity: { select: { name: true, gameType: true } },
+                  },
+                })
+              : [];
+          const versions = new Map(
+            versionRows.map((row) => [
+              row.versionId,
+              {
+                gameName: versionLabel(row.activity.name, row.versionNumber),
+                gameType: row.activity.gameType,
+              },
+            ]),
+          );
           trends.push({
             ageGroup: group,
-            points: assessmentTrend(scope, evidence, now, contexts),
+            points: assessmentTrend(scope, evidence, now, contexts, versions),
           });
         }
         return {
@@ -550,7 +630,6 @@ export class PrismaAssessmentProfileReader {
         where: { ...base, ruleVersion: rules.ruleVersions.criterionState },
         orderBy,
         distinct: ['ageGroup', 'criterionCode'],
-        omit: { sessionIds: true },
       }),
       tx.skillState.findMany({
         where: { ...base, ruleVersion: rules.ruleVersions.skillState },
@@ -599,5 +678,56 @@ export class PrismaAssessmentProfileReader {
       if (batch.profile) rows.profiles.push(toRowDate(batch.profile));
     }
     return rows;
+  }
+
+  /**
+   * Resolves the games played in each criterion's evidence sessions so visual views can display
+   * played thumbnails grouped by difficulty without exposing private session IDs.
+   */
+  private async playedGamesBySession(
+    tx: Prisma.TransactionClient,
+    criteria: readonly CriterionRow[],
+  ): Promise<SessionGameMap> {
+    const ids = [
+      ...new Set(criteria.flatMap((row) => row.sessionIds ?? []).filter(Boolean)),
+    ];
+    if (ids.length === 0) return new Map();
+
+    const rows = await tx.playSession.findMany({
+      where: { sessionId: { in: ids } },
+      select: {
+        sessionId: true,
+        difficulty: true,
+        versionId: true,
+        version: {
+          select: {
+            versionNumber: true,
+            gameType: true,
+            difficulty: true,
+            content: true,
+            activity: { select: { name: true } },
+          },
+        },
+      },
+    });
+
+    const coverCache = new Map<string, string | null>();
+    const map = new Map<string, SessionGameSummary>();
+    for (const row of rows) {
+      if (!row?.sessionId || !row?.version) continue;
+      let coverAssetId = coverCache.get(row.versionId);
+      if (coverAssetId === undefined) {
+        coverAssetId = extractCoverAssetId(row.version.content);
+        coverCache.set(row.versionId, coverAssetId);
+      }
+      map.set(row.sessionId, {
+        versionId: row.versionId,
+        name: versionLabel(row.version.activity.name, row.version.versionNumber),
+        gameType: row.version.gameType,
+        difficulty: row.difficulty ?? row.version.difficulty,
+        coverAssetId,
+      });
+    }
+    return map;
   }
 }

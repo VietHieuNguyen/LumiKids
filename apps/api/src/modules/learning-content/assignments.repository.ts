@@ -10,6 +10,8 @@ const versionSelect = {
   content: true,
   versionNumber: true,
   status: true,
+  scope: true,
+  createdBy: true,
   ageGroup: { select: { name: true, minAge: true, maxAge: true } },
   activity: { select: { name: true } },
 } as const satisfies Prisma.ActivityVersionSelect;
@@ -27,6 +29,7 @@ const recipientGameSelect = {
 
 const assignmentInclude = {
   creator: { select: { fullName: true } },
+  classroom: { select: { className: true } },
   items: {
     orderBy: { position: 'asc' },
     select: { version: { select: versionSelect } },
@@ -158,10 +161,20 @@ export class AssignmentsRepository {
       take: 100,
     });
   }
-  /** Family picks of one child (newest first). */
+  /** Guardian-visible activities for one child: family picks plus active teacher assignments in their current class. */
   listFamilyPicks(childId: string) {
     return this.prisma.activityAssignment.findMany({
-      where: { source: 'GUARDIAN', recipients: { some: { childId } } },
+      where: {
+        recipients: { some: { childId } },
+        OR: [
+          { source: 'GUARDIAN' },
+          {
+            source: 'TEACHER',
+            status: { not: 'CANCELLED' },
+            classroom: { enrollments: { some: { childId, endedAt: null } } },
+          },
+        ],
+      },
       include: assignmentInclude,
       orderBy: [{ opensAt: 'desc' }, { assignmentId: 'asc' }],
       take: 50,

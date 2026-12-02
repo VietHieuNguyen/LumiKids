@@ -145,3 +145,24 @@ export const shapeRecognitionDraftSchema = z.strictObject({
     .optional(),
 });
 export type ShapeRecognitionDraft = z.infer<typeof shapeRecognitionDraftSchema>;
+
+/**
+ * SHAPE_RECOGNITION built without a model: the adult picks the game mode (FLAT_SHAPE, SOLID_SHAPE,
+ * or MIXED) and 1–20 distinct everyday objects from the library. Options and answers come from
+ * metadata; difficulty is chosen after the preview.
+ */
+export const shapePickOptionsSchema = z
+  .strictObject({
+    mode: shapeGameModeSchema,
+    objectAssetIds: z.array(gameAssetIdSchema).min(1).max(20),
+  })
+  .superRefine((options, ctx) => {
+    if (new Set(options.objectAssetIds).size !== options.objectAssetIds.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["objectAssetIds"],
+        message: "Each object can be picked once.",
+      });
+    }
+  });
+export type ShapePickOptions = z.infer<typeof shapePickOptionsSchema>;

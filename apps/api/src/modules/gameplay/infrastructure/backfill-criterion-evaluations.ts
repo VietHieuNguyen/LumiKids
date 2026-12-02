@@ -32,7 +32,7 @@ async function backfill(app: INestApplication): Promise<void> {
   const prisma = app.get(PrismaService);
   const sessions = app.get(PrismaPlaySessionRepository);
   const pending = await prisma.playSession.findMany({
-    where: { status: 'COMPLETED', evaluation: null },
+    where: { status: 'COMPLETED', evaluation: null, version: { scope: 'LIBRARY' } },
     select: {
       sessionId: true,
       versionId: true,

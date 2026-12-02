@@ -33,14 +33,14 @@ test("a pick goes to the engine: wrong stays, right moves to the next question, 
   assert.match(render(h(ShapeRecognitionGame, { content, state: { ...step.state, lastInteraction: null }, assetUrls: {}, onAction() {} })), /xong tất cả/);
 });
 
-test("generated games keep the unavailable object names for review", () => {
+test("deterministic shape recognition response requires attempts === 0 and keeps warnings", () => {
   const response = {
     gameType: "SHAPE_RECOGNITION",
     gameContent: content,
     generation: {
       requestId: "00000000-0000-4000-8000-000000000001",
-      model: "fixture",
-      attempts: 1,
+      model: "deterministic",
+      attempts: 0,
       reviewRequired: true,
       warnings: ["SHAPE_OBJECTS_UNAVAILABLE"],
       unavailableRequests: ["xúc xắc"],
@@ -49,7 +49,51 @@ test("generated games keep the unavailable object names for review", () => {
     },
   };
   assert.deepEqual(parseGeneratedGame(response, "SHAPE_RECOGNITION").generation.unavailableRequests, ["xúc xắc"]);
+  assert.throws(
+    () => parseGeneratedGame({ ...response, generation: { ...response.generation, attempts: 1 } }, "SHAPE_RECOGNITION"),
+    { code: "INVALID_RESPONSE" },
+  );
   assert.throws(() => parseGeneratedGame({ ...response, generation: { ...response.generation, unavailableRequests: [42] } }, "SHAPE_RECOGNITION"));
+});
+
+test("shape picker helpers parse, filter, switch modes, quick-pick, and validate", async () => {
+  const { parseShapeAssetChoices, filterShapeAssets } = await import("../src/features/game-creation/shape-assets.ts");
+  const {
+    quickPickShapeObjects,
+    switchShapeGameMode,
+    toggleShapeObject,
+    shapePickIssue,
+  } = await import("../src/features/game-creation/shape-options.tsx");
+
+  const expiresAt = new Date(Date.now() + 60000).toISOString();
+  const raw = [
+    { id: "00000000-0000-4000-8000-000000000011", name: "Đồng hồ treo tường", objectType: "WALL_CLOCK", shape: "CIRCLE", questionMode: "FLAT_SHAPE", fidelity: "EXACT", image: { url: "https://cdn.example.test/clock.png", expiresIn: 60, expiresAt } },
+    { id: "00000000-0000-4000-8000-000000000012", name: "Cửa sổ", objectType: "WINDOW", shape: "SQUARE", questionMode: "FLAT_SHAPE", fidelity: "EXACT", image: null },
+    { id: "00000000-0000-4000-8000-000000000013", name: "Quả bóng đá", objectType: "SOCCER_BALL", shape: "SPHERE", questionMode: "SOLID_SHAPE", fidelity: "EXACT", image: null },
+    { id: "00000000-0000-4000-8000-000000000014", name: "Hộp quà", objectType: "GIFT_BOX", shape: "CUBE", questionMode: "SOLID_SHAPE", fidelity: "PART", image: null },
+  ];
+  const parsed = parseShapeAssetChoices(raw);
+  assert.ok(parsed);
+  assert.equal(parsed.length, 4);
+  assert.equal(parseShapeAssetChoices([{ id: "not-a-uuid" }]), null);
+
+  assert.deepEqual(filterShapeAssets(parsed, "FLAT_SHAPE", "", "").map((item) => item.id), [raw[0].id, raw[1].id]);
+  assert.deepEqual(filterShapeAssets(parsed, "MIXED", "", "dong ho").map((item) => item.id), [raw[0].id]);
+  assert.deepEqual(filterShapeAssets(parsed, "SOLID_SHAPE", "CUBE", "").map((item) => item.id), [raw[3].id]);
+
+  const mixedPick = quickPickShapeObjects("MIXED", parsed, 4);
+  assert.equal(mixedPick.length, 4);
+  assert.equal(shapePickIssue({ mode: "MIXED", objectAssetIds: mixedPick }, parsed), "");
+
+  const switched = switchShapeGameMode({ mode: "MIXED", objectAssetIds: [raw[0].id, raw[2].id] }, "FLAT_SHAPE", parsed);
+  assert.deepEqual(switched, { mode: "FLAT_SHAPE", objectAssetIds: [raw[0].id] });
+
+  assert.deepEqual(toggleShapeObject([raw[0].id], raw[1].id), [raw[0].id, raw[1].id]);
+  assert.deepEqual(toggleShapeObject([raw[0].id, raw[1].id], raw[0].id), [raw[1].id]);
+
+  assert.match(shapePickIssue({ mode: "MIXED", objectAssetIds: [] }, parsed), /Chọn từ 1/);
+  assert.match(shapePickIssue({ mode: "MIXED", objectAssetIds: [raw[0].id, raw[1].id] }, parsed), /ít nhất 1 đồ vật hình phẳng và 1 đồ vật hình khối/);
+  assert.match(shapePickIssue({ mode: "FLAT_SHAPE", objectAssetIds: [raw[2].id] }, parsed), /đúng chế độ hình/);
 });
 
 

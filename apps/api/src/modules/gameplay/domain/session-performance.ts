@@ -184,7 +184,8 @@ function measurementStages(
 
 /**
  * Builds SessionPerformance. Each item is classified once by what happened before its first
- * correct answer: a hint → H; otherwise correct on the first attempt → F; wrong first → R.
+ * correct answer: a hint → H; otherwise correct on the first attempt → F; wrong first → R, split by
+ * the answer that was right (second → R₂, third → R₃, later → only in R) for ce-score-v3.
  * Never correct → unfinished (the current engines never lock a wrong answer).
  * attemptCount counts answers only; hints are counted separately.
  */
@@ -225,6 +226,8 @@ export function computeSessionPerformance(
 
   let firstAttemptCorrectCount = 0;
   let retryCorrectCount = 0;
+  let secondAttemptCorrectCount = 0;
+  let thirdAttemptCorrectCount = 0;
   let hintCorrectCount = 0;
   let hintCount = 0;
   let attemptCount = 0;
@@ -237,7 +240,12 @@ export function computeSessionPerformance(
     const before = list.slice(0, firstCorrect);
     if (before.includes('HINT')) hintCorrectCount++;
     else if (before.length === 0) firstAttemptCorrectCount++;
-    else retryCorrectCount++;
+    else {
+      retryCorrectCount++;
+      // Hints never reach here, so `before` holds only wrong answers.
+      if (before.length === 1) secondAttemptCorrectCount++;
+      else if (before.length === 2) thirdAttemptCorrectCount++;
+    }
   }
   const finalized =
     firstAttemptCorrectCount + retryCorrectCount + hintCorrectCount;
@@ -246,6 +254,8 @@ export function computeSessionPerformance(
     finalizedScoredItems: finalized,
     firstAttemptCorrectCount,
     retryCorrectCount,
+    secondAttemptCorrectCount,
+    thirdAttemptCorrectCount,
     hintCorrectCount,
     hintCount,
     attemptCount,

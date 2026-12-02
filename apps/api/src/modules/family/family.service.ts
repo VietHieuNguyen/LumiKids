@@ -127,6 +127,30 @@ export class FamilyService {
     return { childId, code, issuedAt: issuedAt.toISOString() };
   }
 
+  /** FR-1.5: a guardian can inspect, lock, and unlock their child's sign-in code (home or enrolled). */
+  async childLoginLock(guardian: Principal, childId: string) {
+    await this.requireChild(guardian, childId);
+    return this.childAuth.currentLoginLock(childId);
+  }
+
+  async lockChildLogin(guardian: Principal, childId: string, reason: string) {
+    const child = await this.requireChild(guardian, childId);
+    if (child.status !== 'ACTIVE') throw new ApiProblem('CHILD_DISABLED');
+    await this.childAuth.lockLogin(guardian.userId, childId, reason, new Date(), {
+      requireEnrollment: false,
+      channel: 'GUARDIAN',
+    });
+    return this.childAuth.currentLoginLock(childId);
+  }
+
+  async unlockChildLogin(guardian: Principal, childId: string) {
+    await this.requireChild(guardian, childId);
+    await this.childAuth.unlockLogin(guardian.userId, childId, new Date(), {
+      channel: 'GUARDIAN',
+    });
+    return this.childAuth.currentLoginLock(childId);
+  }
+
   async playHistory(
     guardian: Principal,
     childId: string,

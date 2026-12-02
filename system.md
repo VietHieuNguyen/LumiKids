@@ -84,7 +84,7 @@ Hệ thống vận hành theo vòng lặp giáo dục thông minh khép kín, g�
     6. Cá nhân hóa: Hệ thống cập nhật Child Development Profile (FR-4.1); Adaptive Learning Engine điều chỉnh độ khó và đề xuất hoạt động tiếp theo theo quy tắc tại mục 3.3 (FR-4.2). Dữ liệu tại lớp và tại nhà cùng đóng góp cho trạng thái kỹ năng khi hợp lệ, không chờ giáo viên xác nhận. Kết quả mới hỗ trợ chu kỳ thiết kế và luyện tập tiếp theo.
     7. Chia sẻ: Phụ huynh xem kết quả học tập, nhận hoạt động luyện tập tại nhà và báo cáo có nhận xét giáo viên khi được phát hành (FR-4.3). Quản lý nhà trường xem số liệu tổng hợp trong phạm vi được cấp quyền.
 Luồng gia đình độc lập: Phụ huynh đăng ký, tạo hồ sơ trẻ và lựa chọn lộ trình do hệ thống gợi ý hoặc tự chọn hoạt động phù hợp. Gia đình không bắt buộc có giáo viên, lớp hoặc trường. Trẻ chơi, lưu log, nhận kết quả và cập nhật thích ứng theo cùng quy tắc của hệ thống.
-Luồng liên kết lớp: Giáo viên tạo lớp và liên kết mời có mã bí mật; phụ huynh đăng nhập, chọn hồ sơ trẻ và gửi yêu cầu. Sau khi kiểm tra quan hệ, giáo viên xác nhận liên kết phụ huynh-trẻ-lớp. Phụ huynh xác nhận phạm vi chia sẻ dữ liệu học tập trước khi quyền truy cập có hiệu lực. Hồ sơ hiện có được tiếp tục sử dụng; hồ sơ trùng chỉ hợp nhất khi các bên có quyền xác nhận, không tự ghép theo tên hoặc ngày sinh.
+Luồng liên kết lớp: Quản trị viên tạo lớp và phân công giáo viên phụ trách; giáo viên tạo liên kết mời có mã bí mật cho lớp được phân công; phụ huynh đăng nhập, chọn hồ sơ trẻ và gửi yêu cầu. Sau khi kiểm tra quan hệ, giáo viên xác nhận liên kết phụ huynh-trẻ-lớp. Phụ huynh xác nhận phạm vi chia sẻ dữ liệu học tập trước khi quyền truy cập có hiệu lực. Hồ sơ hiện có được tiếp tục sử dụng; hồ sơ trùng chỉ hợp nhất khi các bên có quyền xác nhận, không tự ghép theo tên hoặc ngày sinh.
 3.2. Quy tắc nghiệp vụ 
 Mã	Quy tắc nghiệp vụ
 BR-01	Một trẻ có một studentId chuẩn; có thể không thuộc lớp hoặc thuộc tối đa một lớp đang hoạt động tại một thời điểm. Lịch sử chuyển lớp được bảo toàn.
@@ -97,7 +97,7 @@ BR-07	Mọi lượt gọi AI ghi requestId, userId, model, promptVersion, thời
 BR-08	Không gửi họ tên đầy đủ hoặc thông tin định danh trực tiếp của trẻ cho dịch vụ AI bên thứ ba. Chỉ gửi mã thay thế theo tác vụ cùng dữ liệu tối thiểu cần thiết; bảng ánh xạ giữ trong hệ thống và được phân quyền. Dữ liệu gắn mã vẫn cần bảo vệ, không mặc định đã vô danh hoàn toàn.
 BR-09	Thông tin cần luyện thêm (FR-3.3) chỉ được sinh khi đủ điều kiện dữ liệu và quy tắc tại mục 3.3; phản ánh kết quả hoạt động trong hệ thống, không phải kết luận chẩn đoán.
 BR-10	TLCN chỉ tổng hợp kết quả thuộc Nhận thức. Nhận xét giáo viên lưu riêng; không chuyển thành điểm, không ghi đè và không là đầu vào trực tiếp của adaptive. Thiếu bằng chứng hiển thị “Chưa đủ dữ liệu”.
-BR-11	Mỗi hoạt động gắn tiêu chí và nhóm tuổi hợp lệ thuộc Nhận thức. Chỉ câu hỏi/bằng chứng được ánh xạ mới đóng góp cho kỹ năng tương ứng; không chuyển kết quả giữa kỹ năng chỉ vì cùng lĩnh vực.
+BR-11	Mỗi hoạt động trong kho chung (scope = LIBRARY) gắn tiêu chí và nhóm tuổi hợp lệ thuộc Nhận thức. Chỉ câu hỏi/bằng chứng từ trò chơi thuộc kho chung được ánh xạ mới đóng góp cho kỹ năng tương ứng; không chuyển kết quả giữa kỹ năng chỉ vì cùng lĩnh vực. Trò chơi riêng do phụ huynh tạo trong Kho trò chơi gia đình (scope = FAMILY) chỉ lưu hành nội bộ trong gia đình để luyện tập bổ trợ, không gắn chỉ số chấm điểm và hoàn toàn không tham gia tính ScoreCE, ScoreCS, ScoreSS, ScoreCDP hay cập nhật thích ứng (ADAPT-1).
 BR-12	Trẻ đăng nhập hệ thống duy nhất bằng mã đăng nhập riêng (loginCode) gắn với một hồ sơ trẻ (không sử dụng email, mật khẩu hay hình thức đăng nhập khác); chỉ truy cập hoạt động được giao hoặc được người lớn lựa chọn hợp lệ cho đúng hồ sơ. Không được thay đổi liên kết hoặc quyền; gọi AI tuân thủ BR-08.
 BR-13	Sự kiện học tập ghi eventId, sessionId, studentId, activityId, activityVersion, questionId khi có, occurredAt, receivedAt, sequenceNo, eventType, isCorrect khi có, durationMs, attemptCount, hintCount, difficulty và completionStatus. eventId chống ghi trùng; chơi lại tạo sessionId mới. Giữ log tương tác tối thiểu 12 tháng, lưu cấu hình thực tế và bối cảnh SCHOOL/HOME; thời gian tạm dừng được tách khỏi thời gian tương tác.
 BR-14	Liên kết mời có thời hạn, giới hạn lượt và khả năng thu hồi; mã được lưu dạng băm. Mở liên kết không làm lộ dữ liệu trẻ hoặc tự cấp quyền.
@@ -116,7 +116,7 @@ Xác nhận và lịch sử: Kết quả tự động (ScoreCE, CriterionState, 
 4. YÊU CẦU CHỨC NĂNG CHI TIẾT
 4.1. Module 1 - Quản lý người dùng và lớp học
 FR-1.1 Đăng nhập và phân quyền
-Đăng ký, đăng nhập bằng tài khoản hợp lệ; kiểm tra quyền ở cả giao diện và API. Phụ huynh được đăng ký để sử dụng độc lập; giáo viên được tạo lớp cá nhân, không bắt buộc gắn trường. Vai trò quản lý/Admin do người có quyền cấp.
+Đăng ký, đăng nhập bằng tài khoản hợp lệ; kiểm tra quyền ở cả giao diện và API. Phụ huynh được đăng ký để sử dụng độc lập; tài khoản giáo viên và lớp học do quản trị viên tạo và phân công phụ trách. Vai trò quản lý/Admin do người có quyền cấp.
 AC-01: Tài khoản hợp lệ chuyển đúng dashboard trong ≤2 giây.
 AC-02: Sai mật khẩu 5 lần trong 15 phút khóa tạm 15 phút; Admin có thể mở khóa và ghi nhật ký.
 AC-03: Không đủ quyền bị từ chối tại API, không chỉ ẩn nút.
@@ -127,8 +127,8 @@ Tạo, cập nhật, tra cứu hồ sơ cơ bản của trẻ.
 AC-01. Tạo thành công khi đủ trường bắt buộc (tên hiển thị, ngày sinh hợp lệ); lớp không bắt buộc. Mỗi trẻ có một studentId chuẩn; tham gia/rời lớp không làm đổi định danh hoặc mất lịch sử.
 AC-02. Phụ huynh quản lý hồ sơ thuộc quan hệ chăm sóc đang hiệu lực; giáo viên chỉ truy cập trẻ thuộc lớp phụ trách và phạm vi chia sẻ đã xác nhận. Hồ sơ trùng không được ghép tự động theo tên hoặc ngày sinh.
 FR-1.3 Quản lý lớp học
-Tạo lớp, phân giáo viên phụ trách, xếp trẻ theo độ tuổi.
-AC-01. Lớp phải có giáo viên phụ trách hợp lệ mới tạo được; trường là thông tin tùy chọn đối với lớp cá nhân.
+Quản trị viên (Admin) tạo lớp, phân công giáo viên phụ trách và xếp trẻ theo độ tuổi.
+AC-01. Chỉ Quản trị viên mới có quyền tạo lớp học; mỗi lớp phải được phân công ít nhất một giáo viên phụ trách hợp lệ ngay khi tạo. Giáo viên không tự tạo lớp mà chỉ quản lý các lớp được phân công.
 AC-02. Không xóa được lớp còn trẻ đang thuộc lớp đó.
 FR-1.4 Quản lý tài khoản phụ huynh
 Liên kết tài khoản phụ huynh với hồ sơ trẻ.
@@ -330,27 +330,27 @@ FR-4.1 Tổng hợp Child Development Profile (CDP)
 Tự động tổng hợp dữ liệu tương tác theo thời gian thành biểu đồ/bảng kết quả theo kỹ năng thuộc Nhận thức trên một hồ sơ trẻ dùng chung tại lớp và tại nhà. Nhận xét giáo viên được hiển thị riêng.
 AC-01: CDP cập nhật trong ≤5 giây sau khi quá trình tổng hợp log hoàn tất; không chờ giáo viên xác nhận.
 AC-02: Khớp 100% bộ dữ liệu đối chiếu tính tay theo quy tắc có phiên bản.
-AC-03: Hiển thị mức đạt được (LEVEL_0-LEVEL_4), điểm quy đổi (ScoreCS, ScoreSS, ScoreCDP), nhóm tuổi đánh giá (ageGroup), số bằng chứng hợp lệ, xu hướng theo thời gian và phiên bản quy tắc (ruleVersion/scopeVersion) của từng chuẩn/chỉ số Nhận thức; ghi chú rõ nội dung ngoài phạm vi chấm tự động và không hiển thị điểm các lĩnh vực ngoài TLCN.
+AC-03: Hiển thị mức đạt được (LEVEL_0-LEVEL_4), điểm quy đổi (ScoreCS, ScoreSS, ScoreCDP), nhóm tuổi đánh giá (ageGroup) và số bằng chứng hợp lệ của từng chuẩn/chỉ số Nhận thức; giáo viên/Admin xem đầy đủ biểu đồ xu hướng theo thời gian, còn giao diện phụ huynh được tối giản (không hiển thị biểu đồ xu hướng phức tạp). Phiên bản quy tắc (ruleVersion/scopeVersion) được lưu kèm mọi bản ghi đánh giá/hồ sơ và tra cứu ở phần chi tiết; ghi chú rõ nội dung ngoài phạm vi chấm tự động và không hiển thị điểm các lĩnh vực ngoài TLCN.
 AC-04: Phân biệt dữ liệu thiếu với điểm 0; phần trăm là chỉ số theo quy tắc của hệ thống, không phải chuẩn chẩn đoán.
 FR-4.2 Gợi ý hoạt động cá nhân hóa (Adaptive Learning Engine)
 Adaptive Learning Engine sử dụng log tương tác có cấu trúc để cập nhật mức khó và đề xuất hoạt động phù hợp riêng cho trẻ theo mục 3.3; không dùng nhận xét giáo viên hoặc phản hồi chất lượng AI làm đầu vào.
-AC-01: Ưu tiên Chỉ số/Chuẩn có mức đánh giá thấp nhất (LEVEL_1, LEVEL_2 hoặc ScoreCS thấp nhất) trong cửa sổ bằng chứng hợp lệ của đúng nhóm tuổi (ageGroup) nếu phụ huynh chưa chọn mục tiêu; tối đa ba gợi ý có mã hoạt động (activityVersionId) tồn tại đã duyệt, kèm lý do và mã bằng chứng (xem chi tiết tại Chương 6).
+AC-01: Ưu tiên Chỉ số/Chuẩn có mức đánh giá thấp nhất (LEVEL_1, LEVEL_2 hoặc ScoreCS thấp nhất) trong cửa sổ bằng chứng hợp lệ của đúng nhóm tuổi (ageGroup) nếu phụ huynh chưa chọn mục tiêu; tối đa ba gợi ý theo mã hoạt động (activityId) có ít nhất một phiên bản đã duyệt khớp độ tuổi và độ khó mục tiêu ADAPT-1 (kèm số phiên bản versionCount, lý do và mã bằng chứng; phiên bản cụ thể activityVersionId được phân bổ khi giao bài theo FR-5.3, xem chi tiết tại Chương 6).
 AC-02: Đồng điểm ưu tiên kỹ năng lâu chưa được luyện, sau đó sắp theo mã kỹ năng để kết quả nhất quán.
 AC-03: Hoạt động giao cho lớp cần giáo viên xem trước và xác nhận; gia đình độc lập do phụ huynh lựa chọn/xác nhận. Cập nhật SkillState không chờ bước duyệt nội dung; kiểm tra tuổi và quyền theo FR-5.3.
-FR-4.3 Chia sẻ báo cáo cho phụ huynh
-Hiển thị kết quả học tập Nhận thức và báo cáo tiến bộ gồm chỉ số theo kỹ năng, biểu đồ theo thời gian, nhận xét giáo viên khi có; gửi thông báo hoạt động luyện tập tại nhà.
-AC-01: Kết quả tự động được hiển thị sau tổng hợp; báo cáo có nhận xét mang tên giáo viên chỉ phát hành sau khi giáo viên xác nhận. Chu kỳ tuần/tháng tạo bản nháp theo cấu hình.
-AC-02: Thông báo trong ≤5 phút tính từ thời điểm báo cáo chính thức được phát hành; lưu trạng thái gửi/thử lại.
-AC-03: Phụ huynh chỉ xem báo cáo trẻ thuộc quyền; nhận thông báo để mở hoạt động được giao tại nhà, hoặc chọn trò chơi khác phù hợp. Gia đình độc lập vẫn xem kết quả và nhận gợi ý khi chưa có nhận xét giáo viên.
-AC-04: Nội dung AI chưa duyệt không tự gửi; gửi lại thông báo không tạo báo cáo chính thức trùng.
+FR-4.3 Chia sẻ kết quả và thông báo bài giao cho phụ huynh
+Hiển thị kết quả học tập Nhận thức theo dạng tối giản, dễ đọc cho phụ huynh gồm tổng quan CDP, điểm theo từng chuẩn/chỉ số, lịch sử chơi chi tiết và nhận xét giáo viên khi có (biểu đồ xu hướng theo thời gian dành cho giáo viên/Admin); gửi thông báo trong web khi giáo viên giao hoạt động cho trẻ.
+AC-01: Kết quả tự động được hiển thị sau tổng hợp; nhận xét mang tên giáo viên do giáo viên chủ động tạo và chỉ hiển thị cho phụ huynh sau khi giáo viên xác nhận phát hành (không yêu cầu tự động sinh bản nháp báo cáo định kỳ tuần/tháng).
+AC-02: Thông báo trong web được tạo trong ≤5 phút tính từ thời điểm giáo viên giao hoạt động cho trẻ (FR-5.3 AC-04); lưu trạng thái gửi/đọc (DELIVERED/FAILED, attempts, readAt) và không tạo trùng khi gửi lại (dedupeKey).
+AC-03: Phụ huynh chỉ xem kết quả, nhận xét và thông báo của trẻ thuộc quyền; bấm vào thông báo mở trực tiếp bài giáo viên giao cho con để chơi tại nhà hoặc chọn trò chơi khác phù hợp. Gia đình độc lập vẫn xem kết quả và nhận gợi ý khi chưa có nhận xét giáo viên.
+AC-04: Nội dung AI chưa duyệt không tự gửi; mỗi cặp (bài giao, phụ huynh, trẻ) chỉ tạo tối đa một bản ghi thông báo.
 FR-4.4 Sử dụng độc lập tại gia đình
 Phụ huynh đăng ký, nhập thông tin trẻ và chọn lộ trình theo hệ thống hoặc tự tổ chức hoạt động phù hợp với con.
 AC-01: Không bắt buộc schoolId, classId hoặc teacherId để tạo hồ sơ, chơi, xem kết quả và nhận gợi ý.	
 AC-02: Phụ huynh chọn kỹ năng, sở thích và hoạt động; khi chưa có bằng chứng hệ thống dùng mức khởi tạo, hiển thị chưa đủ dữ liệu.
-AC-03: Tham gia lớp tiếp tục sử dụng cùng studentId và lịch sử; rời lớp không làm gián đoạn luồng gia đình. Chơi trò khác chỉ cập nhật đúng kỹ năng được ánh xạ.
+AC-03: Tham gia lớp tiếp tục sử dụng cùng studentId và lịch sử; rời lớp không làm gián đoạn luồng gia đình. Chơi trò thuộc kho chung chỉ cập nhật đúng kỹ năng được ánh xạ; trò chơi riêng do phụ huynh tự tạo thuộc Kho trò chơi gia đình (FR-5.5) có lịch sử chơi riêng và không tính vào điểm chỉ số hay ADAPT-1.
 4.5. Module 5 - Kho hoạt động/trò chơi tương tác cho trẻ
 FR-5.1 Kho hoạt động/trò chơi
-Admin/Giáo viên tạo và quản lý hoạt động Nhận thức theo mẫu được hỗ trợ: chạm chọn, kéo thả/ghép cặp và lật thẻ; phục vụ nhận biết màu sắc, hình dạng, phân loại, đếm số lượng, ghép quan hệ, quy luật và ghi nhớ. Phụ huynh sử dụng kho được phép hoặc tạo biến thể riêng cho gia đình.
+Admin/Giáo viên tạo và quản lý hoạt động Nhận thức theo mẫu được hỗ trợ trong kho chung (scope = LIBRARY). Phụ huynh sử dụng kho chung được phép để luyện tập có tính chỉ số, hoặc tự tạo trò chơi không dùng AI lưu hành nội bộ trong Kho trò chơi gia đình (scope = FAMILY, không tính điểm chỉ số theo FR-5.5).
 AC-01: Hoạt động gắn ít nhất một tiêu chí hợp lệ và đúng nhóm tuổi 3-4, 4-5 hoặc 5-6; quy tắc ranh giới tuổi tại mục 3.3.
 AC-02: Đủ nội dung, schema, đáp án/quy tắc chấm và được người có quyền xem trước, xác nhận: giáo viên đối với nội dung lớp, phụ huynh đối với nội dung gia đình.
 AC-03: Lưu mẫu hoạt động, phiên bản và nguồn/quyền sử dụng học liệu.
@@ -372,12 +372,12 @@ Giáo viên và phụ huynh xem tổng quan trong phạm vi được phép: lư�
 AC-01: Dashboard cập nhật trong ≤30 giây từ khi server nhận sự kiện hoàn thành hợp lệ; có thời điểm cập nhật gần nhất.
 AC-02: Lọc đúng lớp khi có, trẻ, kỹ năng Nhận thức, bối cảnh trường/nhà và trạng thái; chỉ dữ liệu thuộc quyền.
 AC-03: Lượt đang chờ đồng bộ không được hiển thị như đã hoàn thành trên server.
-FR-5.5 Tùy chỉnh trò chơi cho trẻ
-Phụ huynh hoặc giáo viên có quyền tạo biến thể từ hoạt động sẵn có để phù hợp sở thích của trẻ, chẳng hạn thay hình mèo bằng hình chó hoặc thay bộ câu hỏi theo cùng cơ chế chơi.
-AC-01: Tạo ActivityVersion mới hoặc biến thể có parentVersionId; không ghi đè bản gốc, lượt giao hoặc nội dung đã chơi.
-AC-02: Đổi hình giữ mục tiêu và đáp án hợp lệ. Bài đếm có thể thay đối tượng nhưng giữ số lượng; bài nhận biết đối tượng phải sửa yêu cầu/đáp án tương ứng hoặc bị từ chối.
-AC-03: Đổi tham số chỉ trong giới hạn mẫu và nhóm tuổi; thay nội dung, kỹ năng hoặc quy tắc chấm phải kiểm tra lại schema và xem trước. Không thực thi mã do AI sinh.
-AC-04: Phụ huynh không sửa trực tiếp bản giao của lớp; biến thể gia đình có phạm vi riêng và lưu nguồn gốc.
+FR-5.5 Tạo trò chơi riêng cho trẻ (Kho trò chơi gia đình)
+Phụ huynh có thể tự tạo trò chơi riêng phù hợp sở thích của con từ các mẫu trò chơi xác định sẵn (không sử dụng AI/LLM), lưu hành nội bộ trong Kho trò chơi gia đình (scope = FAMILY) để trẻ luyện tập bổ trợ tại nhà.
+AC-01: Trò chơi gia đình lưu thành ActivityVersion có scope = FAMILY gắn với phụ huynh tạo (createdBy); không ghi đè bản gốc của kho chung, không hiển thị ở kho chung, lớp học hay gợi ý thích ứng.
+AC-02: Chỉ sử dụng các mẫu trò chơi xác định sẵn (không gọi AI/LLM), kiểm tra schema, học liệu hợp lệ và bắt buộc phụ huynh xem trước, xác nhận trước khi lưu.
+AC-03: Trò chơi trong Kho trò chơi gia đình chỉ dùng cho trẻ thuộc quyền chăm sóc của chính phụ huynh đó; phụ huynh khác, giáo viên và quản trị viên không được giao hoặc xem trò chơi gia đình của người khác.
+AC-04: Mọi lượt chơi thuộc Kho trò chơi gia đình được ghi nhận vào lịch sử chơi riêng của kho gia đình (hiển thị kết quả luyện tập, số câu đúng ngay, sửa lại đúng, số lần chọn sai), nhưng tuyệt đối không tạo CriterionEvaluation và không tính vào ScoreCS, ScoreSS, ScoreCDP hay trạng thái thích ứng (ADAPT-1) ở mọi phương diện.
 
 5. YÊU CẦU PHI CHỨC NĂNG (ĐỊNH LƯỢNG)
 NFR-1 Hiệu năng phản hồi thông thường
@@ -416,7 +416,7 @@ Hệ thống tự động đánh giá kết quả trẻ từ 3-6 tuổi thể hi
 Giải thích ký hiệu cấu trúc đánh giá (Chuẩn, CS và hệ số k):
     • Chuẩn (ánh xạ thực thể Skill): Là nhóm năng lực lớn thuộc lĩnh vực Phát triển nhận thức (gồm Chuẩn 15: Số, đếm, đo lường; Chuẩn 16: Hình dạng, quy tắc, không gian và thời gian; Chuẩn 17: Khám phá khoa học; Chuẩn 18: Tiếp cận công nghệ số).
     •  CS - Chỉ số (ánh xạ thực thể AssessmentCriterion): Là từ viết tắt của “Chỉ số”, biểu thị từng tiêu chí/hành vi cụ thể, đo lường được nằm trong mỗi Chuẩn (đánh số từ CS 42 đến CS 54 theo Quyết định 4222/QĐ-BGDĐT). Mỗi trò chơi sẽ gắn với một hoặc nhiều Chỉ số (CS) cụ thể.
-• Hệ số k (mẫu số tính điểm trung bình của một Chuẩn): Là số lượng Chỉ số (CS) thuộc phạm vi chấm điểm tự động của Chuẩn đó ứng với từng nhóm tuổi (ageGroup), được dùng làm mẫu số trong công thức tổng hợp điểm chuẩn ScoreSS = (Σ ScoreCSⱼ) / k (mục 6.3.3). Cụ thể: Chuẩn 15 có 3 chỉ số chấm tự động (CS 42, 43, 44) nên k = 3 ở mọi độ tuổi; Chuẩn 16 có k = 4 ở nhóm 3-4 tuổi (do loại CS 49) và k = 5 ở nhóm 4-5, 5-6 tuổi; Chuẩn 17 có k = 2 (chỉ tính CS 50 và phần phân loại của CS 51).
+• Hệ số k (mẫu số tính điểm trung bình của một Chuẩn): Là số lượng Chỉ số (CS) thuộc phạm vi chấm điểm tự động của Chuẩn đó ứng với từng nhóm tuổi (ageGroup), được dùng làm mẫu số trong công thức tổng hợp điểm chuẩn ScoreSS = (Σ ScoreCSⱼ) / k (mục 6.3.3). Cụ thể: Chuẩn 15 có 3 chỉ số chấm tự động (CS 42, 43, 44) nên k = 3 ở mọi độ tuổi; Chuẩn 16 có k = 4 ở nhóm 3-4 tuổi (do loại CS 49) và k = 5 ở nhóm 4-5, 5-6 tuổi; Chuẩn 17 có k = 1 (chỉ tính phần phân loại của CS 51 theo scopeVersion cognitive-games-v3).
 6.1.1. Danh mục đầy đủ Chuẩn và Chỉ số lĩnh vực Nhận thức theo Quyết định số 4222/QĐ-BGDĐT
 Theo Mục IV - Lĩnh vực Nhận thức ban hành kèm theo Quyết định số 4222/QĐ-BGDĐT ngày 27/12/2024 của Bộ Giáo dục và Đào tạo, hệ thống chuẩn đánh giá bao gồm 4 Chuẩn (Chuẩn 15 đến Chuẩn 18) và 13 Chỉ số (Chỉ số 42 đến Chỉ số 54) với nội dung nguyên văn như sau:
 1. Chuẩn 15. Trẻ em thực hiện các kỹ năng liên quan đến số, đếm, đo và biểu thị kết quả.
@@ -483,7 +483,7 @@ Chuẩn 18. Trẻ em nhận biết và thể hiện kỹ năng phù hợp khi ti
 • Gồm: CS 53, CS 54
 • Hệ số mẫu số: Không tham gia tính điểm tự động.	• Chỉ số 53-54: Chưa quy định thành chỉ số riêng ở bậc 3-4 tuổi; người lớn hỗ trợ trực tiếp và quan sát thói quen sử dụng thiết bị an toàn.	• Chỉ số 53-54: Chưa quy định thành chỉ số riêng ở bậc 4-5 tuổi; giáo viên/phụ huynh quan sát tư thế, thời lượng và thao tác an toàn.	• Chỉ số 53: Sử dụng một số thiết bị công nghệ số an toàn, đúng cách với sự hỗ trợ của người lớn.
 • Chỉ số 54: Thể hiện kỹ năng giải quyết vấn đề trong cuộc sống hàng ngày theo các bước đơn giản khi tiếp cận công nghệ số.
-→ Phạm vi chấm: Giáo viên quan sát và nhận xét thực tế, không tạo SkillState tự động.
+→ Phạm vi đo lường: Hệ thống không thực hiện đo lường hay lưu nhận xét cho Chuẩn 18 (CS 53–54) trong giai đoạn hiện tại; không tạo SkillState hay TeacherAssessment cho Chuẩn 18.
 Lưu ý về mạch Khám phá xã hội (01/VBHN-BGDĐT): Trong Chương trình Giáo dục mầm non 3-6 tuổi, lĩnh vực Phát triển nhận thức còn bao gồm phân lĩnh vực Khám phá xã hội (bản thân, gia đình, trường lớp, nghề nghiệp, lễ hội và danh lam thắng cảnh). Do đặc thù giao tiếp ngôn ngữ mở và trải nghiệm thực tế, nội dung này nằm ngoài phạm vi chấm điểm tự động của trò chơi nhận thức và được giáo viên theo dõi qua quan sát sư phạm.
 Mỗi kết quả thuộc phạm vi trò chơi của từng nhóm tuổi bắt buộc có LEVEL_0-LEVEL_4; chỉ trả LEVEL_0 khi bằng chứng của chính phạm vi và độ tuổi đó chưa đủ. Chỉ số/chuẩn đã loại khỏi phạm vi theo quy tắc tổng hợp hoặc theo nhóm tuổi (CS 49 đối với trẻ 3-4 tuổi; phần gọi tên nhóm của CS 51; CS 52 và Chuẩn 18 ở mọi độ tuổi) không làm thay đổi mẫu số k của nhóm tuổi tương ứng và không khiến kết quả bị coi là thiếu dữ liệu. Ở hồ sơ trẻ, kết quả LEVEL luôn đi kèm nhãn nhóm tuổi đánh giá (ageGroup) và phạm vi đo; những nội dung chưa chấm tự động được hiển thị dưới dạng ghi chú phạm vi hoặc nhận xét giáo viên.
 6.2. Dữ liệu đầu vào và trách nhiệm các thành phần
@@ -508,8 +508,9 @@ ChildDevelopmentProfile	Hồ sơ phát triển cá nhân hiển thị tổng h�
 Score có thể để trống (null) khi LEVEL_0 do thiếu bằng chứng; không được hiểu LEVEL_0 là Score = 0%. Mọi bản ghi CriterionEvaluation, CriterionState, SkillState và ChildDevelopmentProfile đều lưu kèm ageGroup ('3-4', '4-5', '5-6'), ruleVersion và scopeVersion. Summary định lượng do engine tạo được lưu riêng với phần diễn giải do LLM sinh.
 6.3. Công thức tính điểm và tổng hợp LEVEL
 6.3.1. CriterionEvaluation - Kết quả một phiên chơi
-ScoreCE = [(F + 0,5 × R + 0,25 × H) / N] × 100 (%)
-Trong đó: F = số nhiệm vụ đúng lần đầu không gợi ý; R = số nhiệm vụ sai rồi tự sửa đúng không gợi ý; H = số nhiệm vụ đúng sau gợi ý; N = tổng nhiệm vụ chấm điểm của chỉ số trong phiên. Nhiệm vụ chưa giải quyết đúng đóng góp 0 điểm nhưng vẫn nằm trong N khi phiên được đánh giá hợp lệ.
+ScoreCE = [(F + 0,5 × R₂ + 0,25 × R₃ + 0 × R₄₊ + 0,25 × H) / N] × 100 (%)   (ruleVersion ce-score-v3)
+Trong đó: F = số nhiệm vụ đúng lần đầu không gợi ý; R₂, R₃, R₄₊ = số nhiệm vụ sai rồi tự sửa đúng không gợi ý, lần lượt đúng ở lần trả lời thứ 2, thứ 3, từ thứ 4 trở đi (R = R₂ + R₃ + R₄₊); H = số nhiệm vụ đúng sau gợi ý (đã xin gợi ý thì tính H, không xét số lần sai trước hay sau gợi ý); N = tổng nhiệm vụ chấm điểm của chỉ số trong phiên. Số lần trả lời chỉ đếm câu trả lời của nhiệm vụ đó, không đếm lượt xin gợi ý. Nhiệm vụ chưa giải quyết đúng đóng góp 0 điểm nhưng vẫn nằm trong N khi phiên được đánh giá hợp lệ.
+Lý do giảm theo số lần sai (02/12/2026): ở ce-score-v2 mọi nhiệm vụ sửa đúng đều được 0,5 nên phiên không xin gợi ý luôn đạt ≥ 50% và quy tắc giảm độ khó của ADAPT-1 (< 40%) không xảy ra; trẻ thử lần lượt mọi lựa chọn cũng được nửa điểm. Hạn chế còn lại: nhiệm vụ chỉ có 3 lựa chọn vẫn cho điểm kỳ vọng khoảng 58% khi đoán ngẫu nhiên, nên bản Vừa/Khó nên có từ 4 lựa chọn. Mỗi phiên giữ đúng một CriterionEvaluation: phiên đã chấm bằng ce-score-v2 giữ nguyên điểm và vẫn là bằng chứng hợp lệ; phiên mới chấm bằng ce-score-v3.
 Mức đánh giá (LEVEL)	Điều kiện quy đổi điểm số
 LEVEL_0	Không đủ bằng chứng hợp lệ để xác định mức (Score có thể null).
 LEVEL_1	0% ≤ Score < 40%.
@@ -523,16 +524,17 @@ m là số CriterionEvaluation hợp lệ của cùng một chỉ số nằm tro
 Điều kiện Evidence Window (cấu hình thử nghiệm): xét tối đa 30 ngày gần nhất; tối thiểu 3 phiên hợp lệ trên ít nhất 2 ngày; tối thiểu 2 bộ nội dung khác nhau, tổng cộng ít nhất 15 nhiệm vụ được chấm; chỉ tổng hợp các phiên thuộc cùng một nhóm tuổi (ageGroup) và có mức yêu cầu đủ tương đương (không cộng trung bình phiên mức 3-4 tuổi với phiên mức 5-6 tuổi). Nếu chưa đạt điều kiện, CriterionState trả LEVEL_0. Sau khi có ScoreCS, áp dụng cùng bảng ngưỡng LEVEL ở mục 6.3.1 và giữ các phiên làm bằng chứng truy vết.
 6.3.3. SkillState - Tổng hợp các CriterionState thuộc một chuẩn
 ScoreSS = (Σ ScoreCSⱼ) / k
-k là số chỉ số thuộc phạm vi chấm tự động của chuẩn tương ứng với từng nhóm tuổi (ageGroup): Chuẩn 15 có k = 3 (CS 42, 43, 44 ở cả 3 độ tuổi); Chuẩn 16 có k = 4 đối với nhóm 3-4 tuổi (CS 45, 46, 47, 48; loại CS 49 khỏi mẫu số) và k = 5 đối với nhóm 4-5 tuổi và 5-6 tuổi (CS 45, 46, 47, 48, 49); Chuẩn 17 có k = 1 (phần phân loại của CS 51 ở cả 3 độ tuổi; CS 50 chưa có trò chơi đánh giá nên do giáo viên nhận xét theo FR-3.1, không đưa vào mẫu số). Chỉ số 50, Chỉ số 52, phần gọi tên nhóm ở Chỉ số 51 và CS 49 (với nhóm 3-4 tuổi) không đưa vào mẫu số; Chuẩn 18 không tạo SkillState tự động từ trò chơi.
+k là số chỉ số thuộc phạm vi chấm tự động của chuẩn tương ứng với từng nhóm tuổi (ageGroup): Chuẩn 15 có k = 3 (CS 42, 43, 44 ở cả 3 độ tuổi); Chuẩn 16 có k = 4 đối với nhóm 3-4 tuổi (CS 45, 46, 47, 48; loại CS 49 khỏi mẫu số) và k = 5 đối với nhóm 4-5 tuổi và 5-6 tuổi (CS 45, 46, 47, 48, 49); Chuẩn 17 có k = 1 (phần phân loại của CS 51 ở cả 3 độ tuổi; CS 50 chưa có trò chơi đánh giá nên do giáo viên nhận xét theo FR-3.1, không đưa vào mẫu số). Chỉ số 50, Chỉ số 52, phần gọi tên nhóm ở Chỉ số 51 và CS 49 (với nhóm 3-4 tuổi) không đưa vào mẫu số; Chuẩn 18 (CS 53–54) nằm ngoài phạm vi đo lường của hệ thống và không tạo SkillState.
 Quy tắc đủ bằng chứng đề xuất: các CriterionState nằm trong phạm vi của chuẩn đều phải có LEVEL_1-4; nếu một chỉ số thuộc phạm vi còn LEVEL_0 thì SkillState trả LEVEL_0. Các chỉ số đã loại khỏi phạm vi không ảnh hưởng điều kiện này. ScoreSS sau đó được quy đổi LEVEL theo bảng tại mục 6.3.1.
 6.3.4. ChildDevelopmentProfile - Kết quả Nhận thức qua trò chơi
 ScoreCDP = (ScoreSS15 + ScoreSS16 + ScoreSS17) / 3
-Đây là điểm trung bình của 3 chuẩn đang được hệ thống trò chơi đánh giá theo đúng nhóm tuổi (ageGroup) của trẻ. Mỗi chuẩn có trọng số ngang nhau; Chuẩn 18 do giáo viên nhận xét riêng, không tham gia phép tính. Nếu một trong ba SkillState chưa đủ bằng chứng theo quy tắc hiện tại, LEVEL Nhận thức qua trò chơi là LEVEL_0; nếu đủ, ScoreCDP được quy đổi LEVEL theo bảng ở mục 6.3.1.
+Đây là điểm trung bình của 3 chuẩn đang được hệ thống trò chơi đánh giá theo đúng nhóm tuổi (ageGroup) của trẻ. Mỗi chuẩn có trọng số ngang nhau; Chuẩn 18 nằm ngoài phạm vi đo lường của hệ thống, không tham gia phép tính. Nếu một trong ba SkillState chưa đủ bằng chứng theo quy tắc hiện tại, LEVEL Nhận thức qua trò chơi là LEVEL_0; nếu đủ, ScoreCDP được quy đổi LEVEL theo bảng ở mục 6.3.1.
 Khi tổng hợp, dùng giá trị Score chưa làm tròn; chỉ làm tròn để hiển thị (khuyến nghị 2 chữ số thập phân). Kết quả luôn lưu kèm ageGroup ('3-4', '4-5', '5-6'), ruleVersion và scopeVersion để truy vết khi trẻ chuyển nhóm tuổi hoặc khi quy tắc thay đổi.
 6.4. Ví dụ xuyên suốt từ một phiên chơi đến hồ sơ
 6.4.1. Tính CriterionEvaluation và CriterionState
-Xét trường hợp trẻ Mẫu giáo lớn (5-6 tuổi, ageGroup = '5-6') chơi một phiên thuộc Chỉ số 46 (sắp xếp theo quy tắc bậc 5-6 tuổi) với N = 6, F = 4, R = 1, H = 1:
+Xét trường hợp trẻ Mẫu giáo lớn (5-6 tuổi, ageGroup = '5-6') chơi một phiên thuộc Chỉ số 46 (sắp xếp theo quy tắc bậc 5-6 tuổi) với N = 6, F = 4, R₂ = 1, H = 1:
 ScoreCE = [(4 + 0,5 × 1 + 0,25 × 1) / 6] × 100 = 79,17% → LEVEL_3
+Nếu nhiệm vụ sửa đúng đó chỉ đúng ở lần trả lời thứ 3 (R₃ = 1 thay cho R₂): [(4 + 0,25 × 1 + 0,25 × 1) / 6] × 100 = 75,00%; nếu từ lần thứ 4 (R₄₊ = 1): [(4 + 0 + 0,25 × 1) / 6] × 100 ≈ 70,83%.
 Trong cửa sổ bằng chứng, trẻ có 3 phiên hợp lệ cùng ageGroup = '5-6', với Score lần lượt 91,67%, 79,17% và 45,83%:
 ScoreCS46 = (91,67 + 79,17 + 45,83) / 3 ≈ 72,22% → LEVEL_3
 Số liệu theo từng dạng nhiệm vụ (ví dụ ABAB, AABB, ABC) vẫn được giữ để AI phân tích điểm mạnh và khó khăn cụ thể; Score chung không thay thế việc xem lại bằng chứng chi tiết.
@@ -542,7 +544,7 @@ Chuẩn	Các Score của chỉ số thuộc phạm vi (ageGroup = '5-6')	Score c
 16	95; 72,22; 55; 80; 85 (k = 5: CS 45, 46, 47, 48, 49)	77,44%	LEVEL_3
 17	90 (CS 51, phần phân loại) (k = 1)	90,00%	LEVEL_4
 ScoreCDP = (82,666… + 77,444… + 90) / 3 ≈ 83,37% → LEVEL_3
-Hồ sơ ghi rõ: kết quả trên là mức Nhận thức qua trò chơi bậc 5-6 tuổi (ageGroup = '5-6'); Chỉ số 51 chưa đánh giá khả năng gọi tên nhóm bằng lời; Chỉ số 50 và Chỉ số 52 chưa chấm tự động (giáo viên nhận xét); Chuẩn 18 hiển thị nhận xét quan sát thực tế của giáo viên. Đối với trẻ Mẫu giáo bé (3-4 tuổi, ageGroup = '3-4'), Chuẩn 16 chỉ tính trung bình trên k = 4 chỉ số (CS 45-48) theo mức yêu cầu 3-4 tuổi và loại CS 49 khỏi mẫu số. Những ghi chú phạm vi này không làm thay đổi LEVEL của phạm vi đã tính.
+Hồ sơ ghi rõ: kết quả trên là mức Nhận thức qua trò chơi bậc 5-6 tuổi (ageGroup = '5-6'); Chỉ số 51 chưa đánh giá khả năng gọi tên nhóm bằng lời; Chỉ số 50 và Chỉ số 52 chưa chấm tự động (giáo viên nhận xét); Chuẩn 18 (CS 53–54) nằm ngoài phạm vi đo lường của hệ thống. Đối với trẻ Mẫu giáo bé (3-4 tuổi, ageGroup = '3-4'), Chuẩn 16 chỉ tính trung bình trên k = 4 chỉ số (CS 45-48) theo mức yêu cầu 3-4 tuổi và loại CS 49 khỏi mẫu số. Những ghi chú phạm vi này không làm thay đổi LEVEL của phạm vi đã tính.
 6.5. Kiến trúc AI được sử dụng: Assessment Engine + Hybrid RAG + LLM
 Assessment Engine là nguồn xác định duy nhất đối với Score, LEVEL và quy tắc tổng hợp. RAG không chấm lại và LLM không được ghi đè các giá trị này. AI phục vụ phân tích có căn cứ, giải thích kết quả và cá nhân hóa hoạt động tiếp theo.
 

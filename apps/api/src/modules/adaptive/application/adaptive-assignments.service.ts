@@ -207,7 +207,7 @@ export class AdaptiveAssignmentsService {
         select: { activityId: true, name: true, criterionCode: true },
       }),
       this.prisma.activityVersion.findMany({
-        where: { activityId: { in: [...activityIds] }, status: 'ACTIVE' },
+        where: { activityId: { in: [...activityIds] }, status: 'ACTIVE', scope: 'LIBRARY' },
         select: {
           versionId: true,
           activityId: true,

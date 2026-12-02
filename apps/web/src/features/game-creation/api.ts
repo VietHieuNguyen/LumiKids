@@ -1,4 +1,10 @@
-import { classificationPickOptionsSchema, spatialOptionsSchema } from "@lumikids/shared";
+import { classificationPickOptionsSchema, comparisonPickOptionsSchema, matchingPickOptionsSchema, shapePickOptionsSchema, spatialOptionsSchema } from "@lumikids/shared";
+import { parseComparisonAssetChoices } from "./comparison-assets";
+import type { ComparisonAssetChoice } from "./comparison-assets";
+import { parseMatchingAssetChoices } from "./matching-assets";
+import type { MatchingAssetChoice } from "./matching-assets";
+import { parseShapeAssetChoices } from "./shape-assets";
+import type { ShapeAssetChoice } from "./shape-assets";
 import { parseMeasurementAssetChoices } from "./measurement-assets";
 import { parseReferenceAssetCatalog } from "./reference-assets";
 import type { ReferenceAssetCatalog } from "./reference-assets";
@@ -32,11 +38,16 @@ export class GameGenerationApiError extends Error {
   }
 }
 const messages: Record<string, string> = {
+  CLASSIFICATION_PICK_INVALID: "Chọn 1–10 con vật khác nhau và ít nhất hai môi trường đang hoạt động.",
+  COMPARISON_QUESTION_INVALID: "Một phiên So sánh · Thêm · Bớt chưa hợp lệ. Hãy chọn học liệu đang sử dụng và kiểm tra số lượng 0–10.",
   SPATIAL_ASSETS_INSUFFICIENT: "Cần hộp mở, hộp đóng có metadata không gian và ảnh con vật đang sử dụng.",
   SPATIAL_QUESTION_INVALID: "Con vật hoặc vị trí không còn hợp lệ. Hãy tải lại học liệu và chọn lại.",
   TIME_SEQUENCE_ASSETS_INSUFFICIENT: "Kho chưa đủ ba tranh hoạt động khác nhau. Nhờ quản trị viên bổ sung học liệu hoặc chọn màn chuyến tàu.",
   TIME_SEQUENCE_STAGES_INVALID: "Các màn chưa hợp lệ. Hãy kiểm tra ngày thiếu, số thẻ và ba tranh hoạt động khác nhau.",
   SHAPE_ASSETS_INSUFFICIENT: "Kho chưa đủ hình chuẩn hoặc đồ vật phù hợp cho yêu cầu này. Hãy chọn đồ vật khác, đổi độ khó hoặc nhờ quản trị viên bổ sung học liệu.",
+  SHAPE_PICK_INVALID: "Chế độ hoặc đồ vật đã chọn chưa hợp lệ. Hãy chọn 1–20 đồ vật phù hợp (chế độ Kết hợp từ 2 câu trở lên cần cả hình phẳng và hình khối).",
+  MATCHING_ASSETS_INSUFFICIENT: "Kho học liệu hiện chưa đủ ít nhất 2 học liệu có ảnh bóng tương ứng.",
+  MATCHING_PICK_INVALID: "Hãy chọn từ 2 đến 10 học liệu có bóng hợp lệ để tạo trò chơi ghép cặp.",
   MEASUREMENT_ASSET_NOT_ALLOWED: "Học liệu đã chọn không còn dùng được, hãy chọn lại",
   MEASUREMENT_ASSETS_INSUFFICIENT: "Chưa đủ học liệu đo lường cho các màn đã chọn. Nhờ quản trị viên bổ sung khối vuông, vật đo chiều dài/chiều cao, bình và cốc có vai trò đo lường phù hợp.",
   COUNTING_OBJECT_NOT_FOUND:
@@ -132,7 +143,7 @@ export function validateGameRequest(
       throw new GameGenerationApiError("Học liệu phải thuộc màn đã chọn và có mã hợp lệ.", 400, "INVALID_INPUT");
     return { gameType: value.gameType, prompt: "Đo lường", measurement: { stages: [...options.stages], difficulty: options.difficulty, ...(options.stageAssets ? { stageAssets: { ...options.stageAssets } } : {}) } };
   }
-  if (value.gameType === "CLASSIFICATION" && value.classification) {
+  if (value.gameType === "CLASSIFICATION") {
     const options = classificationPickOptionsSchema.safeParse(value.classification);
     if (!options.success) throw new GameGenerationApiError("Chọn 1–10 con vật khác nhau và ít nhất hai môi trường.", 400, "INVALID_INPUT");
     return { gameType: value.gameType, prompt: "Phân loại", classification: options.data };
@@ -150,8 +161,7 @@ export function validateGameRequest(
     return { gameType: value.gameType, prompt: "Xem giờ", clock: { times: parsed.map((entry) => entry.data!) } };
   }
   if (value.gameType === "TIME_SEQUENCE") {
-    if (!value.timeSequence) return { gameType: value.gameType, prompt };
-    const stages = value.timeSequence.stages;
+    const stages = value.timeSequence?.stages;
     if (!Array.isArray(stages) || stages.length < 1 || stages.length > TIME_SEQUENCE_MAX_STAGES)
       throw new GameGenerationApiError("Chọn từ một đến hai mươi màn.", 400, "INVALID_INPUT");
     const parsed = stages.map((stage) => timeSequenceStageSpecSchema.safeParse(stage));
@@ -164,9 +174,36 @@ export function validateGameRequest(
       throw new GameGenerationApiError(messages.TIME_SEQUENCE_STAGES_INVALID, 400, "INVALID_INPUT");
     return { gameType: value.gameType, prompt: "Thứ tự thời gian", timeSequence: { stages: specs } };
   }
-  if(value.gameType === "QUANTITY_COMPARISON_CHANGE") {
+  if (value.gameType === "QUANTITY_COMPARISON_CHANGE") {
+    const options = comparisonPickOptionsSchema.safeParse(value.comparisonChange);
+    if (!options.success)
+      throw new GameGenerationApiError(
+        "Thiết lập 1–5 phiên hợp lệ: chọn học liệu và số lượng 0–10 (Thêm phải tăng, Bớt phải giảm).",
+        400,
+        "INVALID_INPUT",
+      );
     // No difficulty here: the adult chooses it after playing the preview.
-    return {gameType:value.gameType,prompt};
+    return { gameType: value.gameType, prompt: "So sánh, thêm, bớt", comparisonChange: options.data };
+  }
+  if (value.gameType === "SHAPE_RECOGNITION") {
+    const options = shapePickOptionsSchema.safeParse(value.shapeRecognition);
+    if (!options.success)
+      throw new GameGenerationApiError(
+        "Chọn chế độ hình và từ 1 đến 20 đồ vật khác nhau.",
+        400,
+        "INVALID_INPUT",
+      );
+    return { gameType: value.gameType, prompt: "Nhận biết hình", shapeRecognition: options.data };
+  }
+  if (value.gameType === "MATCHING") {
+    const options = matchingPickOptionsSchema.safeParse(value.matching);
+    if (!options.success)
+      throw new GameGenerationApiError(
+        "Chọn từ 2 đến 10 học liệu có bóng khác nhau để ghép cặp.",
+        400,
+        "INVALID_INPUT",
+      );
+    return { gameType: value.gameType, prompt: "Ghép cặp bóng", matching: options.data };
   }
   if (value.gameType === "QUANTITY") {
     const parsed=quantityOptionsSchema.safeParse(value.quantity);
@@ -203,10 +240,10 @@ export function parseGeneratedGame(
     meta.model.length > 100 ||
     typeof meta.attempts !== "number" ||
     !Number.isInteger(meta.attempts) ||
-    // Deterministic builders use 0 attempts; TIME_SEQUENCE also supports prompt generation (1–2).
-    ((expectedType === "SPATIAL_POSITION" || expectedType === "NON_STANDARD_MEASUREMENT" || expectedType === "CLOCK_TIME" || expectedType === "PATTERN" || expectedType === "QUANTITY")
-      ? meta.attempts !== 0
-      : expectedType === "TIME_SEQUENCE" ? meta.attempts < 0 || meta.attempts > 2 : meta.attempts !== 1 && meta.attempts !== 2) ||
+    // Deterministic builders use 0 attempts; only COUNTING calls the model (1–2 attempts).
+    (expectedType === "COUNTING"
+      ? meta.attempts !== 1 && meta.attempts !== 2
+      : meta.attempts !== 0) ||
     meta.reviewRequired !== true ||
     !validDate(meta.validatedAt) ||
     !Array.isArray(meta.warnings) ||
@@ -361,6 +398,27 @@ export class GameGenerationApi {
         throw error;
       return invalidResponse();
     }
+  }
+  async comparisonAssets(signal?: AbortSignal): Promise<ComparisonAssetChoice[]> {
+    const parsed = parseComparisonAssetChoices(
+      await this.request("/comparison-change-assets", undefined, signal, "GET"),
+    );
+    if (!parsed) return invalidResponse();
+    return parsed;
+  }
+  async shapeAssets(signal?: AbortSignal): Promise<ShapeAssetChoice[]> {
+    const parsed = parseShapeAssetChoices(
+      await this.request("/shape-recognition-assets", undefined, signal, "GET"),
+    );
+    if (!parsed) return invalidResponse();
+    return parsed;
+  }
+  async matchingAssets(signal?: AbortSignal): Promise<MatchingAssetChoice[]> {
+    const parsed = parseMatchingAssetChoices(
+      await this.request("/matching-assets", undefined, signal, "GET"),
+    );
+    if (!parsed) return invalidResponse();
+    return parsed;
   }
   async generate(
     input: GenerateGameInput,

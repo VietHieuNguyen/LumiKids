@@ -609,12 +609,52 @@ export class ClassroomsRepository {
     page: number,
     pageSize: number,
     includeHome: boolean,
+    scope: 'LIBRARY' | 'FAMILY' = 'LIBRARY',
+    filters: {
+      skillCode?: string;
+      criterionCode?: string;
+      context?: 'SCHOOL' | 'HOME';
+      difficulty?: 'EASY' | 'MEDIUM' | 'HARD';
+      status?: 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED';
+    } = {},
   ) {
+    // Never reveal HOME sessions to a viewer without home-sharing permission.
+    if (!includeHome && filters.context === 'HOME') {
+      return { total: 0, rows: [] };
+    }
+    const andClauses: Prisma.PlaySessionWhereInput[] = [];
+    if (filters.context) {
+      andClauses.push({ context: filters.context });
+    } else if (!includeHome) {
+      andClauses.push({ OR: [{ context: null }, { context: 'SCHOOL' }] });
+    }
+    if (filters.difficulty) {
+      andClauses.push({
+        OR: [
+          { difficulty: filters.difficulty },
+          { difficulty: null, version: { difficulty: filters.difficulty } },
+        ],
+      });
+    }
+    if (filters.status) {
+      andClauses.push({ status: filters.status });
+    }
     const where: Prisma.PlaySessionWhereInput = {
       childId,
-      ...(includeHome
-        ? {}
-        : { AND: [{ OR: [{ context: null }, { context: 'SCHOOL' }] }] }),
+      version: {
+        scope,
+        ...(filters.skillCode || filters.criterionCode
+          ? {
+              criterions: {
+                some: {
+                  ...(filters.criterionCode ? { criterionCode: filters.criterionCode } : {}),
+                  ...(filters.skillCode ? { criterion: { skillCode: filters.skillCode } } : {}),
+                },
+              },
+            }
+          : {}),
+      },
+      ...(andClauses.length ? { AND: andClauses } : {}),
       OR: periods.map((period) => ({
         startedAt: {
           gte: period.startedAt,
@@ -634,6 +674,7 @@ export class ClassroomsRepository {
           versionId: true,
           status: true,
           context: true,
+          difficulty: true,
           eventCount: true,
           startedAt: true,
           endedAt: true,
@@ -652,7 +693,13 @@ export class ClassroomsRepository {
             },
           },
           version: {
-            select: { gameType: true, versionNumber: true, activity: { select: { name: true } } },
+            select: {
+              gameType: true,
+              versionNumber: true,
+              scope: true,
+              difficulty: true,
+              activity: { select: { name: true } },
+            },
           },
         },
       }),

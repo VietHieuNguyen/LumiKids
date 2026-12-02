@@ -79,7 +79,7 @@ Schema: `packages/shared/src/game-content/clock-time.schema.ts` (`clockTimeSchem
 
 ## 4. Đánh giá
 
-Mỗi câu là một nhiệm vụ chấm (N = 1–5). ScoreCE giữ nguyên: (F + 0,5R)/N × 100. Không có H vì không có gợi ý.
+Mỗi câu là một nhiệm vụ chấm (N = 1–5). ScoreCE theo `ce-score-v3` (02/12/2026): (F + 0,5R₂ + 0,25R₃)/N × 100, đúng từ lần quay thứ 4 không có điểm. Không có H vì không có gợi ý.
 
 ## 5. Migration
 

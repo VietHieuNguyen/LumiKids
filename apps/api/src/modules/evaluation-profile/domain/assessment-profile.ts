@@ -205,7 +205,7 @@ export function calculateCriterionState(
     // Current server-scored evaluations can have null LEVEL. Explicit LEVEL_0 is ineligible.
     if (
       !matchesScope(evaluation, target) ||
-      evaluation.ruleVersion !== rules.sourceCriterionRuleVersion ||
+      !rules.sourceCriterionRuleVersions.includes(evaluation.ruleVersion) ||
       evaluation.level === 'LEVEL_0' ||
       !evaluation.minimumItemsMet ||
       !isScore(evaluation.score) ||

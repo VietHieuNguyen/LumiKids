@@ -16,18 +16,25 @@ export function SaveGamePanel({
   difficulty,
   libraryHref,
   disabled,
+  scope = "LIBRARY",
+  defaultAgeGroupId,
+  onSaved,
 }: {
   api: GameLibraryApi;
   game: GeneratedGame;
   difficulty: GameDifficulty | null;
   libraryHref: string;
   disabled: boolean;
+  scope?: "LIBRARY" | "FAMILY";
+  defaultAgeGroupId?: string;
+  onSaved?: (saved: SavedGameDetail) => void;
 }) {
+  const isFamily = scope === "FAMILY";
   const activity = catalogActivity(game.gameType);
   const [description, setDescription] = useState("");
   const [skills, setSkills] = useState<Skill[]>([]);
   const [ageGroups, setAgeGroups] = useState<AgeGroup[]>([]);
-  const [ageGroupId, setAgeGroupId] = useState("");
+  const [ageGroupId, setAgeGroupId] = useState(defaultAgeGroupId ?? "");
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -81,7 +88,10 @@ export function SaveGamePanel({
         },
         abort.signal,
       );
-      if (!abort.signal.aborted) setSaved(result);
+      if (!abort.signal.aborted) {
+        setSaved(result);
+        onSaved?.(result);
+      }
     } catch (failure) {
       if (!abort.signal.aborted) setError(libraryError(failure));
     } finally {
@@ -96,53 +106,62 @@ export function SaveGamePanel({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-leaf">
-            Kho trò chơi chung
+            {isFamily ? "Kho trò chơi gia đình" : "Kho trò chơi chung"}
           </p>
           <h2 className="mt-2 font-display text-2xl font-bold text-ink">
-            Lưu phiên bản mới của “{activity.name}”
+            {isFamily ? `Lưu “${activity.name}” cho con` : `Lưu phiên bản mới của “${activity.name}”`}
           </h2>
           <p className="mt-2 text-sm leading-6 text-ink-soft">
-            Trò chơi được lưu thành một phiên bản của hoạt động “{activity.name}”, số phiên bản
-            tăng tự động và ghi “Tạo bởi” bạn. Mọi giáo viên có thể dùng lại.
+            {isFamily
+              ? "Chỉ lưu trong gia đình · Không tính điểm chỉ số."
+              : `Trò chơi được lưu thành một phiên bản của hoạt động “${activity.name}”, số phiên bản tăng tự động và ghi “Tạo bởi” bạn. Mọi giáo viên có thể dùng lại.`}
           </p>
         </div>
-        <Link href={libraryHref} className="asset-button-secondary">
-          Mở kho →
-        </Link>
+        {!isFamily && (
+          <Link href={libraryHref} className="asset-button-secondary">
+            Mở kho →
+          </Link>
+        )}
       </div>
       {saved ? (
         <div role="status" className="mt-5 rounded-2xl bg-leaf-soft p-5 text-ink">
-          <strong>Đã lưu “{saved.name}” vào kho.</strong>
-          <p className="mt-2 text-sm">
-            Nội dung, độ khó, nhóm tuổi và chỉ số đánh giá đã được lưu lại.
-          </p>
-          <Link className="asset-button-primary mt-4" href={`${libraryHref}/${saved.versionId}`}>
-            Mở phiên bản đã lưu →
-          </Link>
+          <strong>Đã lưu “{saved.name}” {isFamily ? "vào kho gia đình." : "vào kho."}</strong>
+          {!isFamily && (
+            <>
+              <p className="mt-2 text-sm">
+                Nội dung, độ khó, nhóm tuổi và chỉ số đánh giá đã được lưu lại.
+              </p>
+              <Link className="asset-button-primary mt-4" href={`${libraryHref}/${saved.versionId}`}>
+                Mở phiên bản đã lưu →
+              </Link>
+            </>
+          )}
         </div>
       ) : (
         <>
-          <fieldset disabled={busy || disabled} className="mt-6 space-y-5">
-            <div className="rounded-2xl border border-line p-4 text-sm leading-6">
-              <p>
-                <strong>Hoạt động:</strong> {activity.name}
-              </p>
-              <p>
-                <strong>Chỉ số đánh giá:</strong> Chỉ số {activity.criterionCode}
-                {criterion ? `. ${criterion.description}` : ""}
-              </p>
-              {loading && <p role="status">Đang tải danh mục…</p>}
-              {catalogError && (
-                <div className="asset-error mt-3" role="alert">
-                  {catalogError}
-                  <button type="button" className="asset-text-button ml-3" onClick={() => setRetry((n) => n + 1)}>
-                    Thử lại
-                  </button>
-                </div>
-              )}
-            </div>
+          <fieldset disabled={busy || disabled} className="mt-5 space-y-4">
+            {!isFamily && (
+              <div className="rounded-2xl border border-line p-4 text-sm leading-6">
+                <p>
+                  <strong>Hoạt động:</strong> {activity.name}
+                </p>
+                <p>
+                  <strong>Chỉ số đánh giá:</strong> Chỉ số {activity.criterionCode}
+                  {criterion ? `. ${criterion.description}` : ""}
+                </p>
+                {loading && <p role="status">Đang tải danh mục…</p>}
+                {catalogError && (
+                  <div className="asset-error mt-3" role="alert">
+                    {catalogError}
+                    <button type="button" className="asset-text-button ml-3" onClick={() => setRetry((n) => n + 1)}>
+                      Thử lại
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
             <label className="block text-sm font-semibold">
-              Ghi chú phiên bản{" "}
+              {isFamily ? "Ghi chú ngắn" : "Ghi chú phiên bản"}{" "}
               <span className="font-normal text-ink-soft/70">· tùy chọn</span>
               <textarea
                 className="asset-input mt-2"
@@ -150,34 +169,38 @@ export function SaveGamePanel({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 maxLength={1000}
-                placeholder="Điểm khác của phiên bản này, cách hướng dẫn hoặc lưu ý khi tổ chức…"
+                placeholder={isFamily ? "Ví dụ: Bé thích hình mèo…" : "Điểm khác của phiên bản này, cách hướng dẫn hoặc lưu ý khi tổ chức…"}
               />
             </label>
-            <div>
-              <h3 className="text-sm font-bold" id="save-age-heading">
-                Nhóm tuổi <span className="text-berry">*</span>
-              </h3>
-              <p className="mt-1 text-xs leading-5 text-ink-soft">
-                Chỉ giao được cho trẻ có tháng tuổi thuộc nhóm này tại ngày mở bài.
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-labelledby="save-age-heading">
-                {ageGroups.map((group) => (
-                  <label
-                    key={group.ageGroupId}
-                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-4 text-sm font-semibold ${ageGroupId === group.ageGroupId ? "border-leaf bg-leaf-soft text-ink" : "border-line text-ink-soft hover:bg-cream"}`}
-                  >
-                    <input
-                      type="radio"
-                      name="age-group"
-                      className="h-4 w-4 accent-leaf"
-                      checked={ageGroupId === group.ageGroupId}
-                      onChange={() => setAgeGroupId(group.ageGroupId)}
-                    />
-                    {group.name}
-                  </label>
-                ))}
+            {(!isFamily || !defaultAgeGroupId) && (
+              <div>
+                <h3 className="text-sm font-bold" id="save-age-heading">
+                  Nhóm tuổi <span className="text-berry">*</span>
+                </h3>
+                {!isFamily && (
+                  <p className="mt-1 text-xs leading-5 text-ink-soft">
+                    Chỉ giao được cho trẻ có tháng tuổi thuộc nhóm này tại ngày mở bài.
+                  </p>
+                )}
+                <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-labelledby="save-age-heading">
+                  {ageGroups.map((group) => (
+                    <label
+                      key={group.ageGroupId}
+                      className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-4 text-sm font-semibold ${ageGroupId === group.ageGroupId ? "border-leaf bg-leaf-soft text-ink" : "border-line text-ink-soft hover:bg-cream"}`}
+                    >
+                      <input
+                        type="radio"
+                        name="age-group"
+                        className="h-4 w-4 accent-leaf"
+                        checked={ageGroupId === group.ageGroupId}
+                        onChange={() => setAgeGroupId(group.ageGroupId)}
+                      />
+                      {group.name}
+                    </label>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
             <label className="flex cursor-pointer gap-3 rounded-xl bg-sun-soft p-4 text-sm leading-6 text-[#805b13]">
               <input
                 type="checkbox"
@@ -186,8 +209,9 @@ export function SaveGamePanel({
                 className="mt-1 h-4 w-4 shrink-0 accent-leaf"
               />
               <span>
-                Tôi đã kiểm tra hình ảnh, hướng dẫn, đáp án và sự phù hợp với chỉ số{" "}
-                {activity.criterionCode}.
+                {isFamily
+                  ? "Tôi đã xem thử trò chơi này cho con."
+                  : `Tôi đã kiểm tra hình ảnh, hướng dẫn, đáp án và sự phù hợp với chỉ số ${activity.criterionCode}.`}
               </span>
             </label>
           </fieldset>
@@ -207,11 +231,13 @@ export function SaveGamePanel({
             disabled={busy || disabled || loading || !!catalogError || !difficulty || !review || !ageGroupId}
             onClick={() => void save()}
           >
-            {busy ? "Đang lưu…" : "Lưu phiên bản vào kho"}
+            {busy ? "Đang lưu…" : isFamily ? "Lưu vào kho gia đình" : "Lưu phiên bản vào kho"}
           </button>
-          <p className="mt-3 text-xs text-ink-soft">
-            Lưu không gọi lại AI và không thay đổi lượt chơi hiện tại.
-          </p>
+          {!isFamily && (
+            <p className="mt-3 text-xs text-ink-soft">
+              Lưu không gọi lại AI và không thay đổi lượt chơi hiện tại.
+            </p>
+          )}
         </>
       )}
     </section>

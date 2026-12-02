@@ -100,7 +100,7 @@ describe('computeSessionPerformance', () => {
       drop('cow', 'cow'),
       drop('pig', 'duck'), // pig wrong
       drop('pig', 'hen'), // pig wrong again
-      drop('pig', 'pig'), // pig corrected → R (counted once)
+      drop('pig', 'pig'), // pig corrected on the third answer → R₃ (counted once)
       drop('duck', 'duck'),
       drop('hen', 'hen'),
     ]);
@@ -122,13 +122,15 @@ describe('computeSessionPerformance', () => {
         finalizedScoredItems: 6,
         firstAttemptCorrectCount: 4,
         retryCorrectCount: 2,
+        secondAttemptCorrectCount: 1,
+        thirdAttemptCorrectCount: 1,
         hintCorrectCount: 0,
         hintCount: 0,
         attemptCount: 9,
       },
     });
-    // (4 + 0.5 × 2) / 6 × 100
-    expect(criterionScore(result.criterionPerformance)).toBeCloseTo(83.3333, 4);
+    // ce-score-v3: (4 + 0.5 × 1 + 0.25 × 1) / 6 × 100
+    expect(criterionScore(result.criterionPerformance)).toBeCloseTo(79.1667, 4);
   });
 
   it('uses N from the content, not from items that received events', () => {
@@ -145,6 +147,8 @@ describe('computeSessionPerformance', () => {
       finalizedScoredItems: 1,
       firstAttemptCorrectCount: 1,
       retryCorrectCount: 0,
+      secondAttemptCorrectCount: 0,
+      thirdAttemptCorrectCount: 0,
       hintCorrectCount: 0,
       hintCount: 0,
       attemptCount: 2,
@@ -267,7 +271,88 @@ describe('evaluateCriterion', () => {
   });
 });
 
-describe('hints (ce-score-v2)', () => {
+describe('retries by answer (ce-score-v3)', () => {
+  it('weighs an item by the answer that was right: 1, 0.5, 0.25, then 0', () => {
+    const events = play(matching6, [
+      drop('cat', 'cat'), // F → 1
+      drop('dog', 'cow'),
+      drop('dog', 'dog'), // second answer → 0.5
+      drop('cow', 'pig'),
+      drop('cow', 'duck'),
+      drop('cow', 'cow'), // third answer → 0.25
+      drop('pig', 'duck'),
+      drop('pig', 'hen'),
+      drop('pig', 'hen'),
+      drop('pig', 'pig'), // fourth answer → 0
+      drop('duck', 'duck'),
+      drop('hen', 'hen'),
+    ]);
+    const result = computeSessionPerformance({
+      content: matching6,
+      events,
+      criterionCode: '51',
+      startedAt,
+      endedAt,
+    });
+    expect(result.criterionPerformance).toMatchObject({
+      firstAttemptCorrectCount: 3,
+      retryCorrectCount: 3,
+      secondAttemptCorrectCount: 1,
+      thirdAttemptCorrectCount: 1,
+    });
+    // (3 + 0.5 + 0.25 + 0) / 6 × 100
+    expect(criterionScore(result.criterionPerformance)).toBeCloseTo(62.5, 10);
+  });
+
+  it('guessing through every one of seven options scores below the lowering threshold', () => {
+    // One item, right only on the seventh answer: 0 instead of v2's 50.
+    expect(
+      criterionScore({
+        totalScoredItems: 1,
+        finalizedScoredItems: 1,
+        firstAttemptCorrectCount: 0,
+        retryCorrectCount: 1,
+        secondAttemptCorrectCount: 0,
+        thirdAttemptCorrectCount: 0,
+        hintCorrectCount: 0,
+        hintCount: 0,
+        attemptCount: 7,
+      }),
+    ).toBe(0);
+  });
+
+  it('scores a performance without the split (before v3) as v2 did', () => {
+    expect(
+      criterionScore({
+        totalScoredItems: 2,
+        finalizedScoredItems: 2,
+        firstAttemptCorrectCount: 1,
+        retryCorrectCount: 1,
+        hintCorrectCount: 0,
+        hintCount: 0,
+        attemptCount: 4,
+      }),
+    ).toBe(75);
+  });
+
+  it('rejects a split larger than R', () => {
+    expect(() =>
+      criterionScore({
+        totalScoredItems: 2,
+        finalizedScoredItems: 2,
+        firstAttemptCorrectCount: 1,
+        retryCorrectCount: 1,
+        secondAttemptCorrectCount: 1,
+        thirdAttemptCorrectCount: 1,
+        hintCorrectCount: 0,
+        hintCount: 0,
+        attemptCount: 5,
+      }),
+    ).toThrow();
+  });
+});
+
+describe('hints (ce-score-v2, unchanged in v3)', () => {
   const hint = (sourceId: string): GameAction => ({
     actionType: 'REQUEST_HINT',
     sourceId,
@@ -298,6 +383,8 @@ describe('hints (ce-score-v2)', () => {
       finalizedScoredItems: 6,
       firstAttemptCorrectCount: 3,
       retryCorrectCount: 1,
+      secondAttemptCorrectCount: 1,
+      thirdAttemptCorrectCount: 0,
       hintCorrectCount: 2,
       hintCount: 2,
       attemptCount: 8,

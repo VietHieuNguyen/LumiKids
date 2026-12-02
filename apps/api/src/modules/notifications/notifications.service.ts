@@ -1,0 +1,141 @@
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import type {
+  GuardianNotificationList,
+  MarkAllNotificationsReadResponse,
+  MarkNotificationReadResponse,
+} from '@lumikids/shared';
+import type { Principal } from '../../common/security/principal.js';
+import {
+  NotificationsRepository,
+  type NotificationCreateRow,
+} from './notifications.repository.js';
+
+export interface NotifyActivityAssignedInput {
+  assignmentId: string;
+  title: string;
+  dueAt: Date | null;
+  /** Number of playable game versions assigned per childId; children with 0 are skipped. */
+  childGameCounts: ReadonlyMap<string, number>;
+}
+
+const vietnamDateFormatter = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+function formatAssignmentBody(params: {
+  teacherName: string | null;
+  className: string | null;
+  gameCount: number;
+  dueAt: Date | null;
+}): string {
+  const actor = params.teacherName ? `Giáo viên ${params.teacherName}` : 'Giáo viên';
+  const room = params.className ? ` (${params.className})` : '';
+  const due = params.dueAt ? ` · Hạn: ${vietnamDateFormatter.format(params.dueAt)}` : '';
+  return `${actor}${room} vừa giao ${params.gameCount} trò chơi${due}.`.slice(0, 500);
+}
+
+/**
+ * In-app web notifications for guardians when teachers assign activities to their children
+ * (FR-4.3 / FR-5.3 AC-04). Uses unique dedupeKey so resending never creates duplicates.
+ */
+@Injectable()
+export class NotificationsService {
+  private readonly logger = new Logger(NotificationsService.name);
+  /** Overridable clock for tests. */
+  now: () => Date = () => new Date();
+
+  constructor(private readonly repository: NotificationsRepository) {}
+
+  async notifyActivityAssigned(input: NotifyActivityAssignedInput): Promise<number> {
+    const eligibleChildIds = [...input.childGameCounts.entries()]
+      .filter(([, count]) => count > 0)
+      .map(([childId]) => childId);
+    if (!eligibleChildIds.length) return 0;
+
+    try {
+      const [links, meta] = await Promise.all([
+        this.repository.findActiveGuardianLinks(eligibleChildIds),
+        this.repository.findAssignmentMeta(input.assignmentId),
+      ]);
+      if (!links.length) return 0;
+
+      const deliveredAt = this.now();
+      const titleText = `Bài giao mới: ${meta?.title ?? input.title}`.slice(0, 200);
+      const teacherName = meta?.creator.fullName ?? null;
+      const className = meta?.classroom?.className ?? null;
+      const dueAt = meta?.dueAt ?? input.dueAt;
+
+      const rows: NotificationCreateRow[] = links.map(({ guardianId, childId }) => ({
+        userId: guardianId,
+        childId,
+        assignmentId: input.assignmentId,
+        type: 'ACTIVITY_ASSIGNED',
+        title: titleText,
+        body: formatAssignmentBody({
+          teacherName,
+          className,
+          gameCount: input.childGameCounts.get(childId) ?? 1,
+          dueAt,
+        }),
+        targetUrl: `/family/children/${childId}?assignment=${input.assignmentId}`,
+        dedupeKey: `assignment:${input.assignmentId}:guardian:${guardianId}:child:${childId}`,
+        deliveryStatus: 'DELIVERED',
+        attempts: 1,
+        deliveredAt,
+      }));
+
+      return await this.repository.createManyIgnoreDuplicates(rows);
+    } catch (error) {
+      this.logger.warn(
+        `Failed to record activity notifications for assignment ${input.assignmentId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return 0;
+    }
+  }
+
+  async listForGuardian(guardian: Principal, limit: number): Promise<GuardianNotificationList> {
+    const { items, unreadCount } = await this.repository.listForUser(guardian.userId, limit);
+    return {
+      items: items.map((row) => ({
+        notificationId: row.notificationId,
+        type: row.type,
+        childId: row.childId,
+        childName: row.child.fullName,
+        assignmentId: row.assignmentId,
+        title: row.title,
+        body: row.body,
+        targetUrl: row.targetUrl,
+        deliveryStatus: row.deliveryStatus,
+        attempts: row.attempts,
+        deliveredAt: row.deliveredAt?.toISOString() ?? null,
+        readAt: row.readAt?.toISOString() ?? null,
+        createdAt: row.createdAt.toISOString(),
+      })),
+      unreadCount,
+    };
+  }
+
+  async markRead(
+    guardian: Principal,
+    notificationId: string,
+  ): Promise<MarkNotificationReadResponse> {
+    const updated = await this.repository.markRead(guardian.userId, notificationId, this.now());
+    if (!updated || !updated.readAt)
+      throw new NotFoundException('Không tìm thấy thông báo.');
+    return {
+      notificationId: updated.notificationId,
+      readAt: updated.readAt.toISOString(),
+    };
+  }
+
+  async markAllRead(guardian: Principal): Promise<MarkAllNotificationsReadResponse> {
+    const updatedCount = await this.repository.markAllRead(guardian.userId, this.now());
+    return { updatedCount };
+  }
+}

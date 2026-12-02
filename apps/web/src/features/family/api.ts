@@ -1,5 +1,6 @@
 import {
   allocationPreviewSchema,
+  childLoginLockStateSchema,
   createAdaptiveFamilyActivitySchema,
   assessmentProfileResponseSchema,
   assessmentTrendResponseSchema,
@@ -8,8 +9,11 @@ import {
   familyActivitySchema,
   familyChildListSchema,
   familyChildSchema,
+  guardianNotificationListSchema,
   invitePreviewSchema,
   issuedLoginCodeSchema,
+  markAllNotificationsReadResponseSchema,
+  markNotificationReadResponseSchema,
   playHistoryPageSchema,
   teacherAssessmentListSchema,
   SHARING_CONSENT_VERSION,
@@ -17,6 +21,8 @@ import {
 import { supportGrantListSchema, supportGrantSchema } from "@lumikids/shared";
 import type { AllocationOverride, CreateFamilyActivityInput, CreateFamilyChildInput, UpdateFamilyChildInput } from "@lumikids/shared";
 import type { ClassroomApi } from "../classrooms/api";
+import { playHistoryFilterParams } from "../classrooms/play-history-filter-bar";
+import type { PlayHistoryFilters } from "../classrooms/play-history-filter-bar";
 
 const id = (value: string) => encodeURIComponent(value);
 
@@ -35,6 +41,21 @@ export class FamilyApi {
   async issueLoginCode(childId: string) {
     return issuedLoginCodeSchema.parse(await this.api.raw(`/family/children/${id(childId)}/login-code`, { method: "POST", body: {} }));
   }
+  async childLoginLock(childId: string, signal?: AbortSignal) {
+    return childLoginLockStateSchema.parse(
+      await this.api.raw(`/family/children/${id(childId)}/login-lock`, { signal }),
+    );
+  }
+  async lockChildLogin(childId: string, reason: string) {
+    return childLoginLockStateSchema.parse(
+      await this.api.raw(`/family/children/${id(childId)}/login-lock`, { method: "POST", body: { reason } }),
+    );
+  }
+  async unlockChildLogin(childId: string) {
+    return childLoginLockStateSchema.parse(
+      await this.api.raw(`/family/children/${id(childId)}/login-unlock`, { method: "POST", body: {} }),
+    );
+  }
   async assessmentTrend(childId: string, signal?: AbortSignal) {
     return assessmentTrendResponseSchema.parse(await this.api.raw(`/family/children/${id(childId)}/assessment-profile/trend`, { signal }));
   }
@@ -45,8 +66,19 @@ export class FamilyApi {
   async recommendations(childId: string, signal?: AbortSignal) {
     return recommendationsResponseSchema.parse(await this.api.raw(`/family/children/${id(childId)}/recommendations`, { signal }));
   }
-  async playHistory(childId: string, page: number, signal?: AbortSignal) {
-    const query = new URLSearchParams({ page: String(page), pageSize: "20" });
+  async playHistory(
+    childId: string,
+    page: number,
+    signal?: AbortSignal,
+    scope: "LIBRARY" | "FAMILY" = "LIBRARY",
+    filters?: PlayHistoryFilters,
+  ) {
+    const query = new URLSearchParams({
+      page: String(page),
+      pageSize: "20",
+      scope,
+      ...playHistoryFilterParams(filters),
+    });
     return playHistoryPageSchema.parse(await this.api.raw(`/family/children/${id(childId)}/play-sessions?${query}`, { signal }));
   }
   /** FR-4.3: the teacher's published notes only; drafts never reach the family. */
@@ -98,6 +130,24 @@ export class FamilyApi {
         method: "POST",
         body: { code, childId, consentVersion: SHARING_CONSENT_VERSION, consentAccepted: true },
       }),
+    );
+  }
+  async notifications(limit = 20, signal?: AbortSignal) {
+    return guardianNotificationListSchema.parse(
+      await this.api.raw(`/family/notifications?limit=${limit}`, { signal }),
+    );
+  }
+  async markNotificationRead(notificationId: string) {
+    return markNotificationReadResponseSchema.parse(
+      await this.api.raw(`/family/notifications/${id(notificationId)}/read`, {
+        method: "PATCH",
+        body: {},
+      }),
+    );
+  }
+  async markAllNotificationsRead() {
+    return markAllNotificationsReadResponseSchema.parse(
+      await this.api.raw("/family/notifications/read-all", { method: "POST", body: {} }),
     );
   }
 }

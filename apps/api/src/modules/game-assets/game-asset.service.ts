@@ -78,9 +78,10 @@ export class GameAssetService {
   async generationCategoryAssets(
     user: Principal,
     categories: readonly string[],
+    limit?: number,
   ) {
     this.authorizeGeneration(user);
-    return this.repository.findActiveByCategories(categories);
+    return this.repository.findActiveByCategories(categories, limit);
   }
   // Callers must scope the id first: the signed per-user preview scope, or the role-filtered
   // measurement picture list built by GameGenerationService.measurementAssetChoices.

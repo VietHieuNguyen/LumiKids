@@ -13,8 +13,14 @@ export interface PatternGenerationOptions {
 export interface GenerateGameInput {
   gameType: GameType;
   prompt: string;
-  /** CLASSIFICATION built from picks: each animal with the environment that is its answer. */
+  /** CLASSIFICATION built from picks: each animal with the environment(s) that are its answer. */
   classification?: import("@lumikids/shared").ClassificationPickOptions;
+  /** QUANTITY_COMPARISON_CHANGE built from 1–5 adult-configured rounds, no AI call. */
+  comparisonChange?: import("@lumikids/shared").ComparisonPickOptions;
+  /** SHAPE_RECOGNITION built from picked mode and 1–20 everyday objects, no AI call. */
+  shapeRecognition?: import("@lumikids/shared").ShapePickOptions;
+  /** MATCHING built from 2–10 shadow-paired library assets, no AI call. */
+  matching?: import("@lumikids/shared").MatchingPickOptions;
   spatialPosition?: { questions: import("@lumikids/shared").SpatialQuestionSpec[] };
   timeSequence?: { stages: import("@lumikids/shared").TimeSequenceStageSpec[] };
   /** PATTERN only: the rules and number of sequences the adult chose. */

@@ -16,7 +16,7 @@ describe('LessonPlansRepository', () => {
 
     expect(rows).toEqual([{ versionId: 'v-1' }]);
     expect(prisma.activityVersion.findMany).toHaveBeenCalledWith({
-      where: { versionId: { in: ['v-1', 'v-2'] }, status: 'ACTIVE' },
+      where: { versionId: { in: ['v-1', 'v-2'] }, status: 'ACTIVE', scope: 'LIBRARY' },
       select: { versionId: true },
     });
   });

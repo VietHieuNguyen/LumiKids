@@ -201,14 +201,14 @@ describe('stages', () => {
       buildTimeSequenceStages([{ mode: 'DAILY_TIMELINE', activities: { YESTERDAY: idOf('MANGO'), TODAY: idOf('READ_BOOK'), TOMORROW: idOf('PLAY_SOCCER') } }], { pool, random: random() }),
     ).toEqual({ ok: false, errors: ['TIME_SEQUENCE_UNKNOWN_ACTIVITY'] });
   });
-  it('accepts edited stages only for TIME_SEQUENCE requests, without a difficulty', () => {
+  it('requires structured stages on TIME_SEQUENCE requests, without a difficulty', () => {
     const stages = [{ mode: 'WEEK_TRAIN', missingDays: ['MONDAY'] }];
     expect(timeSequenceOptionsSchema.safeParse({ stages }).success).toBe(true);
     expect(timeSequenceOptionsSchema.safeParse({ stages, difficulty: 'EASY' }).success).toBe(false);
     expect(timeSequenceOptionsSchema.safeParse({ stages: [] }).success).toBe(false);
     const request = { gameType: 'TIME_SEQUENCE', prompt: 'Thứ tự thời gian', timeSequence: { stages } };
     expect(quantityRequestSchema.safeParse(request).success).toBe(true);
-    expect(quantityRequestSchema.safeParse({ gameType: 'TIME_SEQUENCE', prompt: 'chuyến tàu bảy ngày' }).success).toBe(true);
+    expect(quantityRequestSchema.safeParse({ gameType: 'TIME_SEQUENCE', prompt: 'chuyến tàu bảy ngày' }).success).toBe(false);
     expect(quantityRequestSchema.safeParse({ ...request, gameType: 'COUNTING' }).success).toBe(false);
   });
   it('needs at least three activity pictures', () => {

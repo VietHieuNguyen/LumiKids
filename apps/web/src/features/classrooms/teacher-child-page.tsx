@@ -4,6 +4,7 @@ import { AssessmentProfilePanel } from "../evaluation-profile/assessment-profile
 import { RecommendationsPanel } from "../adaptive/recommendations-panel";
 import { useState } from "react";
 import type { ClassroomChildDetail } from "@lumikids/shared";
+import type { GameLibraryApi } from "../game-library/api";
 import type { ClassroomApi, ClassroomScope } from "./api";
 import { ClassroomShell, ErrorBanner, Notice, Panel, StatusPill } from "./classroom-shell";
 import {
@@ -16,30 +17,33 @@ import {
   localToday,
 } from "./format";
 import { ChildAssessmentsPanel } from "./child-assessments-panel";
-import { AdminLoginLockPanel } from "./child-login-lock-panel";
+import { AdminLoginLockPanel, ChildLoginLockPanel } from "./child-login-lock-panel";
 import { LoginCodeDialog } from "./login-code-dialog";
 import { PlayHistoryTable } from "./play-history-table";
+import { PlayHistoryFilterBar, playHistoryFilterKey } from "./play-history-filter-bar";
+import type { PlayHistoryFilters } from "./play-history-filter-bar";
 import { useClassroomSession } from "./use-classroom-session";
 import { useResource } from "./use-resource";
 
 export function TeacherChildPage({ classId, childId }: { classId: string; childId: string }) {
-  const { session, loading, api, allowed, canIssueCodes, canAssign } = useClassroomSession("READ_OWN_CLASSROOMS");
+  const { session, loading, api, libraryApi, allowed, canIssueCodes, canAssign } = useClassroomSession("READ_OWN_CLASSROOMS");
   if (loading || !session || !api) return <Notice>Đang kiểm tra phiên đăng nhập…</Notice>;
   if (!allowed) return <Notice>Tài khoản này không phụ trách lớp học.</Notice>;
-  return <ChildResults key={`${session.user.userId}:${classId}:${childId}`} api={api} scope="teacher" classId={classId} childId={childId} canIssueCodes={canIssueCodes} canAssign={canAssign} />;
+  return <ChildResults key={`${session.user.userId}:${classId}:${childId}`} api={api} libraryApi={libraryApi} scope="teacher" classId={classId} childId={childId} canIssueCodes={canIssueCodes} canAssign={canAssign} />;
 }
 
 /** Admin, read-only: the same results page reached from the class detail. */
 export function AdminChildPage({ classId, childId, fromDirectory }: { classId: string; childId: string; fromDirectory?: boolean }) {
-  const { session, loading, api, allowed } = useClassroomSession("MANAGE_CLASSROOMS");
+  const { session, loading, api, libraryApi, allowed } = useClassroomSession("MANAGE_CLASSROOMS");
   if (loading || !session || !api) return <Notice>Đang kiểm tra phiên đăng nhập…</Notice>;
   if (!allowed) return <Notice>Bạn chưa có quyền quản lý lớp học.</Notice>;
-  return <ChildResults key={`${session.user.userId}:${classId}:${childId}`} api={api} scope="admin" classId={classId} childId={childId} canIssueCodes fromDirectory={fromDirectory} />;
+  return <ChildResults key={`${session.user.userId}:${classId}:${childId}`} api={api} libraryApi={libraryApi} scope="admin" classId={classId} childId={childId} canIssueCodes fromDirectory={fromDirectory} />;
 }
 
 
 function ChildResults({
   api,
+  libraryApi,
   scope,
   classId,
   childId,
@@ -48,6 +52,7 @@ function ChildResults({
   fromDirectory,
 }: {
   api: ClassroomApi;
+  libraryApi?: GameLibraryApi | null;
   scope: ClassroomScope;
   classId: string;
   childId: string;
@@ -58,7 +63,12 @@ function ChildResults({
   const classroom = useResource((signal) => (scope === "admin" ? api.adminClassroom(classId, signal) : api.myClassroom(classId, signal)), classId);
   const child = useResource((signal) => api.child(classId, childId, signal, scope), childId);
   const [page, setPage] = useState(1);
-  const history = useResource((signal) => api.playHistory(classId, childId, page, signal, scope), `${childId}:${page}`);
+  const [historyFilters, setHistoryFilters] = useState<PlayHistoryFilters>({});
+  const filterKey = playHistoryFilterKey(historyFilters);
+  const history = useResource(
+    (signal) => api.playHistory(classId, childId, page, signal, scope, historyFilters),
+    `${childId}:${page}:${filterKey}`,
+  );
   const [issuing, setIssuing] = useState(false);
   const back = fromDirectory ? { href: `/admin/children?class=${encodeURIComponent(classId)}`, label: "Quản lý trẻ" } : { href: `/${scope}/classrooms/${classId}`, label: classroom.data ? `Lớp ${classroom.data.className}` : "Lớp học" };
   if (!child.data)
@@ -126,7 +136,7 @@ function ChildResults({
         </aside>
         <div className="min-w-0 space-y-6">
         {(scope === "admin" || profile.currentlyEnrolled) && (
-          <AssessmentProfilePanel childId={childId} load={(signal) => api.assessmentProfile(childId, signal, scope === "teacher" ? classId : undefined)} loadTrend={(signal) => api.assessmentTrend(childId, signal, scope === "teacher" ? classId : undefined)} />
+          <AssessmentProfilePanel childId={childId} libraryApi={libraryApi} load={(signal) => api.assessmentProfile(childId, signal, scope === "teacher" ? classId : undefined)} loadTrend={(signal) => api.assessmentTrend(childId, signal, scope === "teacher" ? classId : undefined)} />
         )}
         {scope === "teacher" && profile.currentlyEnrolled && (
           <RecommendationsPanel
@@ -147,13 +157,36 @@ function ChildResults({
             )}
           />
         )}
-        <Panel title="Kết quả chơi" description="Gồm các lượt chơi trong thời gian trẻ học lớp này; lượt ở nhà chỉ hiện khi phụ huynh đồng ý chia sẻ. Điểm v2 = (F + 0,5R + 0,25H)/N × 100: F là nhiệm vụ đúng lần đầu, R là sửa đúng không dùng gợi ý, H là đúng sau gợi ý, N là tổng nhiệm vụ. Lượt bỏ dở không chấm.">
+        <Panel title="Kết quả chơi" description="Gồm các lượt chơi trong thời gian trẻ học lớp này; lượt ở nhà chỉ hiện khi phụ huynh đồng ý chia sẻ. Lượt bỏ dở không chấm.">
+          <PlayHistoryFilterBar
+            value={historyFilters}
+            onChange={(next) => {
+              setHistoryFilters(next);
+              setPage(1);
+            }}
+          />
           {history.error && <ErrorBanner message={history.error} onRetry={history.reload} />}
           {history.loading && !history.data && <p role="status" className="text-sm">Đang tải lịch sử…</p>}
-          {history.data && history.data.pagination.total === 0 && <p className="text-sm text-ink-soft">Trẻ chưa chơi trò nào trong thời gian học lớp này.</p>}
-          {history.data && <PlayHistoryTable data={history.data} loading={history.loading} page={page} onPage={setPage} />}
+          {history.data && history.data.pagination.total === 0 && (
+            <p className="text-sm text-ink-soft">
+              {filterKey.replaceAll("|", "")
+                ? "Không có lượt chơi nào khớp bộ lọc."
+                : "Trẻ chưa chơi trò nào trong thời gian học lớp này."}
+            </p>
+          )}
+          {history.data && history.data.pagination.total > 0 && (
+            <PlayHistoryTable data={history.data} loading={history.loading} page={page} onPage={setPage} />
+          )}
         </Panel>
         {scope === "teacher" && <ChildAssessmentsPanel api={api} classId={classId} childId={childId} />}
+        {scope === "teacher" && profile.currentlyEnrolled && (
+          <ChildLoginLockPanel
+            loadKey={`teacher-lock:${classId}:${childId}`}
+            load={(signal) => api.teacherChildLoginLock(classId, childId, signal)}
+            lock={(reason) => api.lockChildLoginAsTeacher(classId, childId, reason)}
+            unlock={() => api.unlockChildLoginAsTeacher(classId, childId)}
+          />
+        )}
         {scope === "admin" && <AdminLoginLockPanel api={api} childId={childId} />}
         </div>
       </div>

@@ -13,6 +13,18 @@ import * as THREE from "three";
 import { validateGameRequest,parseGeneratedGame } from "../src/features/game-creation/api.ts";
 import { createGameCreationController } from "../src/features/game-creation/controller.ts";
 import { moveComparisonObject } from "../src/features/game-runtime/model/comparison-adjustment.ts";
+import {
+  ComparisonChangeOptionsForm,
+  INITIAL_COMPARISON_QUESTIONS,
+  comparisonPickIssue,
+  comparisonPickOptions,
+  switchComparisonMode,
+} from "../src/features/game-creation/comparison-change-options.tsx";
+import {
+  filterComparisonAssets,
+  groupComparisonAssets,
+  parseComparisonAssetChoices,
+} from "../src/features/game-creation/comparison-assets.ts";
 
 const assetId="00000000-0000-4000-8000-000000000001",basketAssetId="00000000-0000-4000-8000-000000000002";
 const content=gameContentSchema.parse({schemaVersion:1,gameType:"QUANTITY_COMPARISON_CHANGE",instruction:"Ba màn",instructions:"Cùng bé chơi",items:[{id:"car",assetId}],basketAssetId,completionRule:"ALL_QUESTIONS_COMPLETED",questions:[{id:"compare",mode:"COMPARE",assetId,initialCount:3,targetCount:5,instruction:"Bé hãy kéo dấu phù hợp vào ô nhé!"},{id:"add",mode:"ADD",assetId,initialCount:2,targetCount:6,instruction:"Bé hãy thêm để có sáu ô tô nhé!"},{id:"remove",mode:"REMOVE",assetId,initialCount:7,targetCount:0,instruction:"Bé hãy lấy bớt để không còn ô tô nhé!"}]});
@@ -62,14 +74,48 @@ test("correct comparison advances immediately; incorrect confirmation keeps the 
   assert.equal(wrong.state.attemptCount,2);
 });
 
-test("authoring leaves difficulty to the adult after preview and parses a model draft with three questions",async()=>{
-  const source={gameType:content.gameType,prompt:"ô tô"};
-  assert.deepEqual(validateGameRequest({...source,comparisonDifficulty:"HARD"}),source);
-  const game={gameType:content.gameType,gameContent:content,generation:{requestId:crypto.randomUUID(),model:"fixture",attempts:1,reviewRequired:true,warnings:[],validatedAt:new Date().toISOString(),preview:{token:"proof",expiresAt:new Date(Date.now()+100000).toISOString()}}};
+test("authoring builds deterministic rounds without AI, leaves difficulty after preview, and rejects prompt-only requests",async()=>{
+  const comparisonChange={questions:[{mode:"COMPARE",assetId,initialCount:3,targetCount:5},{mode:"ADD",assetId,initialCount:2,targetCount:6},{mode:"REMOVE",assetId,initialCount:7,targetCount:0}]};
+  const source={gameType:content.gameType,prompt:"So sánh, thêm, bớt",comparisonChange};
+  assert.deepEqual(validateGameRequest({...source,prompt:"anything"}),source);
+  assert.throws(()=>validateGameRequest({gameType:content.gameType,prompt:"ô tô"}),{code:"INVALID_INPUT"});
+  const game={gameType:content.gameType,gameContent:content,generation:{requestId:crypto.randomUUID(),model:"deterministic",attempts:0,reviewRequired:true,warnings:[],validatedAt:new Date().toISOString(),preview:{token:"proof",expiresAt:new Date(Date.now()+100000).toISOString()}}};
   assert.equal(parseGeneratedGame(game,content.gameType).gameContent.questions.length,3);
+  assert.throws(()=>parseGeneratedGame({...game,generation:{...game.generation,attempts:1}},content.gameType),{code:"INVALID_RESPONSE"});
   const controller=createGameCreationController({generate:async()=>game});
   assert.equal(await controller.generate(source),true);
   assert.equal(controller.getSnapshot().draft.difficulty,null);
+});
+
+test("comparison options form renders 3 mode cards per round, groups assets by category, and adjusts counts when switching mode",()=>{
+  const assets=parseComparisonAssetChoices([
+    {id:assetId,name:"Quả táo đỏ",objectType:"APPLE",category:"FRUIT",image:null},
+    {id:basketAssetId,name:"Bút chì",objectType:"PENCIL",category:"SCHOOL_SUPPLY",image:null},
+  ]);
+  assert.ok(assets);
+  assert.deepEqual(groupComparisonAssets(assets).map(g=>g.label),["Hoa quả","Đồ dùng học tập"]);
+  assert.deepEqual(filterComparisonAssets(assets,"","but chi").map(a=>a.name),["Bút chì"]);
+
+  const switchedAdd=switchComparisonMode({id:"c1",mode:"COMPARE",assetId,initialCount:5,targetCount:3},"ADD");
+  assert.equal(switchedAdd.mode,"ADD");
+  assert.ok(switchedAdd.targetCount>switchedAdd.initialCount);
+  const switchedRem=switchComparisonMode({id:"c1",mode:"ADD",assetId,initialCount:0,targetCount:4},"REMOVE");
+  assert.equal(switchedRem.mode,"REMOVE");
+  assert.ok(switchedRem.targetCount<switchedRem.initialCount);
+
+  const filled=INITIAL_COMPARISON_QUESTIONS.map(q=>({...q,assetId}));
+  assert.equal(comparisonPickIssue(filled,assets),"");
+  assert.equal(comparisonPickOptions(filled).questions.length,3);
+  assert.match(comparisonPickIssue(INITIAL_COMPARISON_QUESTIONS,assets),/chọn học liệu/);
+
+  const html=renderToStaticMarkup(React.createElement(ComparisonChangeOptionsForm,{assets,value:filled,onChange:()=>{},showErrors:true}));
+  assert.equal(html.match(/data-comparison-round="/g)?.length,3);
+  assert.equal(html.match(/data-mode-card="COMPARE"/g)?.length,3);
+  assert.equal(html.match(/data-mode-card="ADD"/g)?.length,3);
+  assert.equal(html.match(/data-mode-card="REMOVE"/g)?.length,3);
+  assert.match(html,/Hoa quả/);
+  assert.match(html,/Đồ dùng học tập/);
+  assert.match(html,/Không dùng AI/);
 });
 
 test("ocean actors resolve to existing GLB nodes; no guessed model URLs",()=>{

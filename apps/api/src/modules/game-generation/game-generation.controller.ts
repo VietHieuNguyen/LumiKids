@@ -85,6 +85,33 @@ export class GameGenerationController {
     return this.generation.referenceAssetCatalog(user);
   }
 
+  /** Countable ACTIVE assets (fruits, animals, school supplies, toys, etc.) for Chỉ số 43. */
+  @Get('comparison-change-assets')
+  @Permissions('GENERATE_GAME_CONTENT')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  comparisonAssets(@CurrentUser() user: Principal) {
+    return this.generation.comparisonAssetChoices(user);
+  }
+
+  /** Verified shape-tagged everyday objects for Chỉ số 45 (Nhận biết hình). */
+  @Get('shape-recognition-assets')
+  @Permissions('GENERATE_GAME_CONTENT')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  shapeAssets(@CurrentUser() user: Principal) {
+    return this.generation.shapeAssetChoices(user);
+  }
+
+  /** ACTIVE shadow-paired library assets for deterministic MATCHING (Ghép cặp bóng). */
+  @Get('matching-assets')
+  @Permissions('GENERATE_GAME_CONTENT')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  matchingAssets(@CurrentUser() user: Principal) {
+    return this.generation.matchingAssetChoices(user);
+  }
+
   @Post('preview-assets/:id/read-url')
   @HttpCode(200)
   @Permissions('GENERATE_GAME_CONTENT')

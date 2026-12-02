@@ -12,7 +12,7 @@ Chốt với người dùng ngày 30/11/2026. Nguồn đặc tả: [system.md](.
 
 | # | Quyết định |
 | --- | --- |
-| 1 | Hồ sơ v2: một hồ sơ / trẻ + ageGroup, gộp SCHOOL + HOME và mọi độ khó. Rule version `cs-score-v2`, `ss-score-v2`, `cdp-score-v2`, scope `cognitive-games-v2`. Snapshot v1 giữ nguyên. |
+| 1 | Hồ sơ v2: một hồ sơ / trẻ + ageGroup, gộp SCHOOL + HOME và mọi độ khó. Rule version `cs-score-v2`, `ss-score-v2`, `cdp-score-v2`, scope `cognitive-games-v3` (bỏ CS 50 khỏi chuẩn 17; snapshot v1/v2 giữ nguyên lịch sử). |
 | 2 | Các phiên có trọng số bằng nhau (system.md 6.3.2 không đổi). |
 | 3 | Giáo viên/Admin xem hồ sơ gộp khi trẻ trong lớp và có đồng ý chia sẻ còn hiệu lực (hoặc trẻ do trường tạo). Nếu không, tính bản chỉ gồm phiên SCHOOL lúc đọc, không lưu. |
 | 4 | Adaptive v1 = gợi ý tối đa 3 trò theo độ khó mục tiêu. Giáo viên xác nhận khi giao cho lớp; phụ huynh xác nhận khi chọn ở nhà (FR-4.2 AC-03). Trẻ không có cổng chơi mới. |
@@ -23,7 +23,7 @@ Chốt với người dùng ngày 30/11/2026. Nguồn đặc tả: [system.md](.
 Tính cho mỗi trẻ + ageGroup + chỉ số thuộc phạm vi chấm tự động của nhóm tuổi.
 
 - Thang độ khó: `EASY → MEDIUM → HARD`. Chưa có trạng thái: `EASY`.
-- Bằng chứng xét: các phiên COMPLETED có CriterionEvaluation `ce-score-v2`, `minimumItemsMet`, cùng ageGroup, **ở đúng độ khó mục tiêu hiện tại** và **kết thúc sau lần đổi độ khó gần nhất**, trong 30 ngày gần nhất.
+- Bằng chứng xét: các phiên COMPLETED có CriterionEvaluation `ce-score-v2` hoặc `ce-score-v3` (từ 02/12/2026; v3 trừ điểm theo số lần sai nên quy tắc giảm < 40% xảy ra được cả ở trò không có gợi ý), `minimumItemsMet`, cùng ageGroup, **ở đúng độ khó mục tiêu hiện tại** và **kết thúc sau lần đổi độ khó gần nhất**, trong 30 ngày gần nhất.
 - **Tăng một bậc:** ít nhất 3 phiên như trên, trung bình ScoreCE ≥ 85% (LEVEL_4).
 - **Giảm một bậc:** ít nhất 2 phiên như trên, trung bình ScoreCE < 40% (LEVEL_1).
 - Còn lại giữ nguyên. Đang ở HARD không tăng, đang ở EASY không giảm.
@@ -39,7 +39,7 @@ Tính khi đọc, không lưu.
 1. Lấy CriterionState v2 các chỉ số trong phạm vi nhóm tuổi của trẻ.
 2. Ưu tiên: LEVEL_1 → LEVEL_2 → ScoreCS thấp nhất → chỉ số LEVEL_0 (cần thêm bằng chứng). Đồng hạng: chỉ số lâu chưa luyện hơn đứng trước, sau đó theo mã chỉ số.
 3. Với mỗi chỉ số theo thứ tự: chọn trò ACTIVE, đúng nhóm tuổi, gắn chỉ số đó, độ khó = độ khó mục tiêu. Ưu tiên trò trẻ chưa chơi trong 30 ngày. Dừng khi đủ 3 gợi ý.
-4. Mỗi gợi ý có `activityVersionId`, chỉ số, độ khó, lý do (mẫu câu cố định, không gọi AI) và các phiên làm bằng chứng.
+4. Mỗi gợi ý có `activityId` (kèm `versionCount` phiên bản đúng T hợp tuổi), chỉ số, độ khó, lý do (mẫu câu cố định, không gọi AI) và các phiên làm bằng chứng; khi xác nhận luyện sẽ phân bổ `versionId` qua luồng ADAPTIVE.
 
 API: giáo viên `GET /teacher/classrooms/:classId/children/:childId/recommendations`, phụ huynh `GET /family/children/:childId/recommendations`. Không có API cho trẻ.
 

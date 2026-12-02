@@ -56,6 +56,8 @@ import type {
   UpdateChildInput,
   UpdateClassroomInput,
 } from "@lumikids/shared";
+import { playHistoryFilterParams } from "./play-history-filter-bar";
+import type { PlayHistoryFilters } from "./play-history-filter-bar";
 
 export class ClassroomApiError extends Error {
   constructor(
@@ -271,10 +273,22 @@ export class ClassroomApi {
   async deleteAssessment(classId: string, childId: string, assessmentId: string) {
     await this.request(`${this.assessmentPath(classId, childId)}/${ClassroomApi.id(assessmentId)}`, { method: "DELETE" });
   }
-  async playHistory(classId: string, childId: string, page: number, signal?: AbortSignal, scope: ClassroomScope = "teacher") {
+  async playHistory(
+    classId: string,
+    childId: string,
+    page: number,
+    signal?: AbortSignal,
+    scope: ClassroomScope = "teacher",
+    filters?: PlayHistoryFilters,
+  ) {
+    const query = new URLSearchParams({
+      page: String(page),
+      pageSize: "20",
+      ...playHistoryFilterParams(filters),
+    });
     return playHistoryPageSchema.parse(
       await this.request(
-        `${classPath(scope, classId)}/children/${ClassroomApi.id(childId)}/play-sessions?${new URLSearchParams({ page: String(page), pageSize: "20" })}`,
+        `${classPath(scope, classId)}/children/${ClassroomApi.id(childId)}/play-sessions?${query}`,
         { signal },
       ),
     );
@@ -320,6 +334,21 @@ export class ClassroomApi {
   /** Running locks on children in this class, for the class teacher. */
   async classLoginLocks(classId: string, signal?: AbortSignal) {
     return classLoginLockListSchema.parse(await this.request(`/teacher/classrooms/${ClassroomApi.id(classId)}/login-locks`, { signal }));
+  }
+  async teacherChildLoginLock(classId: string, childId: string, signal?: AbortSignal) {
+    return childLoginLockStateSchema.parse(
+      await this.request(`/teacher/classrooms/${ClassroomApi.id(classId)}/children/${ClassroomApi.id(childId)}/login-lock`, { signal }),
+    );
+  }
+  async lockChildLoginAsTeacher(classId: string, childId: string, reason: string) {
+    return childLoginLockStateSchema.parse(
+      await this.send(`/teacher/classrooms/${ClassroomApi.id(classId)}/children/${ClassroomApi.id(childId)}/login-lock`, "POST", { reason }),
+    );
+  }
+  async unlockChildLoginAsTeacher(classId: string, childId: string) {
+    return childLoginLockStateSchema.parse(
+      await this.send(`/teacher/classrooms/${ClassroomApi.id(classId)}/children/${ClassroomApi.id(childId)}/login-unlock`, "POST"),
+    );
   }
   async issueChildCodeAsAdmin(childId: string) {
     return issuedLoginCodeSchema.parse(await this.send(`/admin/children/${ClassroomApi.id(childId)}/login-code`, "POST"));

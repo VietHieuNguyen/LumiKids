@@ -36,13 +36,16 @@ const load = (name) =>
   );
 function result(name = "counting") {
   const gameContent = load(name);
+  const deterministic =
+    gameContent.gameType === "CLASSIFICATION" ||
+    gameContent.gameType === "MATCHING";
   return {
     gameType: gameContent.gameType,
     gameContent,
     generation: {
       requestId: "befb7424-2cc4-4f2c-8814-32476d0da920",
-      model: "fixture-model",
-      attempts: 1,
+      model: deterministic ? "deterministic" : "fixture-model",
+      attempts: deterministic ? 0 : 1,
       reviewRequired: true,
       warnings: ["ADULT_REVIEW_REQUIRED"],
       validatedAt: new Date().toISOString(),
@@ -109,7 +112,7 @@ test("creator renders eleven choices, prompt limit, samples, disabled empty subm
       onUnauthorized: () => {},
     }),
   );
-  assert.match(html, /Thiết kế trò chơi bằng AI/);
+  assert.match(html, /Thiết kế trò chơi/);
   assert.equal((html.match(/type="radio"/g) ?? []).length, 11);
   assert.match(html, new RegExp(`maxLength="${MAX_GAME_PROMPT_LENGTH}"`, "i"));
   assert.match(html, /Tạo trò chơi từ mô tả/);
@@ -175,10 +178,43 @@ for (const name of ["counting", "matching", "classification"]) {
       },
     );
     const creator = createGameCreationController(api);
-    await creator.generate({
-      gameType: generated.gameType,
-      prompt: "Mô tả trò chơi thử",
-    });
+    await creator.generate(
+      name === "classification"
+        ? {
+            gameType: "CLASSIFICATION",
+            prompt: "Phân loại",
+            classification: {
+              items: [
+                {
+                  animalAssetId: "51000000-0000-4000-8000-000000000001",
+                  environmentAssetIds: ["51000000-0000-4000-8000-000000000010"],
+                },
+                {
+                  animalAssetId: "51000000-0000-4000-8000-000000000002",
+                  environmentAssetIds: [
+                    "51000000-0000-4000-8000-000000000010",
+                    "51000000-0000-4000-8000-000000000011",
+                  ],
+                },
+              ],
+            },
+          }
+        : name === "matching"
+          ? {
+              gameType: "MATCHING",
+              prompt: "Ghép cặp bóng",
+              matching: {
+                sourceAssetIds: [
+                  "52000000-0000-4000-8000-000000000001",
+                  "52000000-0000-4000-8000-000000000002",
+                ],
+              },
+            }
+          : {
+              gameType: generated.gameType,
+              prompt: "Mô tả trò chơi thử",
+            },
+    );
     const game = creator.getSnapshot().draft.game;
     const reader = api.createPreviewReader(game);
     const ids = getGameContentAssetIds(game.gameContent);
@@ -394,7 +430,13 @@ test("late response after unmount/identity change is ignored and refreshed gatew
   assert.equal(controller.getSnapshot().draft, draft);
   await controller.generate({
     gameType: "MATCHING",
-    prompt: "Ghép mèo và chó",
+    prompt: "Ghép cặp bóng",
+    matching: {
+      sourceAssetIds: [
+        "52000000-0000-4000-8000-000000000001",
+        "52000000-0000-4000-8000-000000000002",
+      ],
+    },
   });
   assert.equal(controller.getSnapshot().draft.game.gameType, "MATCHING");
   assert.equal(calls, 2);
@@ -532,26 +574,123 @@ test("creator offers the PATTERN option", () => {
   assert.ok(gameCreationOptions.some((option) => option.type === "PATTERN"));
 });
 
-test("shape recognition requests carry only the prompt; the difficulty is chosen after the preview", async () => {
+test("shape recognition requests carry deterministic mode and objectAssetIds; difficulty is chosen after preview", async () => {
   const { validateGameRequest: validate } = await import("../src/features/game-creation/api.ts");
-  const request = validate({ gameType: "SHAPE_RECOGNITION", prompt: "  Trò chơi hình phẳng qua đồng hồ  " });
-  assert.deepEqual(request, { gameType: "SHAPE_RECOGNITION", prompt: "Trò chơi hình phẳng qua đồng hồ" });
+  const clockId = "00000000-0000-4000-8000-000000000011";
+  const ballId = "00000000-0000-4000-8000-000000000012";
+  const request = validate({
+    gameType: "SHAPE_RECOGNITION",
+    prompt: "Nhận biết hình",
+    shapeRecognition: { mode: "MIXED", objectAssetIds: [clockId, ballId] },
+  });
+  assert.deepEqual(request, {
+    gameType: "SHAPE_RECOGNITION",
+    prompt: "Nhận biết hình",
+    shapeRecognition: { mode: "MIXED", objectAssetIds: [clockId, ballId] },
+  });
+  assert.throws(() => validate({ gameType: "SHAPE_RECOGNITION", prompt: "Nhận biết hình" }), /SHAPE_PICK_INVALID|đồ vật/);
 });
 
 
-test("shape form offers only the three editable prompt cards, no difficulty before the preview", async () => {
-  const { ShapePromptCards, shapePromptSuggestions, ShapeGenerationWarnings } = await import("../src/features/game-creation/shape-options.tsx");
+test("shape form offers three mode cards and visual object picker without difficulty before preview", async () => {
   const options = await import("../src/features/game-creation/shape-options.tsx");
+  const { ShapePickOptionsForm, SHAPE_MODE_CARDS, ShapeGenerationWarnings } = options;
   assert.equal("ShapeDifficultyOptions" in options, false);
-  assert.equal(shapePromptSuggestions.length, 3);
-  const cards = renderToStaticMarkup(React.createElement(ShapePromptCards, { selected: shapePromptSuggestions[2].prompt, onSelect() {} }));
-  for (const title of shapePromptSuggestions.map(item => item.title)) assert.ok(cards.includes(title));
-  assert.equal(cards.match(/aria-pressed="true"/g)?.length, 1);
-  assert.doesNotMatch(cards, /type="radio"|Độ khó/);
-  assert.ok(shapePromptSuggestions[1].prompt.includes("xúc xắc"));
-  assert.ok(shapePromptSuggestions[2].prompt.includes("không cần chia thành hai phần riêng biệt"));
+  assert.equal(SHAPE_MODE_CARDS.length, 3);
+  const assets = [
+    { id: "00000000-0000-4000-8000-000000000011", name: "Đồng hồ treo tường", objectType: "WALL_CLOCK", shape: "CIRCLE", questionMode: "FLAT_SHAPE", fidelity: "EXACT", image: null },
+    { id: "00000000-0000-4000-8000-000000000012", name: "Quả bóng đá", objectType: "SOCCER_BALL", shape: "SPHERE", questionMode: "SOLID_SHAPE", fidelity: "EXACT", image: null },
+  ];
+  const form = renderToStaticMarkup(
+    React.createElement(ShapePickOptionsForm, {
+      assets,
+      value: { mode: "MIXED", objectAssetIds: [assets[0].id] },
+      onChange() {},
+      showErrors: false,
+    }),
+  );
+  for (const card of SHAPE_MODE_CARDS) assert.ok(form.includes(card.title.replace(/&/g, "&amp;")));
+  assert.match(form, /Đồng hồ treo tường/);
+  assert.match(form, /Quả bóng đá/);
+  assert.match(form, /Câu 1/);
+  assert.doesNotMatch(form, /type="radio"|Trung bình/);
   const warnings = renderToStaticMarkup(React.createElement(ShapeGenerationWarnings, { generation: { warnings: ["SHAPE_OBJECTS_UNAVAILABLE", "SHAPE_OBJECTS_SKIPPED", "SHAPE_MIXED_COMPLETED"], unavailableRequests: ["xúc xắc", "viên gạch"] } }));
   assert.match(warnings, /Chưa có học liệu: xúc xắc, viên gạch/);
   assert.match(warnings, /chưa tạo được câu hỏi rõ ràng/);
   assert.match(warnings, /Đã thêm một câu loại còn lại/);
+});
+
+test("matching requests require 2-10 shadow-paired sourceAssetIds and deterministic attempts === 0", async () => {
+  const { validateGameRequest: validate } = await import("../src/features/game-creation/api.ts");
+  const catId = "52000000-0000-4000-8000-000000000001";
+  const dogId = "52000000-0000-4000-8000-000000000002";
+  assert.deepEqual(
+    validate({ gameType: "MATCHING", prompt: "ignored", matching: { sourceAssetIds: [catId, dogId] } }),
+    { gameType: "MATCHING", prompt: "Ghép cặp bóng", matching: { sourceAssetIds: [catId, dogId] } },
+  );
+  assert.throws(() => validate({ gameType: "MATCHING", prompt: "Ghép mèo và chó" }), /2 đến 10/);
+  assert.throws(
+    () => validate({ gameType: "MATCHING", prompt: "Ghép cặp", matching: { sourceAssetIds: [catId] } }),
+    /2 đến 10/,
+  );
+  const bad = result("matching");
+  bad.generation.attempts = 1;
+  assert.throws(() => parseGeneratedGame(bad, "MATCHING"), { code: "INVALID_RESPONSE" });
+});
+
+test("matching form parses shadow-paired assets, filters, validates, and renders shadow thumbnails", async () => {
+  const { parseMatchingAssetChoices, filterMatchingAssets } = await import("../src/features/game-creation/matching-assets.ts");
+  const {
+    MatchingPickOptionsForm,
+    toggleMatchingAsset,
+    quickPickMatchingAssets,
+    matchingPickIssue,
+  } = await import("../src/features/game-creation/matching-options.tsx");
+  const expiresAt = new Date(Date.now() + 60000).toISOString();
+  const raw = [
+    {
+      id: "52000000-0000-4000-8000-000000000001",
+      name: "Con mèo",
+      objectType: "CAT",
+      category: "ANIMAL",
+      shadowId: "52000000-0000-4000-8000-000000000101",
+      shadowName: "Bóng con mèo",
+      image: { url: "https://cdn.example.test/cat.png", expiresIn: 60, expiresAt },
+      shadowImage: { url: "https://cdn.example.test/cat-shadow.png", expiresIn: 60, expiresAt },
+    },
+    {
+      id: "52000000-0000-4000-8000-000000000002",
+      name: "Con chó",
+      objectType: "DOG",
+      category: "ANIMAL",
+      shadowId: "52000000-0000-4000-8000-000000000102",
+      shadowName: "Bóng con chó",
+      image: null,
+      shadowImage: null,
+    },
+  ];
+  const parsed = parseMatchingAssetChoices(raw);
+  assert.ok(parsed);
+  assert.equal(parsed.length, 2);
+  assert.equal(parseMatchingAssetChoices([{ id: "bad" }]), null);
+  assert.deepEqual(filterMatchingAssets(parsed, "meo").map((a) => a.id), [raw[0].id]);
+  assert.deepEqual(toggleMatchingAsset([raw[0].id], raw[1].id), [raw[0].id, raw[1].id]);
+  assert.deepEqual(toggleMatchingAsset([raw[0].id, raw[1].id], raw[0].id), [raw[1].id]);
+  assert.deepEqual(quickPickMatchingAssets(parsed, 4), [raw[0].id, raw[1].id]);
+  assert.match(matchingPickIssue({ sourceAssetIds: [raw[0].id] }, parsed), /2 đến 10/);
+  assert.equal(matchingPickIssue({ sourceAssetIds: [raw[0].id, raw[1].id] }, parsed), "");
+
+  const html = renderToStaticMarkup(
+    React.createElement(MatchingPickOptionsForm, {
+      assets: parsed,
+      value: { sourceAssetIds: [raw[0].id, raw[1].id] },
+      onChange() {},
+      showErrors: false,
+    }),
+  );
+  assert.match(html, /Con mèo/);
+  assert.match(html, /Con chó/);
+  assert.match(html, /Cặp 1/);
+  assert.match(html, /Cặp 2/);
+  assert.match(html, /cat-shadow\.png/);
 });

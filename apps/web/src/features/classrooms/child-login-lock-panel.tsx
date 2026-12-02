@@ -6,9 +6,26 @@ import { ErrorBanner, Panel, StatusPill } from "./classroom-shell";
 import { formatDateTime } from "./format";
 import { useResource } from "./use-resource";
 
-/** Admin: lock a child's sign-in while the child is in a class. The reason is required and kept. */
-export function AdminLoginLockPanel({ api, childId }: { api: ClassroomApi; childId: string }) {
-  const state = useResource((signal) => api.childLoginLock(childId, signal), childId);
+type LoginLockState = Awaited<ReturnType<ClassroomApi["childLoginLock"]>>;
+
+/**
+ * FR-1.5: Lock/unlock a child's sign-in code (Admin, Teacher for their class, or Guardian for their child).
+ * Locking signs the child out everywhere without disabling or deleting the child profile.
+ */
+export function ChildLoginLockPanel({
+  loadKey,
+  load,
+  lock: doLock,
+  unlock: doUnlock,
+  description = "Chỉ khóa đăng nhập bằng mã. Hồ sơ và kết quả của con vẫn giữ nguyên.",
+}: {
+  loadKey: string;
+  load: (signal: AbortSignal) => Promise<LoginLockState>;
+  lock: (reason: string) => Promise<LoginLockState>;
+  unlock: () => Promise<LoginLockState>;
+  description?: string;
+}) {
+  const state = useResource(load, loadKey);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -28,32 +45,40 @@ export function AdminLoginLockPanel({ api, childId }: { api: ClassroomApi; child
       setBusy(false);
     }
   }
-  function lock(event: FormEvent<HTMLFormElement>) {
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void run(() => api.lockChildLogin(childId, reason.trim()));
+    void run(() => doLock(reason.trim()));
   }
 
   return (
-    <Panel
-      title="Khóa đăng nhập"
-      description="Chỉ khóa việc đăng nhập bằng mã. Hồ sơ và dữ liệu của trẻ vẫn giữ nguyên. Giáo viên lớp sẽ thấy lý do khóa."
-    >
+    <Panel title="Khóa mã đăng nhập" description={description}>
       {state.error && <ErrorBanner message={state.error} onRetry={state.reload} />}
       {state.data && locked && (
         <div className="space-y-3">
           <StatusPill tone="red">Đang khóa đăng nhập</StatusPill>
           <p className="text-sm text-ink">Lý do: {state.data.reason}</p>
           <p className="text-sm text-ink-soft">Khóa từ {state.data.lockedAt ? formatDateTime(state.data.lockedAt) : "—"}</p>
-          <button type="button" className="asset-button-secondary" disabled={busy} onClick={() => void run(() => api.unlockChildLogin(childId))}>
+          <button type="button" className="asset-button-secondary" disabled={busy} onClick={() => void run(doUnlock)}>
             {busy ? "Đang mở khóa…" : "Mở khóa đăng nhập"}
           </button>
         </div>
       )}
       {state.data && !locked && (
-        <form className="space-y-3" onSubmit={lock}>
+        <form className="space-y-3" onSubmit={onSubmit}>
           <div>
-            <label className="asset-label" htmlFor="login-lock-reason">Lý do khóa</label>
-            <textarea id="login-lock-reason" className="asset-input mt-1 w-full" rows={2} minLength={3} maxLength={500} required value={reason} onChange={(event) => setReason(event.target.value)} disabled={busy} placeholder="Ví dụ: nghi ngờ mã đã bị lộ" />
+            <label className="asset-label" htmlFor={`login-lock-reason-${loadKey}`}>Lý do khóa</label>
+            <textarea
+              id={`login-lock-reason-${loadKey}`}
+              className="asset-input mt-1 w-full"
+              rows={2}
+              minLength={3}
+              maxLength={500}
+              required
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              disabled={busy}
+              placeholder="Ví dụ: nghi ngờ mã đã bị lộ"
+            />
           </div>
           <button type="submit" className="asset-button-primary" disabled={busy || reason.trim().length < 3}>
             {busy ? "Đang khóa…" : "Khóa đăng nhập"}
@@ -65,13 +90,26 @@ export function AdminLoginLockPanel({ api, childId }: { api: ClassroomApi; child
   );
 }
 
+/** Admin wrapper preserving existing callers. */
+export function AdminLoginLockPanel({ api, childId }: { api: ClassroomApi; childId: string }) {
+  return (
+    <ChildLoginLockPanel
+      loadKey={`admin-lock:${childId}`}
+      load={(signal) => api.childLoginLock(childId, signal)}
+      lock={(reason) => api.lockChildLogin(childId, reason)}
+      unlock={() => api.unlockChildLogin(childId)}
+      description="Chỉ khóa việc đăng nhập bằng mã. Hồ sơ và dữ liệu của trẻ vẫn giữ nguyên. Giáo viên lớp sẽ thấy lý do khóa."
+    />
+  );
+}
+
 /** Teacher: the children of this class whose sign-in is locked, with the reason. */
 export function ClassLoginLockPanel({ api, classId }: { api: ClassroomApi; classId: string }) {
   const locks = useResource((signal) => api.classLoginLocks(classId, signal), classId);
   if (locks.error) return <Panel title="Trẻ đang bị khóa đăng nhập"><ErrorBanner message={locks.error} onRetry={locks.reload} /></Panel>;
   if (!locks.data || locks.data.length === 0) return null;
   return (
-    <Panel title="Trẻ đang bị khóa đăng nhập" description="Quản trị viên đã khóa đăng nhập của các trẻ dưới đây. Hãy liên hệ quản trị viên nếu cần mở khóa.">
+    <Panel title="Trẻ đang bị khóa đăng nhập" description="Các trẻ dưới đây hiện đang bị khóa mã đăng nhập. Có thể mở khóa trong trang chi tiết của từng trẻ.">
       <ul className="divide-y divide-line">
         {locks.data.map((lock) => (
           <li key={lock.lockId} className="py-3 text-sm">

@@ -280,6 +280,8 @@ describe('GameplayService (offline)', () => {
       finalizedScoredItems: 1,
       firstAttemptCorrectCount: 0,
       retryCorrectCount: 1,
+      secondAttemptCorrectCount: 1,
+      thirdAttemptCorrectCount: 0,
       hintCorrectCount: 0,
       hintCount: 0,
       attemptCount: 2,
@@ -289,7 +291,7 @@ describe('GameplayService (offline)', () => {
       score: 50,
       level: 'LEVEL_2',
       minimumItemsMet: true,
-      ruleVersion: 'ce-score-v2',
+      ruleVersion: 'ce-score-v3',
     });
   });
 

@@ -10,6 +10,10 @@ const problems = {
     422,
     'Con vật hoặc môi trường đã chọn chưa hợp lệ. Chọn 1–10 con vật khác nhau, ít nhất hai môi trường, rồi tải lại học liệu nếu cần.',
   ],
+  COMPARISON_QUESTION_INVALID: [
+    422,
+    'Một phiên So sánh · Thêm · Bớt chưa hợp lệ. Hãy chọn học liệu đang sử dụng và kiểm tra số lượng trong phạm vi 0–10.',
+  ],
   SPATIAL_QUESTION_INVALID: [
     422,
     'Con vật hoặc vị trí đã chọn chưa hợp lệ. Hãy tải lại học liệu và chọn lại.',
@@ -49,6 +53,18 @@ const problems = {
   SHAPE_ASSETS_INSUFFICIENT: [
     422,
     'Kho chưa đủ học liệu hình phẳng/hình khối đã gắn metadata (hình chuẩn và đồ vật phù hợp) cho yêu cầu này. Hãy chọn đồ vật khác, đổi độ khó hoặc nhờ quản trị viên bổ sung.',
+  ],
+  SHAPE_PICK_INVALID: [
+    422,
+    'Chế độ hoặc đồ vật đã chọn chưa hợp lệ. Hãy chọn 1–20 đồ vật phù hợp (chế độ Kết hợp từ 2 câu trở lên cần cả hình phẳng và hình khối).',
+  ],
+  MATCHING_ASSETS_INSUFFICIENT: [
+    422,
+    'Kho học liệu hiện chưa đủ ít nhất 2 học liệu có ảnh bóng tương ứng.',
+  ],
+  MATCHING_PICK_INVALID: [
+    422,
+    'Hãy chọn từ 2 đến 10 học liệu có bóng hợp lệ để tạo trò chơi ghép cặp.',
   ],
   TIME_SEQUENCE_ASSETS_INSUFFICIENT: [
     422,

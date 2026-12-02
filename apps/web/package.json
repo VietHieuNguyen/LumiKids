@@ -18,7 +18,7 @@
     "test:savanna-scene": "node --import ./tests/register-tsx.mjs --test tests/savanna-scene.test.mjs",
     "test:game-runtime": "pnpm --filter @lumikids/shared build && node --experimental-default-type=module --experimental-strip-types --test tests/game-runtime.test.mjs",
     "test:voice": "node --experimental-default-type=module --experimental-strip-types --test tests/voice-instruction.test.mjs",
-    "test:assessment-profile": "node --import ./tests/register-tsx.mjs --test tests/assessment-profile.test.mjs tests/assessment-trend.test.mjs",
+    "test:assessment-profile": "node --import ./tests/register-tsx.mjs --test tests/assessment-profile.test.mjs tests/assessment-trend.test.mjs tests/competency-score-chart.test.mjs",
     "test:measurement": "node --import ./tests/register-tsx.mjs --test tests/measurement.test.mjs",
     "test:shape-recognition": "node --import ./tests/register-tsx.mjs --test tests/shape-recognition.test.mjs",
     "test:time-sequence": "node --import ./tests/register-tsx.mjs --test tests/time-sequence.test.mjs",

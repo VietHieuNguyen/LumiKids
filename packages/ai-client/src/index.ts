@@ -1,4 +1,4 @@
-import { classificationPickOptionsSchema, spatialOptionsSchema, spatialPositionStructureSchema } from "@lumikids/shared";
+import { classificationPickOptionsSchema, comparisonPickOptionsSchema, matchingPickOptionsSchema, shapePickOptionsSchema, spatialOptionsSchema, spatialPositionStructureSchema } from "@lumikids/shared";
 import { z } from "zod";
 import {
   gameTypeSchema,
@@ -95,10 +95,22 @@ export const timeSequenceOptionsSchema = z.strictObject({
 });
 export type TimeSequenceOptions = z.infer<typeof timeSequenceOptionsSchema>;
 export const generateGameSchema = generateGameShape
-  .extend({ classification: classificationPickOptionsSchema.optional(), spatialPosition: spatialOptionsSchema.optional(), pattern: patternGenerationOptionsSchema.optional(), quantity: quantityOptionsSchema.optional(), measurement: measurementOptionsSchema.optional(), clock: clockOptionsSchema.optional(), timeSequence: timeSequenceOptionsSchema.optional() })
+  .extend({ classification: classificationPickOptionsSchema.optional(), comparisonChange: comparisonPickOptionsSchema.optional(), matching: matchingPickOptionsSchema.optional(), shapeRecognition: shapePickOptionsSchema.optional(), spatialPosition: spatialOptionsSchema.optional(), pattern: patternGenerationOptionsSchema.optional(), quantity: quantityOptionsSchema.optional(), measurement: measurementOptionsSchema.optional(), clock: clockOptionsSchema.optional(), timeSequence: timeSequenceOptionsSchema.optional() })
   .refine((input) => input.gameType === "CLASSIFICATION" || input.classification === undefined, {
     path: ["classification"],
     message: "Classification picks are only accepted for CLASSIFICATION.",
+  })
+  .refine((input) => input.gameType === "QUANTITY_COMPARISON_CHANGE" || input.comparisonChange === undefined, {
+    path: ["comparisonChange"],
+    message: "Comparison options are only accepted for QUANTITY_COMPARISON_CHANGE.",
+  })
+  .refine((input) => input.gameType === "MATCHING" || input.matching === undefined, {
+    path: ["matching"],
+    message: "Matching options are only accepted for MATCHING.",
+  })
+  .refine((input) => input.gameType === "SHAPE_RECOGNITION" || input.shapeRecognition === undefined, {
+    path: ["shapeRecognition"],
+    message: "Shape recognition options are only accepted for SHAPE_RECOGNITION.",
   })
   .refine((input) => input.gameType === "PATTERN" || input.pattern === undefined, {
     path: ["pattern"],
@@ -116,10 +128,10 @@ export const quantityRequestSchema = generateGameSchema
     (input) => (input.gameType === "CLOCK_TIME" ? !!input.clock : input.clock === undefined),
     { path: ["clock"], message: "Clock options required only for CLOCK_TIME." },
   )
-  .refine((input) => input.gameType === "TIME_SEQUENCE" || input.timeSequence === undefined, {
-    path: ["timeSequence"],
-    message: "Time sequence stages are only for TIME_SEQUENCE.",
-  });
+  .refine(
+    (input) => (input.gameType === "TIME_SEQUENCE" ? !!input.timeSequence : input.timeSequence === undefined),
+    { path: ["timeSequence"], message: "Time sequence stages are required only for TIME_SEQUENCE." },
+  );
 export const candidateAssetSchema = z.strictObject({
   id: z.uuid(),
   name: z.string().max(200),

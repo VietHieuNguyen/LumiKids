@@ -39,6 +39,20 @@ test("allocation table shows each child's version, the reason and who has nothin
   assert.match(html, /Độ khó mục tiêu: Khó\./);
   assert.match(html, /Chưa có trò phù hợp \(1\):<\/strong> Bình – Xem giờ/);
   assert.match(html, /aria-label="Phiên bản Xem giờ cho An"/);
+
+  // Even when other difficulties exist, a missing target-difficulty version is still flagged until overridden.
+  const partialPreview = {
+    rows: [row(binh, "Bình", null, "MEDIUM", "Chưa có phiên bản Trung bình hợp tuổi của trẻ.")],
+    choices: { [`${binh}:${activityId}`]: [{ versionId: easy, name: "Xem giờ (v1)", difficulty: "EASY", creatorName: "Cô Lan" }] },
+  };
+  assert.match(
+    renderToStaticMarkup(createElement(AllocationReview, { preview: partialPreview, overrides: {}, onChange() {} })),
+    /Chưa có trò phù hợp \(1\):<\/strong> Bình – Xem giờ/,
+  );
+  assert.doesNotMatch(
+    renderToStaticMarkup(createElement(AllocationReview, { preview: partialPreview, overrides: { [`${binh}:${activityId}`]: easy }, onChange() {} })),
+    /Chưa có trò phù hợp/,
+  );
 });
 
 test("only versions the adult actually switched are sent as overrides", () => {

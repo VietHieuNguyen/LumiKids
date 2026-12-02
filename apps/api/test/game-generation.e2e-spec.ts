@@ -38,6 +38,7 @@ describe('Game generation HTTP (offline)', () => {
   const assets = {
     searchForGeneration: vi.fn(),
     findForGeneration: vi.fn(),
+    findActiveByCategories: vi.fn(),
     findById: vi.fn(),
   };
   const storage = { getReadUrl: vi.fn() };
@@ -62,6 +63,7 @@ describe('Game generation HTTP (offline)', () => {
     actor = { ...adminFixture, permissions: ['GENERATE_GAME_CONTENT'] };
     assets.searchForGeneration.mockResolvedValue([assetFixture]);
     assets.findForGeneration.mockResolvedValue([assetFixture]);
+    assets.findActiveByCategories.mockResolvedValue([]);
     assets.findById.mockResolvedValue(assetFixture);
     storage.getReadUrl.mockResolvedValue({
       url: 'http://media.example.test/signed',
@@ -215,7 +217,7 @@ describe('Game generation HTTP (offline)', () => {
       .expect(401);
     expect(ai.generate).not.toHaveBeenCalled();
   });
-  it('generates three comparison/change questions with real assets, difficulty and per-question voice', async () => {
+  it('generates three comparison/change questions with real assets and per-question voice', async () => {
     const basket = {
       ...assetFixture,
       id: randomUUID(),
@@ -224,56 +226,33 @@ describe('Game generation HTTP (offline)', () => {
       attributes: {},
       tags: [],
     };
-    assets.searchForGeneration.mockResolvedValue([assetFixture, basket]);
-    assets.findForGeneration.mockResolvedValue([assetFixture, basket]);
-    ai.generate.mockImplementation(async (input) => ({
-      requestId: input.requestId,
-      model: 'fixture',
-      gameContent: {
-        schemaVersion: 1,
-        gameType: 'QUANTITY_COMPARISON_CHANGE',
-        instruction: 'Ba màn',
-        instructions: 'Cùng bé chơi',
-        items: [{ id: 'ball', assetId: assetFixture.id }],
-        basketAssetId: basket.id,
-        completionRule: 'ALL_QUESTIONS_COMPLETED',
-        questions: [
-          {
-            id: 'compare',
-            mode: 'COMPARE',
-            assetId: assetFixture.id,
-            initialCount: 3,
-            targetCount: 5,
-            instruction: 'So sánh',
-          },
-          {
-            id: 'add',
-            mode: 'ADD',
-            assetId: assetFixture.id,
-            initialCount: 2,
-            targetCount: 6,
-            instruction: 'Thêm',
-          },
-          {
-            id: 'remove',
-            mode: 'REMOVE',
-            assetId: assetFixture.id,
-            initialCount: 7,
-            targetCount: 0,
-            instruction: 'Bớt',
-          },
-        ],
-      },
-    }));
+    const ball = {
+      ...assetFixture,
+      attributes: { category: 'TOY', variant: 'NORMAL' },
+    };
+    assets.findActiveByCategories.mockResolvedValue([ball, basket]);
+    assets.searchForGeneration.mockResolvedValue([basket]);
+    assets.findForGeneration.mockResolvedValue([ball, basket]);
     const response = await request(app.getHttpServer())
       .post(base)
       .auth(token, { type: 'bearer' })
       .send({
         gameType: 'QUANTITY_COMPARISON_CHANGE',
-        prompt: 'bóng',
-        comparisonDifficulty: 'HARD',
+        prompt: 'So sánh, thêm, bớt',
+        comparisonChange: {
+          questions: [
+            { mode: 'COMPARE', assetId: ball.id, initialCount: 3, targetCount: 5 },
+            { mode: 'ADD', assetId: ball.id, initialCount: 2, targetCount: 6 },
+            { mode: 'REMOVE', assetId: ball.id, initialCount: 7, targetCount: 0 },
+          ],
+        },
       })
       .expect(200);
+    expect(ai.generate).not.toHaveBeenCalled();
+    expect(response.body.data.generation).toMatchObject({
+      model: 'deterministic',
+      attempts: 0,
+    });
     expect(
       comparisonChangeSchema
         .parse(response.body.data.gameContent)
@@ -283,7 +262,8 @@ describe('Game generation HTTP (offline)', () => {
       'không',
     );
     expect(response.body.data.generation.preview.token).toBeTruthy();
-    expect(ai.generate.mock.calls[0][0].comparisonDifficulty).toBe('HARD');
+    // Difficulty is chosen by the adult after the preview; generation never calls the model.
+    expect(response.body.data.gameContent).not.toHaveProperty('difficulty');
   });
   it.each(['ROLE_ADMIN', 'ROLE_TEACHER'] as const)(
     'allows %s with GENERATE without READ_GAME_ASSETS',

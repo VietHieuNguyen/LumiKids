@@ -4,6 +4,7 @@ import { ClassroomsModule } from '../classrooms/classrooms.module.js';
 import { CurriculumModule } from '../curriculum/curriculum.module.js';
 import { GameAssetModule } from '../game-assets/game-asset.module.js';
 import { GameGenerationModule } from '../game-generation/game-generation.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { GameLibraryController } from './game-library.controller.js';
 import { GameLibraryRepository } from './game-library.repository.js';
 import { GameLibraryService } from './game-library.service.js';
@@ -20,6 +21,7 @@ import { AdminAssignmentsController } from './admin-assignments.controller.js';
     GameAssetModule,
     GameGenerationModule,
     ClassroomsModule,
+    NotificationsModule,
   ],
   controllers: [
     GameLibraryController,
