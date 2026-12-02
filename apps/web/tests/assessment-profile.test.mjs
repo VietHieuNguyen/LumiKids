@@ -108,3 +108,25 @@ test("history LEVEL_0 also hides a zero score and uses a neutral label", () => {
   assert.match(html, /Chưa đủ dữ liệu/);
   assert.doesNotMatch(html, /0%|Mức 0/);
 });
+
+test("dims out-of-scope criteria 50 and 52 in standard 17 and excludes them from the in-scope count", () => {
+  const criterion51 = { ...criterion, criterionCode: "51", level: "LEVEL_2", scoreCS: 52.87 };
+  const skill17 = { ...zero, skillCode: "17", ruleVersion: ruleVersions.skillState, level: "LEVEL_2", scoreSS: 52.87, criterionCount: 1 };
+  const withSkill17 = { ...profile, skills: [skill17], criteria: [criterion51] };
+  const overview = render({ ...empty, profiles: [withSkill17] });
+  assert.match(overview, /1 \/ 1 chỉ số có bằng chứng/);
+  assert.doesNotMatch(overview, /1 \/ 3 chỉ số có bằng chứng/);
+
+  const overview3to4 = render({ ...empty, profiles: [{ ...withSkill17, ageGroup: "3-4" }] });
+  assert.match(overview3to4, /0 \/ 4 chỉ số có bằng chứng/);
+
+  const detail = renderToStaticMarkup(createElement(SkillDetail, { skillCode: "17", profile: withSkill17 }));
+  assert.equal(detail.match(/data-out-of-scope="true"/g)?.length, 2);
+  assert.equal(detail.match(/Ngoài phạm vi đánh giá/g)?.length, 2);
+  assert.match(detail, /opacity-55/);
+  assert.match(detail, /Chỉ số 51/);
+  assert.match(detail, /52,87%/);
+  assert.match(detail, /Chỉ số 50 và 52 ngoài phạm vi đánh giá tự động/);
+  assert.doesNotMatch(detail, /Chưa đủ dữ liệu/);
+  assert.doesNotMatch(detail, /Chưa có lượt chơi phù hợp/);
+});
