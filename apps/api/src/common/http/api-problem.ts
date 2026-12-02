@@ -58,6 +58,14 @@ const problems = {
     422,
     'Chế độ hoặc đồ vật đã chọn chưa hợp lệ. Hãy chọn 1–20 đồ vật phù hợp (chế độ Kết hợp từ 2 câu trở lên cần cả hình phẳng và hình khối).',
   ],
+  MATCHING_ASSETS_INSUFFICIENT: [
+    422,
+    'Kho học liệu hiện chưa đủ ít nhất 2 học liệu có ảnh bóng tương ứng.',
+  ],
+  MATCHING_PICK_INVALID: [
+    422,
+    'Hãy chọn từ 2 đến 10 học liệu có bóng hợp lệ để tạo trò chơi ghép cặp.',
+  ],
   TIME_SEQUENCE_ASSETS_INSUFFICIENT: [
     422,
     'Kho chưa đủ tranh hoạt động hằng ngày (cần ít nhất ba tranh khác nhau) cho trò thứ tự thời gian. Hãy nhờ quản trị viên bổ sung học liệu.',

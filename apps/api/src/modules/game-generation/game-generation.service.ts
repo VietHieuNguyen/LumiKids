@@ -1,5 +1,10 @@
 import { composeClassificationPick } from './classification-pick-composition.js';
 import {
+  MATCHING_ASSET_CATEGORIES,
+  composeMatchingShadowGame,
+  resolveShadowPairs,
+} from './matching-pick-composition.js';
+import {
   COMPARISON_ASSET_CATEGORIES,
   comparisonAssetCategory,
   composeComparisonChange,
@@ -151,6 +156,9 @@ export class GameGenerationService {
       // Chỉ số 45 (Nhận biết hình), mode and objects picked by the adult: never calls the model.
       if (input.gameType === 'SHAPE_RECOGNITION')
         return await this.composeShapeGame(user, input, requestId);
+      // Ghép cặp bóng: items picked by the adult paired deterministically with their unique shadows.
+      if (input.gameType === 'MATCHING')
+        return await this.composeMatchingGame(user, input, requestId);
       if (input.gameType === 'CLOCK_TIME')
         return this.composeClockGame(input, requestId);
       // Chỉ số 48, stages edited by the adult: rebuilt by rules, no model call.
@@ -465,6 +473,92 @@ export class GameGenerationService {
       ).length
     )
       throw new ApiProblem('ASSETS_CHANGED');
+    return {
+      gameType: input.gameType,
+      gameContent: content,
+      generation: {
+        requestId,
+        model: 'deterministic',
+        attempts: 0,
+        reviewRequired: true,
+        warnings: [],
+        validatedAt: new Date().toISOString(),
+      },
+    };
+  }
+
+  /** ACTIVE shadow-paired library assets for deterministic MATCHING (Ghép cặp bóng). */
+  async matchingAssetChoices(user: Principal) {
+    if (
+      !buildAbility(user).can('GENERATE_GAME_CONTENT', 'GameContentGeneration')
+    )
+      throw new ForbiddenException();
+    const rows = await this.assets.generationCategoryAssets(
+      user,
+      MATCHING_ASSET_CATEGORIES,
+      300,
+    );
+    const pairs = resolveShadowPairs(rows);
+    return Promise.all(
+      pairs.map(async ({ source, shadow, category }) => ({
+        id: source.id,
+        name: source.name,
+        objectType: source.objectType,
+        category,
+        shadowId: shadow.id,
+        shadowName: shadow.name,
+        image: await this.assets
+          .generatedPreviewReadUrl(user, source.id)
+          .catch(() => null),
+        shadowImage: await this.assets
+          .generatedPreviewReadUrl(user, shadow.id)
+          .catch(() => null),
+      })),
+    );
+  }
+
+  /** Deterministic shadow-matching game: pairs each picked item with its unique shadow, no AI. */
+  private async composeMatchingGame(
+    user: Principal,
+    input: GenerateGameInput,
+    requestId: string,
+  ) {
+    const rows = await this.assets.generationCategoryAssets(
+      user,
+      MATCHING_ASSET_CATEGORIES,
+      300,
+    );
+    const seed = createHash('sha256').update(requestId).digest('hex');
+    const content = composeMatchingShadowGame(
+      input.matching,
+      rows,
+      seededRandom(seed),
+    );
+    const current = await this.assets.generationAssets(
+      user,
+      getGameContentAssetIds(content),
+    );
+    if (getGameContentAssetIssues(content, current).length)
+      throw new ApiProblem('ASSETS_CHANGED');
+    const currentPairs = new Map(
+      resolveShadowPairs(current).map((pair) => [pair.source.id, pair.shadow.id]),
+    );
+    const sourceById = new Map(
+      content.sourceItems.map((item) => [item.id, item.assetId]),
+    );
+    const targetById = new Map(
+      content.targetItems.map((item) => [item.id, item.assetId]),
+    );
+    for (const pair of content.pairs) {
+      const sourceAssetId = sourceById.get(pair.sourceId);
+      const targetAssetId = targetById.get(pair.targetId);
+      if (
+        !sourceAssetId ||
+        !targetAssetId ||
+        currentPairs.get(sourceAssetId) !== targetAssetId
+      )
+        throw new ApiProblem('ASSETS_CHANGED');
+    }
     return {
       gameType: input.gameType,
       gameContent: content,

@@ -103,6 +103,15 @@ export class GameGenerationController {
     return this.generation.shapeAssetChoices(user);
   }
 
+  /** ACTIVE shadow-paired library assets for deterministic MATCHING (Ghép cặp bóng). */
+  @Get('matching-assets')
+  @Permissions('GENERATE_GAME_CONTENT')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  matchingAssets(@CurrentUser() user: Principal) {
+    return this.generation.matchingAssetChoices(user);
+  }
+
   @Post('preview-assets/:id/read-url')
   @HttpCode(200)
   @Permissions('GENERATE_GAME_CONTENT')
