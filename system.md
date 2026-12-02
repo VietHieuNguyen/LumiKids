@@ -84,7 +84,7 @@ Hệ thống vận hành theo vòng lặp giáo dục thông minh khép kín, g�
     6. Cá nhân hóa: Hệ thống cập nhật Child Development Profile (FR-4.1); Adaptive Learning Engine điều chỉnh độ khó và đề xuất hoạt động tiếp theo theo quy tắc tại mục 3.3 (FR-4.2). Dữ liệu tại lớp và tại nhà cùng đóng góp cho trạng thái kỹ năng khi hợp lệ, không chờ giáo viên xác nhận. Kết quả mới hỗ trợ chu kỳ thiết kế và luyện tập tiếp theo.
     7. Chia sẻ: Phụ huynh xem kết quả học tập, nhận hoạt động luyện tập tại nhà và báo cáo có nhận xét giáo viên khi được phát hành (FR-4.3). Quản lý nhà trường xem số liệu tổng hợp trong phạm vi được cấp quyền.
 Luồng gia đình độc lập: Phụ huynh đăng ký, tạo hồ sơ trẻ và lựa chọn lộ trình do hệ thống gợi ý hoặc tự chọn hoạt động phù hợp. Gia đình không bắt buộc có giáo viên, lớp hoặc trường. Trẻ chơi, lưu log, nhận kết quả và cập nhật thích ứng theo cùng quy tắc của hệ thống.
-Luồng liên kết lớp: Giáo viên tạo lớp và liên kết mời có mã bí mật; phụ huynh đăng nhập, chọn hồ sơ trẻ và gửi yêu cầu. Sau khi kiểm tra quan hệ, giáo viên xác nhận liên kết phụ huynh-trẻ-lớp. Phụ huynh xác nhận phạm vi chia sẻ dữ liệu học tập trước khi quyền truy cập có hiệu lực. Hồ sơ hiện có được tiếp tục sử dụng; hồ sơ trùng chỉ hợp nhất khi các bên có quyền xác nhận, không tự ghép theo tên hoặc ngày sinh.
+Luồng liên kết lớp: Quản trị viên tạo lớp và phân công giáo viên phụ trách; giáo viên tạo liên kết mời có mã bí mật cho lớp được phân công; phụ huynh đăng nhập, chọn hồ sơ trẻ và gửi yêu cầu. Sau khi kiểm tra quan hệ, giáo viên xác nhận liên kết phụ huynh-trẻ-lớp. Phụ huynh xác nhận phạm vi chia sẻ dữ liệu học tập trước khi quyền truy cập có hiệu lực. Hồ sơ hiện có được tiếp tục sử dụng; hồ sơ trùng chỉ hợp nhất khi các bên có quyền xác nhận, không tự ghép theo tên hoặc ngày sinh.
 3.2. Quy tắc nghiệp vụ 
 Mã	Quy tắc nghiệp vụ
 BR-01	Một trẻ có một studentId chuẩn; có thể không thuộc lớp hoặc thuộc tối đa một lớp đang hoạt động tại một thời điểm. Lịch sử chuyển lớp được bảo toàn.
@@ -116,7 +116,7 @@ Xác nhận và lịch sử: Kết quả tự động (ScoreCE, CriterionState, 
 4. YÊU CẦU CHỨC NĂNG CHI TIẾT
 4.1. Module 1 - Quản lý người dùng và lớp học
 FR-1.1 Đăng nhập và phân quyền
-Đăng ký, đăng nhập bằng tài khoản hợp lệ; kiểm tra quyền ở cả giao diện và API. Phụ huynh được đăng ký để sử dụng độc lập; giáo viên được tạo lớp cá nhân, không bắt buộc gắn trường. Vai trò quản lý/Admin do người có quyền cấp.
+Đăng ký, đăng nhập bằng tài khoản hợp lệ; kiểm tra quyền ở cả giao diện và API. Phụ huynh được đăng ký để sử dụng độc lập; tài khoản giáo viên và lớp học do quản trị viên tạo và phân công phụ trách. Vai trò quản lý/Admin do người có quyền cấp.
 AC-01: Tài khoản hợp lệ chuyển đúng dashboard trong ≤2 giây.
 AC-02: Sai mật khẩu 5 lần trong 15 phút khóa tạm 15 phút; Admin có thể mở khóa và ghi nhật ký.
 AC-03: Không đủ quyền bị từ chối tại API, không chỉ ẩn nút.
@@ -127,8 +127,8 @@ Tạo, cập nhật, tra cứu hồ sơ cơ bản của trẻ.
 AC-01. Tạo thành công khi đủ trường bắt buộc (tên hiển thị, ngày sinh hợp lệ); lớp không bắt buộc. Mỗi trẻ có một studentId chuẩn; tham gia/rời lớp không làm đổi định danh hoặc mất lịch sử.
 AC-02. Phụ huynh quản lý hồ sơ thuộc quan hệ chăm sóc đang hiệu lực; giáo viên chỉ truy cập trẻ thuộc lớp phụ trách và phạm vi chia sẻ đã xác nhận. Hồ sơ trùng không được ghép tự động theo tên hoặc ngày sinh.
 FR-1.3 Quản lý lớp học
-Tạo lớp, phân giáo viên phụ trách, xếp trẻ theo độ tuổi.
-AC-01. Lớp phải có giáo viên phụ trách hợp lệ mới tạo được; trường là thông tin tùy chọn đối với lớp cá nhân.
+Quản trị viên (Admin) tạo lớp, phân công giáo viên phụ trách và xếp trẻ theo độ tuổi.
+AC-01. Chỉ Quản trị viên mới có quyền tạo lớp học; mỗi lớp phải được phân công ít nhất một giáo viên phụ trách hợp lệ ngay khi tạo. Giáo viên không tự tạo lớp mà chỉ quản lý các lớp được phân công.
 AC-02. Không xóa được lớp còn trẻ đang thuộc lớp đó.
 FR-1.4 Quản lý tài khoản phụ huynh
 Liên kết tài khoản phụ huynh với hồ sơ trẻ.
