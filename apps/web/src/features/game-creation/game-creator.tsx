@@ -97,7 +97,7 @@ export function GameCreator({
   const spatialPosition = useMemo(() => ({ questions: spatialQuestions.map(({ animalAssetId, zoneId }) => ({ animalAssetId, zoneId })) }), [spatialQuestions]);
   const measurementAssets = useMeasurementAssets(api, gameType === "NON_STANDARD_MEASUREMENT");
   const referenceAssets = useReferenceAssets(api, gameType === "CLASSIFICATION" || gameType === "MATCHING");
-  const [classificationRows, setClassificationRows] = useState<ClassificationPickDraft[]>([{ id: "p1", animalAssetId: "", environmentAssetId: "" }, { id: "p2", animalAssetId: "", environmentAssetId: "" }]);
+  const [classificationRows, setClassificationRows] = useState<ClassificationPickDraft[]>([{ id: "p1", animalAssetId: "", environmentAssetIds: [] }, { id: "p2", animalAssetId: "", environmentAssetIds: [] }]);
   const classification = useMemo(() => classificationPickOptions(classificationRows), [classificationRows]);
   const [quantity,setQuantity] = useState<QuantityOptions>({mode:"MERGE",fruits:[{name:"táo",available:2,required:1},{name:"dâu tây",available:1,required:1},{name:"cam",available:4,required:3}],splitCounts:[2,3]});
   const [prompt, setPrompt] = useState("");

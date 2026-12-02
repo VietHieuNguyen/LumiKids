@@ -185,11 +185,14 @@ for (const name of ["counting", "matching", "classification"]) {
               items: [
                 {
                   animalAssetId: "51000000-0000-4000-8000-000000000001",
-                  environmentAssetId: "51000000-0000-4000-8000-000000000010",
+                  environmentAssetIds: ["51000000-0000-4000-8000-000000000010"],
                 },
                 {
                   animalAssetId: "51000000-0000-4000-8000-000000000002",
-                  environmentAssetId: "51000000-0000-4000-8000-000000000011",
+                  environmentAssetIds: [
+                    "51000000-0000-4000-8000-000000000010",
+                    "51000000-0000-4000-8000-000000000011",
+                  ],
                 },
               ],
             },
