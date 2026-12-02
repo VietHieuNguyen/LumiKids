@@ -555,24 +555,46 @@ test("creator offers the PATTERN option", () => {
   assert.ok(gameCreationOptions.some((option) => option.type === "PATTERN"));
 });
 
-test("shape recognition requests carry only the prompt; the difficulty is chosen after the preview", async () => {
+test("shape recognition requests carry deterministic mode and objectAssetIds; difficulty is chosen after preview", async () => {
   const { validateGameRequest: validate } = await import("../src/features/game-creation/api.ts");
-  const request = validate({ gameType: "SHAPE_RECOGNITION", prompt: "  Trò chơi hình phẳng qua đồng hồ  " });
-  assert.deepEqual(request, { gameType: "SHAPE_RECOGNITION", prompt: "Trò chơi hình phẳng qua đồng hồ" });
+  const clockId = "00000000-0000-4000-8000-000000000011";
+  const ballId = "00000000-0000-4000-8000-000000000012";
+  const request = validate({
+    gameType: "SHAPE_RECOGNITION",
+    prompt: "Nhận biết hình",
+    shapeRecognition: { mode: "MIXED", objectAssetIds: [clockId, ballId] },
+  });
+  assert.deepEqual(request, {
+    gameType: "SHAPE_RECOGNITION",
+    prompt: "Nhận biết hình",
+    shapeRecognition: { mode: "MIXED", objectAssetIds: [clockId, ballId] },
+  });
+  assert.throws(() => validate({ gameType: "SHAPE_RECOGNITION", prompt: "Nhận biết hình" }), /SHAPE_PICK_INVALID|đồ vật/);
 });
 
 
-test("shape form offers only the three editable prompt cards, no difficulty before the preview", async () => {
-  const { ShapePromptCards, shapePromptSuggestions, ShapeGenerationWarnings } = await import("../src/features/game-creation/shape-options.tsx");
+test("shape form offers three mode cards and visual object picker without difficulty before preview", async () => {
   const options = await import("../src/features/game-creation/shape-options.tsx");
+  const { ShapePickOptionsForm, SHAPE_MODE_CARDS, ShapeGenerationWarnings } = options;
   assert.equal("ShapeDifficultyOptions" in options, false);
-  assert.equal(shapePromptSuggestions.length, 3);
-  const cards = renderToStaticMarkup(React.createElement(ShapePromptCards, { selected: shapePromptSuggestions[2].prompt, onSelect() {} }));
-  for (const title of shapePromptSuggestions.map(item => item.title)) assert.ok(cards.includes(title));
-  assert.equal(cards.match(/aria-pressed="true"/g)?.length, 1);
-  assert.doesNotMatch(cards, /type="radio"|Độ khó/);
-  assert.ok(shapePromptSuggestions[1].prompt.includes("xúc xắc"));
-  assert.ok(shapePromptSuggestions[2].prompt.includes("không cần chia thành hai phần riêng biệt"));
+  assert.equal(SHAPE_MODE_CARDS.length, 3);
+  const assets = [
+    { id: "00000000-0000-4000-8000-000000000011", name: "Đồng hồ treo tường", objectType: "WALL_CLOCK", shape: "CIRCLE", questionMode: "FLAT_SHAPE", fidelity: "EXACT", image: null },
+    { id: "00000000-0000-4000-8000-000000000012", name: "Quả bóng đá", objectType: "SOCCER_BALL", shape: "SPHERE", questionMode: "SOLID_SHAPE", fidelity: "EXACT", image: null },
+  ];
+  const form = renderToStaticMarkup(
+    React.createElement(ShapePickOptionsForm, {
+      assets,
+      value: { mode: "MIXED", objectAssetIds: [assets[0].id] },
+      onChange() {},
+      showErrors: false,
+    }),
+  );
+  for (const card of SHAPE_MODE_CARDS) assert.ok(form.includes(card.title.replace(/&/g, "&amp;")));
+  assert.match(form, /Đồng hồ treo tường/);
+  assert.match(form, /Quả bóng đá/);
+  assert.match(form, /Câu 1/);
+  assert.doesNotMatch(form, /type="radio"|Trung bình/);
   const warnings = renderToStaticMarkup(React.createElement(ShapeGenerationWarnings, { generation: { warnings: ["SHAPE_OBJECTS_UNAVAILABLE", "SHAPE_OBJECTS_SKIPPED", "SHAPE_MIXED_COMPLETED"], unavailableRequests: ["xúc xắc", "viên gạch"] } }));
   assert.match(warnings, /Chưa có học liệu: xúc xắc, viên gạch/);
   assert.match(warnings, /chưa tạo được câu hỏi rõ ràng/);
