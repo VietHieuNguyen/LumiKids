@@ -137,8 +137,8 @@ export class GameGenerationService {
         return await this.composeMeasurementGame(user, input, requestId);
       if (input.gameType === 'SPATIAL_POSITION')
         return await this.composeSpatialGame(user, input, requestId);
-      // Chỉ số 51, animals and environments picked by the adult: no model call.
-      if (input.gameType === 'CLASSIFICATION' && input.classification)
+      // Chỉ số 51, animals and environments picked by the adult: never calls the model.
+      if (input.gameType === 'CLASSIFICATION')
         return await this.composeClassificationGame(user, input, requestId);
       if (input.gameType === 'CLOCK_TIME')
         return this.composeClockGame(input, requestId);

@@ -97,6 +97,10 @@ describe('classification built from picked animals and environments', () => {
       expect(ai.generate).not.toHaveBeenCalled();
       gameAssets.generationAssets.mockResolvedValue(assets.filter((a) => a.id !== fish.id));
       await expect(service.generate(user, input)).rejects.toThrow();
+      await expect(
+        service.generate(user, { gameType: 'CLASSIFICATION', prompt: 'Phân loại' }),
+      ).rejects.toMatchObject({ publicCode: 'CLASSIFICATION_PICK_INVALID' });
+      expect(ai.generate).not.toHaveBeenCalled();
     } finally {
       log.mockRestore();
     }
