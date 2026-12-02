@@ -1,4 +1,6 @@
-import { classificationPickOptionsSchema, spatialOptionsSchema } from "@lumikids/shared";
+import { classificationPickOptionsSchema, comparisonPickOptionsSchema, spatialOptionsSchema } from "@lumikids/shared";
+import { parseComparisonAssetChoices } from "./comparison-assets";
+import type { ComparisonAssetChoice } from "./comparison-assets";
 import { parseMeasurementAssetChoices } from "./measurement-assets";
 import { parseReferenceAssetCatalog } from "./reference-assets";
 import type { ReferenceAssetCatalog } from "./reference-assets";
@@ -33,6 +35,7 @@ export class GameGenerationApiError extends Error {
 }
 const messages: Record<string, string> = {
   CLASSIFICATION_PICK_INVALID: "Chọn 1–10 con vật khác nhau và ít nhất hai môi trường đang hoạt động.",
+  COMPARISON_QUESTION_INVALID: "Một phiên So sánh · Thêm · Bớt chưa hợp lệ. Hãy chọn học liệu đang sử dụng và kiểm tra số lượng 0–10.",
   SPATIAL_ASSETS_INSUFFICIENT: "Cần hộp mở, hộp đóng có metadata không gian và ảnh con vật đang sử dụng.",
   SPATIAL_QUESTION_INVALID: "Con vật hoặc vị trí không còn hợp lệ. Hãy tải lại học liệu và chọn lại.",
   TIME_SEQUENCE_ASSETS_INSUFFICIENT: "Kho chưa đủ ba tranh hoạt động khác nhau. Nhờ quản trị viên bổ sung học liệu hoặc chọn màn chuyến tàu.",
@@ -165,9 +168,16 @@ export function validateGameRequest(
       throw new GameGenerationApiError(messages.TIME_SEQUENCE_STAGES_INVALID, 400, "INVALID_INPUT");
     return { gameType: value.gameType, prompt: "Thứ tự thời gian", timeSequence: { stages: specs } };
   }
-  if(value.gameType === "QUANTITY_COMPARISON_CHANGE") {
+  if (value.gameType === "QUANTITY_COMPARISON_CHANGE") {
+    const options = comparisonPickOptionsSchema.safeParse(value.comparisonChange);
+    if (!options.success)
+      throw new GameGenerationApiError(
+        "Thiết lập 1–5 phiên hợp lệ: chọn học liệu và số lượng 0–10 (Thêm phải tăng, Bớt phải giảm).",
+        400,
+        "INVALID_INPUT",
+      );
     // No difficulty here: the adult chooses it after playing the preview.
-    return {gameType:value.gameType,prompt};
+    return { gameType: value.gameType, prompt: "So sánh, thêm, bớt", comparisonChange: options.data };
   }
   if (value.gameType === "QUANTITY") {
     const parsed=quantityOptionsSchema.safeParse(value.quantity);
@@ -205,7 +215,7 @@ export function parseGeneratedGame(
     typeof meta.attempts !== "number" ||
     !Number.isInteger(meta.attempts) ||
     // Deterministic builders use 0 attempts; TIME_SEQUENCE also supports prompt generation (1–2).
-    ((expectedType === "CLASSIFICATION" || expectedType === "SPATIAL_POSITION" || expectedType === "NON_STANDARD_MEASUREMENT" || expectedType === "CLOCK_TIME" || expectedType === "PATTERN" || expectedType === "QUANTITY")
+    ((expectedType === "CLASSIFICATION" || expectedType === "QUANTITY_COMPARISON_CHANGE" || expectedType === "SPATIAL_POSITION" || expectedType === "NON_STANDARD_MEASUREMENT" || expectedType === "CLOCK_TIME" || expectedType === "PATTERN" || expectedType === "QUANTITY")
       ? meta.attempts !== 0
       : expectedType === "TIME_SEQUENCE" ? meta.attempts < 0 || meta.attempts > 2 : meta.attempts !== 1 && meta.attempts !== 2) ||
     meta.reviewRequired !== true ||
@@ -362,6 +372,13 @@ export class GameGenerationApi {
         throw error;
       return invalidResponse();
     }
+  }
+  async comparisonAssets(signal?: AbortSignal): Promise<ComparisonAssetChoice[]> {
+    const parsed = parseComparisonAssetChoices(
+      await this.request("/comparison-change-assets", undefined, signal, "GET"),
+    );
+    if (!parsed) return invalidResponse();
+    return parsed;
   }
   async generate(
     input: GenerateGameInput,
