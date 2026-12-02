@@ -6,6 +6,7 @@ import type {
   Principal,
 } from '../../common/security/principal.js';
 import type { ClassroomsService } from '../classrooms/classrooms.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import { recipientProgress } from './assignment-progress.js';
 import type {
   AssignmentsRepository,
@@ -112,9 +113,13 @@ function setup() {
       }),
     ),
   };
+  const notifications = {
+    notifyActivityAssigned: vi.fn().mockResolvedValue(1),
+  };
   const service = new AssignmentsService(
     repository as unknown as AssignmentsRepository,
     classrooms as unknown as ClassroomsService,
+    notifications as unknown as NotificationsService,
   );
   service.now = () => at(12);
   // `create` ends with `detail`; it is covered separately.
@@ -147,6 +152,7 @@ function setup() {
     service,
     repository,
     classrooms,
+    notifications,
     classId,
     an,
     binh,
@@ -628,5 +634,73 @@ describe('AssignmentsService — ADAPTIVE (one version per activity per child)',
     await expect(
       service.requireAgeFit([familyVersionId], [an], at(10), ownerId),
     ).resolves.toBeUndefined();
+  });
+
+  it('notifies guardians when a teacher creates a fixed or adaptive assignment, and skips guardian picks', async () => {
+    const { service, repository, notifications, classId, an, binh, v1 } = setup();
+    const assignmentId = randomUUID();
+    repository.create.mockResolvedValue(assignmentId);
+
+    await service.create(teacher, classId, {
+      title: 'Luyện đếm',
+      note: '',
+      dueAt: at(15).toISOString(),
+      versionIds: [v1],
+      target: { type: 'CHILDREN', childIds: [an, binh] },
+    });
+
+    expect(notifications.notifyActivityAssigned).toHaveBeenCalledTimes(1);
+    const fixedCall = notifications.notifyActivityAssigned.mock.calls[0][0];
+    expect(fixedCall.assignmentId).toBe(assignmentId);
+    expect(fixedCall.title).toBe('Luyện đếm');
+    expect(fixedCall.childGameCounts).toEqual(
+      new Map([
+        [an, 1],
+        [binh, 1],
+      ]),
+    );
+
+    notifications.notifyActivityAssigned.mockClear();
+    const activityId = randomUUID();
+    await service.createAdaptive({
+      source: 'TEACHER',
+      classId,
+      createdBy: teacher.userId,
+      title: 'Theo năng lực',
+      note: '',
+      opensAt: at(12),
+      dueAt: null,
+      targetType: 'CHILDREN',
+      targetLabel: '2 trẻ',
+      childIds: [an, binh],
+      activityIds: [activityId],
+      allocations: [
+        { childId: an, activityId, versionId: v1, targetDifficulty: 'EASY', chosenBy: 'SYSTEM', reason: '' },
+        { childId: binh, activityId, versionId: null, targetDifficulty: 'HARD', chosenBy: 'SYSTEM', reason: '' },
+      ],
+    });
+    expect(notifications.notifyActivityAssigned).toHaveBeenCalledTimes(1);
+    expect(notifications.notifyActivityAssigned.mock.calls[0][0].childGameCounts).toEqual(
+      new Map([[an, 1]]),
+    );
+
+    notifications.notifyActivityAssigned.mockClear();
+    await service.createAdaptive({
+      source: 'GUARDIAN',
+      classId: null,
+      createdBy: randomUUID(),
+      title: 'Tự chọn ở nhà',
+      note: '',
+      opensAt: at(12),
+      dueAt: null,
+      targetType: 'CHILDREN',
+      targetLabel: 'Phụ huynh chọn',
+      childIds: [an],
+      activityIds: [activityId],
+      allocations: [
+        { childId: an, activityId, versionId: v1, targetDifficulty: 'EASY', chosenBy: 'SYSTEM', reason: '' },
+      ],
+    });
+    expect(notifications.notifyActivityAssigned).not.toHaveBeenCalled();
   });
 });

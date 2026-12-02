@@ -1,0 +1,152 @@
+import { NotFoundException } from '@nestjs/common';
+import { describe, expect, it, vi } from 'vitest';
+import type { Principal } from '../../common/security/principal.js';
+import type { NotificationsRepository } from './notifications.repository.js';
+import { NotificationsService } from './notifications.service.js';
+
+const guardian: Principal = {
+  userId: '11111111-1111-4111-8111-111111111111',
+  email: 'parent@example.com',
+  fullName: 'Phụ huynh An',
+  phone: '',
+  address: '',
+  status: 'ACTIVE',
+  roles: ['ROLE_GUARDIAN'],
+  permissions: ['MANAGE_FAMILY'],
+};
+
+function makeService() {
+  const repository = {
+    findActiveGuardianLinks: vi.fn(),
+    findAssignmentMeta: vi.fn(),
+    createManyIgnoreDuplicates: vi.fn(),
+    listForUser: vi.fn(),
+    markRead: vi.fn(),
+    markAllRead: vi.fn(),
+  };
+  const service = new NotificationsService(repository as unknown as NotificationsRepository);
+  service.now = () => new Date('2026-12-03T08:00:00.000Z');
+  return { service, repository };
+}
+
+describe('NotificationsService', () => {
+  it('creates deduplicated notifications for all active linked guardians and skips children with 0 games', async () => {
+    const { service, repository } = makeService();
+    const assignmentId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const childA = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1';
+    const childSkipped = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2';
+    const guardian1 = '11111111-1111-4111-8111-111111111111';
+    const guardian2 = '11111111-1111-4111-8111-111111111112';
+
+    repository.findActiveGuardianLinks.mockResolvedValue([
+      { guardianId: guardian1, childId: childA },
+      { guardianId: guardian2, childId: childA },
+    ]);
+    repository.findAssignmentMeta.mockResolvedValue({
+      assignmentId,
+      title: 'Ôn tập hình khối',
+      dueAt: new Date('2026-12-05T10:00:00.000Z'),
+      classroom: { className: 'Lá 1' },
+      creator: { fullName: 'Cô Minh' },
+    });
+    repository.createManyIgnoreDuplicates.mockResolvedValue(2);
+
+    const count = await service.notifyActivityAssigned({
+      assignmentId,
+      title: 'Ôn tập hình khối',
+      dueAt: new Date('2026-12-05T10:00:00.000Z'),
+      childGameCounts: new Map([
+        [childA, 3],
+        [childSkipped, 0],
+      ]),
+    });
+
+    expect(count).toBe(2);
+    expect(repository.findActiveGuardianLinks).toHaveBeenCalledWith([childA]);
+    const rows = repository.createManyIgnoreDuplicates.mock.calls[0][0];
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({
+      userId: guardian1,
+      childId: childA,
+      assignmentId,
+      type: 'ACTIVITY_ASSIGNED',
+      title: 'Bài giao mới: Ôn tập hình khối',
+      targetUrl: `/family/children/${childA}?assignment=${assignmentId}`,
+      dedupeKey: `assignment:${assignmentId}:guardian:${guardian1}:child:${childA}`,
+      deliveryStatus: 'DELIVERED',
+      attempts: 1,
+    });
+    expect(rows[0].body).toContain('Cô Minh');
+    expect(rows[0].body).toContain('Lá 1');
+    expect(rows[0].body).toContain('3 trò chơi');
+    expect(rows[1].dedupeKey).toBe(
+      `assignment:${assignmentId}:guardian:${guardian2}:child:${childA}`,
+    );
+  });
+
+  it('swallows unexpected repository errors so teacher assignment creation never fails', async () => {
+    const { service, repository } = makeService();
+    repository.findActiveGuardianLinks.mockRejectedValue(new Error('DB transient error'));
+
+    const count = await service.notifyActivityAssigned({
+      assignmentId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      title: 'Đếm số',
+      dueAt: null,
+      childGameCounts: new Map([['cccccccc-cccc-4ccc-8ccc-ccccccccccc1', 1]]),
+    });
+
+    expect(count).toBe(0);
+  });
+
+  it('lists notifications with unsealed childName and unread count for the signed-in guardian', async () => {
+    const { service, repository } = makeService();
+    repository.listForUser.mockResolvedValue({
+      items: [
+        {
+          notificationId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+          type: 'ACTIVITY_ASSIGNED',
+          childId: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1',
+          child: { childId: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1', fullName: 'Nguyễn Minh An' },
+          assignmentId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          title: 'Bài giao mới: Đếm số',
+          body: 'Giáo viên Cô Minh (Lá 1) vừa giao 2 trò chơi.',
+          targetUrl:
+            '/family/children/cccccccc-cccc-4ccc-8ccc-ccccccccccc1?assignment=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          deliveryStatus: 'DELIVERED',
+          attempts: 1,
+          deliveredAt: new Date('2026-12-03T07:55:00.000Z'),
+          readAt: null,
+          createdAt: new Date('2026-12-03T07:55:00.000Z'),
+        },
+      ],
+      unreadCount: 1,
+    });
+
+    const result = await service.listForGuardian(guardian, 20);
+    expect(repository.listForUser).toHaveBeenCalledWith(guardian.userId, 20);
+    expect(result.unreadCount).toBe(1);
+    expect(result.items[0].childName).toBe('Nguyễn Minh An');
+    expect(result.items[0].readAt).toBeNull();
+  });
+
+  it('throws 404 when marking a notification that does not belong to the guardian', async () => {
+    const { service, repository } = makeService();
+    repository.markRead.mockResolvedValue(null);
+
+    await expect(
+      service.markRead(guardian, 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('marks all unread notifications for the guardian as read', async () => {
+    const { service, repository } = makeService();
+    repository.markAllRead.mockResolvedValue(3);
+
+    const res = await service.markAllRead(guardian);
+    expect(res).toEqual({ updatedCount: 3 });
+    expect(repository.markAllRead).toHaveBeenCalledWith(
+      guardian.userId,
+      new Date('2026-12-03T08:00:00.000Z'),
+    );
+  });
+});

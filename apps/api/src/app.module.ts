@@ -17,6 +17,7 @@ import { AdminOverviewModule } from './modules/admin-overview/admin-overview.mod
 import { FamilyModule } from './modules/family/family.module.js';
 import { SupportAccessModule } from './modules/support-access/support-access.module.js';
 import { LessonPlansModule } from './modules/lesson-plans/lesson-plans.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { SiteSettingsModule } from './modules/site-settings/site-settings.module.js';
 import { apiEnvFiles } from './common/config/env-files.js';
 import {
@@ -44,6 +45,7 @@ import {
     FamilyModule,
     SupportAccessModule,
     LessonPlansModule,
+    NotificationsModule,
     SiteSettingsModule,
   ],
   controllers: [AppController],

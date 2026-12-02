@@ -82,6 +82,7 @@ model User {
   editedPlans            LessonPlan[]         @relation("LessonPlanEditor")
   childLoginLocksCreated ChildLoginLock[]     @relation("ChildLoginLockLockedBy")
   childLoginLocksLifted  ChildLoginLock[]     @relation("ChildLoginLockUnlockedBy")
+  notifications          Notification[]
 }
 
 /// Teacher profile of a User holding ROLE_TEACHER (system.md data dictionary: Teacher extends User).
@@ -245,6 +246,7 @@ model Child {
   skillStates        SkillState[]
   profiles           ChildDevelopmentProfile[]
   adaptiveStates     AdaptiveState[]
+  notifications      Notification[]
 }
 
 model SchoolYear {
@@ -875,8 +877,9 @@ model ActivityAssignment {
   createdAt    DateTime                     @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime                     @updatedAt @db.Timestamptz(3)
   items        ActivityAssignmentItem[]
-  recipients   ActivityRecipient[]
-  activities   ActivityAssignmentActivity[]
+  recipients    ActivityRecipient[]
+  activities    ActivityAssignmentActivity[]
+  notifications Notification[]
 
   @@index([classId, opensAt])
   @@index([source, createdBy])
@@ -1146,4 +1149,38 @@ model ChildLoginLock {
   unlockedBy   User?     @relation("ChildLoginLockUnlockedBy", fields: [unlockedById], references: [userId], onDelete: Restrict)
 
   @@index([childId, unlockedAt])
+}
+
+enum NotificationType {
+  ACTIVITY_ASSIGNED
+}
+
+enum NotificationDeliveryStatus {
+  DELIVERED
+  FAILED
+}
+
+/// In-app web notification for a guardian when a teacher assigns an activity to their child (FR-4.3 / FR-5.3 AC-04).
+/// Child PII is never stored in title/body; childName is read and unsealed via the Child relation.
+model Notification {
+  notificationId String                     @id @default(uuid()) @db.Uuid
+  userId         String                     @db.Uuid
+  user           User                       @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  childId        String                     @db.Uuid
+  child          Child                      @relation(fields: [childId], references: [childId], onDelete: Cascade)
+  assignmentId   String?                    @db.Uuid
+  assignment     ActivityAssignment?        @relation(fields: [assignmentId], references: [assignmentId], onDelete: SetNull)
+  type           NotificationType           @default(ACTIVITY_ASSIGNED)
+  title          String                     @db.VarChar(200)
+  body           String                     @db.VarChar(500)
+  targetUrl      String                     @db.VarChar(300)
+  dedupeKey      String                     @unique @db.VarChar(180)
+  deliveryStatus NotificationDeliveryStatus @default(DELIVERED)
+  attempts       Int                        @default(1)
+  deliveredAt    DateTime?                  @db.Timestamptz(3)
+  readAt         DateTime?                  @db.Timestamptz(3)
+  createdAt      DateTime                   @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, readAt, createdAt])
+  @@index([childId])
 }
