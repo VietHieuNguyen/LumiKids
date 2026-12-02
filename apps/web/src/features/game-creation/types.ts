@@ -17,6 +17,8 @@ export interface GenerateGameInput {
   classification?: import("@lumikids/shared").ClassificationPickOptions;
   /** QUANTITY_COMPARISON_CHANGE built from 1–5 adult-configured rounds, no AI call. */
   comparisonChange?: import("@lumikids/shared").ComparisonPickOptions;
+  /** SHAPE_RECOGNITION built from picked mode and 1–20 everyday objects, no AI call. */
+  shapeRecognition?: import("@lumikids/shared").ShapePickOptions;
   spatialPosition?: { questions: import("@lumikids/shared").SpatialQuestionSpec[] };
   timeSequence?: { stages: import("@lumikids/shared").TimeSequenceStageSpec[] };
   /** PATTERN only: the rules and number of sequences the adult chose. */
