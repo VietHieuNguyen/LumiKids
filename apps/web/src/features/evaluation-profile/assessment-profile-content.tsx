@@ -17,6 +17,23 @@ type Breakdown = Profile["criteria"][number]["evidenceBreakdown"];
 const percent = new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 2 });
 const emptyReason = "Chưa có lượt chơi phù hợp.";
 
+// Matches backend cognitive-games-v3: CS 50 and CS 52 are excluded from scoring, profile
+// aggregation, trend, and adaptive rules; CS 49 is excluded for the 3-4 age group.
+const ALWAYS_OUT_OF_SCOPE_CRITERIA = new Set(["50", "52"]);
+
+function isOutOfScopeCriterion(criterionCode: string, ageGroup?: string | null): boolean {
+  return (
+    ALWAYS_OUT_OF_SCOPE_CRITERIA.has(criterionCode) ||
+    (criterionCode === "49" && ageGroup === "3-4")
+  );
+}
+
+function outOfScopeReason(criterionCode: string): string {
+  return criterionCode === "49"
+    ? "Ngoài phạm vi chấm ở nhóm 3–4 tuổi."
+    : "Không tham gia tính điểm và đánh giá trong phạm vi hệ thống.";
+}
+
 // Neutral tones only: a low level is shown as "chưa đủ", never as a failing label.
 const levelTone: Record<CriterionLevel, string> = {
   LEVEL_0: "border-line bg-cream text-ink-soft",
@@ -122,6 +139,9 @@ export function AssessmentProfileContent({ data }: { data: AssessmentProfileResp
           const skill = profile?.skills.find((entry) => entry.skillCode === skillCode);
           const level = skill?.level ?? "LEVEL_0";
           const reasons = skill?.insufficientEvidenceReasons ?? [];
+          const inScopeCount = criterions.filter(
+            ({ criterionCode }) => !isOutOfScopeCriterion(criterionCode, profile?.ageGroup),
+          ).length;
           return (
             <article key={skillCode} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-paper p-4">
               <div className="min-w-0">
@@ -134,7 +154,7 @@ export function AssessmentProfileContent({ data }: { data: AssessmentProfileResp
               </div>
               <EvidenceSummary level={level} lastSufficient={skill?.lastSufficient ?? null} reasons={reasons} />
               <p title={skill?.ruleVersion ?? ruleVersionFallback} className="text-xs text-ink-soft">
-                {skill?.criterionCount ?? 0} / {criterions.length} chỉ số có bằng chứng
+                {skill?.criterionCount ?? 0} / {inScopeCount} chỉ số có bằng chứng
               </p>
               <button
                 type="button"
@@ -185,18 +205,37 @@ export function SkillDetail({ skillCode, profile }: { skillCode: string; profile
       <p className="mb-4 text-sm text-ink-soft">{skill.name}</p>
       <ul className="divide-y divide-line">
         {skill.criterions.map(({ criterionCode, description }) => {
-          const criterion = profile?.criteria.find((entry) => entry.criterionCode === criterionCode);
+          const outOfScope = isOutOfScopeCriterion(criterionCode, profile?.ageGroup);
+          const criterion = outOfScope
+            ? undefined
+            : profile?.criteria.find((entry) => entry.criterionCode === criterionCode);
           return (
-            <li key={criterionCode} className="space-y-2 py-3">
+            <li
+              key={criterionCode}
+              data-out-of-scope={outOfScope ? "true" : undefined}
+              className={outOfScope ? "space-y-2 py-3 opacity-55" : "space-y-2 py-3"}
+            >
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold text-ink">Chỉ số {criterionCode}</span>
-                <LevelPill level={criterion?.level ?? "LEVEL_0"} />
-                <span className="text-sm font-medium tabular-nums text-ink">
-                  {criterion?.level === "LEVEL_0" || criterion?.scoreCS === null || criterion?.scoreCS === undefined ? "—" : percent.format(criterion.scoreCS / 100)}
+                <span className={outOfScope ? "text-sm font-semibold text-ink-soft" : "text-sm font-semibold text-ink"}>
+                  Chỉ số {criterionCode}
                 </span>
+                {outOfScope ? (
+                  <span className="inline-flex min-h-7 items-center rounded-full border border-dashed border-line bg-cream px-3 text-xs font-medium text-ink-soft">
+                    Ngoài phạm vi đánh giá
+                  </span>
+                ) : (
+                  <>
+                    <LevelPill level={criterion?.level ?? "LEVEL_0"} />
+                    <span className="text-sm font-medium tabular-nums text-ink">
+                      {criterion?.level === "LEVEL_0" || criterion?.scoreCS === null || criterion?.scoreCS === undefined ? "—" : percent.format(criterion.scoreCS / 100)}
+                    </span>
+                  </>
+                )}
               </div>
               <p className="text-sm text-ink-soft [overflow-wrap:anywhere]">{description}</p>
-              {criterion ? (
+              {outOfScope ? (
+                <p className="text-xs text-ink-soft">{outOfScopeReason(criterionCode)}</p>
+              ) : criterion ? (
                 <>
                   <p className="text-xs text-ink-soft">
                     <span title={criterion.ruleVersion}>{criterion.evidenceSessionCount} phiên · {criterion.evidenceDayCount} ngày · {criterion.evidenceTaskCount} nhiệm vụ</span>
@@ -218,7 +257,7 @@ export function SkillDetail({ skillCode, profile }: { skillCode: string; profile
         <p className="mt-3 text-xs text-ink-soft">Chỉ số 49 ngoài phạm vi chấm ở nhóm 3–4 tuổi.</p>
       )}
       {skillCode === "17" && (
-        <p className="mt-3 text-xs text-ink-soft">Chỉ số 51 chỉ chấm phần phân loại. Chỉ số 52 ngoài phạm vi chấm tự động.</p>
+        <p className="mt-3 text-xs text-ink-soft">Chỉ số 51 chỉ chấm phần phân loại. Chỉ số 50 và 52 ngoài phạm vi đánh giá tự động.</p>
       )}
     </>
   );
