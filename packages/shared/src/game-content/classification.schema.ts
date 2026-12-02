@@ -105,8 +105,8 @@ export function getClassificationCorrectGroupIds(
 /** Most animals a teacher can place in one classification game built from the picker. */
 export const CLASSIFICATION_PICK_MAX_ITEMS = 10;
 /**
- * CLASSIFICATION built without a model: the teacher picks each animal and the environment it
- * belongs to. The chosen environment is the answer; distinct environments become the groups.
+ * CLASSIFICATION built without a model: the teacher picks each animal and one or more environments
+ * it belongs to. Any chosen environment is accepted as right; distinct environments become groups.
  */
 export const classificationPickOptionsSchema = z
   .strictObject({
@@ -114,7 +114,7 @@ export const classificationPickOptionsSchema = z
       .array(
         z.strictObject({
           animalAssetId: gameAssetIdSchema,
-          environmentAssetId: gameAssetIdSchema,
+          environmentAssetIds: z.array(gameAssetIdSchema).min(1).max(10),
         }),
       )
       .min(1)
@@ -124,7 +124,17 @@ export const classificationPickOptionsSchema = z
     const animals = options.items.map((item) => item.animalAssetId);
     if (new Set(animals).size !== animals.length)
       context.addIssue({ code: "custom", path: ["items"], message: "Each animal can be picked once." });
-    if (new Set(options.items.map((item) => item.environmentAssetId)).size < 2)
-      context.addIssue({ code: "custom", path: ["items"], message: "Pick at least two different environments." });
+    const distinctEnvironments = new Set<string>();
+    options.items.forEach((item, index) => {
+      if (new Set(item.environmentAssetIds).size !== item.environmentAssetIds.length)
+        context.addIssue({
+          code: "custom",
+          path: ["items", index, "environmentAssetIds"],
+          message: "Accepted environments for an animal must be unique.",
+        });
+      for (const envId of item.environmentAssetIds) distinctEnvironments.add(envId);
+    });
+    if (distinctEnvironments.size < 2 || distinctEnvironments.size > 10)
+      context.addIssue({ code: "custom", path: ["items"], message: "Pick between two and ten different environments." });
   });
 export type ClassificationPickOptions = z.infer<typeof classificationPickOptionsSchema>;
