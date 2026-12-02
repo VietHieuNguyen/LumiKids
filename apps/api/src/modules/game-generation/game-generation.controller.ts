@@ -94,6 +94,15 @@ export class GameGenerationController {
     return this.generation.comparisonAssetChoices(user);
   }
 
+  /** Verified shape-tagged everyday objects for Chỉ số 45 (Nhận biết hình). */
+  @Get('shape-recognition-assets')
+  @Permissions('GENERATE_GAME_CONTENT')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  shapeAssets(@CurrentUser() user: Principal) {
+    return this.generation.shapeAssetChoices(user);
+  }
+
   @Post('preview-assets/:id/read-url')
   @HttpCode(200)
   @Permissions('GENERATE_GAME_CONTENT')

@@ -54,6 +54,10 @@ const problems = {
     422,
     'Kho chưa đủ học liệu hình phẳng/hình khối đã gắn metadata (hình chuẩn và đồ vật phù hợp) cho yêu cầu này. Hãy chọn đồ vật khác, đổi độ khó hoặc nhờ quản trị viên bổ sung.',
   ],
+  SHAPE_PICK_INVALID: [
+    422,
+    'Chế độ hoặc đồ vật đã chọn chưa hợp lệ. Hãy chọn 1–20 đồ vật phù hợp (chế độ Kết hợp từ 2 câu trở lên cần cả hình phẳng và hình khối).',
+  ],
   TIME_SEQUENCE_ASSETS_INSUFFICIENT: [
     422,
     'Kho chưa đủ tranh hoạt động hằng ngày (cần ít nhất ba tranh khác nhau) cho trò thứ tự thời gian. Hãy nhờ quản trị viên bổ sung học liệu.',
