@@ -195,20 +195,6 @@ export function GuardianFamilyGamesTab({
 
   return (
     <div className="space-y-6">
-      {/* Compact action bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-cream/40 px-4 py-3">
-        <span className="text-xs font-medium text-ink-soft">
-          Kho riêng gia đình · Không tính điểm chỉ số
-        </span>
-        <button
-          type="button"
-          onClick={() => setCreating(true)}
-          className="rounded-full bg-leaf px-4 py-2 text-xs font-bold text-paper transition hover:opacity-90"
-        >
-          + Tạo trò chơi mới
-        </button>
-      </div>
-
       {error && <ErrorBanner message={error} />}
       {familyGames.error && <ErrorBanner message={familyGames.error} onRetry={familyGames.reload} />}
 
@@ -231,6 +217,15 @@ export function GuardianFamilyGamesTab({
 
       {items.length > 0 && (
         <>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setCreating(true)}
+              className="rounded-full bg-leaf px-4 py-2 text-xs font-bold text-paper transition hover:opacity-90"
+            >
+              + Tạo trò mới
+            </button>
+          </div>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {items.map((game) => {
               const isBusy = launchingId === game.versionId;
