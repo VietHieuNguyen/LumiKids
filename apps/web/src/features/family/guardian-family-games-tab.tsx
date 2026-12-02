@@ -12,6 +12,11 @@ import type { GameLibraryApi } from "../game-library/api";
 import { difficultyLabels, gameTypeLabels } from "../game-library/labels";
 import { GameSymbol } from "../game-runtime/components/game-symbol";
 import type { FamilyApi } from "./api";
+import {
+  CatalogPagination,
+  GUARDIAN_CATALOG_PAGE_SIZE,
+  guardianCatalogParams,
+} from "./guardian-catalog-pagination";
 import { GuardianPlayLogList } from "./guardian-play-log";
 
 const DIFFICULTY_STYLES: Record<GameDifficulty, string> = {
@@ -90,6 +95,7 @@ export function GuardianFamilyGamesTab({
   const group: AgeGroup | undefined = groups.data?.find((entry) => ageGroupAccepts(entry, months));
 
   const [creating, setCreating] = useState(false);
+  const [gamesPage, setGamesPage] = useState(1);
   const [historyPage, setHistoryPage] = useState(1);
   const [launchingId, setLaunchingId] = useState<string | null>(null);
   const [archivingId, setArchivingId] = useState<string | null>(null);
@@ -98,16 +104,15 @@ export function GuardianFamilyGamesTab({
   const familyGames = useResource(
     (signal) =>
       library.list(
-        new URLSearchParams({
-          page: "1",
-          pageSize: "48",
-          status: "ACTIVE",
+        guardianCatalogParams({
+          ageGroupId: group?.ageGroupId,
           scope: "FAMILY",
-          ...(group ? { ageGroupId: group.ageGroupId } : {}),
+          page: gamesPage,
+          pageSize: GUARDIAN_CATALOG_PAGE_SIZE,
         }),
         signal,
       ),
-    `guardian-family-games:${group?.ageGroupId ?? "all"}`,
+    `guardian-family-games:${group?.ageGroupId ?? "all"}:${gamesPage}`,
   );
 
   const familyHistory = useResource(
@@ -153,7 +158,11 @@ export function GuardianFamilyGamesTab({
     setError("");
     try {
       await library.status(game.versionId, "ARCHIVED");
-      familyGames.reload();
+      if ((familyGames.data?.items.length ?? 0) <= 1 && gamesPage > 1) {
+        setGamesPage((prev) => Math.max(1, prev - 1));
+      } else {
+        familyGames.reload();
+      }
     } catch (failure) {
       setError(classroomError(failure));
     } finally {
@@ -171,7 +180,11 @@ export function GuardianFamilyGamesTab({
         defaultAgeGroupId={group?.ageGroupId}
         onCancel={() => setCreating(false)}
         onSaved={() => {
-          familyGames.reload();
+          if (gamesPage !== 1) {
+            setGamesPage(1);
+          } else {
+            familyGames.reload();
+          }
           setCreating(false);
         }}
       />
@@ -217,55 +230,66 @@ export function GuardianFamilyGamesTab({
       )}
 
       {items.length > 0 && (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {items.map((game) => {
-            const isBusy = launchingId === game.versionId;
-            return (
-              <li
-                key={game.versionId}
-                className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-paper transition hover:border-leaf hover:shadow-sm"
-              >
-                <button
-                  type="button"
-                  disabled={launchingId !== null}
-                  onClick={() => void playNow(game)}
-                  className="flex flex-1 flex-col text-left disabled:opacity-60"
+        <>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {items.map((game) => {
+              const isBusy = launchingId === game.versionId;
+              return (
+                <li
+                  key={game.versionId}
+                  className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-paper transition hover:border-leaf hover:shadow-sm"
                 >
-                  <div className="relative flex aspect-[16/10] w-full items-center justify-center bg-cream/70">
-                    <FamilyGameCover game={game} library={library} />
-                    <span
-                      className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${DIFFICULTY_STYLES[game.difficulty]}`}
-                    >
-                      {difficultyLabels[game.difficulty]}
-                    </span>
-                  </div>
-                  <div className="flex flex-1 flex-col justify-between gap-2 p-3">
-                    <div>
-                      <p className="line-clamp-2 text-sm font-semibold leading-snug text-ink">
-                        {game.description || game.name}
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-ink-soft">
-                        {gameTypeLabels[game.gameType]}
-                      </p>
+                  <button
+                    type="button"
+                    disabled={launchingId !== null}
+                    onClick={() => void playNow(game)}
+                    className="flex flex-1 flex-col text-left disabled:opacity-60"
+                  >
+                    <div className="relative flex aspect-[16/10] w-full items-center justify-center bg-cream/70">
+                      <FamilyGameCover game={game} library={library} />
+                      <span
+                        className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${DIFFICULTY_STYLES[game.difficulty]}`}
+                      >
+                        {difficultyLabels[game.difficulty]}
+                      </span>
                     </div>
-                    <span className="inline-flex items-center justify-center rounded-xl bg-leaf-soft px-3 py-1.5 text-xs font-bold text-leaf transition group-hover:bg-leaf group-hover:text-paper">
-                      {isBusy ? "Đang mở…" : "Chơi ngay ▶"}
-                    </span>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Ẩn ${game.name}`}
-                  disabled={archivingId === game.versionId}
-                  onClick={() => void archiveGame(game)}
-                  className="absolute left-2 top-2 rounded-full bg-paper/90 px-2 py-0.5 text-[11px] font-medium text-ink-soft shadow-sm hover:text-berry disabled:opacity-40"
-                >
-                  Ẩn
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+                    <div className="flex flex-1 flex-col justify-between gap-2 p-3">
+                      <div>
+                        <p className="line-clamp-2 text-sm font-semibold leading-snug text-ink">
+                          {game.description || game.name}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-ink-soft">
+                          {gameTypeLabels[game.gameType]}
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center justify-center rounded-xl bg-leaf-soft px-3 py-1.5 text-xs font-bold text-leaf transition group-hover:bg-leaf group-hover:text-paper">
+                        {isBusy ? "Đang mở…" : "Chơi ngay ▶"}
+                      </span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Ẩn ${game.name}`}
+                    disabled={archivingId === game.versionId}
+                    onClick={() => void archiveGame(game)}
+                    className="absolute left-2 top-2 rounded-full bg-paper/90 px-2 py-0.5 text-[11px] font-medium text-ink-soft shadow-sm hover:text-berry disabled:opacity-40"
+                  >
+                    Ẩn
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {familyGames.data && (
+            <CatalogPagination
+              page={gamesPage}
+              totalPages={familyGames.data.pagination.totalPages}
+              total={familyGames.data.pagination.total}
+              loading={familyGames.loading}
+              onPage={setGamesPage}
+            />
+          )}
+        </>
       )}
 
       {/* Family game play history (same collapsible log as Results tab) */}
