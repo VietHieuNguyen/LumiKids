@@ -10,6 +10,10 @@ const problems = {
     422,
     'Con vật hoặc môi trường đã chọn chưa hợp lệ. Chọn 1–10 con vật khác nhau, ít nhất hai môi trường, rồi tải lại học liệu nếu cần.',
   ],
+  COMPARISON_QUESTION_INVALID: [
+    422,
+    'Một phiên So sánh · Thêm · Bớt chưa hợp lệ. Hãy chọn học liệu đang sử dụng và kiểm tra số lượng trong phạm vi 0–10.',
+  ],
   SPATIAL_QUESTION_INVALID: [
     422,
     'Con vật hoặc vị trí đã chọn chưa hợp lệ. Hãy tải lại học liệu và chọn lại.',

@@ -85,6 +85,15 @@ export class GameGenerationController {
     return this.generation.referenceAssetCatalog(user);
   }
 
+  /** Countable ACTIVE assets (fruits, animals, school supplies, toys, etc.) for Chỉ số 43. */
+  @Get('comparison-change-assets')
+  @Permissions('GENERATE_GAME_CONTENT')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  comparisonAssets(@CurrentUser() user: Principal) {
+    return this.generation.comparisonAssetChoices(user);
+  }
+
   @Post('preview-assets/:id/read-url')
   @HttpCode(200)
   @Permissions('GENERATE_GAME_CONTENT')

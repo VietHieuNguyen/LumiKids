@@ -1,5 +1,11 @@
 import { composeClassificationPick } from './classification-pick-composition.js';
 import {
+  COMPARISON_ASSET_CATEGORIES,
+  comparisonAssetCategory,
+  composeComparisonChange,
+  isComparisonPickAsset,
+} from './comparison-change-composition.js';
+import {
   composeSpatialPosition,
   SPATIAL_SEARCH_TERMS,
   spatialPool,
@@ -53,7 +59,6 @@ import {
   measurementChoices,
   seededRandom,
 } from './measurement-composition.js';
-import { prepareComparisonVoice } from './comparison-change-validation.js';
 import { composeClock } from './clock-composition.js';
 import {
   SHAPE_SEARCH_TERMS,
@@ -140,6 +145,9 @@ export class GameGenerationService {
       // Chỉ số 51, animals and environments picked by the adult: never calls the model.
       if (input.gameType === 'CLASSIFICATION')
         return await this.composeClassificationGame(user, input, requestId);
+      // Chỉ số 43 (So sánh · Thêm · Bớt), rounds picked by the adult: never calls the model.
+      if (input.gameType === 'QUANTITY_COMPARISON_CHANGE')
+        return await this.composeComparisonChangeGame(user, input, requestId);
       if (input.gameType === 'CLOCK_TIME')
         return this.composeClockGame(input, requestId);
       // Chỉ số 48, stages edited by the adult: rebuilt by rules, no model call.
@@ -157,10 +165,7 @@ export class GameGenerationService {
         input.gameType === 'TIME_SEQUENCE'
           ? await this.timeSequencePool(user)
           : null;
-      const limited =
-        !shapes &&
-        !activities &&
-        input.gameType !== 'QUANTITY_COMPARISON_CHANGE';
+      const limited = !shapes && !activities;
       if (limited) checkRequestedLimits(input.gameType, input.prompt);
       const candidates = shapes
         ? shapes.objects.map((picture) => picture.asset)
@@ -170,27 +175,12 @@ export class GameGenerationService {
               input.prompt,
               await this.assets.generationCandidates(
                 user,
-                searchTerms(
-                  input.gameType === 'QUANTITY_COMPARISON_CHANGE'
-                    ? `${input.prompt} basket`
-                    : input.prompt,
-                ),
+                searchTerms(input.prompt),
               ),
               input.gameType,
             );
       if (limited)
         checkRequestedLimits(input.gameType, input.prompt, candidates);
-      if (
-        input.gameType === 'QUANTITY_COMPARISON_CHANGE' &&
-        !candidates.some((a) => a.objectType === 'BASKET')
-      ) {
-        const basket = (
-          await this.assets.generationCandidates(user, ['basket'])
-        ).find((a) => a.status === 'ACTIVE' && a.objectType === 'BASKET');
-        if (!basket) throw new ApiProblem('ASSETS_INSUFFICIENT');
-        if (candidates.length >= 40) candidates.pop();
-        candidates.push(toCandidate(basket));
-      }
       const responseSchema = gameResponseSchema(
         input.gameType,
         candidates.map((asset) => asset.id),
@@ -290,9 +280,7 @@ export class GameGenerationService {
             throw new AiClientError('AI_OUTPUT_INVALID', true);
           }
           const voiced = gameContentSchema.safeParse(
-            validation.content.gameType === 'QUANTITY_COMPARISON_CHANGE'
-              ? prepareComparisonVoice(validation.content, candidates)
-              : prepareVoiceInstructions(validation.content),
+            prepareVoiceInstructions(validation.content),
           );
           if (!voiced.success) {
             validationErrors = ['VOICE_INSTRUCTION_INVALID'];
@@ -608,6 +596,35 @@ export class GameGenerationService {
     return { animals, environments };
   }
 
+  /** Countable ACTIVE assets (fruits, animals, school supplies, toys, etc.) for Chỉ số 43. */
+  async comparisonAssetChoices(user: Principal) {
+    if (
+      !buildAbility(user).can('GENERATE_GAME_CONTENT', 'GameContentGeneration')
+    )
+      throw new ForbiddenException();
+    const rows = (
+      await this.assets.generationCategoryAssets(
+        user,
+        COMPARISON_ASSET_CATEGORIES,
+        240,
+      )
+    )
+      .filter(isComparisonPickAsset)
+      .sort((a, b) => a.name.localeCompare(b.name, 'vi'))
+      .slice(0, 120);
+    return Promise.all(
+      rows.map(async (row) => ({
+        id: row.id,
+        name: row.name,
+        objectType: row.objectType,
+        category: comparisonAssetCategory(row) ?? 'OBJECT',
+        image: await this.assets
+          .generatedPreviewReadUrl(user, row.id)
+          .catch(() => null),
+      })),
+    );
+  }
+
   /** Re-reads the chosen pictures so an edit or deactivation in the meantime is rejected. */
   private async recheckTimeSequence(
     user: Principal,
@@ -717,6 +734,56 @@ export class GameGenerationService {
       getGameContentAssetIds(content),
     );
     const rebuilt = composeClassificationPick(input.classification, current);
+    if (JSON.stringify(content) !== JSON.stringify(rebuilt))
+      throw new ApiProblem('ASSETS_CHANGED');
+    return {
+      gameType: input.gameType,
+      gameContent: content,
+      generation: {
+        requestId,
+        model: 'deterministic',
+        attempts: 0,
+        reviewRequired: true,
+        warnings: [],
+        validatedAt: new Date().toISOString(),
+      },
+    };
+  }
+
+  private async composeComparisonChangeGame(
+    user: Principal,
+    input: GenerateGameInput,
+    requestId: string,
+  ) {
+    const [pool, basketCandidates] = await Promise.all([
+      this.assets.generationCategoryAssets(
+        user,
+        COMPARISON_ASSET_CATEGORIES,
+        240,
+      ),
+      this.assets.generationCandidates(user, ['basket']),
+    ]);
+    const basket = basketCandidates.find(
+      (asset) => asset.status === 'ACTIVE' && asset.objectType === 'BASKET',
+    );
+    const content = composeComparisonChange(
+      input.comparisonChange,
+      pool,
+      basket,
+    );
+    // Re-read the chosen pictures and basket: an edit or deactivation in the meantime is rejected.
+    const current = await this.assets.generationAssets(
+      user,
+      getGameContentAssetIds(content),
+    );
+    const currentBasket = current.find(
+      (asset) => asset.id === content.basketAssetId,
+    );
+    const rebuilt = composeComparisonChange(
+      input.comparisonChange,
+      current,
+      currentBasket,
+    );
     if (JSON.stringify(content) !== JSON.stringify(rebuilt))
       throw new ApiProblem('ASSETS_CHANGED');
     return {
