@@ -202,7 +202,6 @@ export function GuardianGameCatalog({
             <h2 className="text-sm font-bold text-ink">
               Bài giáo viên giao ({teacherAssignments.length})
             </h2>
-            <span className="text-xs text-ink-soft">Bấm vào trò chơi để cho con luyện tập ngay</span>
           </div>
           <ul className="space-y-2.5">
             {teacherAssignments.map((act) => {
@@ -216,10 +215,11 @@ export function GuardianGameCatalog({
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <p className="text-sm font-bold text-ink">{act.title}</p>
-                    <span className="text-xs text-ink-soft">
-                      {[act.teacherName, act.className].filter(Boolean).join(" · ")}
-                      {act.dueAt ? ` · Hạn ${formatDateTime(act.dueAt)}` : ""}
-                    </span>
+                    {act.dueAt && (
+                      <span className="text-xs text-ink-soft">
+                        Hạn {formatDateTime(act.dueAt)}
+                      </span>
+                    )}
                   </div>
                   {act.note && <p className="mt-1 text-xs text-ink-soft">{act.note}</p>}
                   <div className="mt-2.5 flex flex-wrap gap-2">

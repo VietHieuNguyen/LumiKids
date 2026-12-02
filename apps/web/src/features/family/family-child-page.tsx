@@ -2,9 +2,10 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { FamilyChild } from "@lumikids/shared";
+import { StaffPage } from "@/components/staff-shell";
 import { classroomError } from "../classrooms/api";
 import type { ClassroomApi } from "../classrooms/api";
-import { ClassroomShell, ErrorBanner, Notice, Panel, StatusPill } from "../classrooms/classroom-shell";
+import { ErrorBanner, Notice, Panel } from "../classrooms/classroom-shell";
 import { ChildLoginLockPanel } from "../classrooms/child-login-lock-panel";
 import { ageInYears, formatDate, formatDateOnly, formatDateTime, genderLabels, localToday } from "../classrooms/format";
 import { LoginCodeDialog } from "../classrooms/login-code-dialog";
@@ -100,7 +101,7 @@ function ChildDetail({
   const [dialog, setDialog] = useState<"edit" | "code" | null>(null);
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
-  const back = { href: "/family", label: "Con của tôi" };
+  const back = { href: "/family", label: "Quay lại" };
 
   const replaceChild = (next: FamilyChild) => {
     if (children.data) children.replace(children.data.map((entry) => (entry.childId === next.childId ? next : entry)));
@@ -108,17 +109,19 @@ function ChildDetail({
 
   if (!child)
     return (
-      <ClassroomShell title="Hồ sơ của con" back={back}>
-        {children.error ? (
-          <ErrorBanner message={children.error} onRetry={children.reload} />
-        ) : children.data ? (
-          <p role="status" className="rounded-lg border border-line bg-paper p-4 text-sm text-ink-soft">
-            Hồ sơ này không có trong danh sách con của bạn.
-          </p>
-        ) : (
-          <p role="status">Đang tải…</p>
-        )}
-      </ClassroomShell>
+      <StaffPage topbarBack={back}>
+        <main className="classroom-workspace mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6">
+          {children.error ? (
+            <ErrorBanner message={children.error} onRetry={children.reload} />
+          ) : children.data ? (
+            <p role="status" className="rounded-lg border border-line bg-paper p-4 text-sm text-ink-soft">
+              Hồ sơ này không có trong danh sách con của bạn.
+            </p>
+          ) : (
+            <p role="status">Đang tải…</p>
+          )}
+        </main>
+      </StaffPage>
     );
 
   async function leave(current: FamilyChild) {
@@ -136,26 +139,46 @@ function ChildDetail({
   }
 
   const place = childPlace(child);
+  const shortPlace = child.currentClass
+    ? child.currentClass.className
+    : child.joinRequests.some((request) => request.status === "PENDING")
+      ? "Chờ duyệt"
+      : "Ở nhà";
+  const initial = child.fullName.trim().split(/\s+/).pop()?.charAt(0).toUpperCase() ?? "B";
   const age = ageInYears(child.dob, localToday());
   const pending = child.joinRequests.filter((request) => request.status === "PENDING");
 
   return (
-    <ClassroomShell
-      title={child.fullName}
-      eyebrow={age === null ? "Gia đình" : `Gia đình · ${age} tuổi`}
-      back={back}
-      actions={
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusPill tone={place.tone}>{place.label}</StatusPill>
+    <StaffPage topbarBack={back}>
+      <main className="classroom-workspace mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6">
+        <section className="guardian-child-card" aria-label="Thông tin của bé">
+          <div className="flex min-w-0 flex-1 items-center gap-4">
+            <span aria-hidden="true" className="guardian-child-avatar">
+              {initial}
+            </span>
+            <div className="min-w-0 flex-1">
+              <h1 className="guardian-child-name break-words">{child.fullName}</h1>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {age !== null && <span className="guardian-child-chip">{age} tuổi</span>}
+                <span className={`guardian-child-chip is-${place.tone}`}>
+                  <span aria-hidden="true" className="guardian-child-dot" />
+                  {shortPlace}
+                </span>
+              </div>
+            </div>
+          </div>
           {atHome && (
-            <button type="button" className="asset-button-secondary min-h-9 text-xs" onClick={() => setDialog("code")}>
-              {child.loginCodeIssuedAt ? "Cấp mã mới" : "Cấp mã cho con"}
+            <button
+              type="button"
+              className="asset-button-secondary min-h-10 shrink-0 text-xs"
+              onClick={() => setDialog("code")}
+            >
+              {child.loginCodeIssuedAt ? "Cấp mã mới" : "Cấp mã"}
             </button>
           )}
-        </div>
-      }
-    >
-      {actionError && <ErrorBanner message={actionError} />}
+        </section>
+
+        {actionError && <ErrorBanner message={actionError} />}
 
       {/* 4 clean main tabs */}
       <nav aria-label="Mục dành cho phụ huynh" className="mb-5 overflow-x-auto">
@@ -353,15 +376,16 @@ function ChildDetail({
           }}
         />
       )}
-      {dialog === "code" && (
-        <LoginCodeDialog
-          className=""
-          issue={() => family.issueLoginCode(child.childId)}
-          child={child}
-          onClose={() => setDialog(null)}
-          onIssued={(issued) => replaceChild({ ...child, loginCodeIssuedAt: issued.issuedAt })}
-        />
-      )}
-    </ClassroomShell>
+        {dialog === "code" && (
+          <LoginCodeDialog
+            className=""
+            issue={() => family.issueLoginCode(child.childId)}
+            child={child}
+            onClose={() => setDialog(null)}
+            onIssued={(issued) => replaceChild({ ...child, loginCodeIssuedAt: issued.issuedAt })}
+          />
+        )}
+      </main>
+    </StaffPage>
   );
 }

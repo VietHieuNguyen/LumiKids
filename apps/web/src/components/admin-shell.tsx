@@ -73,7 +73,15 @@ function Icon({ path }: { path: string }) {
 }
 
 /** Shared dashboard presentation; navigation remains specific to each staff area. */
-export function AdminShell({ children, variant = "admin" }: { children: ReactNode; variant?: Variant }) {
+export function AdminShell({
+  children,
+  variant = "admin",
+  topbarBack,
+}: {
+  children: ReactNode;
+  variant?: Variant;
+  topbarBack?: { href: string; label?: string };
+}) {
   const { session } = useAuth();
   const pathname = usePathname();
   const { sections, area, home, homeLabel, footer } = variants[variant];
@@ -117,8 +125,21 @@ export function AdminShell({ children, variant = "admin" }: { children: ReactNod
       </dialog>
       <div className="admin-workspace">
         <header className="admin-topbar" data-staff-header="true">
-          <button ref={trigger} type="button" className="admin-menu-button" onClick={() => drawer.current?.showModal()} aria-label={`Mở menu ${area.toLowerCase()}`} aria-haspopup="dialog"><Icon path="M3 6h18M3 12h18M3 18h18" /></button>
-          <div className="admin-page-label"><span>{area}</span><span aria-hidden="true">/</span><strong>{title}</strong></div>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button ref={trigger} type="button" className="admin-menu-button" onClick={() => drawer.current?.showModal()} aria-label={`Mở menu ${area.toLowerCase()}`} aria-haspopup="dialog"><Icon path="M3 6h18M3 12h18M3 18h18" /></button>
+            {topbarBack ? (
+              <Link
+                className="admin-back-link"
+                href={topbarBack.href}
+                aria-label={topbarBack.label ?? "Quay lại"}
+                title={topbarBack.label ?? "Quay lại"}
+              >
+                <Icon path="M19 12H5m6-6-6 6 6 6" />
+              </Link>
+            ) : (
+              <div className="admin-page-label"><span>{area}</span><span aria-hidden="true">/</span><strong>{title}</strong></div>
+            )}
+          </div>
           <div className="flex items-center gap-2">
             {variant === "guardian" && session && <GuardianNotificationBell />}
             {session && <Link className="admin-account" href="/account" aria-label={`Tài khoản: ${session.user.fullName}`}><span className="admin-avatar" aria-hidden="true">{session.user.fullName.trim().split(/\s+/).pop()?.charAt(0).toUpperCase()}</span><span>{session.user.fullName}</span></Link>}
