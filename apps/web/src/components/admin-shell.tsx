@@ -6,6 +6,7 @@ import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { useSiteSettings } from "@/components/site-settings-provider";
 import { useAuth } from "@/components/auth-provider";
 import { LumiLogo, LumiWordmark } from "@/components/lumi-logo";
+import { GuardianNotificationBell } from "@/features/family/guardian-notification-bell";
 import "./admin-shell.css";
 
 const icons = {
@@ -118,7 +119,10 @@ export function AdminShell({ children, variant = "admin" }: { children: ReactNod
         <header className="admin-topbar" data-staff-header="true">
           <button ref={trigger} type="button" className="admin-menu-button" onClick={() => drawer.current?.showModal()} aria-label={`Mở menu ${area.toLowerCase()}`} aria-haspopup="dialog"><Icon path="M3 6h18M3 12h18M3 18h18" /></button>
           <div className="admin-page-label"><span>{area}</span><span aria-hidden="true">/</span><strong>{title}</strong></div>
-          {session && <Link className="admin-account" href="/account" aria-label={`Tài khoản: ${session.user.fullName}`}><span className="admin-avatar" aria-hidden="true">{session.user.fullName.trim().split(/\s+/).pop()?.charAt(0).toUpperCase()}</span><span>{session.user.fullName}</span></Link>}
+          <div className="flex items-center gap-2">
+            {variant === "guardian" && session && <GuardianNotificationBell />}
+            {session && <Link className="admin-account" href="/account" aria-label={`Tài khoản: ${session.user.fullName}`}><span className="admin-avatar" aria-hidden="true">{session.user.fullName.trim().split(/\s+/).pop()?.charAt(0).toUpperCase()}</span><span>{session.user.fullName}</span></Link>}
+          </div>
         </header>
         <div id="admin-content" className="admin-content" tabIndex={-1}>{children}</div>
       </div>

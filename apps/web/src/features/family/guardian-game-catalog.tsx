@@ -5,6 +5,7 @@ import { ageGroupAccepts, ageInMonths, vietnamDate } from "@lumikids/shared";
 import type { AgeGroup, FamilyActivity, FamilyChild, GameDifficulty, SavedGame } from "@lumikids/shared";
 import { classroomError } from "../classrooms/api";
 import { ErrorBanner } from "../classrooms/classroom-shell";
+import { formatDateTime } from "../classrooms/format";
 import { useResource } from "../classrooms/use-resource";
 import type { GameLibraryApi } from "../game-library/api";
 import { difficultyLabels, gameTypeLabels } from "../game-library/labels";
@@ -80,6 +81,7 @@ export function GuardianGameCatalog({
   family,
   library,
   activities,
+  highlightAssignmentId = null,
   onActivitiesChanged,
   onOpenCode,
 }: {
@@ -87,6 +89,7 @@ export function GuardianGameCatalog({
   family: FamilyApi;
   library: GameLibraryApi;
   activities: FamilyActivity[];
+  highlightAssignmentId?: string | null;
   onActivitiesChanged: () => void;
   onOpenCode?: () => void;
 }) {
@@ -128,9 +131,10 @@ export function GuardianGameCatalog({
   );
 
   // Map versionId -> currently OPEN assignmentId so 1-click opens straight into the existing pick.
-  const openAssignments = activities.filter((a) => a.state === "OPEN");
+  const teacherAssignments = activities.filter((a) => a.source === "TEACHER" && a.state === "OPEN");
+  const openAssignments = activities.filter((a) => a.source !== "TEACHER" && a.state === "OPEN");
   const openByVersion = new Map<string, string>();
-  for (const act of openAssignments) {
+  for (const act of [...teacherAssignments, ...openAssignments]) {
     for (const g of act.games) {
       if (!openByVersion.has(g.versionId)) openByVersion.set(g.versionId, act.assignmentId);
     }
@@ -187,6 +191,62 @@ export function GuardianGameCatalog({
             Cấp mã ngay
           </button>
         </div>
+      )}
+
+      {teacherAssignments.length > 0 && (
+        <section
+          aria-label="Bài giáo viên giao"
+          className="space-y-2.5 rounded-2xl border border-leaf/35 bg-leaf-soft/25 p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-ink">
+              Bài giáo viên giao ({teacherAssignments.length})
+            </h2>
+            <span className="text-xs text-ink-soft">Bấm vào trò chơi để cho con luyện tập ngay</span>
+          </div>
+          <ul className="space-y-2.5">
+            {teacherAssignments.map((act) => {
+              const highlighted = highlightAssignmentId === act.assignmentId;
+              return (
+                <li
+                  key={act.assignmentId}
+                  className={`rounded-xl border bg-paper p-3 transition ${
+                    highlighted ? "border-leaf ring-2 ring-leaf/35" : "border-line"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="text-sm font-bold text-ink">{act.title}</p>
+                    <span className="text-xs text-ink-soft">
+                      {[act.teacherName, act.className].filter(Boolean).join(" · ")}
+                      {act.dueAt ? ` · Hạn ${formatDateTime(act.dueAt)}` : ""}
+                    </span>
+                  </div>
+                  {act.note && <p className="mt-1 text-xs text-ink-soft">{act.note}</p>}
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {act.games.map((g) => (
+                      <button
+                        key={g.versionId}
+                        type="button"
+                        disabled={!g.available}
+                        onClick={() =>
+                          router.push(`/child/games/${g.versionId}?assignmentId=${act.assignmentId}`)
+                        }
+                        className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
+                          g.completed
+                            ? "border border-leaf/30 bg-leaf-soft/60 text-leaf hover:bg-leaf-soft"
+                            : "bg-leaf text-paper hover:opacity-90"
+                        }`}
+                      >
+                        <span>{g.completed ? "✓" : "▶"}</span>
+                        <span>{g.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       {openAssignments.length > 0 && (

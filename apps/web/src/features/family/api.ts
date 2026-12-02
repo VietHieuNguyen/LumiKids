@@ -9,8 +9,11 @@ import {
   familyActivitySchema,
   familyChildListSchema,
   familyChildSchema,
+  guardianNotificationListSchema,
   invitePreviewSchema,
   issuedLoginCodeSchema,
+  markAllNotificationsReadResponseSchema,
+  markNotificationReadResponseSchema,
   playHistoryPageSchema,
   teacherAssessmentListSchema,
   SHARING_CONSENT_VERSION,
@@ -127,6 +130,24 @@ export class FamilyApi {
         method: "POST",
         body: { code, childId, consentVersion: SHARING_CONSENT_VERSION, consentAccepted: true },
       }),
+    );
+  }
+  async notifications(limit = 20, signal?: AbortSignal) {
+    return guardianNotificationListSchema.parse(
+      await this.api.raw(`/family/notifications?limit=${limit}`, { signal }),
+    );
+  }
+  async markNotificationRead(notificationId: string) {
+    return markNotificationReadResponseSchema.parse(
+      await this.api.raw(`/family/notifications/${id(notificationId)}/read`, {
+        method: "PATCH",
+        body: {},
+      }),
+    );
+  }
+  async markAllNotificationsRead() {
+    return markAllNotificationsReadResponseSchema.parse(
+      await this.api.raw("/family/notifications/read-all", { method: "POST", body: {} }),
     );
   }
 }
