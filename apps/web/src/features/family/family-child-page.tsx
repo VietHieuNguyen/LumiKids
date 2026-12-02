@@ -9,32 +9,61 @@ import { ageInYears, formatDate, formatDateOnly, formatDateTime, genderLabels, l
 import { LoginCodeDialog } from "../classrooms/login-code-dialog";
 import { useClassroomSession } from "../classrooms/use-classroom-session";
 import { useResource } from "../classrooms/use-resource";
+import { GameGenerationApi } from "../game-creation/api";
 import type { GameLibraryApi } from "../game-library/api";
 import { FamilyApi } from "./api";
 import { ChildFormDialog } from "./child-form-dialog";
 import { childPlace } from "./family-home-page";
 import { GuardianAdaptiveTab } from "./guardian-adaptive-tab";
+import { GuardianFamilyGamesTab } from "./guardian-family-games-tab";
 import { GuardianGameCatalog } from "./guardian-game-catalog";
 import { GuardianResultsTab } from "./guardian-results-tab";
 import { SupportAccessPanel } from "./support-access-panel";
 
-export type GuardianTabId = "catalog" | "adaptive" | "results" | "info";
+export type GuardianTabId = "catalog" | "family-games" | "adaptive" | "results" | "info";
 
 const GUARDIAN_TABS: readonly { id: GuardianTabId; label: string }[] = [
   { id: "catalog", label: "Kho trò chơi" },
+  { id: "family-games", label: "Tạo trò riêng" },
   { id: "adaptive", label: "Luyện theo năng lực" },
   { id: "results", label: "Kết quả" },
   { id: "info", label: "Thông tin & Lớp" },
 ];
 
 export function FamilyChildPage({ childId }: { childId: string }) {
-  const { session, loading, api, libraryApi, allowed } = useClassroomSession("MANAGE_FAMILY");
-  if (loading || !session || !api || !libraryApi) return <Notice>Đang kiểm tra phiên đăng nhập…</Notice>;
+  const { session, loading, api, libraryApi, unauthorized, allowed } = useClassroomSession("MANAGE_FAMILY");
+  const accessToken = session?.accessToken;
+  const generationApi = useMemo(
+    () => (accessToken ? new GameGenerationApi(accessToken) : null),
+    [accessToken],
+  );
+  if (loading || !session || !api || !libraryApi || !generationApi) return <Notice>Đang kiểm tra phiên đăng nhập…</Notice>;
   if (!allowed) return <Notice>Khu vực này dành cho phụ huynh.</Notice>;
-  return <ChildDetail key={`${session.user.userId}:${childId}`} api={api} library={libraryApi} childId={childId} />;
+  return (
+    <ChildDetail
+      key={`${session.user.userId}:${childId}`}
+      api={api}
+      library={libraryApi}
+      generationApi={generationApi}
+      onUnauthorized={unauthorized}
+      childId={childId}
+    />
+  );
 }
 
-function ChildDetail({ api, library, childId }: { api: ClassroomApi; library: GameLibraryApi; childId: string }) {
+function ChildDetail({
+  api,
+  library,
+  generationApi,
+  onUnauthorized,
+  childId,
+}: {
+  api: ClassroomApi;
+  library: GameLibraryApi;
+  generationApi: GameGenerationApi;
+  onUnauthorized: () => void;
+  childId: string;
+}) {
   const family = useMemo(() => new FamilyApi(api), [api]);
   const children = useResource((signal) => family.children(signal), "family-children");
   const child = children.data?.find((entry) => entry.childId === childId) ?? null;
@@ -152,7 +181,20 @@ function ChildDetail({ api, library, childId }: { api: ClassroomApi; library: Ga
         />
       )}
 
-      {/* Tab 2: Luyện theo năng lực */}
+      {/* Tab 2: Tạo trò chơi riêng cho trẻ (Kho gia đình) */}
+      {tab === "family-games" && (
+        <GuardianFamilyGamesTab
+          child={child}
+          family={family}
+          library={library}
+          generationApi={generationApi}
+          activities={activities.data ?? []}
+          onActivitiesChanged={activities.reload}
+          onUnauthorized={onUnauthorized}
+        />
+      )}
+
+      {/* Tab 3: Luyện theo năng lực */}
       {tab === "adaptive" && (
         <GuardianAdaptiveTab
           child={child}

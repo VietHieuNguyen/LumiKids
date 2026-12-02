@@ -29,7 +29,7 @@ import {
 } from "react";
 import type { FormEvent } from "react";
 import { getClassificationCorrectGroupIds } from "@lumikids/shared";
-import type { GameDifficulty, GameType, MatchingPickOptions, PatternRule, ShapePickOptions } from "@lumikids/shared";
+import type { GameDifficulty, GameType, MatchingPickOptions, PatternRule, SavedGameDetail, ShapePickOptions } from "@lumikids/shared";
 import { GamePreview } from "../game-preview/game-preview";
 import { GameGenerationApi } from "./api";
 import { createGameCreationController } from "./controller";
@@ -100,17 +100,29 @@ interface GameCreatorProps {
   libraryHref?: string;
   api: GameGenerationApi;
   onUnauthorized: () => void;
+  familyMode?: boolean;
+  defaultAgeGroupId?: string;
+  onSaved?: (saved: SavedGameDetail) => void;
+  onCancel?: () => void;
 }
 export function GameCreator({
   api,
   onUnauthorized,
   libraryApi,
   libraryHref = "/teacher/games",
+  familyMode = false,
+  defaultAgeGroupId,
+  onSaved,
+  onCancel,
 }: GameCreatorProps) {
   const [measurement, setMeasurement] = useState<import("./types").MeasurementGenerationOptions>({ stages: ["HORIZONTAL_LENGTH"], difficulty: "EASY" });
   const [clockTimes, setClockTimes] = useState<string[]>(["1:00"]);
   const clock = useMemo(() => clockTimesFromText(clockTimes), [clockTimes]);
-  const [gameType, setGameType] = useState<GameType>("COUNTING");
+  const [gameType, setGameType] = useState<GameType>(familyMode ? "MATCHING" : "COUNTING");
+  const visibleOptions = useMemo(
+    () => (familyMode ? gameCreationOptions.filter((option) => option.type !== "COUNTING") : gameCreationOptions),
+    [familyMode],
+  );
   const [spatialQuestions, setSpatialQuestions] = useState<SpatialQuestionDraft[]>([{ id: "q1", animalAssetId: "", zoneId: "FRONT" }]);
   const spatialAssets = useSpatialAssets(api, gameType === "SPATIAL_POSITION");
   const spatialPosition = useMemo(() => ({ questions: spatialQuestions.map(({ animalAssetId, zoneId }) => ({ animalAssetId, zoneId })) }), [spatialQuestions]);
@@ -267,14 +279,29 @@ export function GameCreator({
   return (
     <main className="creator-workspace text-ink" ref={workspace}>
       <div className="creator-page-inner">
-        <Link href={libraryApi ? libraryHref : "/account"} className="mb-4 inline-flex min-h-9 items-center gap-2 rounded-lg text-sm font-semibold text-leaf hover:text-ink">
-          <span aria-hidden="true">←</span>{libraryApi ? "Kho trò chơi" : "Tài khoản"}
-        </Link>
+        {familyMode ? (
+          onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="mb-3 inline-flex min-h-9 items-center gap-2 rounded-lg text-sm font-semibold text-leaf hover:text-ink"
+            >
+              <span aria-hidden="true">←</span>Quay lại kho gia đình
+            </button>
+          )
+        ) : (
+          <Link href={libraryApi ? libraryHref : "/account"} className="mb-4 inline-flex min-h-9 items-center gap-2 rounded-lg text-sm font-semibold text-leaf hover:text-ink">
+            <span aria-hidden="true">←</span>{libraryApi ? "Kho trò chơi" : "Tài khoản"}
+          </Link>
+        )}
         <header className="creator-toolbar">
           <div>
-            <h1 className="font-display text-4xl font-extrabold leading-tight">
-              Tạo trò chơi
+            <h1 className={familyMode ? "font-display text-2xl font-extrabold leading-tight" : "font-display text-4xl font-extrabold leading-tight"}>
+              {familyMode ? "Tạo trò chơi riêng cho con" : "Tạo trò chơi"}
             </h1>
+            {familyMode && (
+              <p className="mt-1 text-xs text-ink-soft">Chỉ dùng trong gia đình · Không tính điểm chỉ số</p>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             <button
@@ -357,7 +384,7 @@ export function GameCreator({
                     1. Chọn loại trò chơi
                   </legend>
                   <div className="creator-type-options">
-                    {gameCreationOptions.map((option) => (
+                    {visibleOptions.map((option) => (
                       <label
                         key={option.type}
                         className={`creator-type-option ${gameType === option.type ? "is-selected" : ""}`}
@@ -375,9 +402,11 @@ export function GameCreator({
                           <span className="block text-sm font-semibold">
                             {option.label}
                           </span>
-                          <span className="mt-1 block text-xs leading-5 text-ink-soft">
-                            {option.description}
-                          </span>
+                          {!familyMode && (
+                            <span className="mt-1 block text-xs leading-5 text-ink-soft">
+                              {option.description}
+                            </span>
+                          )}
                         </span>
                       </label>
                     ))}
@@ -562,9 +591,11 @@ export function GameCreator({
                   backLabel={libraryApi ? "Kho trò chơi" : "Tài khoản"}
                   controlsPosition="after"
                 />
-                <div className="rounded-xl border border-sun-edge/30 bg-sun-soft px-4 py-3 text-sm leading-6 text-[#805b13]">
-                  {draft.game.gameType === "SPATIAL_POSITION" ? "Trò vị trí được tạo từ học liệu và cấu hình bạn chọn. Hãy kiểm tra trước khi lưu." : draft.game.gameType === "NON_STANDARD_MEASUREMENT" ? "Trò đo lường được tạo từ học liệu có sẵn. Hãy kiểm tra hình ảnh, hướng dẫn và đáp án trước khi sử dụng với trẻ." : "Đây là nội dung do AI tạo. Hãy kiểm tra hình ảnh, hướng dẫn và đáp án trước khi sử dụng với trẻ."}
-                </div>
+                {!familyMode && (
+                  <div className="rounded-xl border border-sun-edge/30 bg-sun-soft px-4 py-3 text-sm leading-6 text-[#805b13]">
+                    {draft.game.gameType === "SPATIAL_POSITION" ? "Trò vị trí được tạo từ học liệu và cấu hình bạn chọn. Hãy kiểm tra trước khi lưu." : draft.game.gameType === "NON_STANDARD_MEASUREMENT" ? "Trò đo lường được tạo từ học liệu có sẵn. Hãy kiểm tra hình ảnh, hướng dẫn và đáp án trước khi sử dụng với trẻ." : "Đây là nội dung do AI tạo. Hãy kiểm tra hình ảnh, hướng dẫn và đáp án trước khi sử dụng với trẻ."}
+                  </div>
+                )}
                 {draft.game.gameContent.gameType === "TIME_SEQUENCE" && <TimeSequenceEditor content={draft.game.gameContent} api={api} busy={busy} onGenerate={controller.generate} onUnauthorized={onUnauthorized} />}
                 <fieldset
                   disabled={busy || draft.game.gameType === "NON_STANDARD_MEASUREMENT"}
@@ -614,6 +645,9 @@ export function GameCreator({
                     difficulty={draft.difficulty}
                     libraryHref={libraryHref}
                     disabled={busy}
+                    scope={familyMode ? "FAMILY" : "LIBRARY"}
+                    defaultAgeGroupId={defaultAgeGroupId}
+                    onSaved={onSaved}
                   />
                 )}
                 {draft.game.gameContent.gameType === "CLASSIFICATION" && (

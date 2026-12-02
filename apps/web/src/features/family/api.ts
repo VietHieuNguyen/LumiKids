@@ -45,8 +45,13 @@ export class FamilyApi {
   async recommendations(childId: string, signal?: AbortSignal) {
     return recommendationsResponseSchema.parse(await this.api.raw(`/family/children/${id(childId)}/recommendations`, { signal }));
   }
-  async playHistory(childId: string, page: number, signal?: AbortSignal) {
-    const query = new URLSearchParams({ page: String(page), pageSize: "20" });
+  async playHistory(
+    childId: string,
+    page: number,
+    signal?: AbortSignal,
+    scope: "LIBRARY" | "FAMILY" = "LIBRARY",
+  ) {
+    const query = new URLSearchParams({ page: String(page), pageSize: "20", scope });
     return playHistoryPageSchema.parse(await this.api.raw(`/family/children/${id(childId)}/play-sessions?${query}`, { signal }));
   }
   /** FR-4.3: the teacher's published notes only; drafts never reach the family. */

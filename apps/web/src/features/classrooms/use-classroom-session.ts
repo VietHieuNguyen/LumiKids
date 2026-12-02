@@ -35,6 +35,7 @@ export function useClassroomSession(permission: "MANAGE_CLASSROOMS" | "READ_OWN_
     loading,
     api,
     libraryApi,
+    unauthorized,
     allowed: permissions.includes(permission),
     canIssueCodes: permissions.includes("RESET_CHILD_LOGIN_CODES"),
     canAssign: permissions.includes("ASSIGN_ACTIVITIES"),

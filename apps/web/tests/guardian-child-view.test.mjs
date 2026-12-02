@@ -69,3 +69,37 @@ test("GuardianPlayLogList renders compact clickable rows with game name and scor
   assert.match(html, /85%/);
   assert.match(html, /aria-expanded="false"/);
 });
+
+test("GuardianPlayLogList displays FAMILY unscored practice sessions without criterion level", () => {
+  const familyItem = {
+    ...completedItem,
+    sessionId: "00000000-0000-4000-8000-000000000002",
+    gameName: "Ghép cặp (v9)",
+    scope: "FAMILY",
+    evaluation: null,
+    practiceScore: 90,
+    practicePerformance: completedItem.evaluation.performance,
+  };
+  const stats = playItemStats(familyItem);
+  assert.equal(stats.isFamilyPractice, true);
+  assert.equal(stats.scoreText, "90%");
+  assert.equal(stats.levelText, null);
+  assert.equal(stats.firstTryCount, 4);
+  assert.equal(stats.wrongCount, 2);
+
+  const html = renderToStaticMarkup(
+    createElement(GuardianPlayLogList, {
+      data: {
+        items: [familyItem],
+        pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+      },
+      loading: false,
+      page: 1,
+      onPage() {},
+    }),
+  );
+  assert.match(html, /Ghép cặp \(v9\)/);
+  assert.match(html, /Không tính chỉ số/);
+  assert.match(html, /90%/);
+  assert.doesNotMatch(html, /Mức 4/);
+});
