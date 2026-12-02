@@ -161,8 +161,7 @@ export function validateGameRequest(
     return { gameType: value.gameType, prompt: "Xem giờ", clock: { times: parsed.map((entry) => entry.data!) } };
   }
   if (value.gameType === "TIME_SEQUENCE") {
-    if (!value.timeSequence) return { gameType: value.gameType, prompt };
-    const stages = value.timeSequence.stages;
+    const stages = value.timeSequence?.stages;
     if (!Array.isArray(stages) || stages.length < 1 || stages.length > TIME_SEQUENCE_MAX_STAGES)
       throw new GameGenerationApiError("Chọn từ một đến hai mươi màn.", 400, "INVALID_INPUT");
     const parsed = stages.map((stage) => timeSequenceStageSpecSchema.safeParse(stage));
@@ -241,10 +240,10 @@ export function parseGeneratedGame(
     meta.model.length > 100 ||
     typeof meta.attempts !== "number" ||
     !Number.isInteger(meta.attempts) ||
-    // Deterministic builders use 0 attempts; TIME_SEQUENCE also supports prompt generation (1–2).
-    ((expectedType === "CLASSIFICATION" || expectedType === "QUANTITY_COMPARISON_CHANGE" || expectedType === "SHAPE_RECOGNITION" || expectedType === "MATCHING" || expectedType === "SPATIAL_POSITION" || expectedType === "NON_STANDARD_MEASUREMENT" || expectedType === "CLOCK_TIME" || expectedType === "PATTERN" || expectedType === "QUANTITY")
-      ? meta.attempts !== 0
-      : expectedType === "TIME_SEQUENCE" ? meta.attempts < 0 || meta.attempts > 2 : meta.attempts !== 1 && meta.attempts !== 2) ||
+    // Deterministic builders use 0 attempts; only COUNTING calls the model (1–2 attempts).
+    (expectedType === "COUNTING"
+      ? meta.attempts !== 1 && meta.attempts !== 2
+      : meta.attempts !== 0) ||
     meta.reviewRequired !== true ||
     !validDate(meta.validatedAt) ||
     !Array.isArray(meta.warnings) ||

@@ -2,7 +2,16 @@
 import { SpatialPositionOptions } from "./spatial-position-options";
 import type { SpatialQuestionDraft } from "./spatial-position-options";
 import { useSpatialAssets } from "./use-spatial-assets";
-import { TimeSequencePromptCards, TimeSequenceWarnings, TimeSequenceEditor } from "./time-sequence-options";
+import {
+  INITIAL_TIME_SEQUENCE_STAGES,
+  TimeSequenceOptionsForm,
+  TimeSequenceWarnings,
+  TimeSequenceEditor,
+  timeSequenceStageSpecs,
+  timeSequenceStagesIssue,
+} from "./time-sequence-options";
+import type { TimeSequenceStageDraft } from "./time-sequence-options";
+import { useTimeSequenceAssets } from "./use-time-sequence-assets";
 import { ClockOptionsForm, clockTimesFromText } from "./clock-options";
 import { ShapePickOptionsForm, ShapeGenerationWarnings, shapePickIssue } from "./shape-options";
 import { useShapeAssets } from "./use-shape-assets";
@@ -54,7 +63,7 @@ export const gameCreationOptions: {
   example: string;
 }[] = [
   { type: "SPATIAL_POSITION", label: "Vị trí trong không gian", description: "Chỉ số 47: kéo con vật tới vị trí so với hộp carton. Tối đa 5 phiên.", example: "Hãy dùng học liệu con sư tử, sắp xếp vị trí của nó ở phía trước vật chuẩn." },
-  { type: "TIME_SEQUENCE", label: "Thứ tự thời gian", description: "Chỉ số 48: chuyến tàu bảy ngày và nhật ký ba ngày.", example: "Hãy tạo trò chơi chuyến tàu bảy ngày, trong đó thiếu ngày thứ tư và thứ sáu, đưa ra 5 đáp án." },
+  { type: "TIME_SEQUENCE", label: "Thứ tự thời gian", description: "Chỉ số 48: thiết lập màn Chuyến tàu 7 ngày và Nhật ký 3 ngày từ học liệu có sẵn. Không dùng AI.", example: "Thứ tự thời gian" },
   { type: "NON_STANDARD_MEASUREMENT", label: "Đo lường", description: "Chỉ số 44: đo chiều dài, chiều cao và đong nước.", example: "Đo lường" },
   { type: "CLOCK_TIME", label: "Xem giờ", description: "Chỉ số 49: nhập giờ cho từng câu, bé quay kim giờ và kim phút. Không dùng AI.", example: "Xem giờ" },
   { type: "SHAPE_RECOGNITION", label: "Nhận biết hình", description: "Chỉ số 45: chọn chế độ hình phẳng/khối và đồ vật quen thuộc từ kho. Không dùng AI.", example: "Nhận biết hình" },
@@ -110,12 +119,15 @@ export function GameCreator({
   const comparisonAssets = useComparisonAssets(api, gameType === "QUANTITY_COMPARISON_CHANGE");
   const shapeAssets = useShapeAssets(api, gameType === "SHAPE_RECOGNITION");
   const matchingAssets = useMatchingAssets(api, gameType === "MATCHING");
+  const timeSequenceAssets = useTimeSequenceAssets(api, gameType === "TIME_SEQUENCE");
   const [classificationRows, setClassificationRows] = useState<ClassificationPickDraft[]>([{ id: "p1", animalAssetId: "", environmentAssetIds: [] }, { id: "p2", animalAssetId: "", environmentAssetIds: [] }]);
   const classification = useMemo(() => classificationPickOptions(classificationRows), [classificationRows]);
   const [comparisonRows, setComparisonRows] = useState<ComparisonQuestionDraft[]>(INITIAL_COMPARISON_QUESTIONS);
   const comparisonChange = useMemo(() => comparisonPickOptions(comparisonRows), [comparisonRows]);
   const [shapeRecognition, setShapeRecognition] = useState<ShapePickOptions>({ mode: "FLAT_SHAPE", objectAssetIds: [] });
   const [matching, setMatching] = useState<MatchingPickOptions>({ sourceAssetIds: [] });
+  const [timeSequenceDrafts, setTimeSequenceDrafts] = useState<TimeSequenceStageDraft[]>(INITIAL_TIME_SEQUENCE_STAGES);
+  const timeSequence = useMemo(() => ({ stages: timeSequenceStageSpecs(timeSequenceDrafts) }), [timeSequenceDrafts]);
   const [quantity,setQuantity] = useState<QuantityOptions>({mode:"MERGE",fruits:[{name:"táo",available:2,required:1},{name:"dâu tây",available:1,required:1},{name:"cam",available:4,required:3}],splitCounts:[2,3]});
   const [prompt, setPrompt] = useState("");
   const [patternRules, setPatternRules] = useState<PatternRule[]>(["AB"]);
@@ -167,7 +179,9 @@ export function GameCreator({
           ? shapeAssets.loading || Boolean(shapeAssets.error) || Boolean(shapePickIssue(shapeRecognition, shapeAssets.data))
           : gameType === "MATCHING"
             ? matchingAssets.loading || Boolean(matchingAssets.error) || Boolean(matchingPickIssue(matching, matchingAssets.data))
-            : gameType === "SPATIAL_POSITION"
+            : gameType === "TIME_SEQUENCE"
+              ? (timeSequenceDrafts.some((stage) => stage.mode === "DAILY_TIMELINE") && (timeSequenceAssets.loading || Boolean(timeSequenceAssets.error))) || Boolean(timeSequenceStagesIssue(timeSequenceDrafts, timeSequenceAssets.data))
+              : gameType === "SPATIAL_POSITION"
           ? spatialAssets.loading || Boolean(spatialAssets.error) || spatialQuestions.some((question) => !spatialAssets.animals.some((animal) => animal.id === question.animalAssetId))
           : gameType === "CLOCK_TIME"
             ? !clock
@@ -189,6 +203,7 @@ export function GameCreator({
   useEffect(() => { if (comparisonAssets.status === 401) onUnauthorized(); }, [comparisonAssets.status, onUnauthorized]);
   useEffect(() => { if (shapeAssets.status === 401) onUnauthorized(); }, [shapeAssets.status, onUnauthorized]);
   useEffect(() => { if (matchingAssets.status === 401) onUnauthorized(); }, [matchingAssets.status, onUnauthorized]);
+  useEffect(() => { if (timeSequenceAssets.status === 401) onUnauthorized(); }, [timeSequenceAssets.status, onUnauthorized]);
   const reader = useMemo(
     () =>
       generatedGame
@@ -199,7 +214,7 @@ export function GameCreator({
   const changed =
     draft &&
     (draft.source.gameType !== gameType ||
-      (!(gameType === "TIME_SEQUENCE" && draft.source.timeSequence) && draft.source.prompt !== (gameType === "CLASSIFICATION" ? "Phân loại" : gameType === "QUANTITY_COMPARISON_CHANGE" ? "So sánh, thêm, bớt" : gameType === "SHAPE_RECOGNITION" ? "Nhận biết hình" : gameType === "MATCHING" ? "Ghép cặp bóng" : gameType === "SPATIAL_POSITION" ? "Vị trí trong không gian" : gameType === "NON_STANDARD_MEASUREMENT" ? "Đo lường" : gameType === "CLOCK_TIME" ? "Xem giờ" : gameType === "QUANTITY" ? prompt.trim() || "Quantity baskets" : prompt.trim())) ||
+      (!(gameType === "TIME_SEQUENCE" && draft.source.timeSequence) && draft.source.prompt !== (gameType === "CLASSIFICATION" ? "Phân loại" : gameType === "QUANTITY_COMPARISON_CHANGE" ? "So sánh, thêm, bớt" : gameType === "SHAPE_RECOGNITION" ? "Nhận biết hình" : gameType === "MATCHING" ? "Ghép cặp bóng" : gameType === "TIME_SEQUENCE" ? "Thứ tự thời gian" : gameType === "SPATIAL_POSITION" ? "Vị trí trong không gian" : gameType === "NON_STANDARD_MEASUREMENT" ? "Đo lường" : gameType === "CLOCK_TIME" ? "Xem giờ" : gameType === "QUANTITY" ? prompt.trim() || "Quantity baskets" : prompt.trim())) ||
       (gameType === "NON_STANDARD_MEASUREMENT" && JSON.stringify(draft.source.measurement) !== JSON.stringify(measurement)) ||
       (gameType === "QUANTITY" && JSON.stringify(draft.source.quantity) !== JSON.stringify(quantity)) ||
       (gameType === "CLOCK_TIME" && JSON.stringify(draft.source.clock) !== JSON.stringify(clock)) ||
@@ -207,6 +222,7 @@ export function GameCreator({
       (gameType === "QUANTITY_COMPARISON_CHANGE" && JSON.stringify(draft.source.comparisonChange) !== JSON.stringify(comparisonChange)) ||
       (gameType === "SHAPE_RECOGNITION" && JSON.stringify(draft.source.shapeRecognition) !== JSON.stringify(shapeRecognition)) ||
       (gameType === "MATCHING" && JSON.stringify(draft.source.matching) !== JSON.stringify(matching)) ||
+      (gameType === "TIME_SEQUENCE" && JSON.stringify(draft.source.timeSequence) !== JSON.stringify(timeSequence)) ||
       (gameType === "SPATIAL_POSITION" && JSON.stringify(draft.source.spatialPosition) !== JSON.stringify(spatialPosition)));
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -222,7 +238,9 @@ export function GameCreator({
                 ? { gameType, prompt: "Nhận biết hình", shapeRecognition }
                 : gameType === "MATCHING"
                   ? { gameType, prompt: "Ghép cặp bóng", matching }
-                  : gameType === "SPATIAL_POSITION"
+                  : gameType === "TIME_SEQUENCE"
+                    ? { gameType, prompt: "Thứ tự thời gian", timeSequence }
+                    : gameType === "SPATIAL_POSITION"
                 ? { gameType, prompt: "Vị trí trong không gian", spatialPosition }
                 : gameType === "NON_STANDARD_MEASUREMENT"
                   ? { gameType, prompt: "Đo lường", measurement }
@@ -364,14 +382,13 @@ export function GameCreator({
                       </label>
                     ))}
                   </div>
-                  {gameType !== "QUANTITY" && gameType !== "NON_STANDARD_MEASUREMENT" && gameType !== "CLOCK_TIME" && gameType !== "SPATIAL_POSITION" && gameType !== "CLASSIFICATION" && gameType !== "QUANTITY_COMPARISON_CHANGE" && gameType !== "SHAPE_RECOGNITION" && gameType !== "MATCHING" && <>
+                  {gameType !== "QUANTITY" && gameType !== "NON_STANDARD_MEASUREMENT" && gameType !== "CLOCK_TIME" && gameType !== "SPATIAL_POSITION" && gameType !== "CLASSIFICATION" && gameType !== "QUANTITY_COMPARISON_CHANGE" && gameType !== "SHAPE_RECOGNITION" && gameType !== "MATCHING" && gameType !== "TIME_SEQUENCE" && <>
                   <label
                     htmlFor={promptId}
                     className="mt-6 block text-base font-semibold"
                   >
                     2. Mô tả trò chơi
                   </label>
-                  {gameType === "TIME_SEQUENCE" && <TimeSequencePromptCards selected={prompt} onSelect={(value) => { setPrompt(value); setTouched(false); }} />}
                   <textarea
                     id={promptId}
                     value={prompt}
@@ -413,6 +430,18 @@ export function GameCreator({
                     {matchingAssets.loading && <p role="status" className="mt-4">Đang tải danh sách học liệu có bóng…</p>}
                     {matchingAssets.error && <p role="alert" className="mt-4">{matchingAssets.error} <button type="button" className="asset-text-button" onClick={matchingAssets.reload}>Thử lại</button></p>}
                     <MatchingPickOptionsForm assets={matchingAssets.data} value={matching} onChange={setMatching} showErrors={touched} />
+                  </>}
+                  {gameType === "TIME_SEQUENCE" && <>
+                    {timeSequenceAssets.loading && <p role="status" className="mt-4">Đang tải danh sách tranh hoạt động…</p>}
+                    {timeSequenceAssets.error && <p role="alert" className="mt-4">{timeSequenceAssets.error} <button type="button" className="asset-text-button" onClick={timeSequenceAssets.reload}>Thử lại</button></p>}
+                    <TimeSequenceOptionsForm
+                      choices={timeSequenceAssets.data}
+                      loadingChoices={timeSequenceAssets.loading}
+                      value={timeSequenceDrafts}
+                      onChange={setTimeSequenceDrafts}
+                      onRefreshChoices={timeSequenceAssets.reload}
+                      showErrors={touched}
+                    />
                   </>}
                   {gameType === "CLASSIFICATION" && <>
                     {referenceAssets.loading && <p role="status" className="mt-4">Đang tải con vật và môi trường…</p>}
