@@ -8,15 +8,26 @@ import { TimeSequenceGame } from "../src/features/game-runtime/components/time-s
 import { placeTimeCard, timeSequenceConfirmation } from "../src/features/game-runtime/model/time-sequence-placements.ts";
 import { GameGenerationApi, parseGeneratedGame, validateGameRequest } from "../src/features/game-creation/api.ts";
 import { createGameCreationController } from "../src/features/game-creation/controller.ts";
-import { TimeSequenceWarnings, TimeSequencePromptCards, timeSequencePrompts, TimeSequenceEditor } from "../src/features/game-creation/time-sequence-options.tsx";
+import {
+  INITIAL_TIME_SEQUENCE_STAGES,
+  TimeSequenceOptionsForm,
+  TimeSequenceWarnings,
+  TimeSequenceEditor,
+  addTimeSequenceStage,
+  moveTimeSequenceStage,
+  removeTimeSequenceStage,
+  timeSequenceStageSpecs,
+  timeSequenceStagesIssue,
+  toggleWeekTrainDay,
+} from "../src/features/game-creation/time-sequence-options.tsx";
 import { SaveGamePanel } from "../src/features/game-library/save-game-panel.tsx";
 
 const content = demoContents.TIME_SEQUENCE;
 const [train, diary] = content.stages;
 const renderGame = (state = createInitialState(content)) => render(h(TimeSequenceGame, { content, state, assetUrls: demoAssetUrls, onAction() {} }));
 const event = () => ({ eventId: crypto.randomUUID(), timestamp: new Date().toISOString() });
-function generated(attempts = 1) {
-  return { gameType: "TIME_SEQUENCE", gameContent: content, generation: { requestId: crypto.randomUUID(), model: "fixture", attempts, reviewRequired: true, warnings: [], validatedAt: new Date().toISOString(), preview: { token: crypto.randomUUID(), expiresAt: new Date(Date.now() + 3600000).toISOString() } } };
+function generated(attempts = 0) {
+  return { gameType: "TIME_SEQUENCE", gameContent: content, generation: { requestId: crypto.randomUUID(), model: "deterministic", attempts, reviewRequired: true, warnings: [], validatedAt: new Date().toISOString(), preview: { token: crypto.randomUUID(), expiresAt: new Date(Date.now() + 3600000).toISOString() } } };
 }
 test("week train shows fixed seven wagons, ordered tray, empty slots and disabled confirmation", () => {
   const html = renderGame();
@@ -67,8 +78,8 @@ test("engine owns scoring: wrong stays, right advances to diary, final confirmat
   assert.equal(step.completedNow, true);
   assert.match(renderGame({ ...step.state, lastInteraction: null }), /hoàn thành tất cả/);
 });
-test("prompt requests omit editor fields; stage requests preserve unchanged cards and card order", () => {
-  assert.deepEqual(validateGameRequest({ gameType: "TIME_SEQUENCE", prompt: "  Chuyến tàu  " }), { gameType: "TIME_SEQUENCE", prompt: "Chuyến tàu" });
+test("stage requests require structured stages and preserve unchanged cards and card order", () => {
+  assert.throws(() => validateGameRequest({ gameType: "TIME_SEQUENCE", prompt: "  Chuyến tàu  " }), /một đến hai mươi màn/);
   const specs = content.stages.map(timeSequenceStageSpec);
   assert.deepEqual(specs[0].cards, train.cards);
   assert.deepEqual(specs[1].cardOrder, diary.cards.map((card) => card.assetId));
@@ -78,18 +89,18 @@ test("prompt requests omit editor fields; stage requests preserve unchanged card
   assert.throws(() => validateGameRequest({ gameType: "TIME_SEQUENCE", prompt: "edit", timeSequence: { stages: [{ mode: "WEEK_TRAIN", missingDays: ["MONDAY", "TUESDAY"], cardCount: 1 }] } }));
   assert.throws(() => validateGameRequest({ gameType: "TIME_SEQUENCE", prompt: "edit", timeSequence: { stages: [{ mode: "DAILY_TIMELINE", activities: { YESTERDAY: diary.cards[0].assetId, TODAY: diary.cards[0].assetId, TOMORROW: diary.cards[1].assetId } }] } }));
 });
-test("response parser accepts prompt and deterministic edit results, including unavailable activities", () => {
-  for (const attempts of [0, 1, 2]) {
-    const value = generated(attempts);
-    value.generation.unavailableRequests = ["tưới cây"];
-    assert.deepEqual(parseGeneratedGame(value, "TIME_SEQUENCE").generation.unavailableRequests, ["tưới cây"]);
-  }
-  assert.throws(() => parseGeneratedGame(generated(3), "TIME_SEQUENCE"));
+test("response parser requires deterministic attempts === 0 and keeps warnings", () => {
+  const value = generated(0);
+  value.generation.unavailableRequests = ["tưới cây"];
+  assert.deepEqual(parseGeneratedGame(value, "TIME_SEQUENCE").generation.unavailableRequests, ["tưới cây"]);
+  assert.throws(() => parseGeneratedGame(generated(1), "TIME_SEQUENCE"), { code: "INVALID_RESPONSE" });
+  assert.throws(() => parseGeneratedGame(generated(2), "TIME_SEQUENCE"), { code: "INVALID_RESPONSE" });
 });
 test("controller renews draft and preview proof, leaves difficulty local and retains old draft on failure", async () => {
   let calls = 0;
-  const controller = createGameCreationController({ async generate() { calls++; if (calls === 3) throw new Error("fixture unavailable"); return generated(calls === 1 ? 1 : 0); } });
-  await controller.generate({ gameType: "TIME_SEQUENCE", prompt: "tàu" });
+  const controller = createGameCreationController({ async generate() { calls++; if (calls === 3) throw new Error("fixture unavailable"); return generated(0); } });
+  const initialRequest = { gameType: "TIME_SEQUENCE", prompt: "Thứ tự thời gian", timeSequence: { stages: [{ mode: "WEEK_TRAIN", missingDays: ["WEDNESDAY", "FRIDAY"], cardCount: 5 }] } };
+  await controller.generate(initialRequest);
   const first = controller.getSnapshot().draft;
   assert.equal(first.difficulty, null);
   controller.setDifficulty("HARD");
@@ -117,26 +128,52 @@ test("activity choices load through authorized endpoint with signed-image parsin
   assert.equal(choices[0].phrase, "chơi bóng");
   assert.equal(choices[0].image.url, image.url);
 });
-test("API sends prompt or structured stages and translates time-sequence errors", async () => {
+test("API sends structured stages deterministically and translates time-sequence errors", async () => {
   const requests = [];
   const api = new GameGenerationApi("test-token", "https://api.example.test", async (_url, init) => {
     const request = JSON.parse(init.body);
     requests.push(request);
-    return Response.json({ success: true, data: generated(request.timeSequence ? 0 : 1) });
+    return Response.json({ success: true, data: generated(0) });
   });
-  await api.generate({ gameType: "TIME_SEQUENCE", prompt: "tàu" });
-  assert.deepEqual(requests[0], { gameType: "TIME_SEQUENCE", prompt: "tàu" });
-  await api.generate({ gameType: "TIME_SEQUENCE", prompt: "sửa", timeSequence: { stages: content.stages.map(timeSequenceStageSpec) } });
-  assert.equal(requests[1].prompt, "Thứ tự thời gian");
-  assert.deepEqual(requests[1].timeSequence.stages[1].cardOrder, diary.cards.map((card) => card.assetId));
+  const specs = content.stages.map(timeSequenceStageSpec);
+  await api.generate({ gameType: "TIME_SEQUENCE", prompt: "sửa", timeSequence: { stages: specs } });
+  assert.equal(requests[0].prompt, "Thứ tự thời gian");
+  assert.deepEqual(requests[0].timeSequence.stages[1].cardOrder, diary.cards.map((card) => card.assetId));
   for (const [code, message] of [["TIME_SEQUENCE_ASSETS_INSUFFICIENT", /ba tranh/], ["TIME_SEQUENCE_STAGES_INVALID", /ngày thiếu/], ["ASSETS_CHANGED", /Học liệu vừa thay đổi/]]) {
     const failing = new GameGenerationApi("test-token", "https://api.example.test", async () => Response.json({ code }, { status: 422 }));
-    await assert.rejects(failing.generate({ gameType: "TIME_SEQUENCE", prompt: "tàu" }), message);
+    await assert.rejects(failing.generate({ gameType: "TIME_SEQUENCE", prompt: "Thứ tự thời gian", timeSequence: { stages: specs } }), message);
   }
 });
-test("teacher sees suggestions, explicit warnings, stage controls, and locked criterion 48", () => {
-  assert.equal(timeSequencePrompts.length, 3);
-  assert.match(render(h(TimeSequencePromptCards, { selected: "", onSelect() {} })), /Nhật ký ba ngày/);
+test("teacher sees visual stage builder, helpers, warnings, stage editor, and locked criterion 48", () => {
+  const choices = diary.cards.map((card, i) => ({
+    id: card.assetId,
+    name: `Hoạt động ${i + 1}`,
+    objectType: `ACT_${i + 1}`,
+    phrase: `bé làm việc ${i + 1}`,
+    image: null,
+  }));
+  const twoStages = addTimeSequenceStage(INITIAL_TIME_SEQUENCE_STAGES, "DAILY_TIMELINE", choices);
+  assert.equal(twoStages.length, 2);
+  assert.equal(timeSequenceStagesIssue(twoStages, choices), "");
+  assert.equal(timeSequenceStageSpecs(twoStages)[1].mode, "DAILY_TIMELINE");
+  assert.deepEqual(toggleWeekTrainDay(["WEDNESDAY"], "MONDAY"), ["MONDAY", "WEDNESDAY"]);
+  assert.equal(moveTimeSequenceStage(twoStages, 0, 1)[0].mode, "DAILY_TIMELINE");
+  assert.equal(removeTimeSequenceStage(twoStages, 1).length, 1);
+
+  const formHtml = render(
+    h(TimeSequenceOptionsForm, {
+      choices,
+      loadingChoices: false,
+      value: twoStages,
+      onChange() {},
+      showErrors: false,
+    }),
+  );
+  assert.match(formHtml, /Chuyến tàu 7 ngày/);
+  assert.match(formHtml, /Nhật ký 3 ngày/);
+  assert.match(formHtml, /bé làm việc 1/);
+  assert.doesNotMatch(formHtml, /type="radio"|Trung bình/);
+
   const warnings = render(h(TimeSequenceWarnings, { generation: { warnings: ["TIME_SEQUENCE_ACTIVITIES_UNAVAILABLE", "TIME_SEQUENCE_ACTIVITIES_COMPLETED", "TIME_SEQUENCE_CARD_COUNT_ADJUSTED"], unavailableRequests: ["đánh răng"] } }));
   assert.match(warnings, /Kho chưa có các hoạt động: đánh răng/);
   assert.match(warnings, /đủ ba tranh/);
@@ -145,7 +182,7 @@ test("teacher sees suggestions, explicit warnings, stage controls, and locked cr
   assert.match(editor, /Chuyến tàu bảy ngày/);
   assert.match(editor, /Nhật ký ba ngày/);
   assert.match(editor, /Đưa xuống màn 1/);
-  const panel = render(h(SaveGamePanel, { game: generated(), api: {}, difficulty: "EASY", libraryHref: "/games" }));
+  const panel = render(h(SaveGamePanel, { game: generated(0), api: {}, difficulty: "EASY", libraryHref: "/games" }));
   // The game type fixes the activity and its single criterion; the adult picks neither.
   assert.match(panel, /Lưu phiên bản mới của “Thứ tự thời gian”/);
   assert.match(panel, /Chỉ số 48/);
