@@ -8,7 +8,7 @@ import {
   classificationPickOptions,
   environmentChoices,
 } from "../src/features/game-creation/classification-pick-options.tsx";
-import { validateGameRequest } from "../src/features/game-creation/api.ts";
+import { parseGeneratedGame, validateGameRequest } from "../src/features/game-creation/api.ts";
 
 const uuid = (n) => `51000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const animals = [
@@ -51,4 +51,42 @@ test("the form shows one row per animal with the answer environment", () => {
   assert.match(html, /<optgroup label="Hợp với con vật"><option value="[^"]+">Dưới nước/);
   assert.match(html, /Thêm con vật \(1\/10\)/);
   assert.match(html, /role="alert"/);
+});
+
+test("parseGeneratedGame accepts deterministic CLASSIFICATION (0 attempts) and rejects prompt-only requests", () => {
+  assert.throws(() => validateGameRequest({ gameType: "CLASSIFICATION", prompt: "Phân loại" }), { code: "INVALID_INPUT" });
+  const future = new Date(Date.now() + 3_600_000).toISOString();
+  const response = {
+    gameType: "CLASSIFICATION",
+    gameContent: {
+      schemaVersion: 2,
+      gameType: "CLASSIFICATION",
+      instruction: "Bé hãy đưa mỗi con vật về đúng nơi sống của nó nhé!",
+      items: [
+        { id: "i1", assetId: uuid(1), label: "Con mèo", correctGroupIds: ["g1"] },
+        { id: "i2", assetId: uuid(2), label: "Con cá", correctGroupIds: ["g2"] },
+      ],
+      groups: [
+        { id: "g1", label: "Trên cạn", assetId: uuid(10) },
+        { id: "g2", label: "Dưới nước", assetId: uuid(11) },
+      ],
+      completionRule: "ALL_ITEMS_CLASSIFIED_CORRECTLY",
+    },
+    generation: {
+      requestId: uuid(99),
+      model: "deterministic",
+      attempts: 0,
+      reviewRequired: true,
+      warnings: [],
+      validatedAt: new Date().toISOString(),
+      preview: { token: "preview-token", expiresAt: future },
+    },
+  };
+  const parsed = parseGeneratedGame(response, "CLASSIFICATION");
+  assert.equal(parsed.gameContent.gameType, "CLASSIFICATION");
+  assert.equal(parsed.generation.attempts, 0);
+  assert.throws(
+    () => parseGeneratedGame({ ...response, generation: { ...response.generation, attempts: 1 } }, "CLASSIFICATION"),
+    { code: "INVALID_RESPONSE" },
+  );
 });

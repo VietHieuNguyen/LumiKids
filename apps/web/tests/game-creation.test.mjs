@@ -36,13 +36,14 @@ const load = (name) =>
   );
 function result(name = "counting") {
   const gameContent = load(name);
+  const deterministic = gameContent.gameType === "CLASSIFICATION";
   return {
     gameType: gameContent.gameType,
     gameContent,
     generation: {
       requestId: "befb7424-2cc4-4f2c-8814-32476d0da920",
-      model: "fixture-model",
-      attempts: 1,
+      model: deterministic ? "deterministic" : "fixture-model",
+      attempts: deterministic ? 0 : 1,
       reviewRequired: true,
       warnings: ["ADULT_REVIEW_REQUIRED"],
       validatedAt: new Date().toISOString(),
@@ -175,10 +176,29 @@ for (const name of ["counting", "matching", "classification"]) {
       },
     );
     const creator = createGameCreationController(api);
-    await creator.generate({
-      gameType: generated.gameType,
-      prompt: "Mô tả trò chơi thử",
-    });
+    await creator.generate(
+      name === "classification"
+        ? {
+            gameType: "CLASSIFICATION",
+            prompt: "Phân loại",
+            classification: {
+              items: [
+                {
+                  animalAssetId: "51000000-0000-4000-8000-000000000001",
+                  environmentAssetId: "51000000-0000-4000-8000-000000000010",
+                },
+                {
+                  animalAssetId: "51000000-0000-4000-8000-000000000002",
+                  environmentAssetId: "51000000-0000-4000-8000-000000000011",
+                },
+              ],
+            },
+          }
+        : {
+            gameType: generated.gameType,
+            prompt: "Mô tả trò chơi thử",
+          },
+    );
     const game = creator.getSnapshot().draft.game;
     const reader = api.createPreviewReader(game);
     const ids = getGameContentAssetIds(game.gameContent);

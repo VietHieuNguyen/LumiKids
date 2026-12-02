@@ -32,6 +32,7 @@ export class GameGenerationApiError extends Error {
   }
 }
 const messages: Record<string, string> = {
+  CLASSIFICATION_PICK_INVALID: "Chọn 1–10 con vật khác nhau và ít nhất hai môi trường đang hoạt động.",
   SPATIAL_ASSETS_INSUFFICIENT: "Cần hộp mở, hộp đóng có metadata không gian và ảnh con vật đang sử dụng.",
   SPATIAL_QUESTION_INVALID: "Con vật hoặc vị trí không còn hợp lệ. Hãy tải lại học liệu và chọn lại.",
   TIME_SEQUENCE_ASSETS_INSUFFICIENT: "Kho chưa đủ ba tranh hoạt động khác nhau. Nhờ quản trị viên bổ sung học liệu hoặc chọn màn chuyến tàu.",
@@ -132,7 +133,7 @@ export function validateGameRequest(
       throw new GameGenerationApiError("Học liệu phải thuộc màn đã chọn và có mã hợp lệ.", 400, "INVALID_INPUT");
     return { gameType: value.gameType, prompt: "Đo lường", measurement: { stages: [...options.stages], difficulty: options.difficulty, ...(options.stageAssets ? { stageAssets: { ...options.stageAssets } } : {}) } };
   }
-  if (value.gameType === "CLASSIFICATION" && value.classification) {
+  if (value.gameType === "CLASSIFICATION") {
     const options = classificationPickOptionsSchema.safeParse(value.classification);
     if (!options.success) throw new GameGenerationApiError("Chọn 1–10 con vật khác nhau và ít nhất hai môi trường.", 400, "INVALID_INPUT");
     return { gameType: value.gameType, prompt: "Phân loại", classification: options.data };
@@ -204,7 +205,7 @@ export function parseGeneratedGame(
     typeof meta.attempts !== "number" ||
     !Number.isInteger(meta.attempts) ||
     // Deterministic builders use 0 attempts; TIME_SEQUENCE also supports prompt generation (1–2).
-    ((expectedType === "SPATIAL_POSITION" || expectedType === "NON_STANDARD_MEASUREMENT" || expectedType === "CLOCK_TIME" || expectedType === "PATTERN" || expectedType === "QUANTITY")
+    ((expectedType === "CLASSIFICATION" || expectedType === "SPATIAL_POSITION" || expectedType === "NON_STANDARD_MEASUREMENT" || expectedType === "CLOCK_TIME" || expectedType === "PATTERN" || expectedType === "QUANTITY")
       ? meta.attempts !== 0
       : expectedType === "TIME_SEQUENCE" ? meta.attempts < 0 || meta.attempts > 2 : meta.attempts !== 1 && meta.attempts !== 2) ||
     meta.reviewRequired !== true ||
