@@ -128,10 +128,10 @@ export const quantityRequestSchema = generateGameSchema
     (input) => (input.gameType === "CLOCK_TIME" ? !!input.clock : input.clock === undefined),
     { path: ["clock"], message: "Clock options required only for CLOCK_TIME." },
   )
-  .refine((input) => input.gameType === "TIME_SEQUENCE" || input.timeSequence === undefined, {
-    path: ["timeSequence"],
-    message: "Time sequence stages are only for TIME_SEQUENCE.",
-  });
+  .refine(
+    (input) => (input.gameType === "TIME_SEQUENCE" ? !!input.timeSequence : input.timeSequence === undefined),
+    { path: ["timeSequence"], message: "Time sequence stages are required only for TIME_SEQUENCE." },
+  );
 export const candidateAssetSchema = z.strictObject({
   id: z.uuid(),
   name: z.string().max(200),

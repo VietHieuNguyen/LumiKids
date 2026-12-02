@@ -39,7 +39,6 @@ import {
   getGameContentAssetIssues,
   patternContentSchema,
   patternLetterCount,
-  timeSequenceDraftSchema,
 } from '@lumikids/shared';
 import type { PatternRule, TimeSequenceContent } from '@lumikids/shared';
 import aiConfig from '../../common/config/ai.config.js';
@@ -76,7 +75,6 @@ import { prepareVoiceInstructions } from './voice-instruction.js';
 import {
   TIME_SEQUENCE_SEARCH_TERMS,
   activityPool,
-  buildTimeSequenceGame,
   buildTimeSequenceStages,
   checkTimeSequenceContent,
 } from './time-sequence-composition.js';
@@ -161,30 +159,21 @@ export class GameGenerationService {
         return await this.composeMatchingGame(user, input, requestId);
       if (input.gameType === 'CLOCK_TIME')
         return this.composeClockGame(input, requestId);
-      // Chỉ số 48, stages edited by the adult: rebuilt by rules, no model call.
-      if (input.gameType === 'TIME_SEQUENCE' && input.timeSequence)
+      // Chỉ số 48 (Thứ tự thời gian): stages built by the adult, never calls the model.
+      if (input.gameType === 'TIME_SEQUENCE')
         return await this.composeTimeSequenceGame(user, input, requestId);
       if (!this.config.url || !this.config.token)
         throw new ApiProblem('AI_NOT_CONFIGURED');
-      // Chỉ số 48: the model only reads the request; cards, answers and wording come from rules.
-      const activities =
-        input.gameType === 'TIME_SEQUENCE'
-          ? await this.timeSequencePool(user)
-          : null;
-      const limited = !activities;
-      if (limited) checkRequestedLimits(input.gameType, input.prompt);
-      const candidates = activities
-        ? activities.map((picture) => picture.asset)
-        : selectCandidates(
-            input.prompt,
-            await this.assets.generationCandidates(
-              user,
-              searchTerms(input.prompt),
-            ),
-            input.gameType,
-          );
-      if (limited)
-        checkRequestedLimits(input.gameType, input.prompt, candidates);
+      checkRequestedLimits(input.gameType, input.prompt);
+      const candidates = selectCandidates(
+        input.prompt,
+        await this.assets.generationCandidates(
+          user,
+          searchTerms(input.prompt),
+        ),
+        input.gameType,
+      );
+      checkRequestedLimits(input.gameType, input.prompt, candidates);
       const responseSchema = gameResponseSchema(
         input.gameType,
         candidates.map((asset) => asset.id),
@@ -212,34 +201,6 @@ export class GameGenerationService {
             },
             remaining,
           );
-          if (activities) {
-            const finished = await this.finishTimeSequenceGame(
-              user,
-              input.prompt,
-              output.gameContent,
-              activities,
-              requestId,
-            );
-            if (!finished.ok) {
-              validationErrors = finished.errors;
-              validationStage = 'NEST';
-              throw new AiClientError('AI_OUTPUT_INVALID', true);
-            }
-            return {
-              gameType: input.gameType,
-              gameContent: finished.content,
-              generation: {
-                requestId,
-                model: output.model,
-                attempts,
-                reviewRequired: true,
-                warnings: finished.warnings,
-                // Activities the teacher asked for that the library does not have (shown for review).
-                unavailableRequests: finished.unavailableRequests,
-                validatedAt: new Date().toISOString(),
-              },
-            };
-          }
           const normalized = normalizeHabitatAnswers(
             output.gameContent,
             candidates,
@@ -582,14 +543,6 @@ export class GameGenerationService {
     );
   }
 
-  /** At most 40 activity pictures for the model; at least three are needed for a diary. */
-  private async timeSequencePool(user: Principal): Promise<ActivityPool> {
-    const pool = (await this.activityCandidates(user)).slice(0, 40);
-    if (pool.length < 3)
-      throw new ApiProblem('TIME_SEQUENCE_ASSETS_INSUFFICIENT');
-    return pool;
-  }
-
   /** Activity pictures an adult may put in a three-day diary stage, each with a signed picture. */
   async timeSequenceAssetChoices(user: Principal) {
     if (
@@ -722,10 +675,9 @@ export class GameGenerationService {
     user: Principal,
     content: TimeSequenceContent,
   ) {
-    const current = await this.assets.generationAssets(
-      user,
-      getGameContentAssetIds(content),
-    );
+    const ids = getGameContentAssetIds(content);
+    if (!ids.length) return;
+    const current = await this.assets.generationAssets(user, ids);
     const active = activityPool(
       current.filter((row) => row.status === 'ACTIVE').map(toCandidate),
     );
@@ -736,46 +688,22 @@ export class GameGenerationService {
       throw new ApiProblem('ASSETS_CHANGED');
   }
 
-  /**
-   * Builds a TIME_SEQUENCE game from the model's reading of the request. Returns validation codes for
-   * one more model attempt when the reading breaks a rule (days, activities, mapping).
-   */
-  private async finishTimeSequenceGame(
-    user: Principal,
-    prompt: string,
-    raw: unknown,
-    pool: ActivityPool,
-    requestId: string,
-  ) {
-    const draft = timeSequenceDraftSchema.safeParse(raw);
-    if (!draft.success)
-      return { ok: false as const, errors: ['TIME_SEQUENCE_DRAFT_INVALID'] };
-    const built = buildTimeSequenceGame({
-      prompt,
-      draft: draft.data,
-      pool,
-      random: seededRandom(
-        createHash('sha256').update(requestId).digest('hex'),
-      ),
-    });
-    if (!built.ok) {
-      if ('insufficient' in built)
-        throw new ApiProblem('TIME_SEQUENCE_ASSETS_INSUFFICIENT');
-      return { ok: false as const, errors: built.errors };
-    }
-    await this.recheckTimeSequence(user, built.content);
-    return built;
-  }
-
-  /** Chỉ số 48: the adult's edited stages (add, edit, remove, reorder), rebuilt by rules, no model. */
+  /** Chỉ số 48: stages configured by the adult, built by rules, never calls the model. */
   private async composeTimeSequenceGame(
     user: Principal,
     input: GenerateGameInput,
     requestId: string,
   ) {
-    if (!input.timeSequence) throw new Error('Time sequence stages required');
-    const built = buildTimeSequenceStages(input.timeSequence.stages, {
-      pool: await this.activityCandidates(user),
+    const stages = input.timeSequence?.stages;
+    if (!stages?.length) throw new ApiProblem('TIME_SEQUENCE_STAGES_INVALID');
+    const needsActivities = stages.some(
+      (stage) => stage.mode === 'DAILY_TIMELINE',
+    );
+    const pool = needsActivities ? await this.activityCandidates(user) : [];
+    if (needsActivities && pool.length < 3)
+      throw new ApiProblem('TIME_SEQUENCE_ASSETS_INSUFFICIENT');
+    const built = buildTimeSequenceStages(stages, {
+      pool,
       random: seededRandom(
         createHash('sha256').update(requestId).digest('hex'),
       ),
