@@ -227,3 +227,4 @@ export * from "./assessment-profile.js";
 
 export * from "./recommendations.js";
 export * from "./curriculum-catalog.js";
+export * from "./notifications.js";

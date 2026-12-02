@@ -94,7 +94,11 @@ export const createFamilyActivitySchema = z
   .strict();
 export const familyActivitySchema = z.object({
   assignmentId: z.uuid(),
+  source: z.enum(["GUARDIAN", "TEACHER"]).default("GUARDIAN"),
   title: z.string(),
+  note: z.string().default(""),
+  className: z.string().nullable().default(null),
+  teacherName: z.string().nullable().default(null),
   opensAt: z.iso.datetime(),
   dueAt: z.iso.datetime().nullable(),
   state: z.enum(["OPEN", "CLOSED", "CANCELLED"]),
