@@ -5,6 +5,7 @@ import type { FamilyChild } from "@lumikids/shared";
 import { classroomError } from "../classrooms/api";
 import type { ClassroomApi } from "../classrooms/api";
 import { ClassroomShell, ErrorBanner, Notice, Panel, StatusPill } from "../classrooms/classroom-shell";
+import { ChildLoginLockPanel } from "../classrooms/child-login-lock-panel";
 import { ageInYears, formatDate, formatDateOnly, formatDateTime, genderLabels, localToday } from "../classrooms/format";
 import { LoginCodeDialog } from "../classrooms/login-code-dialog";
 import { useClassroomSession } from "../classrooms/use-classroom-session";
@@ -308,7 +309,13 @@ function ChildDetail({
             )}
           </Panel>
 
-          <div className="md:col-span-2">
+          <div className="md:col-span-2 grid gap-5 md:grid-cols-2">
+            <ChildLoginLockPanel
+              loadKey={`guardian-lock:${childId}`}
+              load={(signal) => family.childLoginLock(childId, signal)}
+              lock={(reason) => family.lockChildLogin(childId, reason)}
+              unlock={() => family.unlockChildLogin(childId)}
+            />
             <SupportAccessPanel family={family} childId={childId} />
           </div>
         </div>

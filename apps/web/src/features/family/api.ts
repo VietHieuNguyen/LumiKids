@@ -1,5 +1,6 @@
 import {
   allocationPreviewSchema,
+  childLoginLockStateSchema,
   createAdaptiveFamilyActivitySchema,
   assessmentProfileResponseSchema,
   assessmentTrendResponseSchema,
@@ -34,6 +35,21 @@ export class FamilyApi {
   }
   async issueLoginCode(childId: string) {
     return issuedLoginCodeSchema.parse(await this.api.raw(`/family/children/${id(childId)}/login-code`, { method: "POST", body: {} }));
+  }
+  async childLoginLock(childId: string, signal?: AbortSignal) {
+    return childLoginLockStateSchema.parse(
+      await this.api.raw(`/family/children/${id(childId)}/login-lock`, { signal }),
+    );
+  }
+  async lockChildLogin(childId: string, reason: string) {
+    return childLoginLockStateSchema.parse(
+      await this.api.raw(`/family/children/${id(childId)}/login-lock`, { method: "POST", body: { reason } }),
+    );
+  }
+  async unlockChildLogin(childId: string) {
+    return childLoginLockStateSchema.parse(
+      await this.api.raw(`/family/children/${id(childId)}/login-unlock`, { method: "POST", body: {} }),
+    );
   }
   async assessmentTrend(childId: string, signal?: AbortSignal) {
     return assessmentTrendResponseSchema.parse(await this.api.raw(`/family/children/${id(childId)}/assessment-profile/trend`, { signal }));

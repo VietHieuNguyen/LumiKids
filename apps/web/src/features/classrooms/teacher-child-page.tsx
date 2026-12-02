@@ -17,7 +17,7 @@ import {
   localToday,
 } from "./format";
 import { ChildAssessmentsPanel } from "./child-assessments-panel";
-import { AdminLoginLockPanel } from "./child-login-lock-panel";
+import { AdminLoginLockPanel, ChildLoginLockPanel } from "./child-login-lock-panel";
 import { LoginCodeDialog } from "./login-code-dialog";
 import { PlayHistoryTable } from "./play-history-table";
 import { useClassroomSession } from "./use-classroom-session";
@@ -157,6 +157,14 @@ function ChildResults({
           {history.data && <PlayHistoryTable data={history.data} loading={history.loading} page={page} onPage={setPage} />}
         </Panel>
         {scope === "teacher" && <ChildAssessmentsPanel api={api} classId={classId} childId={childId} />}
+        {scope === "teacher" && profile.currentlyEnrolled && (
+          <ChildLoginLockPanel
+            loadKey={`teacher-lock:${classId}:${childId}`}
+            load={(signal) => api.teacherChildLoginLock(classId, childId, signal)}
+            lock={(reason) => api.lockChildLoginAsTeacher(classId, childId, reason)}
+            unlock={() => api.unlockChildLoginAsTeacher(classId, childId)}
+          />
+        )}
         {scope === "admin" && <AdminLoginLockPanel api={api} childId={childId} />}
         </div>
       </div>

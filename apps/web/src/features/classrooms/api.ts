@@ -321,6 +321,21 @@ export class ClassroomApi {
   async classLoginLocks(classId: string, signal?: AbortSignal) {
     return classLoginLockListSchema.parse(await this.request(`/teacher/classrooms/${ClassroomApi.id(classId)}/login-locks`, { signal }));
   }
+  async teacherChildLoginLock(classId: string, childId: string, signal?: AbortSignal) {
+    return childLoginLockStateSchema.parse(
+      await this.request(`/teacher/classrooms/${ClassroomApi.id(classId)}/children/${ClassroomApi.id(childId)}/login-lock`, { signal }),
+    );
+  }
+  async lockChildLoginAsTeacher(classId: string, childId: string, reason: string) {
+    return childLoginLockStateSchema.parse(
+      await this.send(`/teacher/classrooms/${ClassroomApi.id(classId)}/children/${ClassroomApi.id(childId)}/login-lock`, "POST", { reason }),
+    );
+  }
+  async unlockChildLoginAsTeacher(classId: string, childId: string) {
+    return childLoginLockStateSchema.parse(
+      await this.send(`/teacher/classrooms/${ClassroomApi.id(classId)}/children/${ClassroomApi.id(childId)}/login-unlock`, "POST"),
+    );
+  }
   async issueChildCodeAsAdmin(childId: string) {
     return issuedLoginCodeSchema.parse(await this.send(`/admin/children/${ClassroomApi.id(childId)}/login-code`, "POST"));
   }
