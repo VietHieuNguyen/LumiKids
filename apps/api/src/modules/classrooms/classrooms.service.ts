@@ -809,4 +809,45 @@ export class ClassroomsService {
     await this.audit.record({ actorUserId: teacher.userId, action: 'CHILD_LOGIN_CODE_ISSUED', targetType: 'Child', targetId: childId, detail: { channel: 'CLASS', classId } });
     return { childId, code, issuedAt: issuedAt.toISOString() };
   }
+
+  /** FR-1.5: a class teacher can view, lock, and unlock sign-in codes for children currently in their active class. */
+  async teacherChildLoginLock(teacher: Principal, classId: string, childId: string) {
+    await this.requireChildInClass(teacher, classId, childId);
+    return this.childAuth.currentLoginLock(childId);
+  }
+
+  async lockChildLoginAsTeacher(
+    teacher: Principal,
+    classId: string,
+    childId: string,
+    reason: string,
+  ) {
+    const { child, periods } = await this.requireChildInClass(teacher, classId, childId);
+    if (!periods.some((period) => period.endedAt === null))
+      throw new ApiProblem('CHILD_NOT_ENROLLED');
+    if (child.status !== 'ACTIVE') throw new ApiProblem('CHILD_DISABLED');
+    const classroom = await this.repository.findClassroom(classId);
+    if (classroom?.status !== 'ACTIVE')
+      throw new ApiProblem('CLASSROOM_ARCHIVED');
+    await this.childAuth.lockLogin(teacher.userId, childId, reason, new Date(), {
+      requireEnrollment: true,
+      channel: 'TEACHER',
+      classId,
+    });
+    return this.childAuth.currentLoginLock(childId);
+  }
+
+  async unlockChildLoginAsTeacher(teacher: Principal, classId: string, childId: string) {
+    const { periods } = await this.requireChildInClass(teacher, classId, childId);
+    if (!periods.some((period) => period.endedAt === null))
+      throw new ApiProblem('CHILD_NOT_ENROLLED');
+    const classroom = await this.repository.findClassroom(classId);
+    if (classroom?.status !== 'ACTIVE')
+      throw new ApiProblem('CLASSROOM_ARCHIVED');
+    await this.childAuth.unlockLogin(teacher.userId, childId, new Date(), {
+      channel: 'TEACHER',
+      classId,
+    });
+    return this.childAuth.currentLoginLock(childId);
+  }
 }

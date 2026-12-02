@@ -60,4 +60,55 @@ describe('child sign-in lock (FR-1.5)', () => {
     const none = setup({ unlockCount: 0 });
     await expect(none.service.unlockLogin(adminId, childId)).rejects.toMatchObject({ publicCode: 'CHILD_LOGIN_NOT_LOCKED' });
   });
+
+  it('lets guardians lock/unlock an unenrolled home child and records GUARDIAN audit channel', async () => {
+    const guardianId = randomUUID();
+    const { service, repository, audit } = setup({ enrolled: false, unlockCount: 1 });
+    await service.lockLogin(guardianId, childId, 'Bé đổi thiết bị ở nhà', now, {
+      requireEnrollment: false,
+      channel: 'GUARDIAN',
+    });
+    expect(repository.createLoginLock).toHaveBeenCalledWith(childId, 'Bé đổi thiết bị ở nhà', guardianId, now);
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'CHILD_LOGIN_LOCKED',
+        actorUserId: guardianId,
+        detail: expect.objectContaining({ channel: 'GUARDIAN' }),
+      }),
+    );
+    await service.unlockLogin(guardianId, childId, now, { channel: 'GUARDIAN' });
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'CHILD_LOGIN_UNLOCKED',
+        actorUserId: guardianId,
+        detail: expect.objectContaining({ channel: 'GUARDIAN' }),
+      }),
+    );
+  });
+
+  it('records TEACHER channel and classId when a class teacher locks or unlocks a child code', async () => {
+    const teacherId = randomUUID();
+    const classId = randomUUID();
+    const { service, audit } = setup({ enrolled: true, unlockCount: 1 });
+    await service.lockLogin(teacherId, childId, 'Nghi ngờ lộ mã ở lớp', now, {
+      requireEnrollment: true,
+      channel: 'TEACHER',
+      classId,
+    });
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'CHILD_LOGIN_LOCKED',
+        actorUserId: teacherId,
+        detail: expect.objectContaining({ channel: 'TEACHER', classId }),
+      }),
+    );
+    await service.unlockLogin(teacherId, childId, now, { channel: 'TEACHER', classId });
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'CHILD_LOGIN_UNLOCKED',
+        actorUserId: teacherId,
+        detail: expect.objectContaining({ channel: 'TEACHER', classId }),
+      }),
+    );
+  });
 });

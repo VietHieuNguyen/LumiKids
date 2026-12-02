@@ -181,17 +181,58 @@ export class ChildAuthService {
     return toChildPrincipal(child);
   }
 
-  /** Admin locks a child's sign-in while the child is in a class; the child is signed out everywhere. */
-  async lockLogin(actorId: string, childId: string, reason: string, now = new Date()): Promise<void> {
-    if (!(await this.children.hasCurrentEnrollment(childId))) throw new ApiProblem('CHILD_NOT_ENROLLED');
-    if (await this.children.activeLoginLock(childId)) throw new ApiProblem('CHILD_LOGIN_ALREADY_LOCKED');
+  /** Locks a child's sign-in (never the profile); the child is signed out everywhere (FR-1.5). */
+  async lockLogin(
+    actorId: string,
+    childId: string,
+    reason: string,
+    now = new Date(),
+    options: {
+      requireEnrollment?: boolean;
+      channel?: 'ADMIN' | 'TEACHER' | 'GUARDIAN';
+      classId?: string;
+    } = {},
+  ): Promise<void> {
+    const requireEnrollment = options.requireEnrollment ?? true;
+    if (requireEnrollment && !(await this.children.hasCurrentEnrollment(childId)))
+      throw new ApiProblem('CHILD_NOT_ENROLLED');
+    if (await this.children.activeLoginLock(childId))
+      throw new ApiProblem('CHILD_LOGIN_ALREADY_LOCKED');
     const lockId = await this.children.createLoginLock(childId, reason, actorId, now);
-    await this.audit.record({ actorUserId: actorId, action: 'CHILD_LOGIN_LOCKED', targetType: 'Child', targetId: childId, detail: { lockId } });
+    await this.audit.record({
+      actorUserId: actorId,
+      action: 'CHILD_LOGIN_LOCKED',
+      targetType: 'Child',
+      targetId: childId,
+      detail: {
+        lockId,
+        channel: options.channel ?? 'ADMIN',
+        ...(options.classId ? { classId: options.classId } : {}),
+      },
+    });
   }
 
-  async unlockLogin(actorId: string, childId: string, now = new Date()): Promise<void> {
-    if (!(await this.children.unlockLoginLock(childId, actorId, now))) throw new ApiProblem('CHILD_LOGIN_NOT_LOCKED');
-    await this.audit.record({ actorUserId: actorId, action: 'CHILD_LOGIN_UNLOCKED', targetType: 'Child', targetId: childId, detail: {} });
+  async unlockLogin(
+    actorId: string,
+    childId: string,
+    now = new Date(),
+    options: {
+      channel?: 'ADMIN' | 'TEACHER' | 'GUARDIAN';
+      classId?: string;
+    } = {},
+  ): Promise<void> {
+    if (!(await this.children.unlockLoginLock(childId, actorId, now)))
+      throw new ApiProblem('CHILD_LOGIN_NOT_LOCKED');
+    await this.audit.record({
+      actorUserId: actorId,
+      action: 'CHILD_LOGIN_UNLOCKED',
+      targetType: 'Child',
+      targetId: childId,
+      detail: {
+        channel: options.channel ?? 'ADMIN',
+        ...(options.classId ? { classId: options.classId } : {}),
+      },
+    });
   }
 
   async currentLoginLock(childId: string) {
