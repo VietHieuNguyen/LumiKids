@@ -3,8 +3,29 @@ import {
   assetItemSchema,
   baseContentShape,
   checkUniqueElementIds,
+  gameAssetIdSchema,
   gameElementIdSchema,
 } from "./common.js";
+
+export const MATCHING_MIN_PAIRS = 2;
+export const MATCHING_MAX_PAIRS = 10;
+
+/**
+ * MATCHING built without a model: the adult picks 2–10 library items that each have a unique
+ * shadow asset in the library; the server pairs each item automatically with its shadow.
+ */
+export const matchingPickOptionsSchema = z
+  .strictObject({
+    sourceAssetIds: z
+      .array(gameAssetIdSchema)
+      .min(MATCHING_MIN_PAIRS)
+      .max(MATCHING_MAX_PAIRS),
+  })
+  .refine((v) => new Set(v.sourceAssetIds).size === v.sourceAssetIds.length, {
+    message: "Each selected item must be unique.",
+    path: ["sourceAssetIds"],
+  });
+export type MatchingPickOptions = z.infer<typeof matchingPickOptionsSchema>;
 
 export const matchingPairSchema = z.strictObject({
   sourceId: gameElementIdSchema,

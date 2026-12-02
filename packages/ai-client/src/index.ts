@@ -1,4 +1,4 @@
-import { classificationPickOptionsSchema, comparisonPickOptionsSchema, shapePickOptionsSchema, spatialOptionsSchema, spatialPositionStructureSchema } from "@lumikids/shared";
+import { classificationPickOptionsSchema, comparisonPickOptionsSchema, matchingPickOptionsSchema, shapePickOptionsSchema, spatialOptionsSchema, spatialPositionStructureSchema } from "@lumikids/shared";
 import { z } from "zod";
 import {
   gameTypeSchema,
@@ -95,7 +95,7 @@ export const timeSequenceOptionsSchema = z.strictObject({
 });
 export type TimeSequenceOptions = z.infer<typeof timeSequenceOptionsSchema>;
 export const generateGameSchema = generateGameShape
-  .extend({ classification: classificationPickOptionsSchema.optional(), comparisonChange: comparisonPickOptionsSchema.optional(), shapeRecognition: shapePickOptionsSchema.optional(), spatialPosition: spatialOptionsSchema.optional(), pattern: patternGenerationOptionsSchema.optional(), quantity: quantityOptionsSchema.optional(), measurement: measurementOptionsSchema.optional(), clock: clockOptionsSchema.optional(), timeSequence: timeSequenceOptionsSchema.optional() })
+  .extend({ classification: classificationPickOptionsSchema.optional(), comparisonChange: comparisonPickOptionsSchema.optional(), matching: matchingPickOptionsSchema.optional(), shapeRecognition: shapePickOptionsSchema.optional(), spatialPosition: spatialOptionsSchema.optional(), pattern: patternGenerationOptionsSchema.optional(), quantity: quantityOptionsSchema.optional(), measurement: measurementOptionsSchema.optional(), clock: clockOptionsSchema.optional(), timeSequence: timeSequenceOptionsSchema.optional() })
   .refine((input) => input.gameType === "CLASSIFICATION" || input.classification === undefined, {
     path: ["classification"],
     message: "Classification picks are only accepted for CLASSIFICATION.",
@@ -103,6 +103,10 @@ export const generateGameSchema = generateGameShape
   .refine((input) => input.gameType === "QUANTITY_COMPARISON_CHANGE" || input.comparisonChange === undefined, {
     path: ["comparisonChange"],
     message: "Comparison options are only accepted for QUANTITY_COMPARISON_CHANGE.",
+  })
+  .refine((input) => input.gameType === "MATCHING" || input.matching === undefined, {
+    path: ["matching"],
+    message: "Matching options are only accepted for MATCHING.",
   })
   .refine((input) => input.gameType === "SHAPE_RECOGNITION" || input.shapeRecognition === undefined, {
     path: ["shapeRecognition"],
