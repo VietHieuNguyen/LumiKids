@@ -10,29 +10,13 @@ import { Dialog } from "../classrooms/classroom-ui";
 import { difficultyLabels } from "../game-library/labels";
 import { EvidenceSummary, EvidenceChips } from "./evidence-summary";
 import { formatDateTime } from "../classrooms/format";
+import { isOutOfScopeCriterion, outOfScopeReason } from "./scope";
 
 type Profile = ChildDevelopmentProfileView;
 type Breakdown = Profile["criteria"][number]["evidenceBreakdown"];
 
 const percent = new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 2 });
 const emptyReason = "Chưa có lượt chơi phù hợp.";
-
-// Matches backend cognitive-games-v3: CS 50 and CS 52 are excluded from scoring, profile
-// aggregation, trend, and adaptive rules; CS 49 is excluded for the 3-4 age group.
-const ALWAYS_OUT_OF_SCOPE_CRITERIA = new Set(["50", "52"]);
-
-function isOutOfScopeCriterion(criterionCode: string, ageGroup?: string | null): boolean {
-  return (
-    ALWAYS_OUT_OF_SCOPE_CRITERIA.has(criterionCode) ||
-    (criterionCode === "49" && ageGroup === "3-4")
-  );
-}
-
-function outOfScopeReason(criterionCode: string): string {
-  return criterionCode === "49"
-    ? "Ngoài phạm vi chấm ở nhóm 3–4 tuổi."
-    : "Không tham gia tính điểm và đánh giá trong phạm vi hệ thống.";
-}
 
 // Neutral tones only: a low level is shown as "chưa đủ", never as a failing label.
 const levelTone: Record<CriterionLevel, string> = {
@@ -84,9 +68,19 @@ function FirstReason({ reasons }: { reasons: readonly string[] }) {
   return <p className="text-xs leading-5 text-ink-soft">{reasons[0]}</p>;
 }
 
-export function AssessmentProfileContent({ data }: { data: AssessmentProfileResponse }) {
+export function AssessmentProfileContent({
+  data,
+  selectedAge: controlledAge,
+  onSelectAge,
+}: {
+  data: AssessmentProfileResponse;
+  selectedAge?: string | null;
+  onSelectAge?: (ageGroup: string) => void;
+}) {
   const ruleVersionFallback = data.ruleVersions.skillState;
-  const [selectedAge, setSelectedAge] = useState<string | null>(null);
+  const [internalAge, setInternalAge] = useState<string | null>(null);
+  const selectedAge = onSelectAge ? (controlledAge ?? null) : internalAge;
+  const setSelectedAge = onSelectAge ?? setInternalAge;
   const profile = data.profiles.find((item) => item.ageGroup === selectedAge) ?? data.profiles[0] ?? null;
   const [openSkill, setOpenSkill] = useState<string | null>(null);
   const schoolOnly = !data.contexts.includes("HOME");
