@@ -985,3 +985,127 @@ describe('TIME_SEQUENCE generation (model reads, server builds)', () => {
     expect(choices.find((choice) => choice.objectType === 'WATER_PLANTS')).toMatchObject({ phrase: 'bé tưới cây', image: { url: 'signed' } });
   });
 });
+
+describe('MATCHING generation (deterministic shadow pairing, no AI)', () => {
+  const tracked = { record: vi.fn() };
+  const assets = {
+    generationCategoryAssets: vi.fn(),
+    generationAssets: vi.fn(),
+    generatedPreviewReadUrl: vi.fn(),
+  };
+  const ai = { generate: vi.fn() };
+  const user = {
+    ...adminFixture,
+    permissions: ['GENERATE_GAME_CONTENT' as const],
+  };
+  let n = 0;
+  const row = (
+    name: string,
+    objectType: string,
+    variant: 'NORMAL' | 'SHADOW',
+    matchKey?: string,
+  ): GenerationAssetRow => ({
+    id: `8f0c1f0e-0000-4000-8000-${String(++n).padStart(12, '0')}`,
+    name,
+    objectType,
+    tags: [],
+    attributes: {
+      category: 'ANIMAL',
+      animalType: objectType,
+      variant,
+      ...(matchKey ? { matchKey } : {}),
+    },
+    status: 'ACTIVE',
+  });
+  const cat = row('Con mèo', 'CAT', 'NORMAL', 'CAT_POSE_01');
+  const catShadow = row('Bóng con mèo', 'CAT', 'SHADOW', 'CAT_POSE_01');
+  const dog = row('Con chó', 'DOG', 'NORMAL', 'DOG_POSE_01');
+  const dogShadow = row('Bóng con chó', 'DOG', 'SHADOW', 'DOG_POSE_01');
+  const frogNoShadow = row('Con ếch', 'FROG', 'NORMAL', 'FROG_POSE_01');
+  const allRows = [cat, catShadow, dog, dogShadow, frogNoShadow];
+  const request = {
+    gameType: 'MATCHING' as const,
+    prompt: 'Ghép cặp bóng',
+    matching: { sourceAssetIds: [cat.id, dog.id] },
+  };
+  let service: GameGenerationService;
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    assets.generationCategoryAssets.mockResolvedValue(allRows);
+    assets.generationAssets.mockImplementation(async (_user, ids: string[]) =>
+      allRows.filter((entry) => ids.includes(entry.id)),
+    );
+    assets.generatedPreviewReadUrl.mockImplementation(async (_user, id: string) => ({
+      url: `https://cdn.example.test/${id}.png`,
+      expiresIn: 60,
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    }));
+    service = new GameGenerationService(
+      assets as unknown as GameAssetService,
+      { url: '', token: '', timeoutMs: 25000, requestDeadlineMs: 30000 },
+      ai as unknown as AiClient,
+      tracked as unknown as TokenUsageService,
+    );
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('pairs picked animals with their unique shadows deterministically without AI or Gemini config', async () => {
+    const result = await service.generate(user, request);
+    expect(ai.generate).not.toHaveBeenCalled();
+    expect(result.gameContent).toMatchObject({ gameType: 'MATCHING', completionRule: 'ALL_PAIRS_CORRECT' });
+    expect(result.generation).toMatchObject({
+      model: 'deterministic',
+      attempts: 0,
+      reviewRequired: true,
+      warnings: [],
+    });
+  });
+
+  it('lists only animals that have a unique shadow, including signed source and shadow images', async () => {
+    const choices = await service.matchingAssetChoices(user);
+    expect(choices.map((item) => item.id)).toEqual([dog.id, cat.id]);
+    expect(choices.find((item) => item.id === cat.id)).toMatchObject({
+      shadowId: catShadow.id,
+      shadowName: 'Bóng con mèo',
+      image: expect.objectContaining({ url: `https://cdn.example.test/${cat.id}.png` }),
+      shadowImage: expect.objectContaining({ url: `https://cdn.example.test/${catShadow.id}.png` }),
+    });
+  });
+
+  it('rejects missing matching picks or an animal without a shadow without calling AI', async () => {
+    await expect(
+      service.generate(user, { gameType: 'MATCHING', prompt: 'Ghép cặp bóng' }),
+    ).rejects.toMatchObject({ publicCode: 'MATCHING_PICK_INVALID' });
+    await expect(
+      service.generate(user, {
+        gameType: 'MATCHING',
+        prompt: 'Ghép cặp bóng',
+        matching: { sourceAssetIds: [cat.id, frogNoShadow.id] },
+      }),
+    ).rejects.toMatchObject({ publicCode: 'MATCHING_PICK_INVALID' });
+    expect(ai.generate).not.toHaveBeenCalled();
+  });
+
+  it('rejects a game when a shadow matchKey changes before final verification', async () => {
+    assets.generationAssets.mockImplementation(async (_user, ids: string[]) =>
+      allRows.filter((entry) => ids.includes(entry.id)).map((entry) =>
+        entry.id === catShadow.id
+          ? { ...entry, attributes: { ...(entry.attributes as Record<string, unknown>), matchKey: 'OTHER_KEY' } }
+          : entry,
+      ),
+    );
+    await expect(service.generate(user, request)).rejects.toMatchObject({ publicCode: 'ASSETS_CHANGED' });
+  });
+
+  it('validates matching picker schema strictly and rejects it on non-MATCHING game types', () => {
+    expect(quantityRequestSchema.safeParse(request).success).toBe(true);
+    expect(
+      quantityRequestSchema.safeParse({
+        gameType: 'COUNTING',
+        prompt: 'Đếm số lượng',
+        matching: request.matching,
+      }).success,
+    ).toBe(false);
+  });
+});
