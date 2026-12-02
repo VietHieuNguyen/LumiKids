@@ -4,6 +4,7 @@ import { AssessmentProfilePanel } from "../evaluation-profile/assessment-profile
 import { RecommendationsPanel } from "../adaptive/recommendations-panel";
 import { useState } from "react";
 import type { ClassroomChildDetail } from "@lumikids/shared";
+import type { GameLibraryApi } from "../game-library/api";
 import type { ClassroomApi, ClassroomScope } from "./api";
 import { ClassroomShell, ErrorBanner, Notice, Panel, StatusPill } from "./classroom-shell";
 import {
@@ -23,23 +24,24 @@ import { useClassroomSession } from "./use-classroom-session";
 import { useResource } from "./use-resource";
 
 export function TeacherChildPage({ classId, childId }: { classId: string; childId: string }) {
-  const { session, loading, api, allowed, canIssueCodes, canAssign } = useClassroomSession("READ_OWN_CLASSROOMS");
+  const { session, loading, api, libraryApi, allowed, canIssueCodes, canAssign } = useClassroomSession("READ_OWN_CLASSROOMS");
   if (loading || !session || !api) return <Notice>Đang kiểm tra phiên đăng nhập…</Notice>;
   if (!allowed) return <Notice>Tài khoản này không phụ trách lớp học.</Notice>;
-  return <ChildResults key={`${session.user.userId}:${classId}:${childId}`} api={api} scope="teacher" classId={classId} childId={childId} canIssueCodes={canIssueCodes} canAssign={canAssign} />;
+  return <ChildResults key={`${session.user.userId}:${classId}:${childId}`} api={api} libraryApi={libraryApi} scope="teacher" classId={classId} childId={childId} canIssueCodes={canIssueCodes} canAssign={canAssign} />;
 }
 
 /** Admin, read-only: the same results page reached from the class detail. */
 export function AdminChildPage({ classId, childId, fromDirectory }: { classId: string; childId: string; fromDirectory?: boolean }) {
-  const { session, loading, api, allowed } = useClassroomSession("MANAGE_CLASSROOMS");
+  const { session, loading, api, libraryApi, allowed } = useClassroomSession("MANAGE_CLASSROOMS");
   if (loading || !session || !api) return <Notice>Đang kiểm tra phiên đăng nhập…</Notice>;
   if (!allowed) return <Notice>Bạn chưa có quyền quản lý lớp học.</Notice>;
-  return <ChildResults key={`${session.user.userId}:${classId}:${childId}`} api={api} scope="admin" classId={classId} childId={childId} canIssueCodes fromDirectory={fromDirectory} />;
+  return <ChildResults key={`${session.user.userId}:${classId}:${childId}`} api={api} libraryApi={libraryApi} scope="admin" classId={classId} childId={childId} canIssueCodes fromDirectory={fromDirectory} />;
 }
 
 
 function ChildResults({
   api,
+  libraryApi,
   scope,
   classId,
   childId,
@@ -48,6 +50,7 @@ function ChildResults({
   fromDirectory,
 }: {
   api: ClassroomApi;
+  libraryApi?: GameLibraryApi | null;
   scope: ClassroomScope;
   classId: string;
   childId: string;
@@ -126,7 +129,7 @@ function ChildResults({
         </aside>
         <div className="min-w-0 space-y-6">
         {(scope === "admin" || profile.currentlyEnrolled) && (
-          <AssessmentProfilePanel childId={childId} load={(signal) => api.assessmentProfile(childId, signal, scope === "teacher" ? classId : undefined)} loadTrend={(signal) => api.assessmentTrend(childId, signal, scope === "teacher" ? classId : undefined)} />
+          <AssessmentProfilePanel childId={childId} libraryApi={libraryApi} load={(signal) => api.assessmentProfile(childId, signal, scope === "teacher" ? classId : undefined)} loadTrend={(signal) => api.assessmentTrend(childId, signal, scope === "teacher" ? classId : undefined)} />
         )}
         {scope === "teacher" && profile.currentlyEnrolled && (
           <RecommendationsPanel

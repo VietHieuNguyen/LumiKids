@@ -92,7 +92,13 @@ export function buildCompetencyGroups(profile: Profile): CompetencySkillGroup[] 
  * Horizontal competency bar chart showing current score & level for every in-scope criterion
  * grouped by the 3 cognitive standards (excludes CS 50, CS 52, and CS 49 for 3-4).
  */
-export function CompetencyScoreChart({ profile }: { profile: Profile | null }) {
+export function CompetencyScoreChart({
+  profile,
+  audience = "staff",
+}: {
+  profile: Profile | null;
+  audience?: "guardian" | "staff";
+}) {
   if (!profile) {
     return (
       <p role="status" className="text-sm text-ink-soft">
@@ -101,6 +107,7 @@ export function CompetencyScoreChart({ profile }: { profile: Profile | null }) {
     );
   }
 
+  const guardian = audience === "guardian";
   const groups = buildCompetencyGroups(profile);
 
   return (
@@ -226,8 +233,9 @@ export function CompetencyScoreChart({ profile }: { profile: Profile | null }) {
       </div>
 
       <p className="text-xs leading-5 text-ink-soft">
-        Hiển thị các chỉ số thuộc phạm vi đánh giá tự động (không tính Chỉ số 50 và 52
-        {profile.ageGroup === "3-4" ? "; nhóm 3–4 tuổi không tính Chỉ số 49" : ""}). Đường đứt là ngưỡng Mức 2 (40%), Mức 3 (60%) và Mức 4 (85%). Thanh trống là chưa đủ bằng chứng, không phải 0%.
+        {guardian
+          ? "Đường đứt: ngưỡng Mức 2 (40%), Mức 3 (60%), Mức 4 (85%). Thanh trống là chưa đủ dữ liệu."
+          : `Hiển thị các chỉ số thuộc phạm vi đánh giá tự động (không tính Chỉ số 50 và 52${profile.ageGroup === "3-4" ? "; nhóm 3–4 tuổi không tính Chỉ số 49" : ""}). Đường đứt là ngưỡng Mức 2 (40%), Mức 3 (60%) và Mức 4 (85%). Thanh trống là chưa đủ bằng chứng, không phải 0%.`}
       </p>
     </section>
   );

@@ -222,7 +222,14 @@ function ChildDetail({ api, library, childId }: { api: ClassroomApi; library: Ga
               </ul>
             )}
           </Panel>
-          <AssessmentProfilePanel key={child.currentClass?.classId ?? "home"} childId={childId} load={(signal) => family.assessmentProfile(childId, signal)} loadTrend={(signal) => family.assessmentTrend(childId, signal)} />
+          <AssessmentProfilePanel
+            key={child.currentClass?.classId ?? "home"}
+            childId={childId}
+            audience="guardian"
+            libraryApi={library}
+            load={(signal) => family.assessmentProfile(childId, signal)}
+            loadTrend={(signal) => family.assessmentTrend(childId, signal)}
+          />
           <RecommendationsPanel
             audience="guardian"
             childId={childId}

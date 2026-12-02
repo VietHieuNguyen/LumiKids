@@ -3,15 +3,18 @@ import { useState } from "react";
 import type { AssessmentProfileResponse, AssessmentTrendResponse } from "@lumikids/shared";
 import { ErrorBanner, Panel } from "../classrooms/classroom-shell";
 import { useResource } from "../classrooms/use-resource";
-import { AssessmentProfileContent } from "./assessment-profile-content";
+import type { GameLibraryApi } from "../game-library/api";
+import { AssessmentProfileContent, type ProfileAudience } from "./assessment-profile-content";
 import { AssessmentTrend } from "./assessment-trend";
 import { CompetencyScoreChart } from "./competency-score-chart";
 
-export function AssessmentProfilePanel({ childId, load, loadTrend }: {
+export function AssessmentProfilePanel({ childId, load, loadTrend, audience = "staff", libraryApi }: {
   childId: string;
   load: (signal: AbortSignal) => Promise<AssessmentProfileResponse>;
   /** FR-4.1 AC-03: the profile over time (adults only). */
   loadTrend?: (signal: AbortSignal) => Promise<AssessmentTrendResponse>;
+  audience?: ProfileAudience;
+  libraryApi?: GameLibraryApi | null;
 }) {
   const profile = useResource(load, childId);
   const trend = useResource(loadTrend ?? null, `trend:${childId}`);
@@ -28,6 +31,8 @@ export function AssessmentProfilePanel({ childId, load, loadTrend }: {
             data={loadedProfile}
             selectedAge={selectedAge}
             onSelectAge={setSelectedAge}
+            audience={audience}
+            libraryApi={libraryApi}
           />
         ) : (
           <p className="text-sm text-ink-soft" role="status">Đang tải hồ sơ đánh giá…</p>
@@ -35,7 +40,7 @@ export function AssessmentProfilePanel({ childId, load, loadTrend }: {
       {loadedProfile && (
         <div className="mt-6 border-t border-line pt-5">
           <h3 className="mb-3 text-sm font-semibold text-ink">Biểu đồ năng lực theo chỉ số</h3>
-          <CompetencyScoreChart profile={activeProfile} />
+          <CompetencyScoreChart profile={activeProfile} audience={audience} />
         </div>
       )}
       {loadTrend && (

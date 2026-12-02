@@ -1,16 +1,21 @@
 "use client";
 import { useState } from "react";
-import { cognitiveCurriculum } from "@lumikids/shared";
+import { assessmentCriterionLabels, cognitiveCurriculum } from "@lumikids/shared";
 import type {
   AssessmentProfileResponse,
   ChildDevelopmentProfileView,
   CriterionLevel,
+  EvidenceGame,
 } from "@lumikids/shared";
 import { Dialog } from "../classrooms/classroom-ui";
+import type { GameLibraryApi } from "../game-library/api";
 import { difficultyLabels } from "../game-library/labels";
 import { EvidenceSummary, EvidenceChips } from "./evidence-summary";
-import { formatDateTime } from "../classrooms/format";
+import { formatDate, formatDateTime } from "../classrooms/format";
+import { PlayedGamesByDifficulty, SkillGamesPreview } from "./played-games-strip";
 import { isOutOfScopeCriterion, outOfScopeReason } from "./scope";
+
+export type ProfileAudience = "guardian" | "staff";
 
 type Profile = ChildDevelopmentProfileView;
 type Breakdown = Profile["criteria"][number]["evidenceBreakdown"];
@@ -72,11 +77,16 @@ export function AssessmentProfileContent({
   data,
   selectedAge: controlledAge,
   onSelectAge,
+  audience = "staff",
+  libraryApi,
 }: {
   data: AssessmentProfileResponse;
   selectedAge?: string | null;
   onSelectAge?: (ageGroup: string) => void;
+  audience?: ProfileAudience;
+  libraryApi?: GameLibraryApi | null;
 }) {
+  const guardian = audience === "guardian";
   const ruleVersionFallback = data.ruleVersions.skillState;
   const [internalAge, setInternalAge] = useState<string | null>(null);
   const selectedAge = onSelectAge ? (controlledAge ?? null) : internalAge;
@@ -105,17 +115,38 @@ export function AssessmentProfileContent({
       )}
 
       <section aria-label="Tổng quan" className="rounded-2xl border border-line bg-paper p-5">
-        <p className="text-sm font-semibold text-ink-soft">Nhận thức qua trò chơi</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-semibold text-ink-soft">
+            {guardian ? "Tổng quan Nhận thức" : "Nhận thức qua trò chơi"}
+          </p>
+          {guardian && profile && (
+            <span className="rounded-full border border-line bg-cream px-2.5 py-0.5 text-xs font-medium text-ink-soft">
+              {ageLabel(profile.ageGroup)}
+            </span>
+          )}
+        </div>
         {profile ? (
           <>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <LevelPill level={profile.level} />
               <ScoreValue score={profile.level === "LEVEL_0" ? null : profile.scoreCDP} />
             </div>
-            <p className="mt-1 text-sm text-ink-soft">
-              {ageLabel(profile.ageGroup)} · {schoolOnly ? "chỉ gồm lượt chơi ở lớp" : "gồm lượt chơi ở lớp và ở nhà"}
-            </p>
-            <EvidenceSummary level={profile.level} lastSufficient={profile.lastSufficient} reasons={profile.insufficientEvidenceReasons} />
+            {guardian ? (
+              profile.level === "LEVEL_0" && (
+                <p className="mt-2 text-xs text-ink-soft">
+                  {profile.lastSufficient
+                    ? `Gần nhất: Mức ${levelNumber(profile.lastSufficient.level)} (${percent.format(profile.lastSufficient.score / 100)}) · ${formatDate(profile.lastSufficient.computedAt)}`
+                    : "Cần thêm lượt chơi để tổng hợp."}
+                </p>
+              )
+            ) : (
+              <>
+                <p className="mt-1 text-sm text-ink-soft">
+                  {ageLabel(profile.ageGroup)} · {schoolOnly ? "chỉ gồm lượt chơi ở lớp" : "gồm lượt chơi ở lớp và ở nhà"}
+                </p>
+                <EvidenceSummary level={profile.level} lastSufficient={profile.lastSufficient} reasons={profile.insufficientEvidenceReasons} />
+              </>
+            )}
           </>
         ) : (
           <>
@@ -123,7 +154,9 @@ export function AssessmentProfileContent({
               <LevelPill level="LEVEL_0" />
               <ScoreValue score={null} />
             </div>
-            <p className="mt-1 text-sm text-ink-soft">{emptyReason}</p>
+            <p className="mt-1 text-sm text-ink-soft">
+              {guardian ? "Chưa có lượt chơi nào." : emptyReason}
+            </p>
           </>
         )}
       </section>
@@ -133,9 +166,15 @@ export function AssessmentProfileContent({
           const skill = profile?.skills.find((entry) => entry.skillCode === skillCode);
           const level = skill?.level ?? "LEVEL_0";
           const reasons = skill?.insufficientEvidenceReasons ?? [];
-          const inScopeCount = criterions.filter(
-            ({ criterionCode }) => !isOutOfScopeCriterion(criterionCode, profile?.ageGroup),
-          ).length;
+          const inScopeCodes = criterions
+            .filter(({ criterionCode }) => !isOutOfScopeCriterion(criterionCode, profile?.ageGroup))
+            .map(({ criterionCode }) => criterionCode);
+          const inScopeCount = inScopeCodes.length;
+          const skillGames: EvidenceGame[] = guardian && profile
+            ? profile.criteria
+                .filter((entry) => inScopeCodes.includes(entry.criterionCode))
+                .flatMap((entry) => entry.evidenceGames ?? [])
+            : [];
           return (
             <article key={skillCode} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-paper p-4">
               <div className="min-w-0">
@@ -146,16 +185,27 @@ export function AssessmentProfileContent({
                 <LevelPill level={level} />
                 <ScoreValue score={level === "LEVEL_0" ? null : skill?.scoreSS ?? null} />
               </div>
-              <EvidenceSummary level={level} lastSufficient={skill?.lastSufficient ?? null} reasons={reasons} />
-              <p title={skill?.ruleVersion ?? ruleVersionFallback} className="text-xs text-ink-soft">
-                {skill?.criterionCount ?? 0} / {inScopeCount} chỉ số có bằng chứng
-              </p>
+              {guardian ? (
+                <>
+                  <SkillGamesPreview games={skillGames} libraryApi={libraryApi} />
+                  <p title={skill?.ruleVersion ?? ruleVersionFallback} className="text-xs text-ink-soft">
+                    {skill?.criterionCount ?? 0}/{inScopeCount} chỉ số đạt đủ lượt
+                  </p>
+                </>
+              ) : (
+                <>
+                  <EvidenceSummary level={level} lastSufficient={skill?.lastSufficient ?? null} reasons={reasons} />
+                  <p title={skill?.ruleVersion ?? ruleVersionFallback} className="text-xs text-ink-soft">
+                    {skill?.criterionCount ?? 0} / {inScopeCount} chỉ số có bằng chứng
+                  </p>
+                </>
+              )}
               <button
                 type="button"
                 onClick={() => setOpenSkill(skillCode)}
                 className="mt-auto min-h-11 rounded-lg border border-line text-sm font-semibold text-ink hover:border-leaf focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf"
               >
-                Xem {criterions.length} chỉ số
+                {guardian ? "Xem chi tiết" : `Xem ${criterions.length} chỉ số`}
               </button>
             </article>
           );
@@ -163,10 +213,12 @@ export function AssessmentProfileContent({
       </section>
 
       <footer className="space-y-1 text-xs leading-5 text-ink-soft">
-        <p><strong className="text-ink">Chuẩn 18.</strong> Giáo viên nhận xét, không tính tự động.</p>
+        {!guardian && (
+          <p><strong className="text-ink">Chuẩn 18.</strong> Giáo viên nhận xét, không tính tự động.</p>
+        )}
         {profile && (
           <p title={`${profile.ruleVersion} · ${profile.scopeVersion}`}>
-            Cập nhật lúc <time dateTime={profile.computedAt}>{formatDateTime(profile.computedAt)}</time>
+            Cập nhật <time dateTime={profile.computedAt}>{guardian ? formatDate(profile.computedAt) : `lúc ${formatDateTime(profile.computedAt)}`}</time>
           </p>
         )}
       </footer>
@@ -175,6 +227,8 @@ export function AssessmentProfileContent({
         <SkillDialog
           skillCode={openSkill}
           profile={profile}
+          audience={audience}
+          libraryApi={libraryApi}
           onClose={() => setOpenSkill(null)}
         />
       )}
@@ -182,16 +236,39 @@ export function AssessmentProfileContent({
   );
 }
 
-function SkillDialog({ skillCode, profile, onClose }: { skillCode: string; profile: Profile | null; onClose: () => void }) {
+function SkillDialog({
+  skillCode,
+  profile,
+  audience = "staff",
+  libraryApi,
+  onClose,
+}: {
+  skillCode: string;
+  profile: Profile | null;
+  audience?: ProfileAudience;
+  libraryApi?: GameLibraryApi | null;
+  onClose: () => void;
+}) {
   const title = profile ? `Chuẩn ${skillCode} · ${ageLabel(profile.ageGroup)}` : `Chuẩn ${skillCode}`;
   return (
     <Dialog title={title} onClose={onClose} wide>
-      <SkillDetail skillCode={skillCode} profile={profile} />
+      <SkillDetail skillCode={skillCode} profile={profile} audience={audience} libraryApi={libraryApi} />
     </Dialog>
   );
 }
 
-export function SkillDetail({ skillCode, profile }: { skillCode: string; profile: Profile | null }) {
+export function SkillDetail({
+  skillCode,
+  profile,
+  audience = "staff",
+  libraryApi,
+}: {
+  skillCode: string;
+  profile: Profile | null;
+  audience?: ProfileAudience;
+  libraryApi?: GameLibraryApi | null;
+}) {
+  const guardian = audience === "guardian";
   const skill = cognitiveCurriculum.find((entry) => entry.skillCode === skillCode);
   if (!skill) return null;
   return (
@@ -203,11 +280,13 @@ export function SkillDetail({ skillCode, profile }: { skillCode: string; profile
           const criterion = outOfScope
             ? undefined
             : profile?.criteria.find((entry) => entry.criterionCode === criterionCode);
+          const games = criterion?.evidenceGames ?? [];
+          const shortTitle = guardian ? (assessmentCriterionLabels[criterionCode] ?? description) : description;
           return (
             <li
               key={criterionCode}
               data-out-of-scope={outOfScope ? "true" : undefined}
-              className={outOfScope ? "space-y-2 py-3 opacity-55" : "space-y-2 py-3"}
+              className={outOfScope ? "space-y-2 py-3 opacity-55" : "space-y-2.5 py-3.5"}
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className={outOfScope ? "text-sm font-semibold text-ink-soft" : "text-sm font-semibold text-ink"}>
@@ -215,42 +294,95 @@ export function SkillDetail({ skillCode, profile }: { skillCode: string; profile
                 </span>
                 {outOfScope ? (
                   <span className="inline-flex min-h-7 items-center rounded-full border border-dashed border-line bg-cream px-3 text-xs font-medium text-ink-soft">
-                    Ngoài phạm vi đánh giá
+                    {guardian ? "Ngoài phạm vi" : "Ngoài phạm vi đánh giá"}
                   </span>
                 ) : (
                   <>
                     <LevelPill level={criterion?.level ?? "LEVEL_0"} />
-                    <span className="text-sm font-medium tabular-nums text-ink">
+                    <span className="text-sm font-semibold tabular-nums text-ink">
                       {criterion?.level === "LEVEL_0" || criterion?.scoreCS === null || criterion?.scoreCS === undefined ? "—" : percent.format(criterion.scoreCS / 100)}
                     </span>
                   </>
                 )}
               </div>
-              <p className="text-sm text-ink-soft [overflow-wrap:anywhere]">{description}</p>
+              <p className="text-sm text-ink-soft [overflow-wrap:anywhere]">{shortTitle}</p>
               {outOfScope ? (
-                <p className="text-xs text-ink-soft">{outOfScopeReason(criterionCode)}</p>
+                !guardian && <p className="text-xs text-ink-soft">{outOfScopeReason(criterionCode)}</p>
               ) : criterion ? (
-                <>
-                  <p className="text-xs text-ink-soft">
-                    <span title={criterion.ruleVersion}>{criterion.evidenceSessionCount} phiên · {criterion.evidenceDayCount} ngày · {criterion.evidenceTaskCount} nhiệm vụ</span>
-                  </p>
-                  {criterion.evidenceSessionCount > 0 && (
-                    <EvidenceChips breakdown={criterion.evidenceBreakdown} />
-                  )}
-                  <EvidenceSummary level={criterion.level} lastSufficient={criterion.lastSufficient} reasons={[...criterion.insufficientEvidenceReasons, ...criterion.evidenceExclusionReasons]} />
-                  {criterion.level !== "LEVEL_0" && <FirstReason reasons={criterion.evidenceExclusionReasons} />}
-                </>
+                guardian ? (
+                  <>
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-soft">
+                      <span title="Số lượt chơi hoàn thành trong 30 ngày qua (cần ít nhất 3 lượt)">
+                        {criterion.evidenceSessionCount} lượt
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span title="Số ngày khác nhau bé có chơi trong 30 ngày qua (cần ít nhất 2 ngày)">
+                        {criterion.evidenceDayCount} ngày chơi
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span title="Tổng số câu hỏi đã chấm trong 30 ngày qua (cần ít nhất 15 câu)">
+                        {criterion.evidenceTaskCount} câu
+                      </span>
+                      {criterion.evidenceBreakdown.context.SCHOOL > 0 && (
+                        <span className="rounded-full bg-cream px-2 py-0.5 text-[11px] font-medium text-ink-soft">
+                          Ở lớp {criterion.evidenceBreakdown.context.SCHOOL}
+                        </span>
+                      )}
+                      {criterion.evidenceBreakdown.context.HOME > 0 && (
+                        <span className="rounded-full bg-cream px-2 py-0.5 text-[11px] font-medium text-ink-soft">
+                          Ở nhà {criterion.evidenceBreakdown.context.HOME}
+                        </span>
+                      )}
+                    </div>
+                    {games.length > 0 ? (
+                      <PlayedGamesByDifficulty games={games} libraryApi={libraryApi} />
+                    ) : criterion.evidenceSessionCount > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {(["EASY", "MEDIUM", "HARD"] as const)
+                          .filter((key) => criterion.evidenceBreakdown.difficulty[key] > 0)
+                          .map((key) => (
+                            <span key={key} className="rounded-full border border-line bg-cream px-2.5 py-0.5 text-xs font-medium text-ink-soft">
+                              {difficultyLabels[key]} · {criterion.evidenceBreakdown.difficulty[key]}
+                            </span>
+                          ))}
+                      </div>
+                    ) : null}
+                    {criterion.level === "LEVEL_0" && (
+                      <p className="text-xs text-ink-soft">
+                        {criterion.lastSufficient
+                          ? `Gần nhất: Mức ${levelNumber(criterion.lastSufficient.level)} (${percent.format(criterion.lastSufficient.score / 100)})`
+                          : criterion.insufficientEvidenceReasons[0]
+                            ? `Cần thêm lượt (${criterion.insufficientEvidenceReasons[0]})`
+                            : "Cần thêm lượt chơi."}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <p className="text-xs text-ink-soft">
+                      <span title={criterion.ruleVersion}>{criterion.evidenceSessionCount} phiên · {criterion.evidenceDayCount} ngày · {criterion.evidenceTaskCount} nhiệm vụ</span>
+                    </p>
+                    {criterion.evidenceSessionCount > 0 && (
+                      <EvidenceChips breakdown={criterion.evidenceBreakdown} />
+                    )}
+                    {games.length > 0 && (
+                      <PlayedGamesByDifficulty games={games} libraryApi={libraryApi} />
+                    )}
+                    <EvidenceSummary level={criterion.level} lastSufficient={criterion.lastSufficient} reasons={[...criterion.insufficientEvidenceReasons, ...criterion.evidenceExclusionReasons]} />
+                    {criterion.level !== "LEVEL_0" && <FirstReason reasons={criterion.evidenceExclusionReasons} />}
+                  </>
+                )
               ) : (
-                <p className="text-xs text-ink-soft">{emptyReason}</p>
+                <p className="text-xs text-ink-soft">{guardian ? "Chưa chơi." : emptyReason}</p>
               )}
             </li>
           );
         })}
       </ul>
-      {profile?.ageGroup === "3-4" && skillCode === "16" && (
+      {!guardian && profile?.ageGroup === "3-4" && skillCode === "16" && (
         <p className="mt-3 text-xs text-ink-soft">Chỉ số 49 ngoài phạm vi chấm ở nhóm 3–4 tuổi.</p>
       )}
-      {skillCode === "17" && (
+      {!guardian && skillCode === "17" && (
         <p className="mt-3 text-xs text-ink-soft">Chỉ số 51 chỉ chấm phần phân loại. Chỉ số 50 và 52 ngoài phạm vi đánh giá tự động.</p>
       )}
     </>
