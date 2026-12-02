@@ -28,9 +28,9 @@ const isKind = (asset: ClassificationPickAsset, kind: string) =>
   category(asset).variant !== 'SHADOW';
 
 /**
- * Chỉ số 51 (classification) without a model call: the teacher picks each animal and the
- * environment it lives in. Each distinct environment becomes a group, in the order first picked,
- * and the environment the teacher chose is the only accepted answer for that animal.
+ * Chỉ số 51 (classification) without a model call: the teacher picks each animal and one or more
+ * environments it lives in. Each distinct environment becomes a group, in the order first picked,
+ * and every environment the teacher checked for an animal is accepted as a right answer.
  */
 export function composeClassificationPick(
   options: unknown,
@@ -43,29 +43,29 @@ export function composeClassificationPick(
   const groupOf = new Map<string, string>();
   const items = parsed.data.items.map((pick, index) => {
     const animal = byId.get(pick.animalAssetId);
-    const environment = byId.get(pick.environmentAssetId);
-    if (
-      !animal ||
-      !environment ||
-      !isKind(animal, 'ANIMAL') ||
-      !isKind(environment, 'ENVIRONMENT')
-    )
+    if (!animal || !isKind(animal, 'ANIMAL'))
       throw new ApiProblem('CLASSIFICATION_PICK_INVALID');
-    let groupId = groupOf.get(environment.id);
-    if (!groupId) {
-      groupId = `g${groups.length + 1}`;
-      groupOf.set(environment.id, groupId);
-      groups.push({
-        id: groupId,
-        label: environment.name,
-        assetId: environment.id,
-      });
-    }
+    const correctGroupIds = pick.environmentAssetIds.map((envId) => {
+      const environment = byId.get(envId);
+      if (!environment || !isKind(environment, 'ENVIRONMENT'))
+        throw new ApiProblem('CLASSIFICATION_PICK_INVALID');
+      let groupId = groupOf.get(environment.id);
+      if (!groupId) {
+        groupId = `g${groups.length + 1}`;
+        groupOf.set(environment.id, groupId);
+        groups.push({
+          id: groupId,
+          label: environment.name,
+          assetId: environment.id,
+        });
+      }
+      return groupId;
+    });
     return {
       id: `i${index + 1}`,
       assetId: animal.id,
       label: animal.name,
-      correctGroupIds: [groupId],
+      correctGroupIds,
     };
   });
   return classificationContentV2Schema.parse({

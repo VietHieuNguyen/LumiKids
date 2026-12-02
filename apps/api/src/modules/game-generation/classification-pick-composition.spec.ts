@@ -27,13 +27,13 @@ const water = environment(11, 'Dưới nước');
 const assets = [cat, fish, duck, land, water];
 
 describe('classification built from picked animals and environments', () => {
-  it('groups by the picked environments and accepts only the chosen one', () => {
+  it('groups by the picked environments and accepts every checked environment for each animal', () => {
     const content = composeClassificationPick(
       {
         items: [
-          { animalAssetId: cat.id, environmentAssetId: land.id },
-          { animalAssetId: fish.id, environmentAssetId: water.id },
-          { animalAssetId: duck.id, environmentAssetId: water.id },
+          { animalAssetId: cat.id, environmentAssetIds: [land.id] },
+          { animalAssetId: fish.id, environmentAssetIds: [water.id] },
+          { animalAssetId: duck.id, environmentAssetIds: [land.id, water.id] },
         ],
       },
       assets,
@@ -45,18 +45,23 @@ describe('classification built from picked animals and environments', () => {
     expect(content.items.map((item) => [item.label, item.correctGroupIds])).toEqual([
       ['Con mèo', ['g1']],
       ['Con cá', ['g2']],
-      ['Con vịt', ['g2']],
+      ['Con vịt', ['g1', 'g2']],
     ]);
     expect(content.schemaVersion).toBe(2);
     expect(content).not.toHaveProperty('difficulty');
   });
 
-  it('rejects one environment only, repeated animals, more than ten animals and wrong or inactive pictures', () => {
-    const pick = (animalAssetId: string, environmentAssetId: string) => ({ animalAssetId, environmentAssetId });
+  it('rejects one environment only, repeated animals, duplicate environments per animal, more than ten animals and wrong or inactive pictures', () => {
+    const pick = (animalAssetId: string, ...environmentAssetIds: string[]) => ({
+      animalAssetId,
+      environmentAssetIds,
+    });
     const many = Array.from({ length: 11 }, (_, n) => animal(20 + n, `Con ${n}`));
     for (const [items, rows] of [
       [[pick(cat.id, land.id), pick(fish.id, land.id)], assets],
       [[pick(cat.id, land.id), pick(cat.id, water.id)], assets],
+      [[pick(cat.id, land.id, land.id), pick(fish.id, water.id)], assets],
+      [[pick(cat.id)], assets],
       [many.map((a, n) => pick(a.id, n % 2 ? land.id : water.id)), [...assets, ...many]],
       [[pick(land.id, land.id), pick(fish.id, water.id)], assets],
       [[pick(cat.id, fish.id), pick(fish.id, water.id)], assets],
@@ -87,15 +92,15 @@ describe('classification built from picked animals and environments', () => {
         prompt: 'Phân loại',
         classification: {
           items: [
-            { animalAssetId: cat.id, environmentAssetId: land.id },
-            { animalAssetId: fish.id, environmentAssetId: water.id },
+            { animalAssetId: cat.id, environmentAssetIds: [land.id] },
+            { animalAssetId: duck.id, environmentAssetIds: [land.id, water.id] },
           ],
         },
       };
       const result = await service.generate(user, input);
       expect(result.generation).toMatchObject({ model: 'deterministic', attempts: 0 });
       expect(ai.generate).not.toHaveBeenCalled();
-      gameAssets.generationAssets.mockResolvedValue(assets.filter((a) => a.id !== fish.id));
+      gameAssets.generationAssets.mockResolvedValue(assets.filter((a) => a.id !== duck.id));
       await expect(service.generate(user, input)).rejects.toThrow();
       await expect(
         service.generate(user, { gameType: 'CLASSIFICATION', prompt: 'Phân loại' }),
