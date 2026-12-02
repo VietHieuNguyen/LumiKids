@@ -8,6 +8,8 @@ import { ClassroomShell, ErrorBanner, Notice, Panel, StatusPill } from "../class
 import { ChildLoginLockPanel } from "../classrooms/child-login-lock-panel";
 import { ageInYears, formatDate, formatDateOnly, formatDateTime, genderLabels, localToday } from "../classrooms/format";
 import { LoginCodeDialog } from "../classrooms/login-code-dialog";
+import { playHistoryFilterKey } from "../classrooms/play-history-filter-bar";
+import type { PlayHistoryFilters } from "../classrooms/play-history-filter-bar";
 import { useClassroomSession } from "../classrooms/use-classroom-session";
 import { useResource } from "../classrooms/use-resource";
 import { GameGenerationApi } from "../game-creation/api";
@@ -72,10 +74,14 @@ function ChildDetail({
 
   const [tab, setTab] = useState<GuardianTabId>("catalog");
   const [page, setPage] = useState(1);
+  const [historyFilters, setHistoryFilters] = useState<PlayHistoryFilters>({});
+  const historyFilterKey = playHistoryFilterKey(historyFilters);
   const activities = useResource(child ? (signal) => family.activities(childId, signal) : null, `activities:${childId}`);
   const history = useResource(
-    child && tab === "results" ? (signal) => family.playHistory(childId, page, signal) : null,
-    `history:${childId}:${page}:${tab === "results"}`,
+    child && tab === "results"
+      ? (signal) => family.playHistory(childId, page, signal, "LIBRARY", historyFilters)
+      : null,
+    `history:${childId}:${page}:${tab === "results"}:${historyFilterKey}`,
   );
   const notes = useResource(
     child && tab === "results" ? (signal) => family.teacherNotes(childId, signal) : null,
@@ -222,6 +228,11 @@ function ChildDetail({
           onRetryHistory={history.reload}
           page={page}
           onPage={setPage}
+          filters={historyFilters}
+          onFilters={(next) => {
+            setHistoryFilters(next);
+            setPage(1);
+          }}
         />
       )}
 

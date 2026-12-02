@@ -56,6 +56,8 @@ import type {
   UpdateChildInput,
   UpdateClassroomInput,
 } from "@lumikids/shared";
+import { playHistoryFilterParams } from "./play-history-filter-bar";
+import type { PlayHistoryFilters } from "./play-history-filter-bar";
 
 export class ClassroomApiError extends Error {
   constructor(
@@ -271,10 +273,22 @@ export class ClassroomApi {
   async deleteAssessment(classId: string, childId: string, assessmentId: string) {
     await this.request(`${this.assessmentPath(classId, childId)}/${ClassroomApi.id(assessmentId)}`, { method: "DELETE" });
   }
-  async playHistory(classId: string, childId: string, page: number, signal?: AbortSignal, scope: ClassroomScope = "teacher") {
+  async playHistory(
+    classId: string,
+    childId: string,
+    page: number,
+    signal?: AbortSignal,
+    scope: ClassroomScope = "teacher",
+    filters?: PlayHistoryFilters,
+  ) {
+    const query = new URLSearchParams({
+      page: String(page),
+      pageSize: "20",
+      ...playHistoryFilterParams(filters),
+    });
     return playHistoryPageSchema.parse(
       await this.request(
-        `${classPath(scope, classId)}/children/${ClassroomApi.id(childId)}/play-sessions?${new URLSearchParams({ page: String(page), pageSize: "20" })}`,
+        `${classPath(scope, classId)}/children/${ClassroomApi.id(childId)}/play-sessions?${query}`,
         { signal },
       ),
     );

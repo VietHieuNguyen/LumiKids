@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { GuardianPlayLogList, playItemStats } from "../src/features/family/guardian-play-log.tsx";
+import { PlayHistoryFilterBar, playHistoryFilterParams } from "../src/features/classrooms/play-history-filter-bar.tsx";
 
 const completedItem = {
   sessionId: "00000000-0000-4000-8000-000000000001",
@@ -102,4 +103,21 @@ test("GuardianPlayLogList displays FAMILY unscored practice sessions without cri
   assert.match(html, /Không tính chỉ số/);
   assert.match(html, /90%/);
   assert.doesNotMatch(html, /Mức 4/);
+});
+
+test("PlayHistoryFilterBar renders skill, context, difficulty, status filters and serializes query params", () => {
+  assert.deepEqual(
+    playHistoryFilterParams({ skillCode: "15", context: "SCHOOL", difficulty: "HARD", status: "COMPLETED" }),
+    { skillCode: "15", context: "SCHOOL", difficulty: "HARD", status: "COMPLETED" },
+  );
+  const html = renderToStaticMarkup(
+    createElement(PlayHistoryFilterBar, {
+      value: { skillCode: "16", difficulty: "MEDIUM" },
+      onChange() {},
+    }),
+  );
+  assert.match(html, /Chuẩn 15/);
+  assert.match(html, /Ở lớp/);
+  assert.match(html, /Trung bình/);
+  assert.match(html, /Xóa lọc/);
 });

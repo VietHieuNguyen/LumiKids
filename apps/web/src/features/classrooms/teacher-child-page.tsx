@@ -20,6 +20,8 @@ import { ChildAssessmentsPanel } from "./child-assessments-panel";
 import { AdminLoginLockPanel, ChildLoginLockPanel } from "./child-login-lock-panel";
 import { LoginCodeDialog } from "./login-code-dialog";
 import { PlayHistoryTable } from "./play-history-table";
+import { PlayHistoryFilterBar, playHistoryFilterKey } from "./play-history-filter-bar";
+import type { PlayHistoryFilters } from "./play-history-filter-bar";
 import { useClassroomSession } from "./use-classroom-session";
 import { useResource } from "./use-resource";
 
@@ -61,7 +63,12 @@ function ChildResults({
   const classroom = useResource((signal) => (scope === "admin" ? api.adminClassroom(classId, signal) : api.myClassroom(classId, signal)), classId);
   const child = useResource((signal) => api.child(classId, childId, signal, scope), childId);
   const [page, setPage] = useState(1);
-  const history = useResource((signal) => api.playHistory(classId, childId, page, signal, scope), `${childId}:${page}`);
+  const [historyFilters, setHistoryFilters] = useState<PlayHistoryFilters>({});
+  const filterKey = playHistoryFilterKey(historyFilters);
+  const history = useResource(
+    (signal) => api.playHistory(classId, childId, page, signal, scope, historyFilters),
+    `${childId}:${page}:${filterKey}`,
+  );
   const [issuing, setIssuing] = useState(false);
   const back = fromDirectory ? { href: `/admin/children?class=${encodeURIComponent(classId)}`, label: "Quản lý trẻ" } : { href: `/${scope}/classrooms/${classId}`, label: classroom.data ? `Lớp ${classroom.data.className}` : "Lớp học" };
   if (!child.data)
@@ -150,11 +157,26 @@ function ChildResults({
             )}
           />
         )}
-        <Panel title="Kết quả chơi" description="Gồm các lượt chơi trong thời gian trẻ học lớp này; lượt ở nhà chỉ hiện khi phụ huynh đồng ý chia sẻ. Điểm v2 = (F + 0,5R + 0,25H)/N × 100: F là nhiệm vụ đúng lần đầu, R là sửa đúng không dùng gợi ý, H là đúng sau gợi ý, N là tổng nhiệm vụ. Lượt bỏ dở không chấm.">
+        <Panel title="Kết quả chơi" description="Gồm các lượt chơi trong thời gian trẻ học lớp này; lượt ở nhà chỉ hiện khi phụ huynh đồng ý chia sẻ. Lượt bỏ dở không chấm.">
+          <PlayHistoryFilterBar
+            value={historyFilters}
+            onChange={(next) => {
+              setHistoryFilters(next);
+              setPage(1);
+            }}
+          />
           {history.error && <ErrorBanner message={history.error} onRetry={history.reload} />}
           {history.loading && !history.data && <p role="status" className="text-sm">Đang tải lịch sử…</p>}
-          {history.data && history.data.pagination.total === 0 && <p className="text-sm text-ink-soft">Trẻ chưa chơi trò nào trong thời gian học lớp này.</p>}
-          {history.data && <PlayHistoryTable data={history.data} loading={history.loading} page={page} onPage={setPage} />}
+          {history.data && history.data.pagination.total === 0 && (
+            <p className="text-sm text-ink-soft">
+              {filterKey.replaceAll("|", "")
+                ? "Không có lượt chơi nào khớp bộ lọc."
+                : "Trẻ chưa chơi trò nào trong thời gian học lớp này."}
+            </p>
+          )}
+          {history.data && history.data.pagination.total > 0 && (
+            <PlayHistoryTable data={history.data} loading={history.loading} page={page} onPage={setPage} />
+          )}
         </Panel>
         {scope === "teacher" && <ChildAssessmentsPanel api={api} classId={classId} childId={childId} />}
         {scope === "teacher" && profile.currentlyEnrolled && (

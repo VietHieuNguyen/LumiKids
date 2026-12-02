@@ -18,6 +18,8 @@ import {
 import { supportGrantListSchema, supportGrantSchema } from "@lumikids/shared";
 import type { AllocationOverride, CreateFamilyActivityInput, CreateFamilyChildInput, UpdateFamilyChildInput } from "@lumikids/shared";
 import type { ClassroomApi } from "../classrooms/api";
+import { playHistoryFilterParams } from "../classrooms/play-history-filter-bar";
+import type { PlayHistoryFilters } from "../classrooms/play-history-filter-bar";
 
 const id = (value: string) => encodeURIComponent(value);
 
@@ -66,8 +68,14 @@ export class FamilyApi {
     page: number,
     signal?: AbortSignal,
     scope: "LIBRARY" | "FAMILY" = "LIBRARY",
+    filters?: PlayHistoryFilters,
   ) {
-    const query = new URLSearchParams({ page: String(page), pageSize: "20", scope });
+    const query = new URLSearchParams({
+      page: String(page),
+      pageSize: "20",
+      scope,
+      ...playHistoryFilterParams(filters),
+    });
     return playHistoryPageSchema.parse(await this.api.raw(`/family/children/${id(childId)}/play-sessions?${query}`, { signal }));
   }
   /** FR-4.3: the teacher's published notes only; drafts never reach the family. */

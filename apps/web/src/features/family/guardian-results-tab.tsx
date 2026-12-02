@@ -3,6 +3,8 @@ import { assessmentCriterionLabels } from "@lumikids/shared";
 import type { PlayHistoryPage, TeacherAssessment } from "@lumikids/shared";
 import { ErrorBanner } from "../classrooms/classroom-shell";
 import { formatDate, formatDateOnly } from "../classrooms/format";
+import { PlayHistoryFilterBar } from "../classrooms/play-history-filter-bar";
+import type { PlayHistoryFilters } from "../classrooms/play-history-filter-bar";
 import { AssessmentProfilePanel } from "../evaluation-profile/assessment-profile-panel";
 import type { GameLibraryApi } from "../game-library/api";
 import type { FamilyApi } from "./api";
@@ -31,6 +33,8 @@ export function GuardianResultsTab({
   onRetryHistory,
   page,
   onPage,
+  filters,
+  onFilters,
 }: {
   childId: string;
   classKey: string;
@@ -46,6 +50,8 @@ export function GuardianResultsTab({
   onRetryHistory: () => void;
   page: number;
   onPage: (page: number) => void;
+  filters: PlayHistoryFilters;
+  onFilters: (next: PlayHistoryFilters) => void;
 }) {
   return (
     <div className="space-y-6">
@@ -85,6 +91,7 @@ export function GuardianResultsTab({
           <h3 className="text-base font-bold text-ink">Lịch sử chơi</h3>
           <span className="text-xs text-ink-soft">Bấm vào từng lượt để xem chi tiết</span>
         </div>
+        <PlayHistoryFilterBar value={filters} onChange={onFilters} />
         {historyError && <ErrorBanner message={historyError} onRetry={onRetryHistory} />}
         {historyLoading && !history && <p role="status" className="text-sm text-ink-soft">Đang tải…</p>}
         {history && (
