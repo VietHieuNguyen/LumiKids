@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { criterionLevelSchema } from "./assessment.js";
+import { gameDifficultySchema } from "./game-content/authoring.js";
+import { gameTypeSchema } from "./game-content/common.js";
 
 const ageGroupSchema = z.enum(["3-4", "4-5", "5-6"]);
 const contextSchema = z.enum(["SCHOOL", "HOME"]);
@@ -32,6 +34,16 @@ const evidenceBreakdownSchema = z.object({
   difficulty: z.object({ EASY: countSchema, MEDIUM: countSchema, HARD: countSchema }),
 });
 
+/** Distinct game version played within a criterion's evidence window, for visual summaries. */
+export const evidenceGameSchema = z.object({
+  versionId: z.uuid(),
+  name: z.string(),
+  gameType: gameTypeSchema,
+  difficulty: gameDifficultySchema,
+  sessionCount: countSchema,
+  coverAssetId: z.uuid().nullable(),
+});
+
 const criterionStateViewSchema = snapshotSchema.extend({
   criterionCode: z.string(),
   scoreCS: scoreSchema,
@@ -41,6 +53,7 @@ const criterionStateViewSchema = snapshotSchema.extend({
   evidenceTaskCount: countSchema,
   evidenceExclusionReasons: z.array(z.string()),
   evidenceBreakdown: evidenceBreakdownSchema,
+  evidenceGames: z.array(evidenceGameSchema).default([]),
 });
 
 const skillStateViewSchema = snapshotSchema.extend({
@@ -100,6 +113,7 @@ export type AssessmentTrendPoint = z.infer<typeof trendPointSchema>;
 export type AssessmentTrendResponse = z.infer<typeof assessmentTrendResponseSchema>;
 export type LastSufficientResult = z.infer<typeof lastSufficientSchema>;
 export type EvidenceBreakdown = z.infer<typeof evidenceBreakdownSchema>;
+export type EvidenceGame = z.infer<typeof evidenceGameSchema>;
 export type CriterionStateView = z.infer<typeof criterionStateViewSchema>;
 export type ChildDevelopmentProfileView = z.infer<typeof childDevelopmentProfileViewSchema>;
 export type AssessmentProfileResponse = z.infer<typeof assessmentProfileResponseSchema>;
