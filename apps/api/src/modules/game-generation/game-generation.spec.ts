@@ -1096,4 +1096,24 @@ describe('MATCHING generation (deterministic shadow pairing, no AI)', () => {
       }).success,
     ).toBe(false);
   });
+
+  it('blocks guardian-only accounts from calling AI COUNTING generation while allowing deterministic MATCHING', async () => {
+    const guardian = {
+      ...adminFixture,
+      roles: ['ROLE_GUARDIAN' as const],
+      permissions: ['GENERATE_GAME_CONTENT' as const],
+    };
+    await expect(
+      service.generate(guardian, {
+        gameType: 'COUNTING',
+        prompt: 'Đếm 3 quả táo',
+      }),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(ai.generate).not.toHaveBeenCalled();
+
+    const deterministic = await service.generate(guardian, request);
+    expect(deterministic.gameType).toBe('MATCHING');
+    expect(deterministic.generation.attempts).toBe(0);
+    expect(ai.generate).not.toHaveBeenCalled();
+  });
 });

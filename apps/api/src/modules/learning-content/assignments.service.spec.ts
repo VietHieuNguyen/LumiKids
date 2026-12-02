@@ -28,7 +28,12 @@ const teacher: Principal = {
   permissions: ['READ_OWN_CLASSROOMS', 'ASSIGN_ACTIVITIES'],
 };
 
-function version(versionId: string, status: 'ACTIVE' | 'ARCHIVED' = 'ACTIVE') {
+function version(
+  versionId: string,
+  status: 'ACTIVE' | 'ARCHIVED' = 'ACTIVE',
+  scope: 'LIBRARY' | 'FAMILY' = 'LIBRARY',
+  createdBy: string = teacher.userId,
+) {
   return {
     versionId,
     gameType: 'COUNTING' as const,
@@ -36,6 +41,8 @@ function version(versionId: string, status: 'ACTIVE' | 'ARCHIVED' = 'ACTIVE') {
     content: {},
     versionNumber: 1,
     status,
+    scope,
+    createdBy,
     ageGroup: { name: 'Lá (5–6 tuổi)', minAge: 5, maxAge: 6 } as { name: string; minAge: number; maxAge: number } | null,
     activity: { name: `Trò ${versionId.slice(0, 4)}` },
   };
@@ -596,5 +603,30 @@ describe('AssignmentsService — ADAPTIVE (one version per activity per child)',
     await expect(
       service.createAdaptive({ ...base, allocations: [entry(an, null), entry(binh, null)] }),
     ).rejects.toMatchObject(problem('ADAPTIVE_NO_VERSION'));
+  });
+
+  it('keeps FAMILY scope versions private to the owning guardian and blocks teachers from assigning them', async () => {
+    const { service, repository, an } = setup();
+    const ownerId = randomUUID();
+    const otherGuardianId = randomUUID();
+    const familyVersionId = randomUUID();
+    repository.playableVersions.mockResolvedValue([
+      version(familyVersionId, 'ACTIVE', 'FAMILY', ownerId),
+    ]);
+
+    // Teacher assignment cannot assign a private FAMILY game.
+    await expect(
+      service.requireAgeFit([familyVersionId], [an], at(10)),
+    ).rejects.toMatchObject(problem('ASSIGNMENT_GAMES_INVALID'));
+
+    // Another guardian cannot open a FAMILY game they did not create.
+    await expect(
+      service.requireAgeFit([familyVersionId], [an], at(10), otherGuardianId),
+    ).rejects.toMatchObject(problem('ASSIGNMENT_GAMES_INVALID'));
+
+    // The owning guardian can open their own FAMILY game for their child.
+    await expect(
+      service.requireAgeFit([familyVersionId], [an], at(10), ownerId),
+    ).resolves.toBeUndefined();
   });
 });

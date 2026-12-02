@@ -56,6 +56,7 @@ describe('Saved game library (offline)', () => {
     versionNumber: 3,
     description: input.description,
     createdBy: user.userId,
+    scope: 'LIBRARY',
     status: 'ACTIVE',
     ageGroupId: 'AGE_5_6',
     saveRequestId: input.saveRequestId,
@@ -139,6 +140,7 @@ describe('Saved game library (offline)', () => {
       input,
       fingerprint(),
       activityOf('COUNTING'),
+      'LIBRARY',
     );
     expect(result).toMatchObject({
       activityName: 'Đếm số lượng',
@@ -448,5 +450,75 @@ describe('Saved game library (offline)', () => {
       expect(saveGameSchema.safeParse({ ...input, ...patch }).success).toBe(
         false,
       );
+  });
+
+  it('saves guardian games strictly in FAMILY scope, blocks AI COUNTING games, and hides them from other users', async () => {
+    const { service, repository } = fixture();
+    const guardianId = randomUUID();
+    const guardian: Principal = {
+      ...user,
+      userId: guardianId,
+      roles: ['ROLE_GUARDIAN'],
+      permissions: ['READ_GAMES', 'SAVE_GAMES', 'GENERATE_GAME_CONTENT', 'MANAGE_FAMILY'],
+    };
+    await expect(service.save(guardian, input)).rejects.toMatchObject({
+      status: 403,
+    });
+    expect(repository.create).not.toHaveBeenCalled();
+
+    const clockInput: SaveGameInput = {
+      saveRequestId: randomUUID(),
+      description: 'Bé tập xem giờ',
+      difficulty: 'EASY',
+      ageGroupId: 'AGE_5_6',
+      previewToken: 'valid-token',
+      reviewConfirmed: true,
+      content: {
+        schemaVersion: 1,
+        gameType: 'CLOCK_TIME',
+        instruction: 'Bé quay kim đồng hồ',
+        questions: [
+          {
+            id: 'q1',
+            instruction: 'Bé hãy chỉnh 3 giờ đúng',
+            hour: 3,
+            minute: 0,
+            start: { hour: 0, minute: 0 },
+          },
+        ],
+        completionRule: 'ALL_QUESTIONS_COMPLETED',
+      },
+    };
+    const familyVersionId = randomUUID();
+    const clockActivity = catalogActivity('CLOCK_TIME');
+    repository.create.mockResolvedValueOnce({ versionId: familyVersionId });
+    repository.find.mockResolvedValue({
+      ...structuredClone(row),
+      versionId: familyVersionId,
+      activityId: clockActivity.activityId,
+      gameType: 'CLOCK_TIME',
+      createdBy: guardianId,
+      scope: 'FAMILY',
+      content: clockInput.content,
+      criterions: [],
+      activity: { name: clockActivity.name, criterionCode: clockActivity.criterionCode },
+    });
+
+    const saved = await service.save(guardian, clockInput);
+    expect(saved.scope).toBe('FAMILY');
+    expect(repository.create).toHaveBeenCalledWith(
+      guardianId,
+      clockInput,
+      expect.any(String),
+      expect.objectContaining({ activityId: clockActivity.activityId }),
+      'FAMILY',
+    );
+    // Another user (even an admin) cannot inspect a guardian's private FAMILY version.
+    await expect(
+      service.detail(
+        { ...user, userId: randomUUID(), roles: ['ROLE_ADMIN'], permissions: ['READ_GAMES', 'MANAGE_ALL_GAMES'] },
+        familyVersionId,
+      ),
+    ).rejects.toMatchObject({ status: 404 });
   });
 });

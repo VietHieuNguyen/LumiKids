@@ -174,6 +174,7 @@ describe('ClassroomsService — teacher scope', () => {
       2,
       10,
       false,
+      'LIBRARY',
     );
   });
 
@@ -196,6 +197,7 @@ describe('ClassroomsService — teacher scope', () => {
       1,
       20,
       true,
+      'LIBRARY',
     );
   });
 
@@ -208,6 +210,7 @@ describe('ClassroomsService — teacher scope', () => {
       1,
       20,
       true,
+      'LIBRARY',
     );
   });
 
