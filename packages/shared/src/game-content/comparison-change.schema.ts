@@ -58,3 +58,43 @@ export function comparisonRelation(
 ): "GT" | "LT" | "EQ" {
   return left > right ? "GT" : left < right ? "LT" : "EQ";
 }
+
+export const comparisonModeSchema = z.enum(["COMPARE", "ADD", "REMOVE"]);
+export type ComparisonMode = z.infer<typeof comparisonModeSchema>;
+
+/**
+ * QUANTITY_COMPARISON_CHANGE built without a model: 1 to 5 rounds, each with a chosen mode
+ * (COMPARE / ADD / REMOVE), a countable asset from the library, and counts in 0..10.
+ */
+export const comparisonPickQuestionSchema = z
+  .strictObject({
+    mode: comparisonModeSchema,
+    assetId: gameAssetIdSchema,
+    initialCount: z.number().int().min(0).max(10),
+    targetCount: z.number().int().min(0).max(10),
+  })
+  .superRefine((q, ctx) => {
+    if (q.mode === "ADD" && q.targetCount <= q.initialCount) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["targetCount"],
+        message: "ADD must increase quantity.",
+      });
+    }
+    if (q.mode === "REMOVE" && q.targetCount >= q.initialCount) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["targetCount"],
+        message: "REMOVE must decrease quantity.",
+      });
+    }
+  });
+
+export const comparisonPickOptionsSchema = z.strictObject({
+  questions: z
+    .array(comparisonPickQuestionSchema)
+    .min(1)
+    .max(COMPARISON_MAX_QUESTIONS),
+});
+export type ComparisonPickQuestion = z.infer<typeof comparisonPickQuestionSchema>;
+export type ComparisonPickOptions = z.infer<typeof comparisonPickOptionsSchema>;
