@@ -1,6 +1,8 @@
-import { classificationPickOptionsSchema, comparisonPickOptionsSchema, shapePickOptionsSchema, spatialOptionsSchema } from "@lumikids/shared";
+import { classificationPickOptionsSchema, comparisonPickOptionsSchema, matchingPickOptionsSchema, shapePickOptionsSchema, spatialOptionsSchema } from "@lumikids/shared";
 import { parseComparisonAssetChoices } from "./comparison-assets";
 import type { ComparisonAssetChoice } from "./comparison-assets";
+import { parseMatchingAssetChoices } from "./matching-assets";
+import type { MatchingAssetChoice } from "./matching-assets";
 import { parseShapeAssetChoices } from "./shape-assets";
 import type { ShapeAssetChoice } from "./shape-assets";
 import { parseMeasurementAssetChoices } from "./measurement-assets";
@@ -44,6 +46,8 @@ const messages: Record<string, string> = {
   TIME_SEQUENCE_STAGES_INVALID: "Các màn chưa hợp lệ. Hãy kiểm tra ngày thiếu, số thẻ và ba tranh hoạt động khác nhau.",
   SHAPE_ASSETS_INSUFFICIENT: "Kho chưa đủ hình chuẩn hoặc đồ vật phù hợp cho yêu cầu này. Hãy chọn đồ vật khác, đổi độ khó hoặc nhờ quản trị viên bổ sung học liệu.",
   SHAPE_PICK_INVALID: "Chế độ hoặc đồ vật đã chọn chưa hợp lệ. Hãy chọn 1–20 đồ vật phù hợp (chế độ Kết hợp từ 2 câu trở lên cần cả hình phẳng và hình khối).",
+  MATCHING_ASSETS_INSUFFICIENT: "Kho học liệu hiện chưa đủ ít nhất 2 học liệu có ảnh bóng tương ứng.",
+  MATCHING_PICK_INVALID: "Hãy chọn từ 2 đến 10 học liệu có bóng hợp lệ để tạo trò chơi ghép cặp.",
   MEASUREMENT_ASSET_NOT_ALLOWED: "Học liệu đã chọn không còn dùng được, hãy chọn lại",
   MEASUREMENT_ASSETS_INSUFFICIENT: "Chưa đủ học liệu đo lường cho các màn đã chọn. Nhờ quản trị viên bổ sung khối vuông, vật đo chiều dài/chiều cao, bình và cốc có vai trò đo lường phù hợp.",
   COUNTING_OBJECT_NOT_FOUND:
@@ -192,6 +196,16 @@ export function validateGameRequest(
       );
     return { gameType: value.gameType, prompt: "Nhận biết hình", shapeRecognition: options.data };
   }
+  if (value.gameType === "MATCHING") {
+    const options = matchingPickOptionsSchema.safeParse(value.matching);
+    if (!options.success)
+      throw new GameGenerationApiError(
+        "Chọn từ 2 đến 10 học liệu có bóng khác nhau để ghép cặp.",
+        400,
+        "INVALID_INPUT",
+      );
+    return { gameType: value.gameType, prompt: "Ghép cặp bóng", matching: options.data };
+  }
   if (value.gameType === "QUANTITY") {
     const parsed=quantityOptionsSchema.safeParse(value.quantity);
     if(!parsed.success) throw new GameGenerationApiError("Kiểm tra tên quả, tổng số quả tối đa mười và số lượng cần vào từng giỏ.",400,"INVALID_INPUT");
@@ -228,7 +242,7 @@ export function parseGeneratedGame(
     typeof meta.attempts !== "number" ||
     !Number.isInteger(meta.attempts) ||
     // Deterministic builders use 0 attempts; TIME_SEQUENCE also supports prompt generation (1–2).
-    ((expectedType === "CLASSIFICATION" || expectedType === "QUANTITY_COMPARISON_CHANGE" || expectedType === "SHAPE_RECOGNITION" || expectedType === "SPATIAL_POSITION" || expectedType === "NON_STANDARD_MEASUREMENT" || expectedType === "CLOCK_TIME" || expectedType === "PATTERN" || expectedType === "QUANTITY")
+    ((expectedType === "CLASSIFICATION" || expectedType === "QUANTITY_COMPARISON_CHANGE" || expectedType === "SHAPE_RECOGNITION" || expectedType === "MATCHING" || expectedType === "SPATIAL_POSITION" || expectedType === "NON_STANDARD_MEASUREMENT" || expectedType === "CLOCK_TIME" || expectedType === "PATTERN" || expectedType === "QUANTITY")
       ? meta.attempts !== 0
       : expectedType === "TIME_SEQUENCE" ? meta.attempts < 0 || meta.attempts > 2 : meta.attempts !== 1 && meta.attempts !== 2) ||
     meta.reviewRequired !== true ||
@@ -396,6 +410,13 @@ export class GameGenerationApi {
   async shapeAssets(signal?: AbortSignal): Promise<ShapeAssetChoice[]> {
     const parsed = parseShapeAssetChoices(
       await this.request("/shape-recognition-assets", undefined, signal, "GET"),
+    );
+    if (!parsed) return invalidResponse();
+    return parsed;
+  }
+  async matchingAssets(signal?: AbortSignal): Promise<MatchingAssetChoice[]> {
+    const parsed = parseMatchingAssetChoices(
+      await this.request("/matching-assets", undefined, signal, "GET"),
     );
     if (!parsed) return invalidResponse();
     return parsed;

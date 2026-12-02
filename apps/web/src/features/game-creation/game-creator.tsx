@@ -6,6 +6,8 @@ import { TimeSequencePromptCards, TimeSequenceWarnings, TimeSequenceEditor } fro
 import { ClockOptionsForm, clockTimesFromText } from "./clock-options";
 import { ShapePickOptionsForm, ShapeGenerationWarnings, shapePickIssue } from "./shape-options";
 import { useShapeAssets } from "./use-shape-assets";
+import { MatchingPickOptionsForm, matchingPickIssue } from "./matching-options";
+import { useMatchingAssets } from "./use-matching-assets";
 
 import Link from "next/link";
 import {
@@ -18,7 +20,7 @@ import {
 } from "react";
 import type { FormEvent } from "react";
 import { getClassificationCorrectGroupIds } from "@lumikids/shared";
-import type { GameDifficulty, GameType, PatternRule, ShapePickOptions } from "@lumikids/shared";
+import type { GameDifficulty, GameType, MatchingPickOptions, PatternRule, ShapePickOptions } from "@lumikids/shared";
 import { GamePreview } from "../game-preview/game-preview";
 import { GameGenerationApi } from "./api";
 import { createGameCreationController } from "./controller";
@@ -33,7 +35,6 @@ import { useMeasurementAssets } from "./use-measurement-assets";
 import { canGenerateMeasurement } from "./measurement-assets";
 import { MeasurementOptionsForm } from "./measurement-options";
 import { PatternOptions } from "./pattern-options";
-import { ReferenceAssetsPanel } from "./reference-assets-panel";
 import { useReferenceAssets } from "./use-reference-assets";
 import { ClassificationPickOptionsForm, classificationPickIssue, classificationPickOptions } from "./classification-pick-options";
 import type { ClassificationPickDraft } from "./classification-pick-options";
@@ -69,8 +70,8 @@ export const gameCreationOptions: {
   {
     type: "MATCHING",
     label: "Ghép cặp",
-    description: "Ghép các đối tượng tương ứng với nhau.",
-    example: "Tạo trò chơi ghép con mèo và con chó với hình bóng tương ứng.",
+    description: "Chọn 2–10 con vật có sẵn bóng trong kho; đáp án bóng tự động ghép. Không dùng AI.",
+    example: "Ghép cặp bóng",
   },
   {
     type: "CLASSIFICATION",
@@ -105,14 +106,16 @@ export function GameCreator({
   const spatialAssets = useSpatialAssets(api, gameType === "SPATIAL_POSITION");
   const spatialPosition = useMemo(() => ({ questions: spatialQuestions.map(({ animalAssetId, zoneId }) => ({ animalAssetId, zoneId })) }), [spatialQuestions]);
   const measurementAssets = useMeasurementAssets(api, gameType === "NON_STANDARD_MEASUREMENT");
-  const referenceAssets = useReferenceAssets(api, gameType === "CLASSIFICATION" || gameType === "MATCHING");
+  const referenceAssets = useReferenceAssets(api, gameType === "CLASSIFICATION");
   const comparisonAssets = useComparisonAssets(api, gameType === "QUANTITY_COMPARISON_CHANGE");
   const shapeAssets = useShapeAssets(api, gameType === "SHAPE_RECOGNITION");
+  const matchingAssets = useMatchingAssets(api, gameType === "MATCHING");
   const [classificationRows, setClassificationRows] = useState<ClassificationPickDraft[]>([{ id: "p1", animalAssetId: "", environmentAssetIds: [] }, { id: "p2", animalAssetId: "", environmentAssetIds: [] }]);
   const classification = useMemo(() => classificationPickOptions(classificationRows), [classificationRows]);
   const [comparisonRows, setComparisonRows] = useState<ComparisonQuestionDraft[]>(INITIAL_COMPARISON_QUESTIONS);
   const comparisonChange = useMemo(() => comparisonPickOptions(comparisonRows), [comparisonRows]);
   const [shapeRecognition, setShapeRecognition] = useState<ShapePickOptions>({ mode: "FLAT_SHAPE", objectAssetIds: [] });
+  const [matching, setMatching] = useState<MatchingPickOptions>({ sourceAssetIds: [] });
   const [quantity,setQuantity] = useState<QuantityOptions>({mode:"MERGE",fruits:[{name:"táo",available:2,required:1},{name:"dâu tây",available:1,required:1},{name:"cam",available:4,required:3}],splitCounts:[2,3]});
   const [prompt, setPrompt] = useState("");
   const [patternRules, setPatternRules] = useState<PatternRule[]>(["AB"]);
@@ -162,7 +165,9 @@ export function GameCreator({
         ? comparisonAssets.loading || Boolean(comparisonAssets.error) || Boolean(comparisonPickIssue(comparisonRows, comparisonAssets.data))
         : gameType === "SHAPE_RECOGNITION"
           ? shapeAssets.loading || Boolean(shapeAssets.error) || Boolean(shapePickIssue(shapeRecognition, shapeAssets.data))
-          : gameType === "SPATIAL_POSITION"
+          : gameType === "MATCHING"
+            ? matchingAssets.loading || Boolean(matchingAssets.error) || Boolean(matchingPickIssue(matching, matchingAssets.data))
+            : gameType === "SPATIAL_POSITION"
           ? spatialAssets.loading || Boolean(spatialAssets.error) || spatialQuestions.some((question) => !spatialAssets.animals.some((animal) => animal.id === question.animalAssetId))
           : gameType === "CLOCK_TIME"
             ? !clock
@@ -183,6 +188,7 @@ export function GameCreator({
   useEffect(() => { if (referenceAssets.status === 401) onUnauthorized(); }, [referenceAssets.status, onUnauthorized]);
   useEffect(() => { if (comparisonAssets.status === 401) onUnauthorized(); }, [comparisonAssets.status, onUnauthorized]);
   useEffect(() => { if (shapeAssets.status === 401) onUnauthorized(); }, [shapeAssets.status, onUnauthorized]);
+  useEffect(() => { if (matchingAssets.status === 401) onUnauthorized(); }, [matchingAssets.status, onUnauthorized]);
   const reader = useMemo(
     () =>
       generatedGame
@@ -193,13 +199,14 @@ export function GameCreator({
   const changed =
     draft &&
     (draft.source.gameType !== gameType ||
-      (!(gameType === "TIME_SEQUENCE" && draft.source.timeSequence) && draft.source.prompt !== (gameType === "CLASSIFICATION" ? "Phân loại" : gameType === "QUANTITY_COMPARISON_CHANGE" ? "So sánh, thêm, bớt" : gameType === "SHAPE_RECOGNITION" ? "Nhận biết hình" : gameType === "SPATIAL_POSITION" ? "Vị trí trong không gian" : gameType === "NON_STANDARD_MEASUREMENT" ? "Đo lường" : gameType === "CLOCK_TIME" ? "Xem giờ" : gameType === "QUANTITY" ? prompt.trim() || "Quantity baskets" : prompt.trim())) ||
+      (!(gameType === "TIME_SEQUENCE" && draft.source.timeSequence) && draft.source.prompt !== (gameType === "CLASSIFICATION" ? "Phân loại" : gameType === "QUANTITY_COMPARISON_CHANGE" ? "So sánh, thêm, bớt" : gameType === "SHAPE_RECOGNITION" ? "Nhận biết hình" : gameType === "MATCHING" ? "Ghép cặp bóng" : gameType === "SPATIAL_POSITION" ? "Vị trí trong không gian" : gameType === "NON_STANDARD_MEASUREMENT" ? "Đo lường" : gameType === "CLOCK_TIME" ? "Xem giờ" : gameType === "QUANTITY" ? prompt.trim() || "Quantity baskets" : prompt.trim())) ||
       (gameType === "NON_STANDARD_MEASUREMENT" && JSON.stringify(draft.source.measurement) !== JSON.stringify(measurement)) ||
       (gameType === "QUANTITY" && JSON.stringify(draft.source.quantity) !== JSON.stringify(quantity)) ||
       (gameType === "CLOCK_TIME" && JSON.stringify(draft.source.clock) !== JSON.stringify(clock)) ||
       (gameType === "CLASSIFICATION" && JSON.stringify(draft.source.classification) !== JSON.stringify(classification)) ||
       (gameType === "QUANTITY_COMPARISON_CHANGE" && JSON.stringify(draft.source.comparisonChange) !== JSON.stringify(comparisonChange)) ||
       (gameType === "SHAPE_RECOGNITION" && JSON.stringify(draft.source.shapeRecognition) !== JSON.stringify(shapeRecognition)) ||
+      (gameType === "MATCHING" && JSON.stringify(draft.source.matching) !== JSON.stringify(matching)) ||
       (gameType === "SPATIAL_POSITION" && JSON.stringify(draft.source.spatialPosition) !== JSON.stringify(spatialPosition)));
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -213,7 +220,9 @@ export function GameCreator({
               ? { gameType, prompt: "So sánh, thêm, bớt", comparisonChange }
               : gameType === "SHAPE_RECOGNITION"
                 ? { gameType, prompt: "Nhận biết hình", shapeRecognition }
-                : gameType === "SPATIAL_POSITION"
+                : gameType === "MATCHING"
+                  ? { gameType, prompt: "Ghép cặp bóng", matching }
+                  : gameType === "SPATIAL_POSITION"
                 ? { gameType, prompt: "Vị trí trong không gian", spatialPosition }
                 : gameType === "NON_STANDARD_MEASUREMENT"
                   ? { gameType, prompt: "Đo lường", measurement }
@@ -355,7 +364,7 @@ export function GameCreator({
                       </label>
                     ))}
                   </div>
-                  {gameType !== "QUANTITY" && gameType !== "NON_STANDARD_MEASUREMENT" && gameType !== "CLOCK_TIME" && gameType !== "SPATIAL_POSITION" && gameType !== "CLASSIFICATION" && gameType !== "QUANTITY_COMPARISON_CHANGE" && gameType !== "SHAPE_RECOGNITION" && <>
+                  {gameType !== "QUANTITY" && gameType !== "NON_STANDARD_MEASUREMENT" && gameType !== "CLOCK_TIME" && gameType !== "SPATIAL_POSITION" && gameType !== "CLASSIFICATION" && gameType !== "QUANTITY_COMPARISON_CHANGE" && gameType !== "SHAPE_RECOGNITION" && gameType !== "MATCHING" && <>
                   <label
                     htmlFor={promptId}
                     className="mt-6 block text-base font-semibold"
@@ -399,15 +408,11 @@ export function GameCreator({
                   >
                     Dùng gợi ý cho {selected.label.toLowerCase()}
                   </button>
-                  {gameType === "MATCHING" && (
-                    <ReferenceAssetsPanel
-                      gameType={gameType}
-                      catalog={referenceAssets.data}
-                      loading={referenceAssets.loading}
-                      error={referenceAssets.error}
-                      onRetry={referenceAssets.reload}
-                    />
-                  )}
+                  </>}
+                  {gameType === "MATCHING" && <>
+                    {matchingAssets.loading && <p role="status" className="mt-4">Đang tải danh sách học liệu có bóng…</p>}
+                    {matchingAssets.error && <p role="alert" className="mt-4">{matchingAssets.error} <button type="button" className="asset-text-button" onClick={matchingAssets.reload}>Thử lại</button></p>}
+                    <MatchingPickOptionsForm assets={matchingAssets.data} value={matching} onChange={setMatching} showErrors={touched} />
                   </>}
                   {gameType === "CLASSIFICATION" && <>
                     {referenceAssets.loading && <p role="status" className="mt-4">Đang tải con vật và môi trường…</p>}
