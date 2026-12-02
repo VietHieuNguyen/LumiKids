@@ -112,7 +112,7 @@ test("creator renders eleven choices, prompt limit, samples, disabled empty subm
       onUnauthorized: () => {},
     }),
   );
-  assert.match(html, /Thiết kế trò chơi bằng AI/);
+  assert.match(html, /Thiết kế trò chơi/);
   assert.equal((html.match(/type="radio"/g) ?? []).length, 11);
   assert.match(html, new RegExp(`maxLength="${MAX_GAME_PROMPT_LENGTH}"`, "i"));
   assert.match(html, /Tạo trò chơi từ mô tả/);

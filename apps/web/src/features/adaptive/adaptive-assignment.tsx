@@ -85,7 +85,7 @@ export function AllocationReview({
   onChange: (next: AllocationOverrides) => void;
   disabled?: boolean;
 }) {
-  const missing = preview.rows.filter((row) => !row.versionId && !preview.choices[allocationKey(row)]?.length);
+  const missing = preview.rows.filter((row) => !(overrides[allocationKey(row)] ?? row.versionId));
   const children = [...new Map(preview.rows.map((row) => [row.childId, row.fullName])).entries()];
   return (
     <div className="space-y-4">
@@ -93,7 +93,7 @@ export function AllocationReview({
         <div role="status" className="rounded-xl bg-sun-soft p-3 text-sm text-ink">
           <strong>Chưa có trò phù hợp ({missing.length}):</strong>{" "}
           {missing.map((row) => `${row.fullName} – ${row.activityName}`).join("; ")}. Các bé này sẽ không nhận hoạt
-          động đó; hãy tạo thêm phiên bản đúng nhóm tuổi và độ khó.
+          động đó trừ khi người lớn chọn phiên bản khác bên dưới hoặc tạo thêm bản đúng độ khó.
         </div>
       )}
       <div className="overflow-x-auto">

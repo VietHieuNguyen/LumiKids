@@ -19,6 +19,7 @@ Danh mục Activity:
 | NON_STANDARD_MEASUREMENT | Đo lường | 44 |
 | SHAPE_RECOGNITION | Nhận biết hình | 45 |
 | PATTERN | Sắp xếp theo quy tắc | 46 |
+| SPATIAL_POSITION | Vị trí trong không gian | 47 |
 | TIME_SEQUENCE | Thứ tự thời gian | 48 |
 | CLOCK_TIME | Xem giờ | 49 |
 | MATCHING | Ghép đôi | 51 |

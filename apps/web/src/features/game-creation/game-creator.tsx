@@ -336,7 +336,7 @@ export function GameCreator({
           >
             <div className="creator-dialog-heading">
               <h2 id={dialogTitleId} className="font-display text-2xl font-bold">
-                Thiết kế trò chơi bằng AI
+                Thiết kế trò chơi
               </h2>
               <button
                 type="button"
