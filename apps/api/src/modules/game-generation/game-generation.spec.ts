@@ -3,7 +3,6 @@ import {
   AiClient,
   AiClientError,
   generateGameSchema,
-  aiRequestSchema,
   quantityRequestSchema,
 } from '@lumikids/ai-client';
 import type { CandidateAsset } from '@lumikids/ai-client';
@@ -859,7 +858,7 @@ describe('SHAPE_RECOGNITION generation (deterministic, no AI)', () => {
   });
 });
 
-describe('TIME_SEQUENCE generation (model reads, server builds)', () => {
+describe('TIME_SEQUENCE generation (deterministic stages, no AI)', () => {
   const tracked = { record: vi.fn() };
   const assets = { generationCandidates: vi.fn(), generationAssets: vi.fn(), generatedPreviewReadUrl: vi.fn() };
   const ai = { generate: vi.fn() };
@@ -884,19 +883,16 @@ describe('TIME_SEQUENCE generation (model reads, server builds)', () => {
     activityRow('MANGO', ['quả xoài'], 'FRUIT'),
   ];
   const [water, read, soccer] = rows;
-  const story = {
+  const request = {
     gameType: 'TIME_SEQUENCE' as const,
-    prompt: 'Hãy tạo trò chơi chuyến tàu bảy ngày thiếu thứ tư và thứ sáu, và nhật ký: hôm qua bé tưới cây, hôm nay bé đọc sách, ngày mai bé đá bóng.',
+    prompt: 'Thứ tự thời gian',
+    timeSequence: {
+      stages: [
+        { mode: 'WEEK_TRAIN' as const, missingDays: ['WEDNESDAY' as const, 'FRIDAY' as const], cardCount: 5 },
+        { mode: 'DAILY_TIMELINE' as const, activities: { YESTERDAY: water.id, TODAY: read.id, TOMORROW: soccer.id } },
+      ],
+    },
   };
-  const stages = [
-    { mode: 'WEEK_TRAIN', missingDays: ['WEDNESDAY', 'FRIDAY'], activityAssetIds: [] },
-    { mode: 'DAILY_TIMELINE', missingDays: [], activityAssetIds: [water.id, read.id, soccer.id] },
-  ];
-  const reply = (gameContent: Record<string, unknown>) => async (input: { requestId: string }) => ({
-    requestId: input.requestId,
-    gameContent,
-    model: 'fixture',
-  });
   let service: GameGenerationService;
   beforeEach(() => {
     vi.resetAllMocks();
@@ -907,68 +903,46 @@ describe('TIME_SEQUENCE generation (model reads, server builds)', () => {
     );
     service = new GameGenerationService(
       assets as unknown as GameAssetService,
-      { url: 'http://ai.test', token: 'x'.repeat(32), timeoutMs: 25000, requestDeadlineMs: 30000 },
+      { url: '', token: '', timeoutMs: 25000, requestDeadlineMs: 30000 },
       ai as unknown as AiClient,
       tracked as unknown as TokenUsageService,
     );
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('sends only activity pictures to the model and builds days, cards and answers by rules', async () => {
-    ai.generate.mockImplementation(reply({ stages, unavailableRequests: [] }));
-    const result = await service.generate(user, story);
-    const sent = ai.generate.mock.calls[0][0] as { candidates: { id: string }[]; responseSchema: unknown };
-    expect(aiRequestSchema.safeParse(sent).success).toBe(true);
-    expect(sent.candidates.map((c) => c.id).sort()).toEqual(rows.slice(0, 4).map((row) => row.id).sort());
-    expect(JSON.stringify(sent.responseSchema)).toContain('activityAssetIds');
+  it('builds WEEK_TRAIN and DAILY_TIMELINE stages deterministically without AI or Gemini config', async () => {
+    const result = await service.generate(user, request);
+    expect(ai.generate).not.toHaveBeenCalled();
     expect(result.gameContent).toMatchObject({ gameType: 'TIME_SEQUENCE' });
     expect(result.gameContent).not.toHaveProperty('difficulty');
     const content = result.gameContent as TimeSequenceContent;
     expect(content.stages.map((stage) => stage.mode)).toEqual(['WEEK_TRAIN', 'DAILY_TIMELINE']);
     expect(content.stages[0]).toMatchObject({ missingDays: ['WEDNESDAY', 'FRIDAY'] });
-    expect(result.generation).toMatchObject({ attempts: 1, warnings: [], unavailableRequests: [] });
+    expect(result.generation).toMatchObject({ model: 'deterministic', attempts: 0, warnings: [] });
   });
 
-  it('gives the model one more try with the rule it broke, then fails', async () => {
-    // The diary stage is missing: the model is told which rule it broke and tries once more.
-    ai.generate
-      .mockImplementationOnce(reply({ stages: [stages[0]], unavailableRequests: [] }))
-      .mockImplementationOnce(reply({ stages, unavailableRequests: [] }));
-    await expect(service.generate(user, story)).resolves.toMatchObject({ generation: { attempts: 2 } });
-    expect(ai.generate.mock.calls[1][0]).toMatchObject({ validationErrors: expect.arrayContaining(['TIME_SEQUENCE_MODE_MISMATCH']) });
-    const swapped = [stages[0], { ...stages[1], activityAssetIds: [read.id, water.id, soccer.id] }];
-    ai.generate.mockImplementation(reply({ stages: swapped, unavailableRequests: [] }));
-    await expect(service.generate(user, story)).rejects.toMatchObject({ publicCode: 'AI_OUTPUT_INVALID' });
-  });
-
-  it('refuses before calling the model when the library has fewer than three activity pictures', async () => {
-    assets.generationCandidates.mockResolvedValue(rows.slice(0, 2));
-    await expect(service.generate(user, story)).rejects.toMatchObject({ publicCode: 'TIME_SEQUENCE_ASSETS_INSUFFICIENT' });
-    expect(ai.generate).not.toHaveBeenCalled();
-  });
-
-  it('rejects a game whose pictures were switched off during the call', async () => {
-    ai.generate.mockImplementation(reply({ stages, unavailableRequests: [] }));
-    assets.generationAssets.mockImplementation(async (_user, ids: string[]) =>
-      rows.filter((row) => ids.includes(row.id)).map((row) => (row.id === read.id ? { ...row, status: 'INACTIVE' } : row)),
-    );
-    await expect(service.generate(user, story)).rejects.toMatchObject({ publicCode: 'ASSETS_CHANGED' });
-  });
-
-  it('rebuilds edited stages without the model, and refuses a picture that is not an activity', async () => {
+  it('builds WEEK_TRAIN-only games even when the library has no activity pictures', async () => {
+    assets.generationCandidates.mockResolvedValue([]);
     const result = await service.generate(user, {
       gameType: 'TIME_SEQUENCE',
       prompt: 'Thứ tự thời gian',
-      timeSequence: {
-        stages: [
-          { mode: 'WEEK_TRAIN', missingDays: ['TUESDAY', 'SUNDAY'], cardCount: 4 },
-          { mode: 'DAILY_TIMELINE', activities: { YESTERDAY: water.id, TODAY: read.id, TOMORROW: soccer.id } },
-        ],
-      },
+      timeSequence: { stages: [{ mode: 'WEEK_TRAIN', missingDays: ['TUESDAY', 'SUNDAY'], cardCount: 4 }] },
     });
     expect(ai.generate).not.toHaveBeenCalled();
     expect(result.generation).toMatchObject({ model: 'deterministic', attempts: 0 });
     expect((result.gameContent as TimeSequenceContent).stages[0]).toMatchObject({ missingDays: ['TUESDAY', 'SUNDAY'] });
+  });
+
+  it('refuses DAILY_TIMELINE stages when the library has fewer than three activity pictures', async () => {
+    assets.generationCandidates.mockResolvedValue(rows.slice(0, 2));
+    await expect(service.generate(user, request)).rejects.toMatchObject({ publicCode: 'TIME_SEQUENCE_ASSETS_INSUFFICIENT' });
+    expect(ai.generate).not.toHaveBeenCalled();
+  });
+
+  it('rejects missing stages or a picture that is not an activity without calling AI', async () => {
+    await expect(
+      service.generate(user, { gameType: 'TIME_SEQUENCE', prompt: 'Thứ tự thời gian' }),
+    ).rejects.toMatchObject({ publicCode: 'TIME_SEQUENCE_STAGES_INVALID' });
     await expect(
       service.generate(user, {
         gameType: 'TIME_SEQUENCE',
@@ -976,6 +950,20 @@ describe('TIME_SEQUENCE generation (model reads, server builds)', () => {
         timeSequence: { stages: [{ mode: 'DAILY_TIMELINE', activities: { YESTERDAY: rows[4].id, TODAY: read.id, TOMORROW: soccer.id } }] },
       }),
     ).rejects.toMatchObject({ publicCode: 'TIME_SEQUENCE_STAGES_INVALID' });
+    expect(ai.generate).not.toHaveBeenCalled();
+  });
+
+  it('rejects a game whose activity pictures were switched off before verification', async () => {
+    assets.generationAssets.mockImplementation(async (_user, ids: string[]) =>
+      rows.filter((row) => ids.includes(row.id)).map((row) => (row.id === read.id ? { ...row, status: 'INACTIVE' } : row)),
+    );
+    await expect(service.generate(user, request)).rejects.toMatchObject({ publicCode: 'ASSETS_CHANGED' });
+  });
+
+  it('validates required timeSequence stages in quantityRequestSchema', () => {
+    expect(quantityRequestSchema.safeParse(request).success).toBe(true);
+    expect(quantityRequestSchema.safeParse({ gameType: 'TIME_SEQUENCE', prompt: 'Thứ tự thời gian' }).success).toBe(false);
+    expect(quantityRequestSchema.safeParse({ gameType: 'COUNTING', prompt: 'Đếm', timeSequence: request.timeSequence }).success).toBe(false);
   });
 
   it('lists the activity pictures an adult may choose, each with its spoken phrase', async () => {
