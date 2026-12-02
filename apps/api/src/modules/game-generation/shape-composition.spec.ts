@@ -5,12 +5,14 @@ import { seededRandom } from './measurement-composition.js';
 import {
   buildShapeGame,
   checkShapeContent,
+  composeShapePickGame,
   mentionsShape,
   mixQuestions,
   namedObjectIds,
   promptShapeMode,
   shapeOptionShapes,
   shapePool,
+  usableShapeObjects,
 } from './shape-composition.js';
 
 let next = 0;
@@ -252,5 +254,67 @@ describe('options', () => {
           mixed[i].questionMode === mixed[i - 1].questionMode && mixed[i].questionMode === mixed[i - 2].questionMode,
         ).toBe(false);
     }
+  });
+});
+
+describe('composeShapePickGame (deterministic picker)', () => {
+  it('lists only everyday objects with enough clear shape options', () => {
+    const usable = usableShapeObjects(pool);
+    expect(usable.length).toBeGreaterThan(0);
+    expect(usable.every((item) => item.asset.attributes.category !== 'SHAPE')).toBe(true);
+    const narrow = {
+      objects: pool.objects,
+      standards: new Map([...pool.standards].filter(([shape]) => shape === 'TRIANGLE' || shape === 'RECTANGLE' || shape === 'CIRCLE')),
+    };
+    expect(usableShapeObjects(narrow).some((item) => item.asset.objectType === 'ROAD_SIGN')).toBe(false);
+  });
+
+  it('composes FLAT_SHAPE, SOLID_SHAPE, and MIXED games including PART-fidelity defaults without shape hints', () => {
+    const flat = composeShapePickGame({
+      options: { mode: 'FLAT_SHAPE', objectAssetIds: [idOf('WALL_CLOCK'), idOf('ROAD_SIGN')] },
+      pool,
+      random: random(),
+    });
+    expect(flat.mode).toBe('FLAT_SHAPE');
+    expect(flat.questions).toHaveLength(2);
+    const signQ = flat.questions.find((q) => q.objectAssetId === idOf('ROAD_SIGN'))!;
+    expect(signQ.focus).toBeTruthy();
+    expect(mentionsShape(signQ.focus!)).toBe(false);
+    expect(checkShapeContent(flat, pool)).toEqual([]);
+
+    const mixed = composeShapePickGame({
+      options: { mode: 'MIXED', objectAssetIds: [idOf('WALL_CLOCK'), idOf('SOCCER_BALL'), idOf('WINDOW'), idOf('RUBIK_CUBE')] },
+      pool,
+      random: random(),
+    });
+    expect(mixed.mode).toBe('MIXED');
+    expect(new Set(mixed.questions.map((q) => q.questionMode)).size).toBe(2);
+    expect(checkShapeContent(mixed, pool)).toEqual([]);
+  });
+
+  it('rejects mode mismatches, single-kind MIXED with 2+ items, and unknown IDs', () => {
+    expect(() =>
+      composeShapePickGame({
+        options: { mode: 'FLAT_SHAPE', objectAssetIds: [idOf('SOCCER_BALL')] },
+        pool,
+        random: random(),
+      }),
+    ).toThrow(expect.objectContaining({ publicCode: 'SHAPE_PICK_INVALID' }));
+
+    expect(() =>
+      composeShapePickGame({
+        options: { mode: 'MIXED', objectAssetIds: [idOf('WALL_CLOCK'), idOf('WINDOW')] },
+        pool,
+        random: random(),
+      }),
+    ).toThrow(expect.objectContaining({ publicCode: 'SHAPE_PICK_INVALID' }));
+
+    expect(() =>
+      composeShapePickGame({
+        options: { mode: 'FLAT_SHAPE', objectAssetIds: ['00000000-0000-4000-8000-999999999999'] },
+        pool,
+        random: random(),
+      }),
+    ).toThrow(expect.objectContaining({ publicCode: 'SHAPE_PICK_INVALID' }));
   });
 });

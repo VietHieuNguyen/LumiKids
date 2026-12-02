@@ -718,9 +718,9 @@ describe('NON_STANDARD_MEASUREMENT picture choices', () => {
   });
 });
 
-describe('SHAPE_RECOGNITION generation (model reads, server builds)', () => {
+describe('SHAPE_RECOGNITION generation (deterministic, no AI)', () => {
   const tracked = { record: vi.fn() };
-  const assets = { generationCandidates: vi.fn(), generationAssets: vi.fn() };
+  const assets = { generationCandidates: vi.fn(), generationAssets: vi.fn(), generatedPreviewReadUrl: vi.fn() };
   const ai = { generate: vi.fn() };
   const user = {
     ...adminFixture,
@@ -755,13 +755,12 @@ describe('SHAPE_RECOGNITION generation (model reads, server builds)', () => {
   const [clock, window, ball] = rows.slice(6);
   const request = {
     gameType: 'SHAPE_RECOGNITION' as const,
-    prompt: 'Trò chơi nhận biết hình phẳng và hình khối qua đồng hồ, quả bóng, xúc xắc',
+    prompt: 'Nhận biết hình',
+    shapeRecognition: {
+      mode: 'MIXED' as const,
+      objectAssetIds: [clock.id, ball.id],
+    },
   };
-  const reply = (gameContent: Record<string, unknown>) => async (input: { requestId: string }) => ({
-    requestId: input.requestId,
-    gameContent,
-    model: 'fixture',
-  });
   let service: GameGenerationService;
   beforeEach(() => {
     vi.resetAllMocks();
@@ -770,6 +769,11 @@ describe('SHAPE_RECOGNITION generation (model reads, server builds)', () => {
     assets.generationAssets.mockImplementation(async (_user, ids: string[]) =>
       rows.filter((row) => ids.includes(row.id)),
     );
+    assets.generatedPreviewReadUrl.mockImplementation(async (_user, id: string) => ({
+      assetId: id,
+      url: `https://cdn.example.test/${id}.png`,
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    }));
     service = new GameGenerationService(
       assets as unknown as GameAssetService,
       { url: 'http://ai.test', token: 'x'.repeat(32), timeoutMs: 25000, requestDeadlineMs: 30000 },
@@ -779,43 +783,55 @@ describe('SHAPE_RECOGNITION generation (model reads, server builds)', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('sends only everyday objects to the model and builds answers from metadata', async () => {
-    ai.generate.mockImplementation(
-      reply({ mode: 'MIXED', objectAssetIds: [clock.id, ball.id], unavailableRequests: ['xúc xắc'] }),
-    );
+  it('builds a MIXED game deterministically from picked library objects without calling AI', async () => {
     const result = await service.generate(user, request);
-    const sent = ai.generate.mock.calls[0][0] as { candidates: { id: string }[]; responseSchema: unknown };
-    // The real AiClient parses the request strictly.
-    expect(aiRequestSchema.safeParse(sent).success).toBe(true);
-    expect(sent.candidates.map((c) => c.id).sort()).toEqual([clock.id, window.id, ball.id].sort());
-    expect(JSON.stringify(sent.responseSchema)).toContain('objectAssetIds');
+    expect(ai.generate).not.toHaveBeenCalled();
     expect(result.gameContent).toMatchObject({ gameType: 'SHAPE_RECOGNITION', mode: 'MIXED' });
     expect(result.gameContent).not.toHaveProperty('difficulty');
     expect(result.generation).toMatchObject({
-      attempts: 1,
-      warnings: ['SHAPE_OBJECTS_UNAVAILABLE'],
-      unavailableRequests: ['xúc xắc'],
+      model: 'deterministic',
+      attempts: 0,
+      reviewRequired: true,
+      warnings: [],
     });
   });
 
-  it('gives the model one more try with the rule it broke, then fails', async () => {
-    ai.generate
-      .mockImplementationOnce(reply({ mode: 'MIXED', objectAssetIds: [clock.id], unavailableRequests: [] }))
-      .mockImplementationOnce(reply({ mode: 'MIXED', objectAssetIds: [clock.id, ball.id], unavailableRequests: [] }));
-    await expect(service.generate(user, request)).resolves.toMatchObject({ generation: { attempts: 2 } });
-    expect(ai.generate.mock.calls[1][0]).toMatchObject({ validationErrors: ['SHAPE_REQUESTED_OBJECT_MISSING'] });
-    ai.generate.mockImplementation(reply({ mode: 'FLAT_SHAPE', objectAssetIds: [clock.id, ball.id], unavailableRequests: [] }));
-    await expect(service.generate(user, request)).rejects.toMatchObject({ publicCode: 'AI_OUTPUT_INVALID' });
+  it('lists only everyday shape-enriched objects for the teacher picker', async () => {
+    const choices = await service.shapeAssetChoices(user);
+    expect(choices.map((item) => item.id).sort()).toEqual([clock.id, window.id, ball.id].sort());
+    expect(choices.find((item) => item.id === clock.id)).toMatchObject({
+      shape: 'CIRCLE',
+      questionMode: 'FLAT_SHAPE',
+      fidelity: 'EXACT',
+    });
+    expect(choices.find((item) => item.id === ball.id)).toMatchObject({
+      shape: 'SPHERE',
+      questionMode: 'SOLID_SHAPE',
+      fidelity: 'EXACT',
+    });
   });
 
-  it('refuses before calling the model when the library has no shape pictures', async () => {
+  it('rejects missing or mode-mismatched picks with SHAPE_PICK_INVALID without calling AI', async () => {
+    await expect(
+      service.generate(user, { gameType: 'SHAPE_RECOGNITION', prompt: 'Nhận biết hình' }),
+    ).rejects.toMatchObject({ publicCode: 'SHAPE_PICK_INVALID' });
+    await expect(
+      service.generate(user, {
+        gameType: 'SHAPE_RECOGNITION',
+        prompt: 'Nhận biết hình',
+        shapeRecognition: { mode: 'FLAT_SHAPE', objectAssetIds: [clock.id, ball.id] },
+      }),
+    ).rejects.toMatchObject({ publicCode: 'SHAPE_PICK_INVALID' });
+    expect(ai.generate).not.toHaveBeenCalled();
+  });
+
+  it('refuses when the library has no shape pictures', async () => {
     assets.generationCandidates.mockResolvedValue([]);
     await expect(service.generate(user, request)).rejects.toMatchObject({ publicCode: 'SHAPE_ASSETS_INSUFFICIENT' });
     expect(ai.generate).not.toHaveBeenCalled();
   });
 
-  it('rejects a game whose pictures changed during the call', async () => {
-    ai.generate.mockImplementation(reply({ mode: 'MIXED', objectAssetIds: [clock.id, ball.id], unavailableRequests: [] }));
+  it('rejects a game whose pictures changed before verification', async () => {
     assets.generationAssets.mockImplementation(async (_user, ids: string[]) =>
       rows.filter((row) => ids.includes(row.id)).map((row) =>
         row.id === clock.id ? { ...row, attributes: { ...(row.attributes as Record<string, unknown>), shape: 'SQUARE' } } : row,
@@ -824,10 +840,22 @@ describe('SHAPE_RECOGNITION generation (model reads, server builds)', () => {
     await expect(service.generate(user, request)).rejects.toMatchObject({ publicCode: 'ASSETS_CHANGED' });
   });
 
-  it('needs only the prompt: the difficulty is chosen after the preview', () => {
-    // The request pipe validates with quantityRequestSchema (all per-type option rules).
+  it('validates shapeRecognition picker options and rejects legacy difficulty before preview', () => {
     expect(quantityRequestSchema.safeParse(request).success).toBe(true);
-    expect(quantityRequestSchema.safeParse({ ...request, shapeRecognition: { difficulty: 'HARD' } }).success).toBe(false);
+    expect(
+      quantityRequestSchema.safeParse({
+        gameType: 'SHAPE_RECOGNITION',
+        prompt: 'Nhận biết hình',
+        shapeRecognition: { difficulty: 'HARD' },
+      }).success,
+    ).toBe(false);
+    expect(
+      quantityRequestSchema.safeParse({
+        gameType: 'COUNTING',
+        prompt: 'Đếm số lượng',
+        shapeRecognition: request.shapeRecognition,
+      }).success,
+    ).toBe(false);
   });
 });
 
