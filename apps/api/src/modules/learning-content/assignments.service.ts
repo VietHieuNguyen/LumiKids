@@ -115,9 +115,19 @@ export class AssignmentsService {
     versionIds: readonly string[],
     childIds: readonly string[],
     opensAt: Date,
+    guardianUserId?: string,
   ): Promise<void> {
     const versions = await this.repository.playableVersions(versionIds);
     if (versions.length !== versionIds.length)
+      throw new ApiProblem('ASSIGNMENT_GAMES_INVALID');
+    // FAMILY games are strictly private to the creating guardian; teachers can only assign LIBRARY games.
+    if (
+      versions.some((version) =>
+        version.scope === 'FAMILY'
+          ? !guardianUserId || version.createdBy !== guardianUserId
+          : false,
+      )
+    )
       throw new ApiProblem('ASSIGNMENT_GAMES_INVALID');
     const groups = versions.map((version) => version.ageGroup);
     if (groups.some((group) => group === null))
@@ -141,7 +151,7 @@ export class AssignmentsService {
     const now = this.now();
     const dueAt = input.dueAt ? new Date(input.dueAt) : null;
     if (dueAt && dueAt <= now) throw new ApiProblem('ASSIGNMENT_PERIOD_INVALID');
-    await this.requireAgeFit(input.versionIds, [childId], now);
+    await this.requireAgeFit(input.versionIds, [childId], now, guardian.userId);
     const assignmentId = await this.repository.create({
       source: 'GUARDIAN',
       classId: null,

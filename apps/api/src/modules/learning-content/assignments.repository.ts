@@ -10,6 +10,8 @@ const versionSelect = {
   content: true,
   versionNumber: true,
   status: true,
+  scope: true,
+  createdBy: true,
   ageGroup: { select: { name: true, minAge: true, maxAge: true } },
   activity: { select: { name: true } },
 } as const satisfies Prisma.ActivityVersionSelect;

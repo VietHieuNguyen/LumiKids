@@ -115,7 +115,7 @@ export class LessonPlansRepository {
   /** Versions that may be newly attached: the game is still ACTIVE in the library. */
   activeVersionIds(versionIds: readonly string[]) {
     return this.prisma.activityVersion.findMany({
-      where: { versionId: { in: [...versionIds] }, status: 'ACTIVE' },
+      where: { versionId: { in: [...versionIds] }, status: 'ACTIVE', scope: 'LIBRARY' },
       select: { versionId: true },
     });
   }

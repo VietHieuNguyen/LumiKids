@@ -609,9 +609,11 @@ export class ClassroomsRepository {
     page: number,
     pageSize: number,
     includeHome: boolean,
+    scope: 'LIBRARY' | 'FAMILY' = 'LIBRARY',
   ) {
     const where: Prisma.PlaySessionWhereInput = {
       childId,
+      version: { scope },
       ...(includeHome
         ? {}
         : { AND: [{ OR: [{ context: null }, { context: 'SCHOOL' }] }] }),
@@ -652,7 +654,7 @@ export class ClassroomsRepository {
             },
           },
           version: {
-            select: { gameType: true, versionNumber: true, activity: { select: { name: true } } },
+            select: { gameType: true, versionNumber: true, scope: true, activity: { select: { name: true } } },
           },
         },
       }),

@@ -2,6 +2,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import appConfig from '../../common/config/app.config.js';
 import { AuditService } from '../audit/audit.service.js';
+import { criterionScore } from '../gameplay/domain/criterion-evaluation.js';
 import { ADMIN_CHILD_ID_LIMIT, sessionPerformanceSchema, versionLabel } from '@lumikids/shared';
 import type { CriterionEvaluationView } from '@lumikids/shared';
 import type {
@@ -682,7 +683,7 @@ export class ClassroomsService {
     teacher: Principal,
     classId: string,
     childId: string,
-    query: PlayHistoryQuery,
+    query: { page: number; pageSize: number; scope?: 'LIBRARY' | 'FAMILY' },
   ): Promise<PlayHistoryPage> {
     await this.requireTeacherOf(teacher, classId);
     return this.classPlayHistory(classId, childId, query);
@@ -691,19 +692,19 @@ export class ClassroomsService {
   async classPlayHistory(
     classId: string,
     childId: string,
-    query: PlayHistoryQuery,
+    query: { page: number; pageSize: number; scope?: 'LIBRARY' | 'FAMILY' },
   ): Promise<PlayHistoryPage> {
     const { periods } = await this.childInClass(classId, childId);
     const includeHome = await this.repository.sharesPlayResults(
       classId,
       childId,
     );
-    return this.playHistory(childId, periods, query, includeHome);
+    return this.playHistory(childId, periods, { ...query, scope: 'LIBRARY' }, includeHome);
   }
   /** Every session of the child (the guardian's view; the family service checks the link first). */
   childPlayHistory(
     childId: string,
-    query: PlayHistoryQuery,
+    query: { page: number; pageSize: number; scope?: 'LIBRARY' | 'FAMILY' },
   ): Promise<PlayHistoryPage> {
     return this.playHistory(
       childId,
@@ -715,36 +716,51 @@ export class ClassroomsService {
   private async playHistory(
     childId: string,
     periods: readonly { startedAt: Date; endedAt: Date | null }[],
-    query: PlayHistoryQuery,
+    query: { page: number; pageSize: number; scope?: 'LIBRARY' | 'FAMILY' },
     includeHome: boolean,
   ): Promise<PlayHistoryPage> {
+    const scope = query.scope ?? 'LIBRARY';
     const { total, rows } = await this.repository.listPlaySessions(
       childId,
       periods,
       query.page,
       query.pageSize,
       includeHome,
+      scope,
     );
     return {
-      items: rows.map((row) => ({
-        sessionId: row.sessionId,
-        versionId: row.versionId,
-        gameName: versionLabel(row.version.activity.name, row.version.versionNumber),
-        gameType: row.version.gameType,
-        status: row.status,
-        // Answers only: hint requests are events too but not attempts.
-        attemptCount:
-          sessionPerformanceSchema.safeParse(row.performance).data
-            ?.attemptCount ?? row.eventCount,
-        startedAt: row.startedAt.toISOString(),
-        endedAt: row.endedAt?.toISOString() ?? null,
-        // Measured since 03/12/2026; older sessions have no completeness and show wall time only.
-        activeSeconds:
-          row.dataCompleteness === null ? null : Math.round(row.activeMs / 1000),
-        dataCompleteness: row.dataCompleteness,
-        context: row.context,
-        evaluation: evaluationView(row),
-      })),
+      items: rows.map((row) => {
+        const parsedPerf = sessionPerformanceSchema.safeParse(row.performance).data;
+        const rowScope = row.version.scope ?? 'LIBRARY';
+        const practicePerf =
+          rowScope === 'FAMILY' && row.status === 'COMPLETED' && parsedPerf
+            ? parsedPerf.criterionPerformance
+            : null;
+        return {
+          sessionId: row.sessionId,
+          versionId: row.versionId,
+          gameName: versionLabel(row.version.activity.name, row.version.versionNumber),
+          gameType: row.version.gameType,
+          status: row.status,
+          // Answers only: hint requests are events too but not attempts.
+          attemptCount: parsedPerf?.attemptCount ?? row.eventCount,
+          startedAt: row.startedAt.toISOString(),
+          endedAt: row.endedAt?.toISOString() ?? null,
+          // Measured since 03/12/2026; older sessions have no completeness and show wall time only.
+          activeSeconds:
+            row.dataCompleteness === null ? null : Math.round(row.activeMs / 1000),
+          dataCompleteness: row.dataCompleteness,
+          context: row.context,
+          evaluation: rowScope === 'FAMILY' ? null : evaluationView(row),
+          scope: rowScope,
+          ...(practicePerf
+            ? {
+                practicePerformance: practicePerf,
+                practiceScore: criterionScore(practicePerf),
+              }
+            : {}),
+        };
+      }),
       pagination: {
         page: query.page,
         pageSize: query.pageSize,

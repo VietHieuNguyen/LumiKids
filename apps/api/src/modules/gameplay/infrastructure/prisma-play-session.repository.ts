@@ -302,8 +302,9 @@ export class PrismaPlaySessionRepository extends PlaySessionRepository {
     return committed;
   }
   async primaryCriterionCode(versionId: string) {
+    // FAMILY scope games are practice-only and never receive a CriterionEvaluation or feed CDP/ADAPT-1.
     const row = await this.prisma.activityVersionCriterion.findFirst({
-      where: { versionId },
+      where: { versionId, version: { scope: 'LIBRARY' } },
       orderBy: { criterionCode: 'asc' },
       select: { criterionCode: true },
     });

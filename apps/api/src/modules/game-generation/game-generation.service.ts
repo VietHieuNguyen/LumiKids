@@ -106,6 +106,15 @@ export class GameGenerationService {
     let validationErrors: string[] = [];
     let validationStage: 'NEST' | 'AI_GATEWAY' | undefined;
     try {
+      // Phụ huynh chỉ được tạo trò chơi không dùng AI trong kho gia đình.
+      const isGuardianOnly =
+        user.roles.includes('ROLE_GUARDIAN') &&
+        !user.roles.includes('ROLE_ADMIN') &&
+        !user.roles.includes('ROLE_TEACHER');
+      if (isGuardianOnly && input.gameType === 'COUNTING')
+        throw new ForbiddenException(
+          'Phụ huynh chỉ tạo trò chơi không dùng AI trong kho gia đình.',
+        );
       // PATTERN is composed deterministically from whitelisted pictures: no model call, no tokens.
       if (input.gameType === 'QUANTITY') {
         if (!input.quantity) throw new Error('Quantity options required');
@@ -162,6 +171,10 @@ export class GameGenerationService {
       // Chỉ số 48 (Thứ tự thời gian): stages built by the adult, never calls the model.
       if (input.gameType === 'TIME_SEQUENCE')
         return await this.composeTimeSequenceGame(user, input, requestId);
+      if (isGuardianOnly)
+        throw new ForbiddenException(
+          'Phụ huynh chỉ tạo trò chơi không dùng AI trong kho gia đình.',
+        );
       if (!this.config.url || !this.config.token)
         throw new ApiProblem('AI_NOT_CONFIGURED');
       checkRequestedLimits(input.gameType, input.prompt);

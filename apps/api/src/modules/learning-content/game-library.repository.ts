@@ -54,6 +54,7 @@ export class GameLibraryRepository {
     input: SaveGameInput,
     saveFingerprint: string,
     activity: { activityId: string; criterionCode: string },
+    scope: 'LIBRARY' | 'FAMILY' = 'LIBRARY',
   ) {
     return this.prisma.$transaction(async (tx) => {
       const latest = await tx.activityVersion.findFirst({
@@ -67,6 +68,7 @@ export class GameLibraryRepository {
           versionNumber: (latest?.versionNumber ?? 0) + 1,
           description: input.description,
           createdBy: userId,
+          scope,
           ageGroupId: input.ageGroupId,
           saveRequestId: input.saveRequestId,
           saveFingerprint,
@@ -75,19 +77,22 @@ export class GameLibraryRepository {
           gameType: input.content.gameType,
           completionRule: input.content.completionRule,
           content: input.content as Prisma.InputJsonValue,
-          criterions: { create: { criterionCode: activity.criterionCode } },
+          // FAMILY games are practice-only and never mapped to assessed criteria.
+          ...(scope === 'LIBRARY'
+            ? { criterions: { create: { criterionCode: activity.criterionCode } } }
+            : {}),
         },
         select: { versionId: true },
       });
     });
   }
-  /** Built-in activities with their active versions per difficulty. */
+  /** Built-in activities with their active LIBRARY versions per difficulty. */
   async activities() {
     const [activities, counts] = await Promise.all([
       this.prisma.activity.findMany({ orderBy: { activityId: 'asc' } }),
       this.prisma.activityVersion.groupBy({
         by: ['activityId', 'difficulty'],
-        where: { status: 'ACTIVE' },
+        where: { status: 'ACTIVE', scope: 'LIBRARY' },
         _count: { _all: true },
       }),
     ]);
@@ -105,12 +110,17 @@ export class GameLibraryRepository {
     });
   }
   async list(query: GameLibraryQuery, userId: string, canManageAll: boolean) {
+    const scope = query.scope ?? 'LIBRARY';
     const where: Prisma.ActivityVersionWhereInput = {
+      scope,
       gameType: query.gameType,
       difficulty: query.difficulty,
       status: query.status,
       ...(query.ageGroupId ? { ageGroupId: query.ageGroupId } : {}),
-      ...(query.mine === 'true' || (query.status === 'ARCHIVED' && !canManageAll)
+      // FAMILY games are strictly private to their creator; LIBRARY follows existing mine/archive rules.
+      ...(scope === 'FAMILY' ||
+      query.mine === 'true' ||
+      (query.status === 'ARCHIVED' && !canManageAll)
         ? { createdBy: userId }
         : {}),
       ...(query.search

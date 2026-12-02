@@ -63,7 +63,13 @@ const grants: Record<RoleCode, PermissionCode[]> = {
     'MANAGE_LESSON_PLANS',
     'MANAGE_CLASS_INVITES',
   ],
-  ROLE_GUARDIAN: ['READ_OWN_ACCOUNT', 'READ_GAMES', 'MANAGE_FAMILY'],
+  ROLE_GUARDIAN: [
+    'READ_OWN_ACCOUNT',
+    'READ_GAMES',
+    'GENERATE_GAME_CONTENT',
+    'SAVE_GAMES',
+    'MANAGE_FAMILY',
+  ],
   ROLE_CHILD: [...childPermissions],
 };
 

@@ -43,10 +43,18 @@ export class GameLibraryService {
   private canManageAll(user: Principal) {
     return buildAbility(user).can('MANAGE_ALL_GAMES', 'GameLibrary');
   }
+  private isGuardianOnly(user: Principal) {
+    return (
+      user.roles.includes('ROLE_GUARDIAN') &&
+      !user.roles.includes('ROLE_ADMIN') &&
+      !user.roles.includes('ROLE_TEACHER')
+    );
+  }
   private async requireVersion(user: Principal, id: string) {
     const row = await this.repository.find(id);
     if (
       !row ||
+      (row.scope === 'FAMILY' && row.createdBy !== user.userId) ||
       (row.status === 'ARCHIVED' &&
         row.createdBy !== user.userId &&
         !this.canManageAll(user))
@@ -75,6 +83,7 @@ export class GameLibraryService {
       difficulty: row.difficulty,
       ageGroup: row.ageGroup,
       status: row.status,
+      scope: row.scope ?? 'LIBRARY',
       createdBy: row.createdBy,
       creatorName: row.creator.fullName,
       createdAt: row.createdAt.toISOString(),
@@ -111,6 +120,13 @@ export class GameLibraryService {
   async save(user: Principal, input: SaveGameInput) {
     this.authorize(user, 'SAVE_GAMES');
     this.authorize(user, 'READ_GAMES');
+    const scope: 'LIBRARY' | 'FAMILY' = this.isGuardianOnly(user)
+      ? 'FAMILY'
+      : 'LIBRARY';
+    if (scope === 'FAMILY' && input.content.gameType === 'COUNTING')
+      throw new ForbiddenException(
+        'Trò chơi gia đình không sử dụng AI.',
+      );
     if (input.content.gameType === 'NON_STANDARD_MEASUREMENT') {
       // The measured amounts were drawn for this difficulty; the version must say the same.
       if (input.content.difficulty !== input.difficulty)
@@ -122,6 +138,7 @@ export class GameLibraryService {
     const activity = await this.repository.activityFor(input.content.gameType);
     if (!activity) throw new ApiProblem('GAME_TYPE_UNSUPPORTED');
     const fingerprint = contentDigest({
+      ...(scope === 'FAMILY' ? { scope } : {}),
       description: input.description,
       difficulty: input.difficulty,
       ageGroupId: input.ageGroupId,
@@ -156,6 +173,7 @@ export class GameLibraryService {
           input,
           fingerprint,
           activity,
+          scope,
         );
         return await this.detail(user, saved.versionId);
       } catch (error) {

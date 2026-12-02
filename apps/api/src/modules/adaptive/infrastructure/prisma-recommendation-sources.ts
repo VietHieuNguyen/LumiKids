@@ -50,6 +50,7 @@ export class PrismaRecommendationSources {
     const versions = await tx.activityVersion.findMany({
       where: {
         status: 'ACTIVE',
+        scope: 'LIBRARY',
         ageGroup: { minAge, maxAge },
         criterions: { some: { criterionCode: { in: [...criterionCodes] } } },
       },

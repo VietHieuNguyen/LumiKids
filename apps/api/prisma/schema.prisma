@@ -549,6 +549,11 @@ enum ActivityStatus {
   ARCHIVED
 }
 
+enum ActivityScope {
+  LIBRARY
+  FAMILY
+}
+
 enum GameDifficulty {
   EASY
   MEDIUM
@@ -629,6 +634,7 @@ model ActivityVersion {
   description     String                     @default("") @db.VarChar(1000)
   createdBy       String                     @db.Uuid
   creator         User                       @relation(fields: [createdBy], references: [userId], onDelete: Restrict)
+  scope           ActivityScope              @default(LIBRARY)
   status          ActivityStatus             @default(ACTIVE)
   /// Target age group (FR-5.1 AC-01).
   ageGroupId      String                     @db.VarChar(20)
@@ -654,6 +660,7 @@ model ActivityVersion {
   @@index([activityId, status, difficulty])
   @@index([status, createdAt, versionId])
   @@index([createdBy, status])
+  @@index([scope, createdBy, status])
 }
 
 model ActivityVersionCriterion {
