@@ -30,6 +30,7 @@ const adminSections = [
   { href: "/admin/classrooms", label: "Quản lý lớp", permission: "MANAGE_CLASSROOMS", icon: icons.classrooms, group: "Trường học" },
   { href: "/admin/school-years", label: "Năm học", permission: "MANAGE_CLASSROOMS", icon: icons.calendar, group: "Trường học" },
   { href: "/admin/age-groups", label: "Nhóm tuổi", permission: "MANAGE_CLASSROOMS", icon: icons.ageGroups, group: "Trường học" },
+  { href: "/admin/curriculum", label: "Danh mục chuẩn", permission: "MANAGE_CLASSROOMS", icon: icons.lessonPlans, group: "Trường học" },
   { href: "/admin/teachers", label: "Giáo viên", permission: "MANAGE_USERS", icon: icons.teachers, group: "Tài khoản" },
   { href: "/admin/guardians", label: "Phụ huynh", permission: "MANAGE_USERS", icon: icons.heart, group: "Tài khoản" },
   { href: "/admin/games", label: "Kho trò chơi", permission: "READ_GAMES", icon: icons.games, group: "Nội dung" },
