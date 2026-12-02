@@ -337,12 +337,12 @@ Adaptive Learning Engine sử dụng log tương tác có cấu trúc để cậ
 AC-01: Ưu tiên Chỉ số/Chuẩn có mức đánh giá thấp nhất (LEVEL_1, LEVEL_2 hoặc ScoreCS thấp nhất) trong cửa sổ bằng chứng hợp lệ của đúng nhóm tuổi (ageGroup) nếu phụ huynh chưa chọn mục tiêu; tối đa ba gợi ý theo mã hoạt động (activityId) có ít nhất một phiên bản đã duyệt khớp độ tuổi và độ khó mục tiêu ADAPT-1 (kèm số phiên bản versionCount, lý do và mã bằng chứng; phiên bản cụ thể activityVersionId được phân bổ khi giao bài theo FR-5.3, xem chi tiết tại Chương 6).
 AC-02: Đồng điểm ưu tiên kỹ năng lâu chưa được luyện, sau đó sắp theo mã kỹ năng để kết quả nhất quán.
 AC-03: Hoạt động giao cho lớp cần giáo viên xem trước và xác nhận; gia đình độc lập do phụ huynh lựa chọn/xác nhận. Cập nhật SkillState không chờ bước duyệt nội dung; kiểm tra tuổi và quyền theo FR-5.3.
-FR-4.3 Chia sẻ báo cáo cho phụ huynh
-Hiển thị kết quả học tập Nhận thức theo dạng tối giản, dễ đọc cho phụ huynh gồm tổng quan CDP, điểm theo từng chuẩn/chỉ số, lịch sử chơi chi tiết và nhận xét giáo viên khi có (biểu đồ xu hướng theo thời gian dành cho giáo viên/Admin); gửi thông báo hoạt động luyện tập tại nhà.
-AC-01: Kết quả tự động được hiển thị sau tổng hợp; báo cáo có nhận xét mang tên giáo viên chỉ phát hành sau khi giáo viên xác nhận. Chu kỳ tuần/tháng tạo bản nháp theo cấu hình.
-AC-02: Thông báo trong ≤5 phút tính từ thời điểm báo cáo chính thức được phát hành; lưu trạng thái gửi/thử lại.
-AC-03: Phụ huynh chỉ xem báo cáo trẻ thuộc quyền; nhận thông báo để mở hoạt động được giao tại nhà, hoặc chọn trò chơi khác phù hợp. Gia đình độc lập vẫn xem kết quả và nhận gợi ý khi chưa có nhận xét giáo viên.
-AC-04: Nội dung AI chưa duyệt không tự gửi; gửi lại thông báo không tạo báo cáo chính thức trùng.
+FR-4.3 Chia sẻ kết quả và thông báo bài giao cho phụ huynh
+Hiển thị kết quả học tập Nhận thức theo dạng tối giản, dễ đọc cho phụ huynh gồm tổng quan CDP, điểm theo từng chuẩn/chỉ số, lịch sử chơi chi tiết và nhận xét giáo viên khi có (biểu đồ xu hướng theo thời gian dành cho giáo viên/Admin); gửi thông báo trong web khi giáo viên giao hoạt động cho trẻ.
+AC-01: Kết quả tự động được hiển thị sau tổng hợp; nhận xét mang tên giáo viên do giáo viên chủ động tạo và chỉ hiển thị cho phụ huynh sau khi giáo viên xác nhận phát hành (không yêu cầu tự động sinh bản nháp báo cáo định kỳ tuần/tháng).
+AC-02: Thông báo trong web được tạo trong ≤5 phút tính từ thời điểm giáo viên giao hoạt động cho trẻ (FR-5.3 AC-04); lưu trạng thái gửi/đọc (DELIVERED/FAILED, attempts, readAt) và không tạo trùng khi gửi lại (dedupeKey).
+AC-03: Phụ huynh chỉ xem kết quả, nhận xét và thông báo của trẻ thuộc quyền; bấm vào thông báo mở trực tiếp bài giáo viên giao cho con để chơi tại nhà hoặc chọn trò chơi khác phù hợp. Gia đình độc lập vẫn xem kết quả và nhận gợi ý khi chưa có nhận xét giáo viên.
+AC-04: Nội dung AI chưa duyệt không tự gửi; mỗi cặp (bài giao, phụ huynh, trẻ) chỉ tạo tối đa một bản ghi thông báo.
 FR-4.4 Sử dụng độc lập tại gia đình
 Phụ huynh đăng ký, nhập thông tin trẻ và chọn lộ trình theo hệ thống hoặc tự tổ chức hoạt động phù hợp với con.
 AC-01: Không bắt buộc schoolId, classId hoặc teacherId để tạo hồ sơ, chơi, xem kết quả và nhận gợi ý.	
