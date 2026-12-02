@@ -554,6 +554,11 @@ enum ActivityScope {
   FAMILY
 }
 
+enum CatalogStatus {
+  ACTIVE
+  INACTIVE
+}
+
 enum GameDifficulty {
   EASY
   MEDIUM
@@ -587,6 +592,9 @@ model Skill {
   skillCode    String                @id @db.VarChar(20)
   name         String                @db.VarChar(200)
   description  String
+  domainCode   String                @default("COGNITIVE") @db.VarChar(30)
+  status       CatalogStatus         @default(ACTIVE)
+  version      Int                   @default(1)
   displayOrder Int
   criterions   AssessmentCriterion[]
   lessonPlans  LessonPlan[]
@@ -597,6 +605,8 @@ model AssessmentCriterion {
   criterionCode  String                     @id @db.VarChar(20)
   description    String
   skillCode      String                     @db.VarChar(20)
+  status         CatalogStatus              @default(ACTIVE)
+  version        Int                        @default(1)
   displayOrder   Int
   skill          Skill                      @relation(fields: [skillCode], references: [skillCode], onDelete: Restrict)
   versions       ActivityVersionCriterion[]
@@ -606,6 +616,19 @@ model AssessmentCriterion {
   adaptiveStates AdaptiveState[]
 
   @@index([skillCode, displayOrder])
+}
+
+/// FR-1.6: Admin-managed curriculum topics (chủ đề); referenced items are deactivated rather than deleted.
+model CatalogTopic {
+  topicId      String        @id @default(uuid()) @db.Uuid
+  code         String        @unique @db.VarChar(40)
+  name         String        @db.VarChar(120)
+  description  String        @default("") @db.VarChar(500)
+  domainCode   String        @default("COGNITIVE") @db.VarChar(30)
+  status       CatalogStatus @default(ACTIVE)
+  displayOrder Int           @default(0)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
 }
 
 /// A built-in conceptual activity (ACTIVITY_CATALOG in shared): one game type, exactly one criterion.
