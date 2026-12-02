@@ -409,9 +409,30 @@ export class PrismaAssessmentProfileReader {
           if (!isAssessmentAgeGroup(group)) continue;
           const scope = { childId, ageGroup: group };
           const evidence = await this.snapshots.evidence(tx, scope, now);
+          const versionIds = [...new Set(evidence.map((row) => row.versionId))];
+          const versionRows =
+            versionIds.length > 0
+              ? await tx.activityVersion.findMany({
+                  where: { versionId: { in: versionIds } },
+                  select: {
+                    versionId: true,
+                    versionNumber: true,
+                    activity: { select: { name: true, gameType: true } },
+                  },
+                })
+              : [];
+          const versions = new Map(
+            versionRows.map((row) => [
+              row.versionId,
+              {
+                gameName: versionLabel(row.activity.name, row.versionNumber),
+                gameType: row.activity.gameType,
+              },
+            ]),
+          );
           trends.push({
             ageGroup: group,
-            points: assessmentTrend(scope, evidence, now, contexts),
+            points: assessmentTrend(scope, evidence, now, contexts, versions),
           });
         }
         return {

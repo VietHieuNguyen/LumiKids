@@ -74,4 +74,38 @@ describe('assessmentTrend (FR-4.1 AC-03)', () => {
       assessmentTrend(scope, [session('x', '2026-11-21T03:00:00Z', 90, { ageGroup: '4-5' })], now),
     ).toEqual([]);
   });
+
+  it('attaches per-day chronological session details with resolved game names and respects viewer contexts', () => {
+    const versions = new Map([
+      ['version-1', { gameName: 'Tách, gộp số lượng (v1)', gameType: 'QUANTITY' }],
+      ['version-2', { gameName: 'Tách, gộp số lượng (v2)', gameType: 'QUANTITY' }],
+    ]);
+    const points = assessmentTrend(scope, evidence, now, ['SCHOOL', 'HOME'], versions);
+    expect(points[0].sessions).toEqual([
+      expect.objectContaining({
+        sessionId: 'a',
+        criterionCode: '42',
+        gameName: 'Tách, gộp số lượng (v1)',
+        difficulty: 'EASY',
+        context: 'SCHOOL',
+        score: 60,
+        scoredTaskCount: 5,
+      }),
+      expect.objectContaining({
+        sessionId: 'b',
+        criterionCode: '42',
+        gameName: 'Tách, gộp số lượng (v1)',
+        score: 70,
+      }),
+    ]);
+    expect(points[1].sessions[0]).toMatchObject({
+      sessionId: 'c',
+      gameName: 'Tách, gộp số lượng (v2)',
+      score: 80,
+      scoredTaskCount: 6,
+    });
+    expect(points[2].sessions[0]).toMatchObject({ sessionId: 'd', context: 'HOME', score: 10 });
+    const schoolOnly = assessmentTrend(scope, evidence, now, ['SCHOOL'], versions);
+    expect(schoolOnly.flatMap((p) => p.sessions).some((s) => s.context === 'HOME')).toBe(false);
+  });
 });
