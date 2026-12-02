@@ -683,7 +683,7 @@ export class ClassroomsService {
     teacher: Principal,
     classId: string,
     childId: string,
-    query: { page: number; pageSize: number; scope?: 'LIBRARY' | 'FAMILY' },
+    query: Partial<PlayHistoryQuery> & { page: number; pageSize: number },
   ): Promise<PlayHistoryPage> {
     await this.requireTeacherOf(teacher, classId);
     return this.classPlayHistory(classId, childId, query);
@@ -692,7 +692,7 @@ export class ClassroomsService {
   async classPlayHistory(
     classId: string,
     childId: string,
-    query: { page: number; pageSize: number; scope?: 'LIBRARY' | 'FAMILY' },
+    query: Partial<PlayHistoryQuery> & { page: number; pageSize: number },
   ): Promise<PlayHistoryPage> {
     const { periods } = await this.childInClass(classId, childId);
     const includeHome = await this.repository.sharesPlayResults(
@@ -704,7 +704,7 @@ export class ClassroomsService {
   /** Every session of the child (the guardian's view; the family service checks the link first). */
   childPlayHistory(
     childId: string,
-    query: { page: number; pageSize: number; scope?: 'LIBRARY' | 'FAMILY' },
+    query: Partial<PlayHistoryQuery> & { page: number; pageSize: number },
   ): Promise<PlayHistoryPage> {
     return this.playHistory(
       childId,
@@ -716,10 +716,17 @@ export class ClassroomsService {
   private async playHistory(
     childId: string,
     periods: readonly { startedAt: Date; endedAt: Date | null }[],
-    query: { page: number; pageSize: number; scope?: 'LIBRARY' | 'FAMILY' },
+    query: Partial<PlayHistoryQuery> & { page: number; pageSize: number },
     includeHome: boolean,
   ): Promise<PlayHistoryPage> {
     const scope = query.scope ?? 'LIBRARY';
+    const filters = {
+      ...(query.skillCode ? { skillCode: query.skillCode } : {}),
+      ...(query.criterionCode ? { criterionCode: query.criterionCode } : {}),
+      ...(query.context ? { context: query.context } : {}),
+      ...(query.difficulty ? { difficulty: query.difficulty } : {}),
+      ...(query.status ? { status: query.status } : {}),
+    };
     const { total, rows } = await this.repository.listPlaySessions(
       childId,
       periods,
@@ -727,6 +734,7 @@ export class ClassroomsService {
       query.pageSize,
       includeHome,
       scope,
+      ...(Object.keys(filters).length ? [filters] : []),
     );
     return {
       items: rows.map((row) => {
@@ -751,6 +759,7 @@ export class ClassroomsService {
             row.dataCompleteness === null ? null : Math.round(row.activeMs / 1000),
           dataCompleteness: row.dataCompleteness,
           context: row.context,
+          difficulty: row.difficulty ?? row.version.difficulty ?? null,
           evaluation: rowScope === 'FAMILY' ? null : evaluationView(row),
           scope: rowScope,
           ...(practicePerf

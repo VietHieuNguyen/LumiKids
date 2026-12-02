@@ -214,6 +214,32 @@ describe('ClassroomsService — teacher scope', () => {
     );
   });
 
+  it('forwards FR-3.4 / FR-5.4 play history filters (skill, context, difficulty, status) to the repository', async () => {
+    const { service, repository, childId } = setup();
+    await service.childPlayHistory(childId, {
+      page: 1,
+      pageSize: 20,
+      skillCode: '16',
+      context: 'HOME',
+      difficulty: 'MEDIUM',
+      status: 'COMPLETED',
+    });
+    expect(repository.listPlaySessions).toHaveBeenLastCalledWith(
+      childId,
+      [{ startedAt: new Date(0), endedAt: null }],
+      1,
+      20,
+      true,
+      'LIBRARY',
+      {
+        skillCode: '16',
+        context: 'HOME',
+        difficulty: 'MEDIUM',
+        status: 'COMPLETED',
+      },
+    );
+  });
+
   it('reports missing-code batch outcomes without replacing existing codes', async () => {
     const { service, childAuth, classA, childId } = setup();
     const skipped = randomUUID();
