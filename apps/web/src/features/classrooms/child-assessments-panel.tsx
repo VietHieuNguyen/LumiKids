@@ -4,7 +4,7 @@ import { assessmentCriterionLabels } from "@lumikids/shared";
 import type { TeacherAssessment, TeacherAssessmentDetail } from "@lumikids/shared";
 import { classroomError } from "./api";
 import type { ClassroomApi } from "./api";
-import { ErrorBanner, Panel } from "./classroom-shell";
+import { ErrorBanner, Panel, StatusPill } from "./classroom-shell";
 import { formatDateOnly, formatDateTime } from "./format";
 import { useResource } from "./use-resource";
 
@@ -71,7 +71,7 @@ function NoteForm({
           <input id="note-reason" className="asset-input mt-1" maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} disabled={busy} />
         </div>
       )}
-      <p className="text-xs text-ink-soft">Nhận xét này chỉ ghi nhận quan sát của giáo viên. Không ảnh hưởng đến điểm, kỹ năng hay việc chọn trò chơi.</p>
+      <p className="text-xs text-ink-soft">Chỉ lưu quan sát của giáo viên, không ảnh hưởng điểm trò chơi.</p>
       {localError && <p role="alert" className="asset-error">{localError}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         <button type="button" className="asset-button-secondary" onClick={onCancel} disabled={busy}>Hủy</button>
@@ -128,8 +128,7 @@ export function ChildAssessmentsPanel({ api, classId, childId }: { api: Classroo
   return (
     <Panel
       title="Nhận xét của giáo viên"
-      description="Quan sát riêng của giáo viên về trẻ. Nháp chỉ mình bạn thấy; nhận xét đã phát hành được giữ kèm lịch sử sửa."
-      actions={!creating && <button type="button" className="asset-button-primary" onClick={() => { setCreating(true); setError(""); }}>Thêm nhận xét</button>}
+      actions={!creating && <button type="button" className="asset-button-primary" onClick={() => { setCreating(true); setError(""); }}>+ Thêm nhận xét</button>}
     >
       {error && <p role="alert" className="asset-error mb-3">{error}</p>}
       {list.error && <ErrorBanner message={list.error} onRetry={list.reload} />}
@@ -152,10 +151,10 @@ export function ChildAssessmentsPanel({ api, classId, childId }: { api: Classroo
           const published = note.status === "PUBLISHED";
           return (
             <li key={note.assessmentId} className="py-5 first:pt-0 last:pb-0">
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-                <span className={`text-xs font-semibold uppercase tracking-wide ${published ? "text-leaf" : "text-ink-soft"}`}>{published ? "Đã phát hành" : "Nháp"}</span>
-                <span className="font-semibold">Chỉ số {note.criterionCode} · {assessmentCriterionLabels[note.criterionCode]}</span>
-                <span className="text-ink-soft">{formatDateOnly(note.periodStart)} – {formatDateOnly(note.periodEnd)}</span>
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm">
+                <StatusPill tone={published ? "green" : "slate"}>{published ? "Đã phát hành" : "Nháp"}</StatusPill>
+                <span className="font-semibold">CS {note.criterionCode} · {assessmentCriterionLabels[note.criterionCode]}</span>
+                <span className="text-xs text-ink-soft">{formatDateOnly(note.periodStart)} – {formatDateOnly(note.periodEnd)}</span>
               </div>
               {editing === note.assessmentId && editingNote ? (
                 <NoteForm

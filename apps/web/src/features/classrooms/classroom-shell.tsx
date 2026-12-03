@@ -9,31 +9,37 @@ export function ClassroomShell({
   title,
   eyebrow,
   back,
+  topbarBack,
+  topbarBreadcrumbs,
   actions,
   children,
 }: {
-  title: string;
+  title?: string;
   eyebrow?: string;
   back?: { href: string; label: string };
+  topbarBack?: { href: string; label?: string };
+  topbarBreadcrumbs?: { label: string; href?: string }[];
   actions?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <StaffPage>
-      <main className="classroom-workspace mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6">
-        {back && (
+    <StaffPage topbarBack={topbarBack} topbarBreadcrumbs={topbarBreadcrumbs}>
+      <main className="classroom-workspace mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-6">
+        {back && !topbarBack && (
           <Link className="mb-3 inline-flex min-h-9 items-center gap-1.5 rounded-lg text-sm font-semibold text-leaf hover:text-ink" href={back.href}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H4m3.5-3.5L4 8l3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
             {back.label}
           </Link>
         )}
-        <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            {eyebrow && <p className="text-sm font-semibold uppercase tracking-wide text-leaf">{eyebrow}</p>}
-            <h1 className="break-words font-display text-3xl font-extrabold leading-tight sm:text-4xl">{title}</h1>
-          </div>
-          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-        </header>
+        {(title || eyebrow || actions) && (
+          <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
+            <div className="min-w-0">
+              {eyebrow && <p className="text-xs font-semibold uppercase tracking-wide text-leaf">{eyebrow}</p>}
+              {title && <h1 className="break-words font-display text-2xl font-extrabold leading-tight sm:text-3xl">{title}</h1>}
+            </div>
+            {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+          </header>
+        )}
         {children}
       </main>
     </StaffPage>

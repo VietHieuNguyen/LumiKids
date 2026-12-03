@@ -2,9 +2,10 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { FamilyChild } from "@lumikids/shared";
+import { StaffPage } from "@/components/staff-shell";
 import { classroomError } from "../classrooms/api";
 import type { ClassroomApi } from "../classrooms/api";
-import { ClassroomShell, ErrorBanner, Notice, Panel, StatusPill } from "../classrooms/classroom-shell";
+import { ErrorBanner, Notice, Panel } from "../classrooms/classroom-shell";
 import { ChildLoginLockPanel } from "../classrooms/child-login-lock-panel";
 import { ageInYears, formatDate, formatDateOnly, formatDateTime, genderLabels, localToday } from "../classrooms/format";
 import { LoginCodeDialog } from "../classrooms/login-code-dialog";
@@ -16,20 +17,19 @@ import { GameGenerationApi } from "../game-creation/api";
 import type { GameLibraryApi } from "../game-library/api";
 import { FamilyApi } from "./api";
 import { ChildFormDialog } from "./child-form-dialog";
-import { childPlace } from "./family-home-page";
 import { GuardianAdaptiveTab } from "./guardian-adaptive-tab";
 import { GuardianFamilyGamesTab } from "./guardian-family-games-tab";
 import { GuardianGameCatalog } from "./guardian-game-catalog";
 import { GuardianResultsTab } from "./guardian-results-tab";
 import { SupportAccessPanel } from "./support-access-panel";
 
-export type GuardianTabId = "catalog" | "family-games" | "adaptive" | "results" | "info";
+export type GuardianTabId = "results" | "catalog" | "family-games" | "adaptive" | "info";
 
 const GUARDIAN_TABS: readonly { id: GuardianTabId; label: string }[] = [
+  { id: "results", label: "Kết quả" },
   { id: "catalog", label: "Kho trò chơi" },
   { id: "family-games", label: "Tạo trò riêng" },
   { id: "adaptive", label: "Luyện theo năng lực" },
-  { id: "results", label: "Kết quả" },
   { id: "info", label: "Thông tin & Lớp" },
 ];
 
@@ -81,7 +81,7 @@ function ChildDetail({
   const child = children.data?.find((entry) => entry.childId === childId) ?? null;
   const atHome = Boolean(child && !child.currentClass);
 
-  const [tab, setTab] = useState<GuardianTabId>("catalog");
+  const [tab, setTab] = useState<GuardianTabId>(highlightAssignmentId ? "catalog" : "results");
   const [page, setPage] = useState(1);
   const [historyFilters, setHistoryFilters] = useState<PlayHistoryFilters>({});
   const historyFilterKey = playHistoryFilterKey(historyFilters);
@@ -100,7 +100,7 @@ function ChildDetail({
   const [dialog, setDialog] = useState<"edit" | "code" | null>(null);
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
-  const back = { href: "/family", label: "Con của tôi" };
+  const back = { href: "/family", label: "Quay lại" };
 
   const replaceChild = (next: FamilyChild) => {
     if (children.data) children.replace(children.data.map((entry) => (entry.childId === next.childId ? next : entry)));
@@ -108,17 +108,19 @@ function ChildDetail({
 
   if (!child)
     return (
-      <ClassroomShell title="Hồ sơ của con" back={back}>
-        {children.error ? (
-          <ErrorBanner message={children.error} onRetry={children.reload} />
-        ) : children.data ? (
-          <p role="status" className="rounded-lg border border-line bg-paper p-4 text-sm text-ink-soft">
-            Hồ sơ này không có trong danh sách con của bạn.
-          </p>
-        ) : (
-          <p role="status">Đang tải…</p>
-        )}
-      </ClassroomShell>
+      <StaffPage topbarBack={back}>
+        <main className="classroom-workspace mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6">
+          {children.error ? (
+            <ErrorBanner message={children.error} onRetry={children.reload} />
+          ) : children.data ? (
+            <p role="status" className="rounded-lg border border-line bg-paper p-4 text-sm text-ink-soft">
+              Hồ sơ này không có trong danh sách con của bạn.
+            </p>
+          ) : (
+            <p role="status">Đang tải…</p>
+          )}
+        </main>
+      </StaffPage>
     );
 
   async function leave(current: FamilyChild) {
@@ -135,27 +137,18 @@ function ChildDetail({
     }
   }
 
-  const place = childPlace(child);
   const age = ageInYears(child.dob, localToday());
   const pending = child.joinRequests.filter((request) => request.status === "PENDING");
+  const breadcrumbs = [
+    { label: "Gia đình", href: "/family" },
+    { label: "Con của tôi", href: "/family" },
+    { label: child.fullName },
+  ];
 
   return (
-    <ClassroomShell
-      title={child.fullName}
-      eyebrow={age === null ? "Gia đình" : `Gia đình · ${age} tuổi`}
-      back={back}
-      actions={
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusPill tone={place.tone}>{place.label}</StatusPill>
-          {atHome && (
-            <button type="button" className="asset-button-secondary min-h-9 text-xs" onClick={() => setDialog("code")}>
-              {child.loginCodeIssuedAt ? "Cấp mã mới" : "Cấp mã cho con"}
-            </button>
-          )}
-        </div>
-      }
-    >
-      {actionError && <ErrorBanner message={actionError} />}
+    <StaffPage topbarBack={back} topbarBreadcrumbs={breadcrumbs}>
+      <main className="classroom-workspace mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-6">
+        {actionError && <ErrorBanner message={actionError} />}
 
       {/* 4 clean main tabs */}
       <nav aria-label="Mục dành cho phụ huynh" className="mb-5 overflow-x-auto">
@@ -353,15 +346,16 @@ function ChildDetail({
           }}
         />
       )}
-      {dialog === "code" && (
-        <LoginCodeDialog
-          className=""
-          issue={() => family.issueLoginCode(child.childId)}
-          child={child}
-          onClose={() => setDialog(null)}
-          onIssued={(issued) => replaceChild({ ...child, loginCodeIssuedAt: issued.issuedAt })}
-        />
-      )}
-    </ClassroomShell>
+        {dialog === "code" && (
+          <LoginCodeDialog
+            className=""
+            issue={() => family.issueLoginCode(child.childId)}
+            child={child}
+            onClose={() => setDialog(null)}
+            onIssued={(issued) => replaceChild({ ...child, loginCodeIssuedAt: issued.issuedAt })}
+          />
+        )}
+      </main>
+    </StaffPage>
   );
 }

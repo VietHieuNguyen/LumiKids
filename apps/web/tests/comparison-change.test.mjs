@@ -115,7 +115,7 @@ test("comparison options form renders 3 mode cards per round, groups assets by c
   assert.equal(html.match(/data-mode-card="REMOVE"/g)?.length,3);
   assert.match(html,/Hoa quả/);
   assert.match(html,/Đồ dùng học tập/);
-  assert.match(html,/Không dùng AI/);
+  assert.match(html,/3\/5 phiên/);
 });
 
 test("ocean actors resolve to existing GLB nodes; no guessed model URLs",()=>{

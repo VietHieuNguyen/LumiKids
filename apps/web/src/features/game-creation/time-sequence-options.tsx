@@ -204,9 +204,6 @@ export function TimeSequenceOptionsForm({
             2. Thiết lập các màn Thứ tự thời gian ({value.length}/{TIME_SEQUENCE_MAX_STAGES})
           </p>
         </div>
-        <p className="mt-1 text-xs leading-5 text-ink-soft">
-          Mỗi màn chọn Chuyến tàu 7 ngày hoặc Nhật ký 3 ngày từ kho hoạt động có sẵn. Độ khó chọn sau khi xem trước. Không dùng AI.
-        </p>
       </div>
 
       <ol className="space-y-4">

@@ -279,68 +279,57 @@ export function GameCreator({
   return (
     <main className="creator-workspace text-ink" ref={workspace}>
       <div className="creator-page-inner">
-        {familyMode ? (
-          onCancel && (
-            <button
-              type="button"
-              onClick={onCancel}
-              className="mb-3 inline-flex min-h-9 items-center gap-2 rounded-lg text-sm font-semibold text-leaf hover:text-ink"
-            >
-              <span aria-hidden="true">←</span>Quay lại kho gia đình
-            </button>
-          )
-        ) : (
-          <Link href={libraryApi ? libraryHref : "/account"} className="mb-4 inline-flex min-h-9 items-center gap-2 rounded-lg text-sm font-semibold text-leaf hover:text-ink">
-            <span aria-hidden="true">←</span>{libraryApi ? "Kho trò chơi" : "Tài khoản"}
-          </Link>
+        {!familyMode && (
+          <>
+            <Link href={libraryApi ? libraryHref : "/account"} className="mb-4 inline-flex min-h-9 items-center gap-2 rounded-lg text-sm font-semibold text-leaf hover:text-ink">
+              <span aria-hidden="true">←</span>{libraryApi ? "Kho trò chơi" : "Tài khoản"}
+            </Link>
+            <header className="creator-toolbar">
+              <div>
+                <h1 className="font-display text-4xl font-extrabold leading-tight">
+                  Tạo trò chơi
+                </h1>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="lumi-button-sun"
+                  onClick={() => openPrompt()}
+                >
+                  <span aria-hidden="true">✦</span>
+                  {busy
+                    ? "Xem tiến trình tạo"
+                    : draft
+                      ? "Chỉnh mô tả"
+                      : "Bắt đầu tạo"}
+                </button>
+                <button
+                  type="button"
+                  className="asset-button-secondary"
+                  aria-pressed={fullscreen}
+                  onClick={() => void toggleFullscreen()}
+                >
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" /></svg>
+                  {fullscreen ? "Thu nhỏ màn hình" : "Toàn màn hình"}
+                </button>
+              </div>
+            </header>
+            <ol className="creator-steps" aria-label="Quy trình tạo trò chơi">
+              {[
+                ["Chọn loại & mô tả", "Kể ý tưởng của bạn"],
+                ["Chơi thử & kiểm tra", "Trải nghiệm như bé"],
+                ["Hoàn thiện học liệu", libraryApi ? "Chọn độ khó, duyệt và lưu" : "Chọn độ khó phù hợp"],
+              ].map(([title], index) => {
+                const active = index === (!draft ? 0 : !draft.difficulty ? 1 : 2);
+                const done = !!draft && (index === 0 || (index === 1 && !!draft.difficulty));
+                return <li key={title} className={`creator-step ${active ? "is-current" : ""} ${done ? "is-done" : ""}`} aria-current={active ? "step" : undefined}>
+                  <span className="creator-step-number" aria-hidden="true">{done ? "✓" : index + 1}</span>
+                  <div><p className="text-sm font-semibold">{title}</p></div>
+                </li>;
+              })}
+            </ol>
+          </>
         )}
-        <header className="creator-toolbar">
-          <div>
-            <h1 className={familyMode ? "font-display text-2xl font-extrabold leading-tight" : "font-display text-4xl font-extrabold leading-tight"}>
-              {familyMode ? "Tạo trò chơi riêng cho con" : "Tạo trò chơi"}
-            </h1>
-            {familyMode && (
-              <p className="mt-1 text-xs text-ink-soft">Chỉ dùng trong gia đình · Không tính điểm chỉ số</p>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="lumi-button-sun"
-              onClick={() => openPrompt()}
-            >
-              <span aria-hidden="true">✦</span>
-              {busy
-                ? "Xem tiến trình tạo"
-                : draft
-                  ? "Chỉnh mô tả"
-                  : "Bắt đầu tạo"}
-            </button>
-            <button
-              type="button"
-              className="asset-button-secondary"
-              aria-pressed={fullscreen}
-              onClick={() => void toggleFullscreen()}
-            >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" /></svg>
-              {fullscreen ? "Thu nhỏ màn hình" : "Toàn màn hình"}
-            </button>
-          </div>
-        </header>
-        <ol className="creator-steps" aria-label="Quy trình tạo trò chơi">
-          {[
-            ["Chọn loại & mô tả", "Kể ý tưởng của bạn"],
-            ["Chơi thử & kiểm tra", "Trải nghiệm như bé"],
-            ["Hoàn thiện học liệu", libraryApi ? "Chọn độ khó, duyệt và lưu" : "Chọn độ khó phù hợp"],
-          ].map(([title], index) => {
-            const active = index === (!draft ? 0 : !draft.difficulty ? 1 : 2);
-            const done = !!draft && (index === 0 || (index === 1 && !!draft.difficulty));
-            return <li key={title} className={`creator-step ${active ? "is-current" : ""} ${done ? "is-done" : ""}`} aria-current={active ? "step" : undefined}>
-              <span className="creator-step-number" aria-hidden="true">{done ? "✓" : index + 1}</span>
-              <div><p className="text-sm font-semibold">{title}</p></div>
-            </li>;
-          })}
-        </ol>
         {fullscreenError && (
           <p role="status" className="text-sm text-ink-soft">
             {fullscreenError}
@@ -531,10 +520,6 @@ export function GameCreator({
                       onSequenceCountChange={setSequenceCount}
                     />
                   )}
-                  <p className="mt-2 text-xs leading-5 text-ink-soft">
-                    Gợi ý cần có ảnh phù hợp trong thư viện. Nếu thiếu học liệu,
-                    hãy đổi mô tả hoặc nhờ quản trị viên bổ sung.
-                  </p>
                 </fieldset>
                 {snapshot.error && (
                   <div role="alert" className="asset-error mt-5">
@@ -552,32 +537,38 @@ export function GameCreator({
                   className="lumi-button-sun mt-5 w-full"
                 >
                   {busy
-                    ? "Đang tạo trò chơi…"
+                    ? "Đang tạo…"
                     : draft
                       ? "Tạo lại trò chơi"
-                      : gameType === "SPATIAL_POSITION" ? "Tạo trò chơi vị trí trong không gian" : gameType === "NON_STANDARD_MEASUREMENT" ? "Tạo trò chơi đo lường" : "Tạo trò chơi từ mô tả"}
+                      : "Tạo trò chơi"}
                 </button>
                 {busy && (
                   <p
                     role="status"
                     className="mt-3 text-sm leading-6 text-leaf"
                   >
-                    AI đang chuẩn bị nội dung. Bạn có thể tiếp tục chơi bản
-                    trước trong lúc chờ.
+                    Đang chuẩn bị nội dung…
                   </p>
                 )}
-                <p className="mt-4 text-xs leading-5 text-ink-soft">
-                  Bản chơi thử chỉ giữ trong trang này và có thể mất khi tải lại
-                  hoặc rời trang. Sau khi duyệt, hãy chọn chỉ số và lưu vào kho
-                  ở bên dưới bảng chơi.
-                </p>
               </form>
             </section>
           </dialog>
           <section className="min-w-0 space-y-4" aria-label="Khu vực Preview">
             {draft && <div className="flex flex-wrap items-center justify-between gap-3">
-              <div><h2 className="font-display text-2xl font-bold">Bản chơi thử của bạn</h2><p className="mt-1 text-xs leading-5 text-ink-soft">Kiểm tra hình ảnh, cách chơi và đáp án trước khi dùng cho bé.</p></div>
-              <span className="rounded-lg border border-line bg-paper px-3 py-2 text-xs font-semibold text-leaf">{gameCreationOptions.find((option) => option.type === draft.game.gameContent.gameType)?.label}</span>
+              <div><h2 className="font-display text-2xl font-bold">Bản chơi thử</h2></div>
+              <div className="flex flex-wrap items-center gap-2">
+                {familyMode && (
+                  <button type="button" className="asset-button-secondary text-xs" onClick={() => openPrompt()}>
+                    Chỉnh sửa
+                  </button>
+                )}
+                {familyMode && onCancel && (
+                  <button type="button" className="asset-button-secondary text-xs" onClick={onCancel}>
+                    Hủy
+                  </button>
+                )}
+                <span className="rounded-lg border border-line bg-paper px-3 py-2 text-xs font-semibold text-leaf">{gameCreationOptions.find((option) => option.type === draft.game.gameContent.gameType)?.label}</span>
+              </div>
             </div>}
             {draft && reader ? (
               <>
@@ -628,14 +619,6 @@ export function GameCreator({
                       </label>
                     ))}
                   </div>
-                  <p className="mt-3 text-xs leading-5 text-ink-soft">
-                    {draft.difficulty
-                      ? "Đã gán mức độ cho bản đang xem. "
-                      : "Chưa gán mức độ. "}
-                    Lựa chọn này không gọi lại AI, không đổi đáp án hay tiến độ
-                    chơi. Mức độ chỉ giữ trong bản nháp hiện tại; tạo lại thành
-                    công cần chọn lại.
-                  </p>
                 </fieldset>
                 {libraryApi && (
                   <SaveGamePanel
@@ -729,7 +712,12 @@ export function GameCreator({
                   <div className="creator-welcome-copy">
                     <span className="creator-ai-label"><span aria-hidden="true">✦</span> Trợ lý sáng tạo của giáo viên</span>
                     <h2 className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">{busy ? "Ý tưởng đang thành trò chơi…" : <>Bạn có ý tưởng.<br />LumiKids giúp bạn tạo trò chơi.</>}</h2>
-                    <button type="button" className="asset-button-primary mt-5" onClick={() => openPrompt()}>{busy ? "Xem tiến trình tạo" : "Viết ý tưởng của bạn"}<span aria-hidden="true">→</span></button>
+                    <div className="mt-5 flex flex-wrap items-center gap-2">
+                      <button type="button" className="asset-button-primary" onClick={() => openPrompt()}>{busy ? "Xem tiến trình tạo" : "Viết ý tưởng của bạn"}<span aria-hidden="true">→</span></button>
+                      {familyMode && onCancel && (
+                        <button type="button" className="asset-button-secondary" onClick={onCancel}>Hủy</button>
+                      )}
+                    </div>
                     {busy && <p role="status" className="mt-4 text-sm font-semibold text-leaf">Đang chuẩn bị nội dung trò chơi…</p>}
                   </div>
                   <CreatorIllustration />
@@ -737,9 +725,12 @@ export function GameCreator({
                 <div className="creator-start-options">
                   <div className="mb-4"><h3 className="font-display text-xl font-bold">Hôm nay bé sẽ khám phá điều gì?</h3></div>
                   <div className="creator-starter-grid">
-                    {gameCreationOptions.map((option) => <button key={option.type} type="button" disabled={busy} onClick={() => openPrompt(option.type)} className="creator-starter-card" data-type={option.type}>
+                    {visibleOptions.map((option) => <button key={option.type} type="button" disabled={busy} onClick={() => openPrompt(option.type)} className="creator-starter-card" data-type={option.type}>
                       <span className="creator-starter-icon"><GameSymbol type={option.type} /></span>
-                      <span className="min-w-0"><span className="block font-display text-xl font-bold">{option.label}</span><span className="mt-1 block text-xs leading-5 text-ink-soft">{option.description}</span></span>
+                      <span className="min-w-0">
+                        <span className="block font-display text-xl font-bold">{option.label}</span>
+                        {!familyMode && <span className="mt-1 block text-xs leading-5 text-ink-soft">{option.description}</span>}
+                      </span>
                       <span className="creator-starter-arrow" aria-hidden="true">↗</span>
                     </button>)}
                   </div>

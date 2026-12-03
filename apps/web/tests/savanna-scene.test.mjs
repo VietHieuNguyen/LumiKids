@@ -17,10 +17,14 @@ const parse = async (url) => {
 };
 const placements = [...savannaSceneConfig.environment, ...savannaSceneConfig.animals];
 
-test("only classification visits the savanna; its background exists", () => {
+test("only classification visits the savanna; pond and forest are balanced across games", () => {
   assert.equal(gameSceneTheme("CLASSIFICATION"), "savanna");
-  assert.equal(gameSceneTheme("COUNTING"), "pond");
-  assert.equal(gameSceneTheme("MATCHING"), "forest");
+  for (const type of ["COUNTING", "PATTERN", "SHAPE_RECOGNITION", "CLOCK_TIME", "TIME_SEQUENCE"]) {
+    assert.equal(gameSceneTheme(type), "pond", type);
+  }
+  for (const type of ["MATCHING", "QUANTITY", "QUANTITY_COMPARISON_CHANGE", "NON_STANDARD_MEASUREMENT", "SPATIAL_POSITION"]) {
+    assert.equal(gameSceneTheme(type), "forest", type);
+  }
   assert.equal(SCENE_BACKGROUNDS.savanna, SAVANNA_BACKGROUND.src);
   assert.ok(existsSync(publicFile(SAVANNA_BACKGROUND.src)));
 });

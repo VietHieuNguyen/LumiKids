@@ -9,7 +9,9 @@ import {
   ErrorBanner,
   Notice,
   Panel,
+  StatusPill,
 } from "@/features/classrooms/classroom-shell";
+import { gameTypeLabels } from "@/features/game-library/labels";
 import { useClassroomSession } from "@/features/classrooms/use-classroom-session";
 import { useResource } from "@/features/classrooms/use-resource";
 import type { ClassroomApi } from "@/features/classrooms/api";
@@ -70,7 +72,7 @@ function Usage({ api, admin }: { api: ClassroomApi; admin: boolean }) {
   }
   return (
     <ClassroomShell
-      title="Mức sử dụng token"
+      title="Mức sử dụng AI"
       actions={
         <button
           className="asset-button-secondary"
@@ -155,18 +157,18 @@ function Usage({ api, admin }: { api: ClassroomApi; admin: boolean }) {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {(
               [
-                ["Tổng token đã ghi nhận", data.totals.totalTokens],
-                ["Token đầu vào", data.totals.inputTokens],
-                ["Token đầu ra", data.totals.outputTokens],
+                ["Tổng token", data.totals.totalTokens],
+                ["Đầu vào", data.totals.inputTokens],
+                ["Đầu ra", data.totals.outputTokens],
                 ["Lần gọi AI", data.totals.calls],
               ] as const
             ).map(([label, value]) => (
               <div
                 key={label}
-                className="rounded-lg border border-line bg-paper p-4"
+                className="rounded-2xl border border-line bg-paper p-4"
               >
                 <p className="text-xs text-ink-soft">{label}</p>
-                  <p className="mt-2 break-all text-2xl font-semibold tabular-nums">
+                <p className="mt-1.5 break-all text-2xl font-bold tabular-nums text-ink">
                   {number(value)}
                 </p>
               </div>
@@ -176,11 +178,9 @@ function Usage({ api, admin }: { api: ClassroomApi; admin: boolean }) {
           {data.totals.unknownCalls > 0 && (
             <p
               role="status"
-              className="rounded-md border border-line bg-paper p-3 text-sm"
+              className="rounded-xl border border-line bg-paper px-4 py-3 text-xs text-ink-soft"
             >
-              Có {number(data.totals.unknownCalls)} lần gọi chưa nhận được số
-              token (ví dụ mất kết nối hoặc hết thời gian). Tổng phía trên chỉ
-              gồm số liệu đã nhận, không phải toàn bộ chi phí thực tế.
+              {number(data.totals.unknownCalls)} lần gọi chưa ghi nhận được token; tổng phía trên chỉ tính các lần đã nhận đủ.
             </p>
           )}
           {admin && (
@@ -280,16 +280,9 @@ function Usage({ api, admin }: { api: ClassroomApi; admin: boolean }) {
                         </td>
                         {admin && <td className="p-2">{i.user.fullName}</td>}
                         <td className="p-2">
-                          {(
-                            {
-                              COUNTING: "Đếm số",
-                              MATCHING: "Ghép cặp",
-                              CLASSIFICATION: "Phân loại",
-                              PATTERN: "Sắp xếp theo quy tắc",
-                            } as Record<string, string>
-                          )[i.gameType] ?? i.gameType}
+                          {(gameTypeLabels as Record<string, string>)[i.gameType] ?? i.gameType}
                           <p className="text-xs text-ink-soft">
-                            {i.model ?? "Chưa nhận tên mô hình"}
+                            {i.model ?? "—"}
                           </p>
                         </td>
                         <td className="p-2 text-right tabular-nums">
@@ -305,9 +298,9 @@ function Usage({ api, admin }: { api: ClassroomApi; admin: boolean }) {
                           {number(i.totalTokens)}
                         </td>
                         <td className="p-2 text-xs" title={i.status}>
-                          {i.status === "OK"
-                            ? "Nhận nội dung"
-                            : "Không thành công"}
+                          <StatusPill tone={i.status === "OK" ? "green" : "red"}>
+                            {i.status === "OK" ? "Thành công" : "Lỗi"}
+                          </StatusPill>
                         </td>
                       </tr>
                     ))}
@@ -352,18 +345,13 @@ function seconds(ms: number) {
 
 /** NFR-2: generation should answer within 30 s; p50/p95 over the calls measured in the range. */
 function LatencyPanel({ latency }: { latency: TokenUsageReport["latency"] }) {
-  if (!latency.measuredCalls)
-    return (
-      <p className="rounded-md border border-line bg-paper p-3 text-sm text-ink-soft">
-        Chưa có lần gọi nào được đo thời gian phản hồi trong khoảng này.
-      </p>
-    );
+  if (!latency.measuredCalls) return null;
   const over = latency.overBudgetCalls > 0;
   return (
-    <section aria-label="Thời gian phản hồi AI" className="rounded-lg border border-line bg-paper p-4">
+    <section aria-label="Thời gian phản hồi AI" className="rounded-2xl border border-line bg-paper p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-semibold">Thời gian phản hồi</h2>
-        <p className="text-xs text-ink-soft">Mục tiêu dưới 30 giây · {number(latency.measuredCalls)} lần đã đo</p>
+        <h2 className="text-sm font-bold text-ink">Thời gian phản hồi</h2>
+        <p className="text-xs text-ink-soft">{number(latency.measuredCalls)} lần đo · mục tiêu &lt; 30s</p>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {(

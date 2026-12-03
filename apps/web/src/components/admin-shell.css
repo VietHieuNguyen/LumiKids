@@ -24,8 +24,13 @@
 .admin-sidebar-footer { margin-top: auto; border-top: 1px solid var(--color-line); padding: 18px 24px; color: var(--color-ink-soft); font-size: 12px; }
 .admin-workspace { min-width: 0; margin-left: 240px; }
 .admin-topbar { position: sticky; top: 0; z-index: 30; display: flex; min-height: 64px; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--color-line); padding: 12px 28px; background: var(--color-paper); }
-.admin-page-label { display: flex; min-width: 0; align-items: center; gap: 12px; color: var(--color-ink-soft); font-size: 13px; }
+.admin-page-label { display: flex; min-width: 0; align-items: center; gap: 10px; color: var(--color-ink-soft); font-size: 13px; }
 .admin-page-label strong { overflow: hidden; color: var(--color-ink); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.admin-crumb-link { white-space: nowrap; color: var(--color-ink-soft); transition: color 140ms ease; }
+.admin-crumb-link:hover { color: var(--color-leaf); }
+.admin-page-label strong.admin-crumb-current { font-size: 15px; font-weight: 700; color: var(--color-ink); }
+.admin-back-link { display: inline-flex; width: 38px; height: 38px; flex-shrink: 0; align-items: center; justify-content: center; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-paper); color: var(--color-ink); transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease; }
+.admin-back-link:hover { border-color: var(--color-leaf); background: var(--color-leaf-soft); color: var(--color-leaf); }
 .admin-account { display: flex; min-width: 0; align-items: center; gap: 10px; border-radius: 6px; font-size: 13px; }
 .admin-account > span:last-child { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .admin-avatar { display: grid; width: 32px; height: 32px; flex-shrink: 0; place-items: center; border: 1px solid var(--color-line); border-radius: 50%; background: var(--color-leaf-soft); font-weight: 600; }
@@ -137,12 +142,25 @@
   .teacher-dashboard .teacher-assignment-form { grid-template-columns: minmax(0, 1fr); }
   .teacher-dashboard .teacher-assignment-form > aside { position: static; }
 }
+/* Guardian catalog: calm LumiKids palette (sage, warm cream, subtle accents). */
+.admin-content .guardian-assigned-card { border: 1px solid #e6dec4; border-radius: 14px; background: #fcfaf2; padding: 14px 16px; }
+.admin-content .guardian-assigned-item { border: 1px solid #ebe6d7; border-radius: 10px; background: #ffffff; overflow: hidden; transition: border-color 140ms ease; }
+.admin-content .guardian-assigned-item.is-highlighted { border-color: var(--color-leaf); box-shadow: 0 0 0 2px rgb(64 106 71 / 18%); }
+.admin-content .guardian-catalog-frame { border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-paper); padding: 18px; }
+.admin-content .guardian-game-card { display: flex; height: 100%; width: 100%; flex-direction: column; overflow: hidden; border: 1px solid #e3e7dc; border-radius: 14px; background: #ffffff; text-align: left; transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease; }
+.admin-content .guardian-game-card:hover:not(:disabled) { transform: translateY(-2px); border-color: #b7ccb9; box-shadow: 0 6px 18px rgb(32 56 43 / 7%); }
+.admin-content .guardian-game-stage { position: relative; display: flex; aspect-ratio: 16 / 10; width: 100%; align-items: center; justify-content: center; background: #f6f8f3; border-bottom: 1px solid #edf0e8; }
+.admin-content .guardian-game-play { display: inline-flex; width: 100%; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; padding: 7px 12px; background: var(--color-leaf-soft); color: var(--color-leaf); font-size: 12px; font-weight: 700; transition: background-color 140ms ease, color 140ms ease; }
+.admin-content .guardian-game-card:hover .guardian-game-play { background: var(--color-leaf); color: #ffffff; }
+
 @media (max-width: 767px) {
   .admin-sidebar { display: none; }
   .admin-workspace { margin-left: 0; }
   .admin-topbar { min-height: 60px; gap: 10px; padding: 10px 16px; }
   .admin-menu-button { display: flex; }
-  .admin-menu-button, .admin-drawer-close, .admin-account { min-width: 44px; min-height: 44px; justify-content: center; }
+  .admin-menu-button, .admin-drawer-close, .admin-account, .admin-back-link { min-width: 44px; min-height: 44px; justify-content: center; }
+  .admin-page-label > span, .admin-page-label > a { display: none; }
+  .admin-content .guardian-catalog-frame, .admin-content .guardian-assigned-card { padding: 12px; border-radius: 14px; }
   .admin-drawer .admin-navigation a { min-height: 44px; }
   .admin-page-label { flex: 1; gap: 8px; }
   .admin-page-label > span { display: none; }

@@ -170,7 +170,7 @@ export function AssessmentProfileContent({
             .filter(({ criterionCode }) => !isOutOfScopeCriterion(criterionCode, profile?.ageGroup))
             .map(({ criterionCode }) => criterionCode);
           const inScopeCount = inScopeCodes.length;
-          const skillGames: EvidenceGame[] = guardian && profile
+          const skillGames: EvidenceGame[] = profile
             ? profile.criteria
                 .filter((entry) => inScopeCodes.includes(entry.criterionCode))
                 .flatMap((entry) => entry.evidenceGames ?? [])
@@ -185,43 +185,32 @@ export function AssessmentProfileContent({
                 <LevelPill level={level} />
                 <ScoreValue score={level === "LEVEL_0" ? null : skill?.scoreSS ?? null} />
               </div>
-              {guardian ? (
-                <>
-                  <SkillGamesPreview games={skillGames} libraryApi={libraryApi} />
-                  <p title={skill?.ruleVersion ?? ruleVersionFallback} className="text-xs text-ink-soft">
-                    {skill?.criterionCount ?? 0}/{inScopeCount} chỉ số đạt đủ lượt
-                  </p>
-                </>
-              ) : (
-                <>
-                  <EvidenceSummary level={level} lastSufficient={skill?.lastSufficient ?? null} reasons={reasons} />
-                  <p title={skill?.ruleVersion ?? ruleVersionFallback} className="text-xs text-ink-soft">
-                    {skill?.criterionCount ?? 0} / {inScopeCount} chỉ số có bằng chứng
-                  </p>
-                </>
+              <SkillGamesPreview games={skillGames} libraryApi={libraryApi} />
+              {!guardian && (
+                <EvidenceSummary level={level} lastSufficient={skill?.lastSufficient ?? null} reasons={reasons} />
               )}
+              <p title={skill?.ruleVersion ?? ruleVersionFallback} className="text-xs text-ink-soft">
+                {skill?.criterionCount ?? 0}/{inScopeCount} chỉ số đạt đủ lượt
+              </p>
               <button
                 type="button"
                 onClick={() => setOpenSkill(skillCode)}
-                className="mt-auto min-h-11 rounded-lg border border-line text-sm font-semibold text-ink hover:border-leaf focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf"
+                className="mt-auto min-h-10 rounded-lg border border-line text-sm font-semibold text-ink hover:border-leaf focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf"
               >
-                {guardian ? "Xem chi tiết" : `Xem ${criterions.length} chỉ số`}
+                Xem chi tiết
               </button>
             </article>
           );
         })}
       </section>
 
-      <footer className="space-y-1 text-xs leading-5 text-ink-soft">
-        {!guardian && (
-          <p><strong className="text-ink">Chuẩn 18.</strong> Giáo viên nhận xét, không tính tự động.</p>
-        )}
-        {profile && (
+      {profile && (
+        <footer className="text-xs text-ink-soft">
           <p title={`${profile.ruleVersion} · ${profile.scopeVersion}`}>
             Cập nhật <time dateTime={profile.computedAt}>{guardian ? formatDate(profile.computedAt) : `lúc ${formatDateTime(profile.computedAt)}`}</time>
           </p>
-        )}
-      </footer>
+        </footer>
+      )}
 
       {openSkill && (
         <SkillDialog

@@ -35,9 +35,8 @@ export function SpatialPositionOptions({ animals, value, onChange, onPreview }: 
   onPreview?: (question: SpatialQuestionDraft) => void;
 }) {
   const [selected, setSelected] = useState(0);
-  return <section className="rounded-3xl border border-line bg-paper p-5" aria-label="Soạn câu hỏi vị trí trong không gian">
+  return <section className="mt-5 rounded-3xl border border-line bg-paper p-5" aria-label="Soạn câu hỏi vị trí trong không gian">
     <h2 className="text-xl font-bold">Vị trí trong không gian</h2>
-    <p className="my-3 text-sm text-ink-soft">Mỗi phiên là một câu hỏi. Thêm tối đa 5 phiên, chơi thử rồi chọn độ khó khi lưu phiên bản.</p>
     {value.map((question, index) => {
       const name = animals.find((animal) => animal.id === question.animalAssetId)?.name;
       return <fieldset key={question.id} className="my-4 rounded-2xl border border-line p-4">

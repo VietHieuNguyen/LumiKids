@@ -25,7 +25,7 @@ test("renders a reason for an empty scope without fabricating a zero score", () 
   assert.match(html, /Chưa có lượt chơi phù hợp/);
   assert.doesNotMatch(html, /0%/);
   assert.doesNotMatch(html, /Ở nhà/);
-  assert.match(html, /Giáo viên nhận xét, không tính tự động/);
+  assert.doesNotMatch(html, /Chuẩn 18/);
 });
 
 test("shows the level as Mức N and keeps rule versions out of visible text", () => {
@@ -114,11 +114,11 @@ test("dims out-of-scope criteria 50 and 52 in standard 17 and excludes them from
   const skill17 = { ...zero, skillCode: "17", ruleVersion: ruleVersions.skillState, level: "LEVEL_2", scoreSS: 52.87, criterionCount: 1 };
   const withSkill17 = { ...profile, skills: [skill17], criteria: [criterion51] };
   const overview = render({ ...empty, profiles: [withSkill17] });
-  assert.match(overview, /1 \/ 1 chỉ số có bằng chứng/);
-  assert.doesNotMatch(overview, /1 \/ 3 chỉ số có bằng chứng/);
+  assert.match(overview, /1\/1 chỉ số đạt đủ lượt/);
+  assert.doesNotMatch(overview, /1\/3 chỉ số đạt đủ lượt/);
 
   const overview3to4 = render({ ...empty, profiles: [{ ...withSkill17, ageGroup: "3-4" }] });
-  assert.match(overview3to4, /0 \/ 4 chỉ số có bằng chứng/);
+  assert.match(overview3to4, /0\/4 chỉ số đạt đủ lượt/);
 
   const detail = renderToStaticMarkup(createElement(SkillDetail, { skillCode: "17", profile: withSkill17 }));
   assert.equal(detail.match(/data-out-of-scope="true"/g)?.length, 2);

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import type { LessonPlanSummary } from "@lumikids/shared";
 import { classroomError } from "../classrooms/api";
@@ -30,8 +30,14 @@ const emptyFilters = { search: "", status: "", ageGroupId: "", skillCode: "" };
 function Plans({ api, library }: { api: ClassroomApi; library: GameLibraryApi }) {
   const plans = useMemo(() => new LessonPlanApi(api), [api]);
   const router = useRouter();
-  const [filters, setFilters] = useState(emptyFilters);
+  const [searchInput, setSearchInput] = useState("");
   const [applied, setApplied] = useState(emptyFilters);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setApplied((prev) => (prev.search === searchInput.trim() ? prev : { ...prev, search: searchInput.trim() }));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
   const params = new URLSearchParams(Object.entries(applied).filter(([, value]) => value));
   const list = useResource((signal) => plans.list(params, signal), params.toString());
   const groups = useResource((signal) => library.ageGroups(signal), "age-groups");
@@ -40,9 +46,8 @@ function Plans({ api, library }: { api: ClassroomApi; library: GameLibraryApi })
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
 
-  function apply(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setApplied({ ...filters });
+  function updateFilter(patch: Partial<typeof emptyFilters>) {
+    setApplied((prev) => ({ ...prev, ...patch }));
   }
   async function duplicate(plan: LessonPlanSummary) {
     if (busyId) return;
@@ -73,7 +78,6 @@ function Plans({ api, library }: { api: ClassroomApi; library: GameLibraryApi })
   return (
     <ClassroomShell
       title="Giáo án"
-      eyebrow="Giáo viên"
       actions={
         <button type="button" className="lumi-button-sun" onClick={() => setCreating(true)}>
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
@@ -81,64 +85,81 @@ function Plans({ api, library }: { api: ClassroomApi; library: GameLibraryApi })
         </button>
       }
     >
-      <form onSubmit={apply} className="mb-5 grid gap-3 rounded-3xl border border-line bg-paper p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]">
-        <label className="asset-label">
-          Tìm kiếm
-          <input className="asset-input mt-1" placeholder="Tên hoặc chủ đề…" value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })} />
-        </label>
-        <label className="asset-label">
-          Trạng thái
-          <select className="asset-input mt-1" value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })}>
-            <option value="">Tất cả</option>
-            <option value="DRAFT">Bản nháp</option>
-            <option value="COMPLETE">Hoàn thành</option>
-          </select>
-        </label>
-        <label className="asset-label">
-          Nhóm tuổi
-          <select className="asset-input mt-1" value={filters.ageGroupId} onChange={(event) => setFilters({ ...filters, ageGroupId: event.target.value })}>
-            <option value="">Mọi nhóm tuổi</option>
-            {groups.data?.map((group) => <option key={group.ageGroupId} value={group.ageGroupId}>{group.name}</option>)}
-          </select>
-        </label>
-        <label className="asset-label">
-          Chuẩn
-          <select className="asset-input mt-1" value={filters.skillCode} onChange={(event) => setFilters({ ...filters, skillCode: event.target.value })}>
-            <option value="">Mọi chuẩn</option>
-            {skills.data?.map((skill) => <option key={skill.skillCode} value={skill.skillCode}>Chuẩn {skill.skillCode}</option>)}
-          </select>
-        </label>
-        <div className="flex items-end gap-2">
-          <button className="asset-button-primary">Lọc</button>
-          {filtered && <button type="button" className="asset-button-secondary" onClick={() => { setFilters(emptyFilters); setApplied(emptyFilters); }}>Bỏ lọc</button>}
-        </div>
-      </form>
+      <div className="mb-5 flex flex-wrap items-center gap-2.5 rounded-2xl border border-line bg-paper p-3">
+        <input
+          type="search"
+          aria-label="Tìm giáo án"
+          className="asset-input min-w-0 flex-1 basis-52"
+          placeholder="Tìm theo tên hoặc chủ đề…"
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
+        />
+        <select
+          aria-label="Trạng thái"
+          className="asset-input w-auto"
+          value={applied.status}
+          onChange={(event) => updateFilter({ status: event.target.value })}
+        >
+          <option value="">Tất cả trạng thái</option>
+          <option value="DRAFT">Bản nháp</option>
+          <option value="COMPLETE">Hoàn thành</option>
+        </select>
+        <select
+          aria-label="Nhóm tuổi"
+          className="asset-input w-auto"
+          value={applied.ageGroupId}
+          onChange={(event) => updateFilter({ ageGroupId: event.target.value })}
+        >
+          <option value="">Mọi nhóm tuổi</option>
+          {groups.data?.map((group) => <option key={group.ageGroupId} value={group.ageGroupId}>{group.name}</option>)}
+        </select>
+        <select
+          aria-label="Chuẩn"
+          className="asset-input w-auto"
+          value={applied.skillCode}
+          onChange={(event) => updateFilter({ skillCode: event.target.value })}
+        >
+          <option value="">Mọi chuẩn</option>
+          {skills.data?.map((skill) => <option key={skill.skillCode} value={skill.skillCode}>Chuẩn {skill.skillCode}</option>)}
+        </select>
+        {filtered && (
+          <button
+            type="button"
+            className="asset-text-button text-xs"
+            onClick={() => {
+              setSearchInput("");
+              setApplied(emptyFilters);
+            }}
+          >
+            Xóa lọc
+          </button>
+        )}
+      </div>
       {(list.error || error) && <ErrorBanner message={error || list.error} onRetry={list.error ? list.reload : undefined} />}
-      {!list.data && !list.error && <p role="status">Đang tải…</p>}
+      {!list.data && !list.error && <p role="status" className="text-sm text-ink-soft">Đang tải…</p>}
       {list.data?.length === 0 && (
-        <section className="rounded-3xl border border-line bg-paper p-6 text-center">
-          <p className="font-display text-xl font-bold">{filtered ? "Không có giáo án khớp bộ lọc" : "Chưa có giáo án nào"}</p>
-          <p className="mt-2 text-sm text-ink-soft">Giáo án gồm mục tiêu, chuẩn bị, tiến trình hoạt động (có thể gắn trò chơi trong kho) và đánh giá.</p>
-          {!filtered && <button type="button" className="lumi-button-sun mt-5" onClick={() => setCreating(true)}>Soạn giáo án đầu tiên</button>}
+        <section className="rounded-2xl border border-line bg-paper p-8 text-center">
+          <p className="font-display text-lg font-bold">{filtered ? "Không có giáo án phù hợp" : "Chưa có giáo án nào"}</p>
+          {!filtered && <button type="button" className="lumi-button-sun mt-4" onClick={() => setCreating(true)}>+ Tạo giáo án</button>}
         </section>
       )}
       {list.data && list.data.length > 0 && (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {list.data.map((plan) => (
-            <li key={plan.lessonPlanId} className="flex flex-col rounded-3xl border border-line bg-paper p-5 shadow-sm">
-              <div className="flex flex-wrap gap-2">
+            <li key={plan.lessonPlanId} className="flex flex-col rounded-2xl border border-line bg-paper p-5 shadow-sm">
+              <div className="flex flex-wrap gap-1.5">
                 <StatusPill tone={lessonStatusTones[plan.status]}>{lessonStatusLabels[plan.status]}</StatusPill>
                 {plan.ageGroupName && <StatusPill tone="slate">{plan.ageGroupName}</StatusPill>}
                 {plan.skillCode && <StatusPill tone="blue">Chuẩn {plan.skillCode}</StatusPill>}
               </div>
-              <h2 className="mt-3 break-words font-display text-xl font-bold leading-7">
+              <h2 className="mt-3 break-words font-display text-lg font-bold leading-6">
                 <Link href={`/teacher/lesson-plans/${plan.lessonPlanId}`} className="rounded hover:text-leaf">{plan.title}</Link>
               </h2>
-              {plan.topic && <p className="mt-1 line-clamp-2 text-sm text-ink-soft">{plan.topic}</p>}
-              <p className="mt-3 text-xs text-ink-soft">
-                {plan.blockCount} hoạt động · {plan.gameCount} trò chơi{plan.durationMinutes ? ` · ${plan.durationMinutes} phút` : ""} · sửa {formatDate(plan.updatedAt)}
+              {plan.topic && <p className="mt-1 line-clamp-1 text-xs text-ink-soft">{plan.topic}</p>}
+              <p className="mb-4 mt-2.5 text-xs text-ink-soft">
+                {plan.blockCount} hoạt động · {plan.gameCount} trò{plan.durationMinutes ? ` · ${plan.durationMinutes} phút` : ""} · {formatDate(plan.updatedAt)}
               </p>
-              <div className="mt-auto flex gap-2 border-t border-line pt-4">
+              <div className="mt-auto flex gap-2 border-t border-line pt-3.5">
                 <Link className="asset-button-primary flex-1" href={`/teacher/lesson-plans/${plan.lessonPlanId}`}>Mở</Link>
                 <button type="button" className="asset-button-secondary" disabled={Boolean(busyId)} onClick={() => void duplicate(plan)} aria-label={`Nhân bản ${plan.title}`}>Nhân bản</button>
                 <button type="button" className="asset-button-secondary" disabled={Boolean(busyId)} onClick={() => void remove(plan)} aria-label={`Xóa ${plan.title}`}>Xóa</button>

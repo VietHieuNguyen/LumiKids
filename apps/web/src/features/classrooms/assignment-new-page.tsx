@@ -52,24 +52,50 @@ export function AssignmentNewPage({ classId, initialChild, initialActivities }: 
   return <NewAssignment key={key} api={api} libraryApi={libraryApi} classId={classId} initialChild={initialChild} initialActivities={initialActivities} draftKey={key} />;
 }
 
+function displayClassName(name: string) {
+  return /^lớp\s/i.test(name.trim()) ? name.trim() : `Lớp ${name.trim()}`;
+}
+
 function NewAssignment({ api, libraryApi, classId, initialChild, initialActivities, draftKey }: { api: ClassroomApi; libraryApi: GameLibraryApi; classId: string; initialChild?: string; initialActivities?: string[]; draftKey: string }) {
   const classroom = useResource((signal) => api.myClassroom(classId, signal), classId);
-  const back = { href: `/teacher/classrooms/${classId}?tab=${initialChild ? "children" : "assignments"}`, label: initialChild ? "Danh sách trẻ" : "Bài đã giao" };
+  const focusedChild = initialChild
+    ? classroom.data?.children.find((child) => child.childId === initialChild && child.status === "ACTIVE")
+    : undefined;
+  const back = focusedChild
+    ? { href: `/teacher/classrooms/${classId}/children/${focusedChild.childId}`, label: focusedChild.fullName }
+    : { href: `/teacher/classrooms/${classId}?tab=${initialChild ? "children" : "assignments"}`, label: initialChild ? "Danh sách trẻ" : "Bài đã giao" };
+  const classTitle = classroom.data ? displayClassName(classroom.data.className) : "Lớp học";
+  const breadcrumbs = focusedChild
+    ? [
+        { label: "Giáo viên", href: "/teacher/classrooms" },
+        { label: classTitle, href: `/teacher/classrooms/${classId}` },
+        { label: focusedChild.fullName, href: `/teacher/classrooms/${classId}/children/${focusedChild.childId}` },
+        { label: "Giao bài" },
+      ]
+    : [
+        { label: "Giáo viên", href: "/teacher/classrooms" },
+        { label: classTitle, href: `/teacher/classrooms/${classId}` },
+        { label: "Giao bài mới" },
+      ];
   return (
-    <ClassroomShell title="Giao bài mới" eyebrow={classroom.data ? `Lớp ${classroom.data.className}` : undefined} back={back}>
+    <ClassroomShell
+      title={focusedChild ? `Giao bài cho ${focusedChild.fullName}` : "Giao bài mới"}
+      topbarBack={back}
+      topbarBreadcrumbs={breadcrumbs}
+    >
       {classroom.error && <ErrorBanner message={classroom.error} onRetry={classroom.reload} />}
-      {classroom.data?.status === "ACTIVE" && <AssignmentForm api={api} libraryApi={libraryApi} classroom={classroom.data} initialChild={initialChild} initialActivities={initialActivities} draftKey={draftKey} />}
+      {classroom.data?.status === "ACTIVE" && <AssignmentForm api={api} libraryApi={libraryApi} classroom={classroom.data} focusedChild={focusedChild} initialActivities={initialActivities} draftKey={draftKey} />}
       {classroom.data?.status === "ARCHIVED" && <p className="text-ink-soft">Lớp đã lưu trữ.</p>}
       {!classroom.data && !classroom.error && <p role="status">Đang tải lớp…</p>}
     </ClassroomShell>
   );
 }
 
-function AssignmentForm({ api, libraryApi, classroom, initialChild, initialActivities, draftKey }: { api: ClassroomApi; libraryApi: GameLibraryApi; classroom: ClassroomDetail; initialChild?: string; initialActivities?: string[]; draftKey: string }) {
+function AssignmentForm({ api, libraryApi, classroom, focusedChild, initialActivities, draftKey }: { api: ClassroomApi; libraryApi: GameLibraryApi; classroom: ClassroomDetail; focusedChild?: ClassroomDetail["children"][number]; initialActivities?: string[]; draftKey: string }) {
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
   const assignments = useMemo(() => new AssignmentApi(api, classroom.classId), [api, classroom.classId]);
-  const groups = useResource((signal) => assignments.groups(signal), classroom.classId);
+  const groups = useResource(focusedChild ? null : (signal) => assignments.groups(signal), `${classroom.classId}:${Boolean(focusedChild)}`);
   const ageGroups = useResource((signal) => libraryApi.ageGroups(signal), "assignment-age-groups");
   const today = vietnamDate(new Date()).toISOString().slice(0, 10);
   const memory = useNavigationMemory(drafts, draftKey, (): Draft => ({
@@ -81,9 +107,9 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialActiv
     title: "",
     note: "",
     games: [],
-    target: initialChild ? "CHILDREN" : "CLASS",
+    target: focusedChild ? "CHILDREN" : "CLASS",
     groupId: "",
-    picked: new Set(initialChild && classroom.children.some((child) => child.childId === initialChild && child.status === "ACTIVE") ? [initialChild] : []),
+    picked: new Set(focusedChild ? [focusedChild.childId] : []),
     opensOn: today,
     hasDeadline: true,
     dueOn: addDays(today, 7),
@@ -97,9 +123,11 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialActiv
   const [error, setError] = useState("");
 
   const chosenGroup = groups.data?.find((group) => group.groupId === groupId);
-  const recipients = classroom.children.filter((child) =>
-    target === "CLASS" || (target === "GROUP" ? chosenGroup?.childIds.includes(child.childId) : picked.has(child.childId)),
-  );
+  const recipients = focusedChild
+    ? [focusedChild]
+    : classroom.children.filter((child) =>
+        target === "CLASS" || (target === "GROUP" ? chosenGroup?.childIds.includes(child.childId) : picked.has(child.childId)),
+      );
   const band = openingAgeBand(recipients, opensOn);
   const ageGroup = ageGroups.data?.find((group) => group.minAge === band && group.maxAge === group.minAge + 1);
   const selectedGames = games.filter((game) => ageGroup && game.ageGroup?.ageGroupId === ageGroup.ageGroupId);
@@ -110,8 +138,10 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialActiv
     : band === "unsupported" ? "Có trẻ ngoài nhóm 3–6 tuổi vào ngày mở bài."
     : hasDeadline && (!dueOn || dueOn < opensOn) ? "Chọn hạn chơi từ ngày mở bài trở đi."
     : "";
-  const targetLabel = target === "CLASS" ? "Cả lớp" : target === "GROUP" ? chosenGroup?.name : "Trẻ đã chọn";
-  const targetInput = target === "CLASS" ? { type: "CLASS" as const }
+  const targetLabel = focusedChild ? focusedChild.fullName : target === "CLASS" ? "Cả lớp" : target === "GROUP" ? chosenGroup?.name : "Trẻ đã chọn";
+  const targetInput = focusedChild
+    ? { type: "CHILDREN" as const, childIds: [focusedChild.childId] }
+    : target === "CLASS" ? { type: "CLASS" as const }
     : target === "GROUP" && chosenGroup ? { type: "GROUP" as const, groupId: chosenGroup.groupId }
     : { type: "CHILDREN" as const, childIds: recipients.map((child) => child.childId) };
   const opensAtInput = opensOn > today ? new Date(`${opensOn}T00:00:00+07:00`).toISOString() : undefined;
@@ -155,9 +185,7 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialActiv
         opensAt: opensOn > today ? new Date(`${opensOn}T00:00:00+07:00`).toISOString() : undefined,
         dueAt: hasDeadline ? new Date(`${dueOn}T23:59:59.999+07:00`).toISOString() : null,
         versionIds: selectedGames.map((game) => game.versionId),
-        target: target === "CLASS" ? { type: "CLASS" }
-          : target === "GROUP" && chosenGroup ? { type: "GROUP", groupId: chosenGroup.groupId }
-          : { type: "CHILDREN", childIds: recipients.map((child) => child.childId) },
+        target: targetInput,
       });
       memory.forget();
       router.replace(`/teacher/classrooms/${classroom.classId}/assignments/${created.assignmentId}`);
@@ -167,21 +195,25 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialActiv
     }
   }
 
+  const stepLabels = focusedChild
+    ? (["Cách giao và lịch", "Chọn trò chơi", "Kiểm tra và giao"] as const)
+    : steps;
+
   return (
     <form className="mx-auto max-w-4xl" onSubmit={submit}>
       <ol aria-label="Các bước giao bài" className="mb-5 grid gap-2 sm:grid-cols-3">
-        {steps.map((label, index) => (
+        {stepLabels.map((label, index) => (
           <li key={label} aria-current={step === index ? "step" : undefined} className={`min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold ${step === index ? "flex border-leaf bg-leaf-soft text-leaf" : "hidden border-line bg-paper text-ink-soft sm:flex"}`}>
             <span className="tabular-nums">{index + 1}/3</span> {label}
           </li>
         ))}
       </ol>
-      <h2 ref={heading} tabIndex={-1} className="sr-only">{steps[step]}</h2>
-      {step === 0 && <Panel title="Người nhận và lịch mở bài">
-        <fieldset className="mb-5 border-b border-line pb-4">
+      <h2 ref={heading} tabIndex={-1} className="sr-only">{stepLabels[step]}</h2>
+      {step === 0 && <Panel title={focusedChild ? "Cách giao và lịch mở bài" : "Người nhận và lịch mở bài"}>
+        <fieldset className={focusedChild ? "mb-5" : "mb-5 border-b border-line pb-4"}>
           <legend className="asset-label">Cách giao bài</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            {([["FIXED", "Chọn trò cụ thể", "Mọi trẻ chơi đúng các trò cô chọn."], ["ADAPTIVE", "Theo năng lực từng trẻ", "Cô chọn hoạt động; hệ thống chọn phiên bản đúng độ khó của từng bé."]] as const).map(([value, label, hint]) => (
+            {([["FIXED", "Chọn trò cụ thể", focusedChild ? "Bé chơi đúng bộ trò cô chọn." : "Trẻ chơi đúng bộ trò cô chọn."], ["ADAPTIVE", "Theo năng lực", focusedChild ? "Tự chọn độ khó phù hợp với bé." : "Tự chọn độ khó phù hợp từng trẻ."]] as const).map(([value, label, hint]) => (
               <label key={value} className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border px-3 py-2 text-sm ${mode === value ? "border-leaf bg-leaf-soft" : "border-line bg-white"}`}>
                 <input type="radio" name="assignment-mode" value={value} checked={mode === value} onChange={() => edit({ mode: value, overrides: {} })} className="mt-1 accent-leaf" />
                 <span><span className="block font-semibold">{label}</span><span className="block text-xs text-ink-soft">{hint}</span></span>
@@ -189,36 +221,38 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialActiv
             ))}
           </div>
         </fieldset>
-        <fieldset>
-          <legend className="asset-label">Ai sẽ nhận bài?</legend>
-          <div className="mt-2 grid gap-2 sm:grid-cols-3">
-            {([["CLASS", "Cả lớp"], ["GROUP", "Một nhóm"], ["CHILDREN", "Chọn từng trẻ"]] as const).map(([value, label]) => (
-              <label key={value} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-semibold ${target === value ? "border-leaf bg-leaf-soft" : "border-line bg-white"}`}>
-                <input type="radio" name="recipients" value={value} checked={target === value} onChange={() => edit({ target: value })} className="accent-leaf" /> {label}
-              </label>
-            ))}
-          </div>
-          <div className="mt-3">
-            {target === "GROUP" && (groups.error ? <ErrorBanner message={groups.error} onRetry={groups.reload} /> : !groups.data ? <p role="status">Đang tải nhóm…</p> : groups.data.length === 0 ? (
-              <p className="text-sm text-ink-soft">Lớp chưa có nhóm. <Link className="font-semibold text-leaf underline" href={`/teacher/classrooms/${classroom.classId}?tab=groups`}>Mở quản lý nhóm</Link></p>
-            ) : (
-              <div>
-                <label className="asset-label" htmlFor="assignment-group">Nhóm nhận bài</label>
-                <select id="assignment-group" className="asset-input mt-1" value={groupId} onChange={(event) => edit({ groupId: event.target.value })}>
-                  <option value="">Chọn nhóm</option>
-                  {groups.data.map((group) => <option key={group.groupId} value={group.groupId}>{group.name} ({group.childIds.length} trẻ)</option>)}
-                </select>
-              </div>
-            ))}
-            {target === "CHILDREN" && <ChildPicker options={classroom.children} picked={picked} onChange={(value) => edit({ picked: value })} />}
-            <p className="mt-2 text-sm text-ink-soft">{recipients.length} trẻ sẽ nhận bài.</p>
-          </div>
-        </fieldset>
+        {!focusedChild && (
+          <fieldset>
+            <legend className="asset-label">Ai sẽ nhận bài?</legend>
+            <div className="mt-2 grid gap-2 sm:grid-cols-3">
+              {([["CLASS", "Cả lớp"], ["GROUP", "Một nhóm"], ["CHILDREN", "Chọn từng trẻ"]] as const).map(([value, label]) => (
+                <label key={value} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-semibold ${target === value ? "border-leaf bg-leaf-soft" : "border-line bg-white"}`}>
+                  <input type="radio" name="recipients" value={value} checked={target === value} onChange={() => edit({ target: value })} className="accent-leaf" /> {label}
+                </label>
+              ))}
+            </div>
+            <div className="mt-3">
+              {target === "GROUP" && (groups.error ? <ErrorBanner message={groups.error} onRetry={groups.reload} /> : !groups.data ? <p role="status">Đang tải nhóm…</p> : groups.data.length === 0 ? (
+                <p className="text-sm text-ink-soft">Lớp chưa có nhóm. <Link className="font-semibold text-leaf underline" href={`/teacher/classrooms/${classroom.classId}?tab=groups`}>Mở quản lý nhóm</Link></p>
+              ) : (
+                <div>
+                  <label className="asset-label" htmlFor="assignment-group">Nhóm nhận bài</label>
+                  <select id="assignment-group" className="asset-input mt-1" value={groupId} onChange={(event) => edit({ groupId: event.target.value })}>
+                    <option value="">Chọn nhóm</option>
+                    {groups.data.map((group) => <option key={group.groupId} value={group.groupId}>{group.name} ({group.childIds.length} trẻ)</option>)}
+                  </select>
+                </div>
+              ))}
+              {target === "CHILDREN" && <ChildPicker options={classroom.children} picked={picked} onChange={(value) => edit({ picked: value })} />}
+              <p className="mt-2 text-sm text-ink-soft">{recipients.length} trẻ sẽ nhận bài.</p>
+            </div>
+          </fieldset>
+        )}
         <div className="mt-5 grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
           <div>
             <label className="asset-label" htmlFor="assignment-opens">Ngày mở bài</label>
             <input id="assignment-opens" type="date" className="asset-input mt-1" min={today} value={opensOn} onChange={(event) => edit({ opensOn: event.target.value || today })} />
-            <p className="mt-1 text-sm text-ink-soft">{opensOn === today ? "Mở ngay sau khi giao." : "Mở từ đầu ngày theo giờ Việt Nam."}</p>
+            <p className="mt-1 text-xs text-ink-soft">{opensOn === today ? "Mở ngay khi giao." : "Mở từ 00:00 ngày đã chọn."}</p>
           </div>
           <div>
             <label className="flex min-h-8 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="accent-leaf" checked={hasDeadline} onChange={(event) => edit({ hasDeadline: event.target.checked })} /> Có hạn chơi</label>
@@ -230,7 +264,7 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialActiv
         </div>
         {peopleProblem && <p role="status" className="mt-4 rounded-xl bg-sun-soft p-3 text-sm text-ink">{peopleProblem}</p>}
       </Panel>}
-      {step === 1 && adaptive && <Panel title="Chọn hoạt động" description={`Chọn tối đa ${MAX_GAMES} hoạt động. Mỗi bé nhận một phiên bản của từng hoạt động, đúng nhóm tuổi và độ khó mục tiêu của bé. Thiếu bản đúng độ khó thì cô chọn bản khác hoặc không giao cho bé đó.`}>
+      {step === 1 && adaptive && <Panel title="Chọn hoạt động" description={`Tối đa ${MAX_GAMES} hoạt động. Hệ thống tự chọn phiên bản đúng độ khó ở bước sau.`}>
         {activities.error && <ErrorBanner message={activities.error} onRetry={activities.reload} />}
         {!activities.data && !activities.error && <p role="status">Đang tải hoạt động…</p>}
         {activities.data && <ActivityPicker activities={activities.data} selected={activityIds} onChange={(value) => edit({ activityIds: value, overrides: {} })} />}
@@ -249,11 +283,11 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialActiv
             <textarea id="note" className="asset-input mt-1 min-h-20" maxLength={1000} disabled={busy} value={note} onChange={(event) => edit({ note: event.target.value })} />
           </div>
           <dl className="grid gap-3 rounded-xl bg-leaf-soft/60 p-4 text-sm sm:grid-cols-3">
-            <div><dt className="text-ink-soft">Người nhận</dt><dd className="font-semibold">{targetLabel} · {recipients.length} trẻ</dd></div>
+            <div><dt className="text-ink-soft">Người nhận</dt><dd className="font-semibold">{focusedChild ? focusedChild.fullName : `${targetLabel} · ${recipients.length} trẻ`}</dd></div>
             <div><dt className="text-ink-soft">Mở bài</dt><dd className="font-semibold">{opensOn === today ? "Mở ngay" : formatDateOnly(opensOn)}</dd></div>
             <div><dt className="text-ink-soft">Hạn chơi</dt><dd className="font-semibold">{hasDeadline ? formatDateOnly(dueOn) : "Không đặt hạn"}</dd></div>
           </dl>
-          {target !== "CLASS" && <p className="break-words text-sm text-ink-soft">{recipients.map((child) => child.fullName).join(", ")}</p>}
+          {!focusedChild && target !== "CLASS" && <p className="break-words text-sm text-ink-soft">{recipients.map((child) => child.fullName).join(", ")}</p>}
           {adaptive ? <>
             <h3 className="font-semibold">Phiên bản cho từng trẻ</h3>
             {preview.error && <ErrorBanner message={preview.error} onRetry={preview.reload} />}
@@ -299,7 +333,7 @@ function GamePicker({ libraryApi, ageGroup, selected, onChange }: { libraryApi: 
     else if (selected.length < MAX_GAMES) onChange([...selected, game]);
   }
   return (
-    <Panel title="Chọn trò chơi" description={`Trò dành cho trẻ ${ageGroup.minAge}–${ageGroup.maxAge} tuổi. Chọn tối đa ${MAX_GAMES} trò.`}>
+    <Panel title="Chọn trò chơi" description={`Nhóm ${ageGroup.minAge}–${ageGroup.maxAge} tuổi · tối đa ${MAX_GAMES} trò.`}>
       {selected.length > 0 && (
         <ol className="mb-4 grid gap-2">
           {selected.map((game, index) => (
@@ -316,8 +350,8 @@ function GamePicker({ libraryApi, ageGroup, selected, onChange }: { libraryApi: 
           ))}
         </ol>
       )}
-      <label className="asset-label" htmlFor="game-search">Tìm trò chơi</label>
-      <input id="game-search" type="search" className="asset-input mt-1" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm theo tên trò…" />
+      <label className="sr-only" htmlFor="game-search">Tìm trò chơi</label>
+      <input id="game-search" type="search" className="asset-input" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm theo tên trò…" />
       {results.error && <ErrorBanner message={results.error} onRetry={results.reload} />}
       {results.loading && !results.data && <p role="status" className="mt-3 text-sm text-ink-soft">Đang tải kho trò chơi…</p>}
       {results.data?.items.length === 0 && <p className="mt-3 text-sm text-ink-soft">Không có trò phù hợp.</p>}

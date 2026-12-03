@@ -284,12 +284,9 @@ export function ComparisonChangeOptionsForm({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-base font-semibold">2. Thiết lập các phiên chơi</p>
         <span className="text-xs text-ink-soft">
-          {value.length}/{COMPARISON_MAX_QUESTIONS} phiên · Không dùng AI
+          {value.length}/{COMPARISON_MAX_QUESTIONS} phiên
         </span>
       </div>
-      <p className="mt-1 text-xs leading-5 text-ink-soft">
-        Mỗi phiên là một câu hỏi: chọn dạng thẻ (So sánh, Thêm hoặc Bớt), chọn học liệu có sẵn và nhập số lượng trong phạm vi 0–10. Độ khó chọn sau khi chơi thử.
-      </p>
 
       <ol className="mt-3 space-y-3">
         {value.map((row, index) => {

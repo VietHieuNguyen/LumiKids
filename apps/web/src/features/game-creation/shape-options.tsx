@@ -139,7 +139,6 @@ export function ShapePickOptionsForm({
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-base font-semibold">2. Chọn chế độ hình</p>
-          <span className="text-xs text-ink-soft">Không dùng AI</span>
         </div>
         <div
           role="radiogroup"
@@ -208,9 +207,6 @@ export function ShapePickOptionsForm({
             )}
           </div>
         </div>
-        <p className="mt-1 text-xs leading-5 text-ink-soft">
-          Mỗi đồ vật được chọn là một câu hỏi với 3 đáp án hình chuẩn (đáp án đúng tự lấy từ metadata của học liệu). Độ khó chọn sau khi chơi thử.
-        </p>
 
         <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Lọc theo hình">
           <button

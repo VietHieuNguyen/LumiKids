@@ -74,10 +74,19 @@ function Detail({
   const assignments = useMemo(() => new AssignmentApi(api, classId, scope), [api, classId, scope]);
   const detail = useResource((signal) => assignments.detail(assignmentId, signal), assignmentId);
   const back = { href: `/${scope}/classrooms/${classId}?tab=assignments`, label: "Bài đã giao" };
+  const areaLabel = scope === "admin" ? "Quản trị" : "Giáo viên";
+  const areaHref = scope === "admin" ? "/admin/classrooms" : "/teacher/classrooms";
   if (!detail.data)
     return (
-      <ClassroomShell title="Bài giao" back={back}>
-        {detail.error ? <ErrorBanner message={detail.error} onRetry={detail.reload} /> : <p role="status" className="text-ink-soft">Đang tải bài…</p>}
+      <ClassroomShell
+        title="Bài giao"
+        topbarBack={back}
+        topbarBreadcrumbs={[
+          { label: areaLabel, href: areaHref },
+          { label: "Bài đã giao", href: back.href },
+        ]}
+      >
+        {detail.error ? <ErrorBanner message={detail.error} onRetry={detail.reload} /> : <p role="status" className="text-sm text-ink-soft">Đang tải…</p>}
       </ClassroomShell>
     );
   const data = detail.data;
@@ -85,8 +94,13 @@ function Detail({
   return (
     <ClassroomShell
       title={data.title}
-      eyebrow={`${data.targetLabel} · giao bởi ${data.createdByName}`}
-      back={back}
+      eyebrow={data.targetLabel}
+      topbarBack={back}
+      topbarBreadcrumbs={[
+        { label: areaLabel, href: areaHref },
+        { label: "Bài đã giao", href: back.href },
+        { label: data.title },
+      ]}
       actions={<StatusPill tone={assignmentStateTones[data.state]}>{assignmentStateLabels[data.state]}</StatusPill>}
     >
       {detail.error && <ErrorBanner message={detail.error} onRetry={detail.reload} />}
@@ -119,9 +133,7 @@ function Summary({ detail }: { detail: AssignmentDetail }) {
       </dl>
       {detail.note && <p className="mt-4 rounded-2xl bg-sun-soft p-3 text-sm">“{detail.note}”</p>}
       {detail.allocation === "ADAPTIVE" && (
-        <p className="mt-4 rounded-2xl bg-leaf-soft p-3 text-sm">
-          Giao theo năng lực: mỗi bé nhận một phiên bản của từng hoạt động, đúng độ khó mục tiêu lúc giao.
-        </p>
+        <p className="mt-4"><StatusPill tone="green">Giao theo năng lực từng trẻ</StatusPill></p>
       )}
       <h3 className="mt-5 text-sm font-bold">{detail.allocation === "ADAPTIVE" ? "Các phiên bản đã giao" : "Trò chơi"}</h3>
       <ol className="mt-2 space-y-2">
@@ -130,7 +142,7 @@ function Summary({ detail }: { detail: AssignmentDetail }) {
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sun-soft"><GameSymbol type={game.gameType} /></span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{index + 1}. {game.name}</span>
-              <span className="block text-xs text-ink-soft">{gameTypeLabels[game.gameType]}{game.available ? "" : " · đã lưu trữ, trẻ không mở được"}</span>
+              <span className="block text-xs text-ink-soft">{gameTypeLabels[game.gameType]}{game.available ? "" : " · đã lưu trữ"}</span>
             </span>
           </li>
         ))}
@@ -146,8 +158,8 @@ function ReplayRequests({ api, detail, editable, onChange }: { api: AssignmentAp
   if (!pending.length) return null;
   return (
     <section className="rounded-3xl border border-sun-edge/40 bg-sun-soft p-4 sm:p-6">
-      <h2 className="font-display text-xl font-bold">Trẻ xin chơi lại ({pending.length})</h2>
-      <p className="mt-1 text-sm text-ink-soft">Đồng ý thì trẻ được chơi đến hết ngày bạn chọn; các lượt chơi đó vẫn được tính.</p>
+      <h2 className="font-display text-lg font-bold">Trẻ xin chơi lại ({pending.length})</h2>
+      <p className="mt-0.5 text-xs text-ink-soft">Chọn hạn chơi thêm nếu đồng ý.</p>
       {editable && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
           <label className="font-semibold" htmlFor="replay-until">Cho chơi đến hết ngày</label>
@@ -216,28 +228,30 @@ function Recipients({
   }
 
   return (
-    <Panel title="Tiến độ từng trẻ">
-      <div className="mb-3 flex flex-wrap items-end gap-3 border-b border-line pb-3">
+    <Panel
+      title="Tiến độ từng trẻ"
+      actions={editable && visibleUnfinished.length > 0 ? (
+        <button type="button" className="asset-button-secondary" onClick={() => setPicked(new Set(visibleUnfinished.map((recipient) => recipient.childId)))}>
+          Chọn chưa xong ({visibleUnfinished.length})
+        </button>
+      ) : undefined}
+    >
+      <div className="mb-3 flex flex-wrap items-center gap-2.5 border-b border-line pb-3">
         <div className="min-w-0 grow basis-44">
-          <label htmlFor="recipient-search" className="asset-label">Tìm tên trẻ</label>
-          <input id="recipient-search" type="search" className="asset-input mt-1" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <label htmlFor="recipient-search" className="sr-only">Tìm tên trẻ</label>
+          <input id="recipient-search" type="search" className="asset-input" placeholder="Tìm tên trẻ…" value={query} onChange={(event) => setQuery(event.target.value)} />
         </div>
-        <div className="min-w-0 grow sm:grow-0">
-          <label htmlFor="recipient-filter" className="asset-label">Tiến độ</label>
-          <select id="recipient-filter" className="asset-input mt-1" value={filter} onChange={(event) => setFilter(event.target.value)}>
-            <option value="all">Tất cả</option>
-            <option value="unfinished">Chưa hoàn thành</option>
-            <option value="completed">Đã hoàn thành</option>
+        <div className="min-w-0 shrink-0">
+          <label htmlFor="recipient-filter" className="sr-only">Tiến độ</label>
+          <select id="recipient-filter" className="asset-input" value={filter} onChange={(event) => setFilter(event.target.value)}>
+            <option value="all">Tất cả tiến độ</option>
+            <option value="unfinished">Chưa xong</option>
+            <option value="completed">Đã xong</option>
           </select>
         </div>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p role="status" className="text-sm text-ink-soft">{visible.length}/{detail.recipients.length} trẻ hiển thị</p>
-        {editable && visibleUnfinished.length > 0 && (
-          <button type="button" className="asset-button-secondary" onClick={() => setPicked(new Set(visibleUnfinished.map((recipient) => recipient.childId)))}>
-            Chọn trẻ chưa xong đang hiển thị ({visibleUnfinished.length})
-          </button>
-        )}
+        <span role="status" className="ml-auto text-xs font-medium text-ink-soft tabular-nums">
+          {visible.length}/{detail.recipients.length} trẻ
+        </span>
       </div>
       {message && <p role="status" className="mt-3 rounded-xl bg-leaf-soft p-3 text-sm text-ink">{message}</p>}
       {!visible.length && <p className="py-4 text-sm text-ink-soft">{detail.recipients.length ? "Không tìm thấy trẻ theo bộ lọc này." : "Bài giao chưa có người nhận."}</p>}

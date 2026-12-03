@@ -29,24 +29,36 @@ export function RosterTools({
 }) {
   const id = useId();
   return (
-    <div className="mb-3 border-b border-line pb-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-0 grow basis-52">
-          <label className="asset-label" htmlFor={id}>Tìm tên trẻ</label>
-          <input id={id} type="search" value={query} onChange={(event) => setQuery(event.target.value)} className="asset-input mt-1" placeholder="Nhập họ hoặc tên" />
-        </div>
-        {setFilter && (
-          <div className="min-w-0 grow sm:grow-0">
-            <label className="asset-label" htmlFor={`${id}-status`}>Trạng thái</label>
-            <select id={`${id}-status`} className="asset-input mt-1" value={filter} onChange={(event) => setFilter(event.target.value as RosterFilter)}>
-              <option value="all">Tất cả</option>
-              <option value="missing-code">Chưa có mã</option>
-              <option value="disabled">Đã khóa</option>
-            </select>
-          </div>
-        )}
+    <div className="mb-3 flex flex-wrap items-center gap-2.5 border-b border-line pb-3.5">
+      <div className="min-w-0 grow basis-52">
+        <label className="sr-only" htmlFor={id}>Tìm tên trẻ</label>
+        <input
+          id={id}
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          className="asset-input"
+          placeholder="Tìm tên trẻ…"
+        />
       </div>
-      <p role="status" className="mt-2 text-sm text-ink-soft">{count} trẻ hiển thị</p>
+      {setFilter && (
+        <div className="min-w-0 shrink-0">
+          <label className="sr-only" htmlFor={`${id}-status`}>Trạng thái</label>
+          <select
+            id={`${id}-status`}
+            className="asset-input"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value as RosterFilter)}
+          >
+            <option value="all">Tất cả trạng thái</option>
+            <option value="missing-code">Chưa có mã</option>
+            <option value="disabled">Đã khóa</option>
+          </select>
+        </div>
+      )}
+      <span role="status" className="ml-auto text-xs font-medium text-ink-soft tabular-nums">
+        {count} trẻ
+      </span>
     </div>
   );
 }

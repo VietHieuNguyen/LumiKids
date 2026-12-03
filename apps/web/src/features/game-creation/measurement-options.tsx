@@ -31,7 +31,6 @@ export function MeasurementOptionsForm({ value, onChange, choices = null, loadin
     onChange({ ...value, stageAssets });
   }
   return <div className="mt-5 min-w-0 space-y-4">
-    <p className="text-sm text-ink-soft">Chọn vật cần đo cho từng màn. Trò dùng học liệu có sẵn; khối vuông và cốc đong do hệ thống chọn.</p>
     {loading && <p role="status" className="text-sm text-ink-soft">Đang tải học liệu…</p>}
     {error && <div role="alert" className="asset-error"><p>{error}</p><button type="button" className="asset-button-secondary mt-2" onClick={onRetry}>Tải lại học liệu</button></div>}
     <ol className="space-y-4">
@@ -63,6 +62,5 @@ export function MeasurementOptionsForm({ value, onChange, choices = null, loadin
         {(["EASY", "MEDIUM", "HARD"] as const).map((difficulty) => <option key={difficulty} value={difficulty}>{difficultyLabels[difficulty]}</option>)}
       </select>
     </label>
-    <p className="text-xs text-ink-soft">Khi lưu: Chỉ số 44 và độ khó đã chọn được giữ theo nội dung trò.</p>
   </div>;
 }

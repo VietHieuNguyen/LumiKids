@@ -2,8 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- Private, short-lived API URLs are loaded directly. */
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
-import type { AgeGroup, GameLibraryPage, SavedGame, Skill } from "@lumikids/shared";
+import type { AgeGroup, GameDifficulty, GameLibraryPage, SavedGame, Skill } from "@lumikids/shared";
 import { StaffPage } from "@/components/staff-shell";
 import { Notice } from "../classrooms/classroom-shell";
 import { LibraryIcon as Icon } from "./library-icon";
@@ -11,19 +10,13 @@ import { GameLibraryApi, libraryError } from "./api";
 import { useLibrarySession } from "./use-library-session";
 import { difficultyLabels, gameTypeLabels } from "./labels";
 export { difficultyLabels, gameTypeLabels };
-const typeStyles = {
-  COUNTING: { cover: "bg-sky", badge: "bg-sky text-[#245b73]" },
-  MATCHING: { cover: "bg-leaf-soft", badge: "bg-leaf-soft text-[#27633b]" },
-  CLASSIFICATION: { cover: "bg-sun-soft", badge: "bg-sun-soft text-[#805b13]" },
-  QUANTITY_COMPARISON_CHANGE: {cover:"bg-sky-50",badge:"bg-sky-50 text-sky-900"},
-  QUANTITY: { cover: "bg-amber-50", badge: "bg-amber-50 text-amber-900" },
-  PATTERN: { cover: "bg-[#f4ecfb]", badge: "bg-[#f4ecfb] text-[#5d4380]" },
-  NON_STANDARD_MEASUREMENT: { cover: "bg-leaf-soft", badge: "bg-leaf-soft text-[#27633b]" },
-  SHAPE_RECOGNITION: { cover: "bg-[#fdeee4]", badge: "bg-[#fdeee4] text-[#8a4a24]" },
-  SPATIAL_POSITION: { cover: "bg-leaf-soft", badge: "bg-leaf-soft text-leaf" },
-  CLOCK_TIME: { cover: "bg-[#e8f1fb]", badge: "bg-[#e8f1fb] text-[#2e5a86]" },
-  TIME_SEQUENCE: { cover: "bg-[#fdf0e1]", badge: "bg-[#fdf0e1] text-[#8a5a1c]" },
+
+const DIFFICULTY_PILLS: Record<GameDifficulty, { label: string; className: string }> = {
+  EASY: { label: "Dễ", className: "bg-[#e7f4ea] text-[#1f5132]" },
+  MEDIUM: { label: "Vừa", className: "bg-[#fbf2d8] text-[#7c5d14]" },
+  HARD: { label: "Khó", className: "bg-[#fbe8e5] text-[#9a342a]" },
 };
+
 /** Consecutive versions of one activity, in the order the API returns them. */
 function groupByActivity(items: SavedGame[]) {
   const groups: { activityId: string; activityName: string; criterionCode: string; items: SavedGame[] }[] = [];
@@ -40,6 +33,7 @@ function groupByActivity(items: SavedGame[]) {
   }
   return groups;
 }
+
 function Cover({ api, game }: { api: GameLibraryApi; game: SavedGame }) {
   const [images, setImages] = useState<{ id: string; url: string }[]>([]);
   useEffect(() => {
@@ -61,36 +55,37 @@ function Cover({ api, game }: { api: GameLibraryApi; game: SavedGame }) {
       current = false;
     };
   }, [api, game]);
+
   return (
     <div
-      className={`library-cover relative flex h-44 items-center justify-center gap-3 overflow-hidden px-7 ${typeStyles[game.gameType].cover}`}
+      className="relative flex h-32 items-center justify-center gap-2 overflow-hidden border-b border-line/70 bg-[#f6f8f3] px-4"
       aria-hidden="true"
     >
-      <span className="absolute -right-8 -top-14 h-40 w-40 rounded-full border-[20px] border-white/35" />
-      <span className="absolute -bottom-10 -left-4 h-24 w-24 rounded-full bg-white/30" />
       {images.length ? (
-        images.map((image, index) => (
+        images.map((image) => (
           <div
-            className={`relative flex h-24 min-w-0 max-w-28 flex-1 items-center justify-center rounded-2xl border-2 border-white bg-white/90 p-2 shadow-sm ${index % 2 ? "rotate-3" : "-rotate-3"}`}
+            className="flex h-20 min-w-0 max-w-24 flex-1 items-center justify-center rounded-xl border border-line/60 bg-white p-1.5"
             key={image.id}
           >
             <img
               src={image.url}
               alt=""
-              className="h-full w-full object-contain"
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-contain transition duration-200 group-hover:scale-105"
               onError={() => setImages((current) => current.filter((item) => item.id !== image.id))}
             />
           </div>
         ))
       ) : (
-        <div className="relative flex items-center gap-4 text-ink/65">
-          <span className="grid h-24 w-24 -rotate-3 place-items-center rounded-3xl border-2 border-white bg-paper/90 shadow-sm"><Icon name={game.gameType} className="h-12 w-12" /></span>
-          <span className="font-display text-2xl font-bold">{gameTypeLabels[game.gameType]}</span>
-        </div>
+        <span className="grid h-14 w-14 place-items-center rounded-xl bg-white text-leaf">
+          <Icon name={game.gameType} className="h-7 w-7" />
+        </span>
       )}
     </div>
   );
 }
+
 const initialFilters = {
   search: "",
   gameType: "",
@@ -101,14 +96,11 @@ const initialFilters = {
   status: "ACTIVE",
   mine: "false",
 };
+
 export function LibraryPage({ admin = false }: { admin?: boolean }) {
   const { session, loading, api } = useLibrarySession();
   if (loading || !session || !api)
-    return (
-      <Notice>
-        Đang kiểm tra phiên đăng nhập…
-      </Notice>
-    );
+    return <Notice>Đang kiểm tra phiên đăng nhập…</Notice>;
   if (
     !session.user.permissions.includes("READ_GAMES") ||
     (admin && !session.user.permissions.includes("MANAGE_ALL_GAMES"))
@@ -135,6 +127,7 @@ export function LibraryPage({ admin = false }: { admin?: boolean }) {
     />
   );
 }
+
 function LibraryContent({
   api,
   admin,
@@ -146,185 +139,234 @@ function LibraryContent({
 }) {
   const base = admin ? "/admin/games" : "/teacher/games";
   const [filters, setFilters] = useState(initialFilters);
-  const [applied, setApplied] = useState(initialFilters);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [advanced, setAdvanced] = useState(false);
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
   const [catalog, setCatalog] = useState<Skill[]>([]);
   const [ageGroups, setAgeGroups] = useState<AgeGroup[]>([]);
   const [data, setData] = useState<GameLibraryPage | null>(null);
-  const [loaded, setLoaded] = useState<{
-    api: GameLibraryApi;
-    applied: typeof initialFilters;
-    page: number;
-    reload: number;
-  } | null>(null);
-  const busy =
-    !loaded ||
-    loaded.api !== api ||
-    loaded.applied !== applied ||
-    loaded.page !== page ||
-    loaded.reload !== reload;
+  const [loadedKey, setLoadedKey] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(filters.search.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [filters.search]);
+
   useEffect(() => {
     const abort = new AbortController();
-    const params = new URLSearchParams({ page: String(page), pageSize: "12" });
-    Object.entries(applied).forEach(([key, value]) => {
-      if (value) params.set(key, value);
-    });
-    Promise.all([api.list(params, abort.signal), api.curriculum(abort.signal), api.ageGroups(abort.signal)])
-      .then(([result, skills, groups]) => {
+    Promise.all([api.curriculum(abort.signal), api.ageGroups(abort.signal)])
+      .then(([skills, groups]) => {
         if (abort.signal.aborted) return;
-        setData(result);
         setCatalog(skills);
         setAgeGroups(groups);
+      })
+      .catch(() => {});
+    return () => abort.abort();
+  }, [api]);
+
+  const queryKey = JSON.stringify({
+    search: debouncedSearch,
+    gameType: filters.gameType,
+    difficulty: filters.difficulty,
+    ageGroupId: filters.ageGroupId,
+    skillCode: filters.skillCode,
+    criterionCode: filters.criterionCode,
+    status: filters.status,
+    mine: filters.mine,
+    page,
+    reload,
+  });
+  const busy = loadedKey !== queryKey;
+
+  useEffect(() => {
+    const abort = new AbortController();
+    const params = new URLSearchParams({ page: String(page), pageSize: "24" });
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    if (filters.gameType) params.set("gameType", filters.gameType);
+    if (filters.difficulty) params.set("difficulty", filters.difficulty);
+    if (filters.ageGroupId) params.set("ageGroupId", filters.ageGroupId);
+    if (filters.skillCode) params.set("skillCode", filters.skillCode);
+    if (filters.criterionCode) params.set("criterionCode", filters.criterionCode);
+    if (filters.status) params.set("status", filters.status);
+    if (filters.mine === "true") params.set("mine", "true");
+
+    api
+      .list(params, abort.signal)
+      .then((result) => {
+        if (abort.signal.aborted) return;
+        setData(result);
         setError("");
       })
       .catch((failure) => {
         if (!abort.signal.aborted) setError(libraryError(failure));
       })
       .finally(() => {
-        if (!abort.signal.aborted) setLoaded({ api, applied, page, reload });
+        if (!abort.signal.aborted) setLoadedKey(queryKey);
       });
     return () => abort.abort();
-  }, [api, applied, page, reload]);
-  function apply(event: FormEvent) {
-    event.preventDefault();
+  }, [
+    api,
+    debouncedSearch,
+    filters.gameType,
+    filters.difficulty,
+    filters.ageGroupId,
+    filters.skillCode,
+    filters.criterionCode,
+    filters.status,
+    filters.mine,
+    page,
+    reload,
+    queryKey,
+  ]);
+
+  function updateFilter<K extends keyof typeof initialFilters>(key: K, value: string) {
+    setFilters((prev) => ({
+      ...prev,
+      [key]: value,
+      ...(key === "skillCode" ? { criterionCode: "" } : {}),
+    }));
     setPage(1);
-    setApplied({ ...filters });
   }
-  const criteria = catalog
-    .filter(
-      (skill) => !filters.skillCode || skill.skillCode === filters.skillCode,
-    )
-    .flatMap((skill) => skill.criterions);
-  const advancedCount = Number(Boolean(filters.skillCode)) + Number(Boolean(filters.criterionCode)) + Number(filters.status !== "ACTIVE");
-  const activeLabels = [
-    applied.search && `Tìm: ${applied.search}`,
-    gameTypeLabels[applied.gameType as keyof typeof gameTypeLabels],
-    applied.difficulty && `Độ khó: ${difficultyLabels[applied.difficulty as keyof typeof difficultyLabels]}`,
-    applied.ageGroupId && (ageGroups.find((group) => group.ageGroupId === applied.ageGroupId)?.name ?? applied.ageGroupId),
-    applied.skillCode && `Chuẩn ${applied.skillCode}`,
-    applied.criterionCode && `Chỉ số ${applied.criterionCode}`,
-    applied.status === "ARCHIVED" && "Đã lưu trữ",
-    applied.mine === "true" && "Do tôi tạo",
-  ].filter(Boolean);
+
   function reset() {
     setFilters(initialFilters);
-    setApplied({ ...initialFilters });
+    setDebouncedSearch("");
     setPage(1);
   }
+
+  const criteria = catalog
+    .filter((skill) => !filters.skillCode || skill.skillCode === filters.skillCode)
+    .flatMap((skill) => skill.criterions);
+  const advancedCount =
+    Number(Boolean(filters.skillCode)) +
+    Number(Boolean(filters.criterionCode)) +
+    Number(filters.status !== "ACTIVE");
+  const hasFilters =
+    Boolean(filters.search.trim()) ||
+    Boolean(filters.gameType) ||
+    Boolean(filters.difficulty) ||
+    Boolean(filters.ageGroupId) ||
+    filters.mine === "true" ||
+    advancedCount > 0;
+
   return (
     <StaffPage>
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6 sm:pt-9">
-        <header className="mb-6 flex flex-wrap items-end justify-between gap-5">
-          <div className="min-w-0">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-leaf">{admin ? "Quản trị" : "Giáo viên"} · Học liệu dùng chung</p>
-            <h1 className="font-display text-4xl font-extrabold leading-tight text-ink">Kho trò chơi</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">Tìm ý tưởng, chơi thử và chọn trò chơi phù hợp cho giờ học của bé.</p>
-          </div>
-          {canSave && <Link href={`${base}/create`} className="lumi-button-sun"><Icon name="plus" />Tạo trò chơi mới</Link>}
-        </header>
-        <aside className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-leaf/15 bg-leaf-soft/60 px-5 py-4" aria-label="Thông tin kho trò chơi">
-          <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-paper text-leaf"><Icon name="book" className="h-6 w-6" /></span>
-            <div><p className="font-display text-lg font-bold">Cùng tạo nên những giờ học thú vị</p><p className="mt-0.5 text-xs leading-5 text-ink-soft">Trò chơi được giáo viên duyệt và gắn mục tiêu đánh giá.</p></div>
-          </div>
-          <div className="flex flex-wrap gap-2 text-xs font-semibold text-ink-soft">
-            <span className="rounded-lg border border-line bg-paper/80 px-3 py-2">3 dạng trò chơi</span>
-            {catalog.length > 0 && <span className="rounded-lg border border-line bg-paper/80 px-3 py-2">{catalog.reduce((sum, skill) => sum + skill.criterions.length, 0)} chỉ số đánh giá</span>}
-          </div>
-        </aside>
-        <form
-          onSubmit={apply}
-          className="rounded-3xl border border-line bg-paper p-4 shadow-sm sm:p-5"
-          aria-label="Bộ lọc trò chơi"
+      <main className="mx-auto max-w-6xl space-y-5 px-4 pb-16 pt-5 sm:px-6">
+        {/* Compact instant-filter toolbar + Create action */}
+        <section
+          aria-label="Bộ lọc kho trò chơi"
+          className="space-y-3 rounded-2xl border border-line bg-paper p-3.5 sm:p-4"
         >
-          <div className="mb-4 flex items-center gap-2"><Icon name="search" className="h-4 w-4 text-leaf" /><h2 className="text-sm font-bold">Tìm trò chơi phù hợp</h2></div>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
-            <label className="asset-label col-span-2 lg:col-span-1">
-              <span id="library-search-label">Tìm trò chơi</span>
-              <input
-                aria-labelledby="library-search-label"
-                className="asset-input mt-2"
-                type="search"
-                placeholder="Nhập tên hoặc ghi chú…"
-                value={filters.search}
-                maxLength={200}
-                onChange={(e) =>
-                  setFilters({ ...filters, search: e.target.value })
-                }
-              />
-            </label>
-            <label className="asset-label">
-              <span id="library-type-label">Loại trò chơi</span>
-              <select
-                aria-labelledby="library-type-label"
-                className="asset-input mt-2"
-                value={filters.gameType}
-                onChange={(e) =>
-                  setFilters({ ...filters, gameType: e.target.value })
-                }
-              >
-                <option value="">Tất cả loại</option>
-                {Object.entries(gameTypeLabels).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="asset-label">
-              <span id="library-difficulty-label">Độ khó</span>
-              <select
-                aria-labelledby="library-difficulty-label"
-                className="asset-input mt-2"
-                value={filters.difficulty}
-                onChange={(e) =>
-                  setFilters({ ...filters, difficulty: e.target.value })
-                }
-              >
-                <option value="">Tất cả mức độ</option>
-                {Object.entries(difficultyLabels).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="asset-label">
-              <span id="library-age-label">Nhóm tuổi</span>
-              <select
-                aria-labelledby="library-age-label"
-                className="asset-input mt-2"
-                value={filters.ageGroupId}
-                onChange={(e) =>
-                  setFilters({ ...filters, ageGroupId: e.target.value })
-                }
-              >
-                <option value="">Mọi nhóm tuổi</option>
-                {ageGroups.map((group) => (
-                  <option key={group.ageGroupId} value={group.ageGroupId}>
-                    {group.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <input
+              type="search"
+              aria-label="Tìm trò chơi"
+              placeholder="Tìm trò chơi…"
+              value={filters.search}
+              maxLength={200}
+              onChange={(e) => updateFilter("search", e.target.value)}
+              className="asset-input min-h-9 min-w-[180px] flex-1 py-1.5 text-xs"
+            />
+            <select
+              aria-label="Loại trò chơi"
+              className="asset-input min-h-9 w-auto py-1.5 text-xs"
+              value={filters.gameType}
+              onChange={(e) => updateFilter("gameType", e.target.value)}
+            >
+              <option value="">Tất cả loại</option>
+              {Object.entries(gameTypeLabels).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Độ khó"
+              className="asset-input min-h-9 w-auto py-1.5 text-xs"
+              value={filters.difficulty}
+              onChange={(e) => updateFilter("difficulty", e.target.value)}
+            >
+              <option value="">Độ khó</option>
+              {Object.entries(difficultyLabels).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Nhóm tuổi"
+              className="asset-input min-h-9 w-auto py-1.5 text-xs"
+              value={filters.ageGroupId}
+              onChange={(e) => updateFilter("ageGroupId", e.target.value)}
+            >
+              <option value="">Nhóm tuổi</option>
+              {ageGroups.map((group) => (
+                <option key={group.ageGroupId} value={group.ageGroupId}>
+                  {group.name}
+                </option>
+              ))}
+            </select>
+            {canSave && (
+              <Link href={`${base}/create`} className="lumi-button-sun shrink-0">
+                <Icon name="plus" className="h-4 w-4" />
+                Tạo trò chơi
+              </Link>
+            )}
           </div>
-          <div id="library-advanced-filters" hidden={!advanced} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="asset-label">
-              <span id="library-skill-label">Chuẩn</span>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-ink-soft hover:text-ink">
+                <input
+                  type="checkbox"
+                  checked={filters.mine === "true"}
+                  onChange={(e) => updateFilter("mine", e.target.checked ? "true" : "false")}
+                  className="h-3.5 w-3.5 accent-leaf"
+                />
+                Do tôi tạo
+              </label>
+              <button
+                type="button"
+                aria-expanded={advanced}
+                aria-controls="library-advanced-filters"
+                onClick={() => setAdvanced((value) => !value)}
+                className="inline-flex items-center gap-1.5 font-medium text-ink-soft hover:text-ink"
+              >
+                <Icon name="filter" className="h-3.5 w-3.5" />
+                Lọc thêm
+                {advancedCount > 0 && (
+                  <span className="rounded-full bg-leaf-soft px-1.5 py-0.5 text-[10px] font-bold text-leaf">
+                    {advancedCount}
+                  </span>
+                )}
+              </button>
+              {hasFilters && (
+                <button type="button" onClick={reset} className="font-semibold text-leaf hover:underline">
+                  Xóa lọc
+                </button>
+              )}
+            </div>
+            {data && !error && (
+              <span className="font-semibold tabular-nums text-ink-soft">
+                {data.pagination.total} trò chơi
+              </span>
+            )}
+          </div>
+
+          {advanced && (
+            <div
+              id="library-advanced-filters"
+              className="grid gap-2.5 border-t border-line/70 pt-3 sm:grid-cols-3"
+            >
               <select
-                aria-labelledby="library-skill-label"
-                className="asset-input mt-2"
+                aria-label="Chuẩn"
+                className="asset-input min-h-9 py-1.5 text-xs"
                 value={filters.skillCode}
-                onChange={(e) =>
-                  setFilters({
-                    ...filters,
-                    skillCode: e.target.value,
-                    criterionCode: "",
-                  })
-                }
+                onChange={(e) => updateFilter("skillCode", e.target.value)}
               >
                 <option value="">Tất cả chuẩn</option>
                 {catalog.map((skill) => (
@@ -333,241 +375,153 @@ function LibraryContent({
                   </option>
                 ))}
               </select>
-            </label>
-            <label className="asset-label">
-              <span id="library-criterion-label">Chỉ số</span>
               <select
-                aria-labelledby="library-criterion-label"
-                className="asset-input mt-2"
+                aria-label="Chỉ số"
+                className="asset-input min-h-9 py-1.5 text-xs"
                 value={filters.criterionCode}
-                onChange={(e) =>
-                  setFilters({ ...filters, criterionCode: e.target.value })
-                }
+                onChange={(e) => updateFilter("criterionCode", e.target.value)}
               >
                 <option value="">Tất cả chỉ số</option>
                 {criteria.map((c) => (
                   <option key={c.criterionCode} value={c.criterionCode}>
-                    Chỉ số {c.criterionCode} · {c.description}
+                    CS {c.criterionCode} · {c.description}
                   </option>
                 ))}
               </select>
-            </label>
-            <label className="asset-label">
-              <span id="library-status-label">Trạng thái</span>
               <select
-                aria-labelledby="library-status-label"
-                className="asset-input mt-2"
+                aria-label="Trạng thái"
+                className="asset-input min-h-9 py-1.5 text-xs"
                 value={filters.status}
-                onChange={(e) =>
-                  setFilters({ ...filters, status: e.target.value })
-                }
+                onChange={(e) => updateFilter("status", e.target.value)}
               >
-                <option value="ACTIVE">Đang sử dụng</option>
-                <option value="ARCHIVED">
-                  Đã lưu trữ{admin ? "" : " · của tôi"}
-                </option>
+                <option value="ACTIVE">Đang dùng</option>
+                <option value="ARCHIVED">Đã lưu trữ{admin ? "" : " (của tôi)"}</option>
               </select>
-            </label>
-          </div>
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-t border-line pt-4">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-              <button type="button" aria-expanded={advanced} aria-controls="library-advanced-filters" className="inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-semibold text-ink-soft hover:text-ink" onClick={() => setAdvanced((value) => !value)}>
-                <Icon name="filter" className="h-4 w-4" />Bộ lọc thêm{advancedCount > 0 && <span className="rounded-full bg-leaf-soft px-2 text-xs text-leaf">{advancedCount}</span>}<span aria-hidden="true">{advanced ? "−" : "+"}</span>
-              </button>
-              <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-ink-soft">
-                <input
-                  type="checkbox"
-                  checked={filters.mine === "true"}
-                  onChange={(e) =>
-                    setFilters({
-                      ...filters,
-                      mine: e.target.checked ? "true" : "false",
-                    })
-                  }
-                  className="h-4 w-4 accent-leaf"
-                />
-                Chỉ trò chơi do tôi tạo
-              </label>
             </div>
-            <div className="flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                className="asset-text-button"
-                onClick={reset}
-              >
-                Đặt lại
-              </button>
-              <button className="asset-button-primary" type="submit">
-                <Icon name="search" className="h-4 w-4" />Áp dụng bộ lọc
-              </button>
-            </div>
-          </div>
-        </form>
-        <section className="mt-7" aria-labelledby="library-results-heading" aria-busy={busy}>
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 id="library-results-heading" className="font-display text-2xl font-bold">
-              {applied.mine === "true"
-                ? "Trò chơi của tôi"
-                : applied.status === "ARCHIVED"
-                  ? "Trò chơi đã lưu trữ"
-                  : "Danh sách trò chơi"}
-              {data && !busy && !error && (
-                <span className="ml-2 rounded-full bg-leaf-soft px-2.5 py-1 font-sans text-sm text-leaf">
-                  {data.pagination.total}
-                </span>
-              )}
-            </h2>
-            <button
-              className="asset-button-secondary"
-              type="button"
-              disabled={busy}
-              onClick={() => setReload((n) => n + 1)}
-            >
-              <Icon name="refresh" className="h-4 w-4" /><span className="hidden sm:inline">Tải lại</span><span className="sr-only sm:hidden">Tải lại danh sách</span>
-            </button>
-          </div>
-          {activeLabels.length > 0 && <div className="mb-4 flex flex-wrap items-center gap-2" aria-label="Bộ lọc đang áp dụng">{activeLabels.map((label, index) => <span key={index} className="max-w-full break-words rounded-lg border border-line bg-paper px-3 py-1.5 text-xs text-ink-soft">{label}</span>)}<button type="button" className="asset-text-button px-2 text-xs" onClick={reset}>Xóa bộ lọc</button></div>}
-          {busy ? (
-            <div
-              role="status"
-              className="rounded-3xl border border-line bg-paper p-12 text-center text-sm text-ink-soft"
-            >
-              Đang mở kho trò chơi…
-            </div>
+          )}
+        </section>
+
+        {/* Results */}
+        <section aria-label="Danh sách trò chơi" aria-busy={busy} className="space-y-6">
+          {busy && !data ? (
+            <p role="status" className="rounded-2xl border border-line bg-paper p-10 text-center text-sm text-ink-soft">
+              Đang tải…
+            </p>
           ) : error ? (
-            <div role="alert" className="asset-error p-6">
-              {error}
+            <div role="alert" className="asset-error flex items-center justify-between gap-3 p-4">
+              <span>{error}</span>
               <button
                 type="button"
-                className="asset-button-secondary ml-3"
+                className="asset-button-secondary"
                 onClick={() => setReload((n) => n + 1)}
               >
                 Thử lại
               </button>
             </div>
           ) : !data?.items.length ? (
-            <div className="rounded-3xl border border-dashed border-ink/20 bg-paper px-6 py-12 text-center">
-              <span className="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-sun-soft text-ink-soft">
-                <Icon name={activeLabels.length ? "search" : "book"} className="h-8 w-8" />
-              </span>
-              <h3 className="mt-4 font-display text-2xl font-bold">{activeLabels.length ? "Chưa có trò chơi phù hợp" : "Kho trò chơi đang chờ ý tưởng đầu tiên"}</h3>
-              <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-ink-soft">
-                {activeLabels.length ? "Thử thay đổi từ khóa hoặc bỏ bớt bộ lọc để tìm trò chơi khác." : canSave ? "Tạo nội dung, chơi thử và chọn chỉ số đánh giá để lưu trò chơi vào kho dùng chung." : "Các trò chơi sẽ xuất hiện tại đây khi được tạo và lưu vào kho dùng chung."}
+            <div className="rounded-2xl border border-dashed border-line bg-paper px-6 py-12 text-center">
+              <p className="text-sm font-semibold text-ink">
+                {hasFilters ? "Không có trò chơi phù hợp" : "Chưa có trò chơi nào"}
               </p>
-              {activeLabels.length > 0 && <button type="button" className="asset-button-secondary mt-5 mr-3" onClick={reset}>Xóa bộ lọc</button>}
-              {canSave && (
-                <Link
-                  href={`${base}/create`}
-                  className="lumi-button-sun mt-5"
-                >
-                  <Icon name="plus" className="h-4 w-4" />Tạo trò chơi mới
-                </Link>
-              )}
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {hasFilters && (
+                  <button type="button" className="asset-button-secondary" onClick={reset}>
+                    Xóa lọc
+                  </button>
+                )}
+                {canSave && (
+                  <Link href={`${base}/create`} className="lumi-button-sun">
+                    <Icon name="plus" className="h-4 w-4" />
+                    Tạo trò chơi
+                  </Link>
+                )}
+              </div>
             </div>
           ) : (
             <>
-              {/* Versions of the same built-in activity are listed together (the API orders them so). */}
               {groupByActivity(data.items).map((group) => (
-              <section key={group.activityId} className="mb-8" aria-label={`Hoạt động ${group.activityName}`}>
-              <h3 className="mb-3 font-display text-lg font-bold text-ink">
-                {group.activityName}{" "}
-                <span className="text-sm font-normal text-ink-soft">· Chỉ số {group.criterionCode} · {group.items.length} phiên bản</span>
-              </h3>
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {group.items.map((game) => (
-                  <article
-                    className="flex min-w-0 flex-col overflow-hidden rounded-3xl border border-line bg-paper shadow-sm transition-shadow hover:shadow-md"
-                    key={game.versionId}
-                  >
-                    <Cover api={api} game={game} />
-                    <div className="flex flex-1 flex-col p-5">
-                      <div className="flex flex-wrap gap-2 text-xs font-semibold">
-                        <span className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 ${typeStyles[game.gameType].badge}`}>
-                          <Icon name={game.gameType} className="h-3.5 w-3.5" />{gameTypeLabels[game.gameType]}
-                        </span>
-                        <span className="rounded-lg bg-ink/5 px-2.5 py-1.5 text-ink-soft">
-                          {difficultyLabels[game.difficulty]}
-                        </span>
-                        <span className={`rounded-lg px-2.5 py-1.5 ${game.ageGroup ? "bg-leaf-soft text-leaf" : "bg-sun-soft text-[#8a5a00]"}`}>
-                          {game.ageGroup?.name ?? "Chưa chọn nhóm tuổi"}
-                        </span>
-                        {game.status === "ARCHIVED" && (
-                          <span className="rounded-lg border border-line px-2.5 py-1.5 text-ink-soft">
-                            Đã lưu trữ
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="mt-3 break-words font-display text-xl font-bold leading-7">
+                <section key={group.activityId} className="space-y-3" aria-label={group.activityName}>
+                  <div className="flex items-baseline gap-2 border-b border-line/70 pb-1.5">
+                    <h2 className="text-sm font-bold text-ink">{group.activityName}</h2>
+                    {group.criterionCode && (
+                      <span className="rounded-full bg-leaf-soft px-2 py-0.5 text-[11px] font-semibold text-leaf">
+                        CS {group.criterionCode}
+                      </span>
+                    )}
+                    <span className="text-xs text-ink-soft">{group.items.length}</span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {group.items.map((game) => {
+                      const diff = DIFFICULTY_PILLS[game.difficulty];
+                      return (
                         <Link
+                          key={game.versionId}
                           href={`${base}/${game.versionId}`}
-                          className="rounded hover:text-leaf"
+                          className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-paper transition hover:border-leaf/60"
                         >
-                          {game.name}
+                          <div className="relative">
+                            <Cover api={api} game={game} />
+                            <span
+                              className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${diff.className}`}
+                            >
+                              {diff.label}
+                            </span>
+                            {game.status === "ARCHIVED" && (
+                              <span className="absolute left-2 top-2 rounded-full bg-ink/80 px-2 py-0.5 text-[10px] font-semibold text-white">
+                                Lưu trữ
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-1 flex-col gap-1.5 p-3.5">
+                            <p className="line-clamp-1 text-sm font-bold text-ink group-hover:text-leaf">
+                              {game.name}
+                            </p>
+                            {game.description && (
+                              <p className="line-clamp-1 text-xs text-ink-soft">{game.description}</p>
+                            )}
+                            <div className="mt-auto flex items-center justify-between gap-2 pt-2 text-[11px] text-ink-soft">
+                              <span className="truncate">
+                                {game.ageGroup?.name ?? "Chưa gắn tuổi"}
+                              </span>
+                              <span className="shrink-0 font-semibold text-leaf">Xem →</span>
+                            </div>
+                          </div>
                         </Link>
-                      </h3>
-                      <p className="mt-2 line-clamp-2 text-sm leading-6 text-ink-soft">
-                        {game.description ||
-                          "Trò chơi đã được người tạo duyệt và lưu vào kho chung."}
-                      </p>
-                      <div className="my-4 flex flex-wrap gap-2">
-                        {game.criterions.map((c) => (
-                          <span
-                            title={c.description}
-                            key={c.criterionCode}
-                            className="rounded-md border border-leaf/20 px-2 py-1 text-xs font-medium text-leaf"
-                          >
-                            Chỉ số {c.criterionCode}
-                          </span>
-                        ))}
-                      </div>
-                      <div className="mt-auto border-t border-line pt-4">
-                        <p className="truncate text-xs text-ink-soft">
-                          Tạo bởi {game.creatorName} ·{" "}
-                          {new Date(game.createdAt).toLocaleDateString("vi-VN")}
-                        </p>
-                        <Link
-                          href={`${base}/${game.versionId}`}
-                          className="asset-button-secondary mt-3 w-full"
-                          aria-label={`Xem và chơi thử: ${game.name}`}
-                        >
-                          Xem và chơi thử<Icon name="arrow" className="h-4 w-4" />
-                        </Link>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-              </section>
+                      );
+                    })}
+                  </div>
+                </section>
               ))}
-              {data.pagination.totalPages > 1 && <nav
-                className="mt-7 flex items-center justify-center gap-4"
-                aria-label="Phân trang kho trò chơi"
-              >
-                <button
-                  className="asset-button-secondary"
-                  disabled={page <= 1}
-                  onClick={() => setPage((n) => n - 1)}
+
+              {data.pagination.totalPages > 1 && (
+                <nav
+                  className="flex items-center justify-center gap-4 pt-2"
+                  aria-label="Phân trang kho trò chơi"
                 >
-                  ← Trước
-                </button>
-                <span className="text-sm font-medium">
-                  {page} / {data.pagination.totalPages}
-                </span>
-                <button
-                  className="asset-button-secondary"
-                  disabled={page >= data.pagination.totalPages}
-                  onClick={() => setPage((n) => n + 1)}
-                >
-                  Sau →
-                </button>
-              </nav>}
+                  <button
+                    type="button"
+                    className="asset-button-secondary min-h-9 text-xs"
+                    disabled={page <= 1 || busy}
+                    onClick={() => setPage((n) => n - 1)}
+                  >
+                    ← Trước
+                  </button>
+                  <span className="text-xs font-medium tabular-nums text-ink-soft">
+                    Trang {page} / {data.pagination.totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="asset-button-secondary min-h-9 text-xs"
+                    disabled={page >= data.pagination.totalPages || busy}
+                    onClick={() => setPage((n) => n + 1)}
+                  >
+                    Sau →
+                  </button>
+                </nav>
+              )}
             </>
           )}
         </section>
-        <p className="mt-7 max-w-3xl text-xs leading-5 text-ink-soft">
-          Chỉ số giúp giáo viên xác định mục tiêu học tập. Việc gắn chỉ số vào trò
-          chơi không thay thế đánh giá năng lực của trẻ.
-        </p>
       </main>
     </StaffPage>
   );

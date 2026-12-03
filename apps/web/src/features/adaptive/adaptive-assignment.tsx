@@ -92,8 +92,7 @@ export function AllocationReview({
       {missing.length > 0 && (
         <div role="status" className="rounded-xl bg-sun-soft p-3 text-sm text-ink">
           <strong>Chưa có trò phù hợp ({missing.length}):</strong>{" "}
-          {missing.map((row) => `${row.fullName} – ${row.activityName}`).join("; ")}. Các bé này sẽ không nhận hoạt
-          động đó trừ khi người lớn chọn phiên bản khác bên dưới hoặc tạo thêm bản đúng độ khó.
+          {missing.map((row) => `${row.fullName} – ${row.activityName}`).join("; ")}. Chọn phiên bản khác bên dưới nếu muốn giao.
         </div>
       )}
       <div className="overflow-x-auto">

@@ -2,20 +2,23 @@
 import Link from "next/link";
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import type { ClassroomChild, ClassroomDetail } from "@lumikids/shared";
+import type { ClassroomDetail } from "@lumikids/shared";
 import type { ClassroomApi } from "./api";
 import { AssignmentApi } from "./api";
 import { AssignmentsPanel } from "./assignments-panel";
 import { ClassroomShell, ErrorBanner, Notice, Panel, StatusPill, TabLinks } from "./classroom-shell";
 import { ClassLoginLockPanel } from "./child-login-lock-panel";
-import { ageInYears, childStatusLabels, classroomStatusLabels, formatDateTime, genderLabels, localToday } from "./format";
+import { ageInYears, childStatusLabels, classroomStatusLabels, genderLabels, localToday } from "./format";
 import { FamilyRequestsPanel } from "./family-requests-panel";
 import { GroupsPanel } from "./groups-panel";
-import { LoginCodeDialog } from "./login-code-dialog";
 import { useClassroomSession } from "./use-classroom-session";
 import { useResource } from "./use-resource";
 import { BatchOutcome, ClassroomBatchDialog } from "./classroom-batch-dialog";
 import { RosterTools, useRoster } from "./roster-tools";
+
+function displayClassName(name: string) {
+  return /^lớp\s/i.test(name.trim()) ? name.trim() : `Lớp ${name.trim()}`;
+}
 
 export type ClassroomTab = "assignments" | "children" | "groups" | "families";
 
@@ -56,18 +59,31 @@ function TeacherClassroom({
   const back = { href: "/teacher/classrooms", label: "Lớp của tôi" };
   if (!classroom.data)
     return (
-      <ClassroomShell title="Lớp học" back={back}>
-        {classroom.error ? <ErrorBanner message={classroom.error} onRetry={classroom.reload} /> : <p role="status" className="text-ink-soft">Đang tải lớp…</p>}
+      <ClassroomShell
+        title="Lớp học"
+        topbarBack={back}
+        topbarBreadcrumbs={[
+          { label: "Giáo viên", href: "/teacher/classrooms" },
+          { label: "Lớp của tôi", href: "/teacher/classrooms" },
+        ]}
+      >
+        {classroom.error ? <ErrorBanner message={classroom.error} onRetry={classroom.reload} /> : <p role="status" className="text-sm text-ink-soft">Đang tải…</p>}
       </ClassroomShell>
     );
   const data = classroom.data;
+  const classTitle = displayClassName(data.className);
   const active = data.status === "ACTIVE";
   const base = `/teacher/classrooms/${classId}`;
   return (
     <ClassroomShell
-      title={`Lớp ${data.className}`}
-      eyebrow={`${data.ageGroup.name} · Năm học ${data.schoolYear.name}`}
-      back={back}
+      title={classTitle}
+      eyebrow={`${data.ageGroup.name} · ${data.schoolYear.name}`}
+      topbarBack={back}
+      topbarBreadcrumbs={[
+        { label: "Giáo viên", href: "/teacher/classrooms" },
+        { label: "Lớp của tôi", href: "/teacher/classrooms" },
+        { label: classTitle },
+      ]}
       actions={
         <>
           {!active && <StatusPill tone="slate">{classroomStatusLabels.ARCHIVED}</StatusPill>}
@@ -92,7 +108,7 @@ function TeacherClassroom({
         ]}
       />
       {tab === "assignments" && <AssignmentsPanel api={assignments} classId={classId} canAssign={canAssign && active} />}
-      {tab === "children" && <ChildrenTab api={api} classroom={data} canIssueCodes={canIssueCodes} canAssign={canAssign} onChange={classroom.replace} />}
+      {tab === "children" && <ChildrenTab api={api} classroom={data} canIssueCodes={canIssueCodes} onChange={classroom.replace} />}
       {tab === "groups" && <GroupsPanel api={assignments} classroom={data} canEdit={canAssign && active} />}
       {tab === "families" && canInvite && <FamilyRequestsPanel api={api} classId={classId} className={data.className} canEdit={active} />}
     </ClassroomShell>
@@ -103,16 +119,13 @@ function ChildrenTab({
   api,
   classroom,
   canIssueCodes,
-  canAssign,
   onChange,
 }: {
   api: ClassroomApi;
   classroom: ClassroomDetail;
   canIssueCodes: boolean;
-  canAssign: boolean;
   onChange: (value: ClassroomDetail) => void;
 }) {
-  const [issuing, setIssuing] = useState<ClassroomChild | null>(null);
   const [bulk, setBulk] = useState(false);
   const roster = useRoster(classroom.children);
   const active = classroom.status === "ACTIVE";
@@ -123,7 +136,6 @@ function ChildrenTab({
   return (
     <Panel
       title="Danh sách lớp"
-      description={classroom.teachers.length ? `Giáo viên: ${classroom.teachers.map((teacher) => teacher.fullName).join(", ")}` : undefined}
       actions={withoutCode > 0 && active ? (
         <div className="flex flex-wrap items-center gap-2">
           <StatusPill tone="amber">{withoutCode} trẻ chưa có mã</StatusPill>
@@ -142,37 +154,41 @@ function ChildrenTab({
           {roster.children.map((child) => {
             const age = ageInYears(child.dob, today);
             return (
-              <li key={child.childId} className="flex flex-wrap items-center gap-3 py-3">
-                <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sun-soft font-display text-lg font-bold ring-1 ring-sun-edge/40">
-                  {child.fullName.trim().split(/\s+/).pop()?.charAt(0).toUpperCase()}
-                </span>
-                <Link className="min-w-0 flex-1 basis-40 rounded-lg" href={`/teacher/classrooms/${classroom.classId}/children/${child.childId}`}>
-                  <span className="block break-words font-semibold text-ink hover:text-leaf">{child.fullName}</span>
-                  <span className="block text-xs text-ink-soft">
-                    {age === null ? "" : `${age} tuổi · `}
-                    {genderLabels[child.gender]} · {child.loginCodeIssuedAt ? `Mã cấp ${formatDateTime(child.loginCodeIssuedAt)}` : "Chưa có mã"}
+              <li key={child.childId}>
+                <Link
+                  href={`/teacher/classrooms/${classroom.classId}/children/${child.childId}`}
+                  className="group flex items-center gap-3.5 rounded-xl px-2 py-3 transition hover:bg-cream/60"
+                >
+                  <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sun-soft font-display text-lg font-bold ring-1 ring-sun-edge/40">
+                    {child.fullName.trim().split(/\s+/).pop()?.charAt(0).toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <span className="block break-words font-semibold text-ink group-hover:text-leaf">
+                      {child.fullName}
+                    </span>
+                    <span className="block text-xs text-ink-soft">
+                      {[age === null ? null : `${age} tuổi`, genderLabels[child.gender]].filter(Boolean).join(" · ")}
+                    </span>
+                  </div>
+                  {child.status === "DISABLED" && <StatusPill tone="red">{childStatusLabels.DISABLED}</StatusPill>}
+                  {child.status === "ACTIVE" && !child.loginCodeIssuedAt && (
+                    <StatusPill tone="amber">Chưa có mã</StatusPill>
+                  )}
+                  <span aria-hidden="true" className="text-sm font-semibold text-ink-soft transition group-hover:translate-x-0.5 group-hover:text-leaf">
+                    →
                   </span>
                 </Link>
-                {child.status === "DISABLED" && <StatusPill tone="red">{childStatusLabels.DISABLED}</StatusPill>}
-                {active && child.status === "ACTIVE" && <div className="flex flex-wrap gap-2">
-                {canAssign && <Link className="asset-button-secondary" href={`/teacher/classrooms/${classroom.classId}/assignments/new?child=${child.childId}`}>Giao bài</Link>}
-                {canIssueCodes && (
-                  <button type="button" className={child.loginCodeIssuedAt ? "asset-button-secondary" : "asset-button-primary"} onClick={() => setIssuing(child)}>
-                    {child.loginCodeIssuedAt ? "Cấp mã mới" : "Cấp mã"}
-                  </button>
-                )}
-                </div>}
               </li>
             );
           })}
         </ul>
       )}
-      {classroom.children.length > 0 && roster.children.length === 0 && <p className="py-5 text-sm text-ink-soft">Không tìm thấy trẻ. Thử từ khóa hoặc trạng thái khác.</p>}
+      {classroom.children.length > 0 && roster.children.length === 0 && <p className="py-5 text-sm text-ink-soft">Không tìm thấy trẻ.</p>}
       {bulk && <ClassroomBatchDialog
-        title={`Cấp mã cho trẻ lớp ${classroom.className}`}
+        title={`Cấp mã cho trẻ ${displayClassName(classroom.className)}`}
         action="Cấp mã"
         people={batchPeople}
-        description="Chỉ cấp cho trẻ chưa có mã. Mã mới chỉ hiện trong lần này. Hãy in thẻ để gửi riêng cho từng gia đình."
+        description="Chỉ cấp cho trẻ chưa có mã. Mã chỉ hiện một lần."
         onClose={() => setBulk(false)}
         onConfirm={async (ids) => {
           const result = await api.issueInitialCodes(classroom.classId, ids);
@@ -199,21 +215,6 @@ function ChildrenTab({
           </>
         )}
       />}
-      {issuing && (
-        <LoginCodeDialog
-          api={api}
-          classId={classroom.classId}
-          className={classroom.className}
-          child={issuing}
-          onClose={() => setIssuing(null)}
-          onIssued={(issued) =>
-            onChange({
-              ...classroom,
-              children: classroom.children.map((child) => (child.childId === issued.childId ? { ...child, loginCodeIssuedAt: issued.issuedAt } : child)),
-            })
-          }
-        />
-      )}
     </Panel>
   );
 }
@@ -228,7 +229,7 @@ function LoginCodeCards({ className, items, people }: {
     <ul className="mt-4 grid gap-3 sm:grid-cols-2">
       {items.map((item) => (
         <li key={item.childId} className="break-inside-avoid rounded-xl border border-line p-3 text-center">
-          <p className="text-xs text-ink-soft">LumiKids · Lớp {className}</p>
+          <p className="text-xs text-ink-soft">LumiKids · {displayClassName(className)}</p>
           <p className="break-words font-semibold">{names.get(item.childId)}</p>
           <p className="my-1 select-all font-mono text-xl font-bold tracking-wider">{item.code}</p>
           <p className="text-xs text-ink-soft">Đăng nhập → Bé vào chơi → Nhập mã</p>
