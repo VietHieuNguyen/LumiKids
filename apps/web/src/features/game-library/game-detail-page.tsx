@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AgeGroup, SavedGameDetail } from "@lumikids/shared";
 import { StaffPage } from "@/components/staff-shell";
@@ -31,21 +30,25 @@ export function GameDetailPage({
       <Notice>Bạn chưa có quyền truy cập kho trò chơi này.</Notice>
     );
   return (
-    <StaffPage><DetailContent
+    <DetailContent
       key={`${session.user.userId}:${versionId}`}
       api={api}
       versionId={versionId}
       base={admin ? "/admin/games" : "/teacher/games"}
+      areaLabel={admin ? "Quản trị" : "Giáo viên"}
+      areaHref={admin ? "/admin" : "/teacher/classrooms"}
       userId={session.user.userId}
       manageAll={session.user.permissions.includes("MANAGE_ALL_GAMES")}
       canSave={session.user.permissions.includes("SAVE_GAMES")}
-    /></StaffPage>
+    />
   );
 }
 function DetailContent({
   api,
   versionId,
   base,
+  areaLabel,
+  areaHref,
   userId,
   manageAll,
   canSave,
@@ -53,6 +56,8 @@ function DetailContent({
   api: GameLibraryApi;
   versionId: string;
   base: string;
+  areaLabel: string;
+  areaHref: string;
   userId: string;
   manageAll: boolean;
   canSave: boolean;
@@ -117,129 +122,137 @@ function DetailContent({
     }
   }
   return (
-    <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 text-ink sm:px-6 sm:pt-9">
-      <div className="min-w-0">
-        <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
-          <Link className="inline-flex min-h-9 items-center gap-2 rounded-lg text-sm font-semibold text-leaf hover:text-ink" href={base}>
-            ← Kho trò chơi
-          </Link>
-          {game && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-leaf-soft px-3 py-2 text-xs font-semibold text-leaf">
-                {gameTypeLabels[game.gameType]}
-              </span>
-              <span className="rounded-full bg-sun-soft px-3 py-2 text-xs font-semibold text-[#805b13]">
-                {difficultyLabels[game.difficulty]}
-              </span>
+    <StaffPage
+      topbarBack={{ href: base, label: "Kho trò chơi" }}
+      topbarBreadcrumbs={[
+        { label: areaLabel, href: areaHref },
+        { label: "Kho trò chơi", href: base },
+        { label: game?.name ?? "Chi tiết trò chơi" },
+      ]}
+    >
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-5 text-ink sm:px-6">
+        <div className="min-w-0">
+          {busy && !game ? (
+            <p className="p-10 text-center text-sm text-ink-soft" role="status">
+              Đang mở trò chơi…
+            </p>
+          ) : error ? (
+            <div role="alert" className="asset-error">
+              {error}
+              <button
+                className="asset-button-secondary ml-3"
+                onClick={() => setRetry((n) => n + 1)}
+              >
+                Thử lại
+              </button>
             </div>
-          )}
-        </header>
-        {busy && !game ? (
-          <p className="p-10 text-center" role="status">
-            Đang mở trò chơi…
-          </p>
-        ) : error ? (
-          <div role="alert" className="asset-error">
-            {error}
-            <button
-              className="asset-button-secondary ml-3"
-              onClick={() => setRetry((n) => n + 1)}
-            >
-              Thử lại
-            </button>
-          </div>
-        ) : (
-          game && (
-            <>
-              <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-leaf">Học liệu · Chi tiết trò chơi</p>
-              <h1 className="mb-5 break-words font-display text-3xl font-extrabold leading-tight sm:text-4xl">
-                {game.name}
-              </h1>
-              {game.status === "ARCHIVED" && (
-                <p className="mb-4 rounded-xl bg-sun-soft p-4 text-sm text-[#805b13]">
-                  Trò chơi đang được lưu trữ và đã ẩn khỏi kho chung.
-                </p>
-              )}
-              <GamePreview
-                content={game.content}
-                assetReader={reader}
-                backHref={base}
-                backLabel="Kho trò chơi"
-                controlsPosition="after"
-              />
-              <section className="mt-6 rounded-3xl border border-line bg-paper p-6">
-                <div className="flex flex-wrap justify-between gap-5">
-                  <div>
-                    <h2 className="font-display text-2xl font-bold">
-                      Thông tin dành cho giáo viên
-                    </h2>
-                    <p className="mt-2 text-sm text-ink-soft">
-                      {game.activityName} · Phiên bản {game.versionNumber} · Tạo bởi {game.creatorName} ·{" "}
-                      {new Date(game.createdAt).toLocaleDateString("vi-VN")}
-                    </p>
+          ) : (
+            game && (
+              <>
+                <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <h1 className="min-w-0 break-words font-display text-2xl font-extrabold leading-tight sm:text-3xl">
+                    {game.name}
+                  </h1>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-leaf-soft px-3 py-1 text-xs font-semibold text-leaf">
+                      {gameTypeLabels[game.gameType]}
+                    </span>
+                    <span className="rounded-full bg-sun-soft px-3 py-1 text-xs font-semibold text-[#805b13]">
+                      {difficultyLabels[game.difficulty]}
+                    </span>
+                    {game.ageGroup && (
+                      <span className="rounded-full bg-cream px-3 py-1 text-xs font-semibold text-ink-soft">
+                        {game.ageGroup.name}
+                      </span>
+                    )}
                   </div>
-                  {(manageAll || (canSave && game.createdBy === userId)) && (
-                    <button
-                      className="asset-button-secondary"
-                      disabled={statusBusy}
-                      onClick={() => void changeStatus()}
-                    >
-                      {statusBusy
-                        ? "Đang cập nhật…"
-                        : game.status === "ACTIVE"
-                          ? "Chuyển sang lưu trữ"
-                          : "Khôi phục vào kho"}
-                    </button>
-                  )}
-                </div>
-                {statusError && (
-                  <p role="alert" className="asset-error mt-4">
-                    {statusError}
+                </header>
+                {game.status === "ARCHIVED" && (
+                  <p className="mb-4 rounded-xl bg-sun-soft px-4 py-3 text-sm text-[#805b13]">
+                    Đang lưu trữ (ẩn khỏi kho chung).
                   </p>
                 )}
-                <AgeGroupField
-                  api={api}
-                  game={game}
-                  canEdit={manageAll || (canSave && game.createdBy === userId)}
-                  onSaved={setGame}
+                <GamePreview
+                  content={game.content}
+                  assetReader={reader}
+                  backHref={base}
+                  backLabel="Kho trò chơi"
+                  controlsPosition="after"
                 />
-                {game.description && (
-                  <p className="mt-5 whitespace-pre-wrap text-sm leading-6 text-ink-soft">
-                    {game.description}
-                  </p>
-                )}
-                <h3 className="mt-6 text-sm font-bold">Chỉ số được chọn</h3>
-                <ul className="mt-3 grid gap-3 md:grid-cols-2">
-                  {game.criterions.map((c) => (
-                    <li
-                      className="rounded-xl bg-leaf-soft p-4 text-sm leading-6 text-ink"
-                      key={c.criterionCode}
-                    >
-                      <strong>
-                        Chuẩn {c.skillCode} · Chỉ số {c.criterionCode}
-                      </strong>
-                      <p>{c.description}</p>
-                    </li>
-                  ))}
-                </ul>
-                <details className="mt-5 rounded-xl border border-line p-4">
-                  <summary className="cursor-pointer text-sm font-semibold">
-                    Hướng dẫn đã lưu
-                  </summary>
-                  <p className="mt-3 text-sm leading-6">
-                    {game.content.instruction}
-                  </p>
-                </details>
-                <p className="mt-5 text-xs leading-5 text-ink-soft">
-                  Lượt chơi thử không lưu kết quả của trẻ. Việc chọn chỉ số xác
-                  định mục tiêu của trò chơi và chưa phải kết quả đánh giá.
-                </p>
-              </section>
-            </>
-          )
-        )}
-      </div>
-    </main>
+                <section className="mt-6 rounded-3xl border border-line bg-paper p-5 sm:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <h2 className="font-display text-xl font-bold">
+                        Thông tin trò chơi
+                      </h2>
+                      <p className="mt-1 text-xs text-ink-soft">
+                        {game.activityName} · v{game.versionNumber} · {game.creatorName} ·{" "}
+                        {new Date(game.createdAt).toLocaleDateString("vi-VN")}
+                      </p>
+                    </div>
+                    {(manageAll || (canSave && game.createdBy === userId)) && (
+                      <button
+                        className="asset-button-secondary"
+                        disabled={statusBusy}
+                        onClick={() => void changeStatus()}
+                      >
+                        {statusBusy
+                          ? "Đang cập nhật…"
+                          : game.status === "ACTIVE"
+                            ? "Lưu trữ"
+                            : "Khôi phục"}
+                      </button>
+                    )}
+                  </div>
+                  {statusError && (
+                    <p role="alert" className="asset-error mt-4">
+                      {statusError}
+                    </p>
+                  )}
+                  <AgeGroupField
+                    api={api}
+                    game={game}
+                    canEdit={manageAll || (canSave && game.createdBy === userId)}
+                    onSaved={setGame}
+                  />
+                  {game.description && (
+                    <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-ink-soft">
+                      {game.description}
+                    </p>
+                  )}
+                  {game.criterions.length > 0 && (
+                    <>
+                      <h3 className="mt-5 text-xs font-bold uppercase tracking-wide text-ink-soft">Chỉ số</h3>
+                      <ul className="mt-2 grid gap-2.5 md:grid-cols-2">
+                        {game.criterions.map((c) => (
+                          <li
+                            className="rounded-xl bg-leaf-soft/70 px-3.5 py-2.5 text-sm leading-5 text-ink"
+                            key={c.criterionCode}
+                          >
+                            <span className="font-semibold text-leaf">
+                              Chuẩn {c.skillCode} · CS {c.criterionCode}
+                            </span>
+                            <p className="mt-0.5 text-xs text-ink-soft">{c.description}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  <details className="mt-4 rounded-xl border border-line px-4 py-3">
+                    <summary className="cursor-pointer text-sm font-semibold">
+                      Lời hướng dẫn
+                    </summary>
+                    <p className="mt-2 text-sm leading-6 text-ink-soft">
+                      {game.content.instruction}
+                    </p>
+                  </details>
+                </section>
+              </>
+            )
+          )}
+        </div>
+      </main>
+    </StaffPage>
   );
 }
 
@@ -287,33 +300,28 @@ function AgeGroupField({
       setBusy(false);
     }
   }
+  if (!canEdit && game.ageGroup) return null;
   return (
-    <div className="mt-5 rounded-2xl border border-line bg-white p-4">
-      <h3 className="text-sm font-bold">Nhóm tuổi</h3>
+    <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3">
+      <span className="text-xs font-bold uppercase tracking-wide text-ink-soft">Nhóm tuổi</span>
       {!canEdit ? (
-        <p className="mt-1 text-sm text-ink-soft">{game.ageGroup?.name ?? "Chưa chọn nhóm tuổi — người tạo trò cần chọn trước khi giao bài."}</p>
+        <span className="text-sm text-[#8a5a00]">Chưa chọn nhóm tuổi</span>
       ) : (
         <>
-          {!game.ageGroup && (
-            <p className="mt-1 text-sm text-[#8a5a00]">Trò này chưa có nhóm tuổi nên chưa giao được cho trẻ. Hãy chọn một nhóm.</p>
-          )}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <label className="sr-only" htmlFor="game-age-group">Nhóm tuổi</label>
-            <select id="game-age-group" className="asset-input w-auto" value={value} onChange={(event) => { setValue(event.target.value); setDone(false); }} disabled={busy}>
-              <option value="" disabled>Chọn nhóm tuổi</option>
-              {groups.map((group) => (
-                <option key={group.ageGroupId} value={group.ageGroupId}>{group.name}</option>
-              ))}
-            </select>
-            <button type="button" className="asset-button-primary" disabled={busy || !value || value === game.ageGroup?.ageGroupId} onClick={() => void save()}>
-              {busy ? "Đang lưu…" : "Lưu nhóm tuổi"}
-            </button>
-            {done && <span role="status" className="text-sm text-leaf">Đã lưu.</span>}
-          </div>
-          <p className="mt-2 text-xs leading-5 text-ink-soft">Đổi nhóm tuổi không tạo phiên bản mới; bài đã giao vẫn giữ nguyên.</p>
+          <label className="sr-only" htmlFor="game-age-group">Nhóm tuổi</label>
+          <select id="game-age-group" className="asset-input w-auto" value={value} onChange={(event) => { setValue(event.target.value); setDone(false); }} disabled={busy}>
+            <option value="" disabled>Chọn nhóm tuổi</option>
+            {groups.map((group) => (
+              <option key={group.ageGroupId} value={group.ageGroupId}>{group.name}</option>
+            ))}
+          </select>
+          <button type="button" className="asset-button-primary" disabled={busy || !value || value === game.ageGroup?.ageGroupId} onClick={() => void save()}>
+            {busy ? "Đang lưu…" : "Lưu"}
+          </button>
+          {done && <span role="status" className="text-xs font-semibold text-leaf">Đã lưu</span>}
         </>
       )}
-      {error && <p role="alert" className="asset-error mt-3">{error}</p>}
+      {error && <p role="alert" className="asset-error w-full">{error}</p>}
     </div>
   );
 }

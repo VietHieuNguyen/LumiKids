@@ -26,8 +26,15 @@ function Loader({ api, library, lessonPlanId }: { api: ClassroomApi; library: Ga
   const back = { href: "/teacher/lesson-plans", label: "Giáo án" };
   if (!plan.data)
     return (
-      <ClassroomShell title="Giáo án" back={back}>
-        {plan.error ? <ErrorBanner message={plan.error} onRetry={plan.reload} /> : <p role="status">Đang tải…</p>}
+      <ClassroomShell
+        title="Giáo án"
+        topbarBack={back}
+        topbarBreadcrumbs={[
+          { label: "Giáo viên", href: "/teacher/classrooms" },
+          { label: "Giáo án", href: "/teacher/lesson-plans" },
+        ]}
+      >
+        {plan.error ? <ErrorBanner message={plan.error} onRetry={plan.reload} /> : <p role="status" className="text-sm text-ink-soft">Đang tải…</p>}
       </ClassroomShell>
     );
   // A reload after a conflict remounts the editor on the newest revision.
@@ -187,11 +194,16 @@ function Editor({ plans, library, initial, onReload, onSaved }: { plans: LessonP
 
   const totalBlockMinutes = draft.blocks.reduce((sum, block) => sum + (Number(block.durationMinutes) || 0), 0);
   const pickingBlock = draft.blocks.find((block) => block.key === picking);
+  const planTitle = draft.title.trim() || "Giáo án";
   return (
     <ClassroomShell
-      title={draft.title.trim() || "Giáo án"}
-      eyebrow="Giáo án"
-      back={{ href: "/teacher/lesson-plans", label: "Giáo án" }}
+      title={planTitle}
+      topbarBack={{ href: "/teacher/lesson-plans", label: "Giáo án" }}
+      topbarBreadcrumbs={[
+        { label: "Giáo viên", href: "/teacher/classrooms" },
+        { label: "Giáo án", href: "/teacher/lesson-plans" },
+        { label: planTitle },
+      ]}
       actions={
         <>
           <StatusPill tone={lessonStatusTones[saved.status]}>{lessonStatusLabels[saved.status]}</StatusPill>
@@ -273,12 +285,12 @@ function Editor({ plans, library, initial, onReload, onSaved }: { plans: LessonP
           <section id="plan-activities" className="scroll-mt-6 rounded-3xl border border-line bg-paper p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h2 className="font-display text-xl font-bold">3. Tiến trình hoạt động</h2>
-                <p className="mt-1 text-sm text-ink-soft">Kéo tay cầm ⠿ hoặc dùng nút ↑ ↓ để đổi thứ tự. Có thể gắn một trò chơi trong kho cho mỗi hoạt động.</p>
+                <h2 className="font-display text-lg font-bold">3. Tiến trình hoạt động</h2>
+                <p className="mt-0.5 text-xs text-ink-soft">Kéo ⠿ hoặc dùng ↑ ↓ để sắp xếp thứ tự.</p>
               </div>
               <span className="text-xs tabular-nums text-ink-soft">{draft.blocks.length}/{MAX_LESSON_BLOCKS}</span>
             </div>
-            {draft.blocks.length === 0 && <p className="mt-4 rounded-2xl border border-dashed border-line p-5 text-center text-sm text-ink-soft">Chưa có hoạt động. Thêm hoạt động mở đầu, hoạt động chính và kết thúc.</p>}
+            {draft.blocks.length === 0 && <p className="mt-4 rounded-2xl border border-dashed border-line p-5 text-center text-sm text-ink-soft">Chưa có hoạt động nào.</p>}
             <ol className="mt-4 space-y-3">
               {draft.blocks.map((block, index) => (
                 <li
@@ -392,11 +404,10 @@ function Editor({ plans, library, initial, onReload, onSaved }: { plans: LessonP
 
 function SectionText({ id, title, hint, value, onChange }: { id: string; title: string; hint: string; value: string; onChange: (value: string) => void }) {
   return (
-    <section id={id} className="scroll-mt-6 rounded-3xl border border-line bg-paper p-5 shadow-sm sm:p-6">
+    <section id={id} className="scroll-mt-6 rounded-2xl border border-line bg-paper p-5 shadow-sm">
       <label className="block">
-        <span className="font-display text-xl font-bold">{title}</span>
-        <span className="mt-1 block text-sm text-ink-soft">{hint}</span>
-        <textarea className="asset-input mt-3" rows={4} maxLength={4000} value={value} onChange={(event) => onChange(event.target.value)} />
+        <span className="font-display text-lg font-bold">{title}</span>
+        <textarea className="asset-input mt-2.5" rows={4} maxLength={4000} placeholder={hint} value={value} onChange={(event) => onChange(event.target.value)} />
       </label>
     </section>
   );

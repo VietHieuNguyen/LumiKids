@@ -13,17 +13,21 @@ export function TeacherClassroomsPage() {
   return <TeacherClassrooms key={session.user.userId} api={api} />;
 }
 
+function displayClassName(name: string) {
+  return /^lớp\s/i.test(name.trim()) ? name.trim() : `Lớp ${name.trim()}`;
+}
+
 function TeacherClassrooms({ api }: { api: ClassroomApi }) {
   const classrooms = useResource((signal) => api.myClassrooms(signal), "mine");
   // Current classes first; archived ones stay reachable for looking back at a past year.
   const sorted = [...(classrooms.data ?? [])].sort((a, b) => Number(a.status === "ARCHIVED") - Number(b.status === "ARCHIVED"));
   return (
-    <ClassroomShell title="Lớp của tôi" eyebrow="Giáo viên">
+    <ClassroomShell title="Lớp của tôi">
       {classrooms.error && <ErrorBanner message={classrooms.error} onRetry={classrooms.reload} />}
-      {classrooms.loading && !classrooms.data && <p role="status">Đang tải lớp…</p>}
+      {classrooms.loading && !classrooms.data && <p role="status" className="text-sm text-ink-soft">Đang tải…</p>}
       {classrooms.data?.length === 0 && (
-        <p className="rounded-2xl border border-line bg-paper p-8 text-center text-ink-soft">
-          Bạn chưa được phân công lớp nào. Nhờ quản trị viên thêm bạn vào lớp.
+        <p className="rounded-2xl border border-line bg-paper p-8 text-center text-sm text-ink-soft">
+          Chưa được phân công lớp nào.
         </p>
       )}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -31,16 +35,21 @@ function TeacherClassrooms({ api }: { api: ClassroomApi }) {
           <li key={item.classId}>
             <Link
               href={`/teacher/classrooms/${item.classId}`}
-              className="teacher-classroom-card flex h-full flex-col gap-3 rounded-2xl border border-line bg-paper p-5 shadow-sm hover:border-leaf/50"
+              className="teacher-classroom-card group flex h-full flex-col gap-3 rounded-2xl border border-line bg-paper p-5 shadow-sm transition hover:border-leaf/50"
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="break-words text-lg font-bold">{item.className}</span>
+                <span className="break-words text-lg font-bold text-ink group-hover:text-leaf">
+                  {displayClassName(item.className)}
+                </span>
                 {item.status === "ARCHIVED" && <StatusPill tone="slate">{classroomStatusLabels.ARCHIVED}</StatusPill>}
               </div>
-              <span className="text-sm text-ink-soft">
-                {item.ageGroup.name} · Năm học {item.schoolYear.name}
+              <span className="text-xs text-ink-soft">
+                {item.ageGroup.name} · {item.schoolYear.name}
               </span>
-              <span className="mt-auto text-sm font-medium text-ink">{item.childCount} trẻ đang học</span>
+              <div className="mt-auto flex items-center justify-between pt-2 text-sm font-semibold text-ink">
+                <span>{item.childCount} trẻ</span>
+                <span aria-hidden="true" className="text-ink-soft transition group-hover:translate-x-0.5 group-hover:text-leaf">→</span>
+              </div>
             </Link>
           </li>
         ))}

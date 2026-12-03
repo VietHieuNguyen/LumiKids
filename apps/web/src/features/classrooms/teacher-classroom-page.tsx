@@ -59,18 +59,31 @@ function TeacherClassroom({
   const back = { href: "/teacher/classrooms", label: "Lớp của tôi" };
   if (!classroom.data)
     return (
-      <ClassroomShell title="Lớp học" back={back}>
-        {classroom.error ? <ErrorBanner message={classroom.error} onRetry={classroom.reload} /> : <p role="status" className="text-ink-soft">Đang tải lớp…</p>}
+      <ClassroomShell
+        title="Lớp học"
+        topbarBack={back}
+        topbarBreadcrumbs={[
+          { label: "Giáo viên", href: "/teacher/classrooms" },
+          { label: "Lớp của tôi", href: "/teacher/classrooms" },
+        ]}
+      >
+        {classroom.error ? <ErrorBanner message={classroom.error} onRetry={classroom.reload} /> : <p role="status" className="text-sm text-ink-soft">Đang tải…</p>}
       </ClassroomShell>
     );
   const data = classroom.data;
+  const classTitle = displayClassName(data.className);
   const active = data.status === "ACTIVE";
   const base = `/teacher/classrooms/${classId}`;
   return (
     <ClassroomShell
-      title={displayClassName(data.className)}
-      eyebrow={`${data.ageGroup.name} · Năm học ${data.schoolYear.name}`}
-      back={back}
+      title={classTitle}
+      eyebrow={`${data.ageGroup.name} · ${data.schoolYear.name}`}
+      topbarBack={back}
+      topbarBreadcrumbs={[
+        { label: "Giáo viên", href: "/teacher/classrooms" },
+        { label: "Lớp của tôi", href: "/teacher/classrooms" },
+        { label: classTitle },
+      ]}
       actions={
         <>
           {!active && <StatusPill tone="slate">{classroomStatusLabels.ARCHIVED}</StatusPill>}
@@ -175,7 +188,7 @@ function ChildrenTab({
         title={`Cấp mã cho trẻ ${displayClassName(classroom.className)}`}
         action="Cấp mã"
         people={batchPeople}
-        description="Chỉ cấp cho trẻ chưa có mã. Mã mới chỉ hiện trong lần này. Hãy in thẻ để gửi riêng cho từng gia đình."
+        description="Chỉ cấp cho trẻ chưa có mã. Mã chỉ hiện một lần."
         onClose={() => setBulk(false)}
         onConfirm={async (ids) => {
           const result = await api.issueInitialCodes(classroom.classId, ids);
@@ -216,7 +229,7 @@ function LoginCodeCards({ className, items, people }: {
     <ul className="mt-4 grid gap-3 sm:grid-cols-2">
       {items.map((item) => (
         <li key={item.childId} className="break-inside-avoid rounded-xl border border-line p-3 text-center">
-          <p className="text-xs text-ink-soft">LumiKids · Lớp {className}</p>
+          <p className="text-xs text-ink-soft">LumiKids · {displayClassName(className)}</p>
           <p className="break-words font-semibold">{names.get(item.childId)}</p>
           <p className="my-1 select-all font-mono text-xl font-bold tracking-wider">{item.code}</p>
           <p className="text-xs text-ink-soft">Đăng nhập → Bé vào chơi → Nhập mã</p>

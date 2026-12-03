@@ -17,7 +17,7 @@ export function ChildLoginLockPanel({
   load,
   lock: doLock,
   unlock: doUnlock,
-  description = "Chỉ khóa đăng nhập bằng mã. Hồ sơ và kết quả của con vẫn giữ nguyên.",
+  description = "Khóa tạm thời mã vào chơi; dữ liệu của trẻ vẫn giữ nguyên.",
 }: {
   loadKey: string;
   load: (signal: AbortSignal) => Promise<LoginLockState>;
@@ -98,7 +98,7 @@ export function AdminLoginLockPanel({ api, childId }: { api: ClassroomApi; child
       load={(signal) => api.childLoginLock(childId, signal)}
       lock={(reason) => api.lockChildLogin(childId, reason)}
       unlock={() => api.unlockChildLogin(childId)}
-      description="Chỉ khóa việc đăng nhập bằng mã. Hồ sơ và dữ liệu của trẻ vẫn giữ nguyên. Giáo viên lớp sẽ thấy lý do khóa."
+      description="Khóa tạm thời mã vào chơi; giáo viên lớp sẽ thấy lý do."
     />
   );
 }
@@ -109,7 +109,7 @@ export function ClassLoginLockPanel({ api, classId }: { api: ClassroomApi; class
   if (locks.error) return <Panel title="Trẻ đang bị khóa đăng nhập"><ErrorBanner message={locks.error} onRetry={locks.reload} /></Panel>;
   if (!locks.data || locks.data.length === 0) return null;
   return (
-    <Panel title="Trẻ đang bị khóa đăng nhập" description="Các trẻ dưới đây hiện đang bị khóa mã đăng nhập. Có thể mở khóa trong trang chi tiết của từng trẻ.">
+    <Panel title="Trẻ đang bị khóa đăng nhập" description="Mở khóa trong hồ sơ từng trẻ.">
       <ul className="divide-y divide-line">
         {locks.data.map((lock) => (
           <li key={lock.lockId} className="py-3 text-sm">

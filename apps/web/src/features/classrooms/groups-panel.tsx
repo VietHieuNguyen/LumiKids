@@ -16,8 +16,7 @@ export function GroupsPanel({ api, classroom, canEdit }: { api: AssignmentApi; c
   return (
     <Panel
       title="Nhóm trong lớp"
-      description="Tạo nhóm cố định (ví dụ theo kết quả chơi) để giao bài cho riêng nhóm đó. Trẻ chuyển lớp sẽ tự rời nhóm."
-      actions={canEdit ? <button type="button" className="asset-button-primary" onClick={() => setEditing("new")}>Tạo nhóm</button> : undefined}
+      actions={canEdit ? <button type="button" className="asset-button-primary" onClick={() => setEditing("new")}>+ Tạo nhóm</button> : undefined}
     >
       {groups.error && <ErrorBanner message={groups.error} onRetry={groups.reload} />}
       {groups.loading && !groups.data && <p role="status" className="text-sm text-ink-soft">Đang tải nhóm…</p>}
@@ -148,8 +147,8 @@ export function ChildPicker({
           <input id={id} type="search" className="asset-input mt-1" placeholder="Tìm tên trẻ" value={query} onChange={(event) => setQuery(event.target.value)} />
         </div>
         <div className="flex gap-1">
-          <button type="button" className="asset-text-button min-h-11" onClick={() => onChange(new Set(options.map((child) => child.childId)))}>Chọn cả danh sách</button>
-          <button type="button" className="asset-text-button min-h-11" onClick={() => onChange(new Set())}>Bỏ chọn</button>
+          <button type="button" className="asset-text-button min-h-10" onClick={() => onChange(new Set(options.map((child) => child.childId)))}>Chọn tất cả</button>
+          <button type="button" className="asset-text-button min-h-10" onClick={() => onChange(new Set())}>Bỏ chọn</button>
         </div>
       </div>
       {options.length === 0 ? (

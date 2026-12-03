@@ -52,11 +52,24 @@ export function AssignmentNewPage({ classId, initialChild, initialActivities }: 
   return <NewAssignment key={key} api={api} libraryApi={libraryApi} classId={classId} initialChild={initialChild} initialActivities={initialActivities} draftKey={key} />;
 }
 
+function displayClassName(name: string) {
+  return /^lớp\s/i.test(name.trim()) ? name.trim() : `Lớp ${name.trim()}`;
+}
+
 function NewAssignment({ api, libraryApi, classId, initialChild, initialActivities, draftKey }: { api: ClassroomApi; libraryApi: GameLibraryApi; classId: string; initialChild?: string; initialActivities?: string[]; draftKey: string }) {
   const classroom = useResource((signal) => api.myClassroom(classId, signal), classId);
   const back = { href: `/teacher/classrooms/${classId}?tab=${initialChild ? "children" : "assignments"}`, label: initialChild ? "Danh sách trẻ" : "Bài đã giao" };
+  const classTitle = classroom.data ? displayClassName(classroom.data.className) : "Lớp học";
   return (
-    <ClassroomShell title="Giao bài mới" eyebrow={classroom.data ? `Lớp ${classroom.data.className}` : undefined} back={back}>
+    <ClassroomShell
+      title="Giao bài mới"
+      topbarBack={back}
+      topbarBreadcrumbs={[
+        { label: "Giáo viên", href: "/teacher/classrooms" },
+        { label: classTitle, href: `/teacher/classrooms/${classId}` },
+        { label: "Giao bài mới" },
+      ]}
+    >
       {classroom.error && <ErrorBanner message={classroom.error} onRetry={classroom.reload} />}
       {classroom.data?.status === "ACTIVE" && <AssignmentForm api={api} libraryApi={libraryApi} classroom={classroom.data} initialChild={initialChild} initialActivities={initialActivities} draftKey={draftKey} />}
       {classroom.data?.status === "ARCHIVED" && <p className="text-ink-soft">Lớp đã lưu trữ.</p>}
@@ -181,7 +194,7 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialActiv
         <fieldset className="mb-5 border-b border-line pb-4">
           <legend className="asset-label">Cách giao bài</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            {([["FIXED", "Chọn trò cụ thể", "Mọi trẻ chơi đúng các trò cô chọn."], ["ADAPTIVE", "Theo năng lực từng trẻ", "Cô chọn hoạt động; hệ thống chọn phiên bản đúng độ khó của từng bé."]] as const).map(([value, label, hint]) => (
+            {([["FIXED", "Chọn trò cụ thể", "Trẻ chơi đúng bộ trò cô chọn."], ["ADAPTIVE", "Theo năng lực từng trẻ", "Tự chọn độ khó phù hợp từng trẻ."]] as const).map(([value, label, hint]) => (
               <label key={value} className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border px-3 py-2 text-sm ${mode === value ? "border-leaf bg-leaf-soft" : "border-line bg-white"}`}>
                 <input type="radio" name="assignment-mode" value={value} checked={mode === value} onChange={() => edit({ mode: value, overrides: {} })} className="mt-1 accent-leaf" />
                 <span><span className="block font-semibold">{label}</span><span className="block text-xs text-ink-soft">{hint}</span></span>
@@ -218,7 +231,7 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialActiv
           <div>
             <label className="asset-label" htmlFor="assignment-opens">Ngày mở bài</label>
             <input id="assignment-opens" type="date" className="asset-input mt-1" min={today} value={opensOn} onChange={(event) => edit({ opensOn: event.target.value || today })} />
-            <p className="mt-1 text-sm text-ink-soft">{opensOn === today ? "Mở ngay sau khi giao." : "Mở từ đầu ngày theo giờ Việt Nam."}</p>
+            <p className="mt-1 text-xs text-ink-soft">{opensOn === today ? "Mở ngay khi giao." : "Mở từ 00:00 ngày đã chọn."}</p>
           </div>
           <div>
             <label className="flex min-h-8 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="accent-leaf" checked={hasDeadline} onChange={(event) => edit({ hasDeadline: event.target.checked })} /> Có hạn chơi</label>
@@ -230,7 +243,7 @@ function AssignmentForm({ api, libraryApi, classroom, initialChild, initialActiv
         </div>
         {peopleProblem && <p role="status" className="mt-4 rounded-xl bg-sun-soft p-3 text-sm text-ink">{peopleProblem}</p>}
       </Panel>}
-      {step === 1 && adaptive && <Panel title="Chọn hoạt động" description={`Chọn tối đa ${MAX_GAMES} hoạt động. Mỗi bé nhận một phiên bản của từng hoạt động, đúng nhóm tuổi và độ khó mục tiêu của bé. Thiếu bản đúng độ khó thì cô chọn bản khác hoặc không giao cho bé đó.`}>
+      {step === 1 && adaptive && <Panel title="Chọn hoạt động" description={`Tối đa ${MAX_GAMES} hoạt động. Hệ thống tự chọn phiên bản đúng độ khó ở bước sau.`}>
         {activities.error && <ErrorBanner message={activities.error} onRetry={activities.reload} />}
         {!activities.data && !activities.error && <p role="status">Đang tải hoạt động…</p>}
         {activities.data && <ActivityPicker activities={activities.data} selected={activityIds} onChange={(value) => edit({ activityIds: value, overrides: {} })} />}
@@ -299,7 +312,7 @@ function GamePicker({ libraryApi, ageGroup, selected, onChange }: { libraryApi: 
     else if (selected.length < MAX_GAMES) onChange([...selected, game]);
   }
   return (
-    <Panel title="Chọn trò chơi" description={`Trò dành cho trẻ ${ageGroup.minAge}–${ageGroup.maxAge} tuổi. Chọn tối đa ${MAX_GAMES} trò.`}>
+    <Panel title="Chọn trò chơi" description={`Nhóm ${ageGroup.minAge}–${ageGroup.maxAge} tuổi · tối đa ${MAX_GAMES} trò.`}>
       {selected.length > 0 && (
         <ol className="mb-4 grid gap-2">
           {selected.map((game, index) => (
@@ -316,8 +329,8 @@ function GamePicker({ libraryApi, ageGroup, selected, onChange }: { libraryApi: 
           ))}
         </ol>
       )}
-      <label className="asset-label" htmlFor="game-search">Tìm trò chơi</label>
-      <input id="game-search" type="search" className="asset-input mt-1" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm theo tên trò…" />
+      <label className="sr-only" htmlFor="game-search">Tìm trò chơi</label>
+      <input id="game-search" type="search" className="asset-input" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm theo tên trò…" />
       {results.error && <ErrorBanner message={results.error} onRetry={results.reload} />}
       {results.loading && !results.data && <p role="status" className="mt-3 text-sm text-ink-soft">Đang tải kho trò chơi…</p>}
       {results.data?.items.length === 0 && <p className="mt-3 text-sm text-ink-soft">Không có trò phù hợp.</p>}

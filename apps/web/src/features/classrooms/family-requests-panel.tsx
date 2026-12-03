@@ -18,6 +18,10 @@ const inviteStates = {
   USED_UP: { label: "Đã dùng hết", tone: "amber" },
 } as const;
 
+function displayClassName(name: string) {
+  return /^lớp\s/i.test(name.trim()) ? name.trim() : `Lớp ${name.trim()}`;
+}
+
 /** Link a guardian opens; the code is also typed by hand from a printed note. */
 function inviteLink(code: string) {
   return `${window.location.origin}/family/join?code=${encodeURIComponent(code)}`;
@@ -37,7 +41,6 @@ export function FamilyRequestsPanel({ api, classId, className, canEdit }: { api:
       <div className="min-w-0 space-y-6">
         <Panel
           title="Yêu cầu vào lớp"
-          description="Phụ huynh dùng lời mời để xin cho con vào lớp. Duyệt thì trẻ vào lớp ngay và lớp được xem kết quả chơi theo phần phụ huynh đã đồng ý."
           actions={pending.length ? (
             <div className="flex flex-wrap items-center gap-2">
               <StatusPill tone="amber">{pending.length} chờ duyệt</StatusPill>
@@ -83,8 +86,8 @@ export function FamilyRequestsPanel({ api, classId, className, canEdit }: { api:
       <aside className="space-y-6">
         <Panel
           title="Lời mời phụ huynh"
-          description="Mỗi lời mời có hạn dùng và số lượt. Mã chỉ hiện một lần khi tạo."
-          actions={canEdit ? <button type="button" className="asset-button-primary" onClick={() => setCreating(true)}>Tạo lời mời</button> : undefined}
+          description="Mã mời chỉ hiện một lần khi tạo."
+          actions={canEdit ? <button type="button" className="asset-button-primary" onClick={() => setCreating(true)}>+ Tạo lời mời</button> : undefined}
         >
           {invites.error && <ErrorBanner message={invites.error} onRetry={invites.reload} />}
           {invites.data?.length === 0 && <p className="text-sm text-ink-soft">Chưa có lời mời nào.</p>}
@@ -98,10 +101,10 @@ export function FamilyRequestsPanel({ api, classId, className, canEdit }: { api:
         </Panel>
       </aside>
       {batch && <ClassroomBatchDialog
-        title={`Duyệt yêu cầu vào lớp ${className}`}
+        title={`Duyệt yêu cầu vào ${displayClassName(className)}`}
         action="Duyệt"
         people={batch}
-        description="Chọn các yêu cầu đúng nhóm tuổi đã được phụ huynh xác nhận. Yêu cầu khác nhóm tuổi được xem riêng."
+        description="Chỉ duyệt các yêu cầu đúng nhóm tuổi."
         onClose={() => setBatch(null)}
         onConfirm={async (ids) => {
           const result = await api.approveJoinRequests(classId, ids);
@@ -158,8 +161,7 @@ function JoinRequestRow({ api, classId, request, canEdit, onDecided }: { api: Cl
           <p className="mt-1 break-words text-sm text-ink">
             {relationshipLabels[request.relationship]}: {request.guardianName} <span className="text-ink-soft">({request.guardianEmail})</span>
           </p>
-          <p className="mt-1 text-xs text-ink-soft">Đã đồng ý chia sẻ hồ sơ, kết quả chơi và đánh giá với lớp ({request.consentVersion}).</p>
-          {!request.ageMatches && <p className="mt-2"><StatusPill tone="amber">Tuổi của trẻ chưa đúng nhóm tuổi của lớp</StatusPill></p>}
+          {!request.ageMatches && <p className="mt-2"><StatusPill tone="amber">Khác nhóm tuổi lớp</StatusPill></p>}
         </div>
       </div>
       {error && <p role="alert" className="asset-error mt-3">{error}</p>}
@@ -239,15 +241,15 @@ function CreateInviteDialog({ api, classId, className, onClose, onCreated }: { a
     }
   }
   return (
-    <Dialog title={issued ? "Lời mời đã sẵn sàng" : `Mời phụ huynh vào lớp ${className}`} onClose={onClose}>
+    <Dialog title={issued ? "Lời mời đã sẵn sàng" : `Mời phụ huynh vào ${displayClassName(className)}`} onClose={onClose}>
       {issued ? (
         <div>
           <div className="print-card rounded-2xl border-2 border-dashed border-leaf/40 bg-leaf-soft p-5 text-center">
-            <p className="text-sm font-medium text-leaf">LumiKids · Lớp {className}</p>
+            <p className="text-sm font-medium text-leaf">LumiKids · {displayClassName(className)}</p>
             <p className="mt-3 select-all font-mono text-3xl font-bold tracking-[0.14em] text-ink">{issued.code}</p>
-            <p className="mt-3 text-xs leading-5 text-ink-soft">Phụ huynh đăng nhập → “Vào lớp” → nhập mã. Hết hạn {formatDateTime(issued.invite.expiresAt)}.</p>
+            <p className="mt-3 text-xs leading-5 text-ink-soft">Đăng nhập → “Vào lớp” → nhập mã · Hết hạn {formatDateTime(issued.invite.expiresAt)}</p>
           </div>
-          <p className="mt-4 text-sm leading-6 text-[#8a5a00]">Mã chỉ hiện một lần. Sao chép đường dẫn hoặc in thẻ trước khi đóng.</p>
+          <p className="mt-3 text-xs leading-5 text-[#8a5a00]">Mã chỉ hiện một lần. Sao chép hoặc in trước khi đóng.</p>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             <button type="button" className="asset-button-secondary" onClick={() => void copy(inviteLink(issued.code))}>{copied ? "Đã sao chép" : "Sao chép đường dẫn"}</button>
             <button type="button" className="asset-button-secondary" onClick={() => window.print()}>In thẻ</button>
@@ -272,7 +274,7 @@ function CreateInviteDialog({ api, classId, className, onClose, onCreated }: { a
               <input id="invite-uses" type="number" min={1} max={200} className="asset-input mt-1" value={uses} onChange={(event) => setUses(Number(event.target.value))} disabled={busy} />
             </div>
           </div>
-          <p className="text-xs leading-5 text-ink-soft">Mỗi phụ huynh gửi yêu cầu dùng một lượt. Bạn vẫn duyệt từng trẻ trước khi trẻ vào lớp.</p>
+          <p className="text-xs leading-5 text-ink-soft">Giáo viên duyệt từng yêu cầu trước khi trẻ vào lớp.</p>
           {error && <p role="alert" className="asset-error">{error}</p>}
           <div className="flex justify-end gap-2">
             <button type="button" className="asset-button-secondary" onClick={onClose} disabled={busy}>Hủy</button>

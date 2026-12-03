@@ -10,6 +10,10 @@ import { formatDateTime } from "./format";
  * Issue a new login code: confirm (the old code stops working and the child is signed out everywhere),
  * then show the code once, large enough to read out, with a printable card. Closing forgets it.
  */
+function displayClassName(name: string) {
+  return /^lớp\s/i.test(name.trim()) ? name.trim() : `Lớp ${name.trim()}`;
+}
+
 export function LoginCodeDialog({
   api,
   classId,
@@ -53,15 +57,15 @@ export function LoginCodeDialog({
       {issued ? (
         <div>
           <div className="print-card rounded-2xl border-2 border-dashed border-leaf/40 bg-leaf-soft p-5 text-center">
-            <p className="text-sm font-medium text-leaf">LumiKids · {className ? `Lớp ${className}` : "Ở nhà"}</p>
+            <p className="text-sm font-medium text-leaf">LumiKids · {className ? displayClassName(className) : "Ở nhà"}</p>
             <p className="mt-1 break-words text-lg font-bold text-ink">{child.fullName}</p>
             <p className="mt-4 select-all font-mono text-4xl font-bold tracking-[0.18em] text-ink" aria-label={`Mã ${issued.code.split("").join(" ")}`}>
               {issued.code}
             </p>
-            <p className="mt-4 text-xs text-ink-soft">Vào trang Đăng nhập → “Bé vào chơi” → nhập mã.</p>
+            <p className="mt-4 text-xs text-ink-soft">Đăng nhập → “Bé vào chơi” → nhập mã</p>
           </div>
-          <p className="mt-4 text-sm leading-6 text-[#8a5a00]">
-            Mã chỉ hiện một lần. Hãy đọc cho bé, ghi lại hoặc in thẻ trước khi đóng. Nếu quên, cấp mã mới.
+          <p className="mt-3 text-xs leading-5 text-[#8a5a00]">
+            Mã chỉ hiện một lần. Ghi lại hoặc in thẻ trước khi đóng.
           </p>
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" className="asset-button-secondary" onClick={() => window.print()}>In thẻ</button>
