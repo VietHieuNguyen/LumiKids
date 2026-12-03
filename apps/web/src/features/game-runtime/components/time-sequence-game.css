@@ -1,4 +1,4 @@
-.time-game { display: flex; flex-direction: column; justify-content: center; min-height: var(--scene-height, 720px); width: min(1120px, 100%); margin: auto; padding: clamp(12px, 2vw, 28px); color: #294f3e; }
+.time-game { display: flex; flex-direction: column; justify-content: center; flex: 1; min-height: 100%; width: min(1120px, 100%); margin: auto; padding: clamp(12px, 2vw, 28px); color: #294f3e; }
 .time-progress { width: fit-content; margin: 0 auto 24px; padding: 9px 24px; border: 2px solid #fff; border-radius: 30px; background: #fffde4da; font-weight: 800; }
 .time-stage { display: flex; flex-direction: column; align-items: center; gap: 24px; }
 .time-board { position: relative; width: 100%; padding: 24px 18px 32px; background: #fffdf76b; border: 2px solid #fff8; border-radius: 32px; }

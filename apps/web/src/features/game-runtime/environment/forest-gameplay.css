@@ -1,6 +1,8 @@
 /* One forest across authoring, review, demos and play. Scoped to the shared runtime. */
 .game-picture-only:has(> .game-forest-scene) {
-  --scene-height: clamp(720px, calc(100dvh - 155px), 940px);
+  --scene-height: clamp(640px, calc(100dvh - 155px), 900px);
+  display: flex;
+  flex-direction: column;
   font-family: var(--font-lumi), sans-serif;
   border-color: #fffaf0;
   background: #dcebc8;
@@ -8,20 +10,61 @@
 }
 .game-picture-only > .game-forest-scene {
   position: relative; isolation: isolate;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: var(--scene-height);
   background: #c6e9e5 var(--game-scene) center / cover no-repeat;
 }
 .game-forest-scene > .game-forest-canvas {
   position: absolute; inset: 0; width: 100%; height: 100%;
   z-index: 0; pointer-events: none;
 }
-.game-forest-scene > fieldset { position: relative; z-index: 1; padding: 0; border: 0; }
-.game-picture-only .game-forest-scene :is(.classification-stage, .play-board) { background: transparent; }
+.game-forest-scene > fieldset {
+  position: relative; z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+.game-picture-only .game-forest-scene :is(.classification-stage, .play-board) {
+  background: transparent;
+  flex: 1;
+  width: 100%;
+  height: auto;
+  min-height: var(--scene-height);
+}
 /* Reserve a clear woodland floor for large animals, separate from the flower and prop clusters. */
 .game-picture-only .game-forest-scene .scene-play-area {
   inset: 28px clamp(14px, 14%, 200px) max(230px, 33%);
 }
-.game-picture-only.is-expanded:has(> .game-forest-scene) { --scene-height: max(720px, calc(100dvh - 70px)); }
+.game-picture-only.is-expanded:has(> .game-forest-scene) {
+  --scene-height: calc(100dvh - 70px);
+  height: 100dvh;
+}
+.game-picture-only.is-expanded > .game-forest-scene {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.game-picture-only.is-expanded .game-forest-scene :is(.classification-stage, .play-board) {
+  min-height: 100%;
+}
+/* Interactive full-board games render their own controls and mascot feedback; hide the stray bottom pill. */
+:is(
+  .game-runtime-non_standard_measurement,
+  .game-runtime-clock_time,
+  .game-runtime-shape_recognition,
+  .game-runtime-time_sequence,
+  .game-runtime-spatial_position
+) > [data-feedback] {
+  display: none;
+}
 .game-picture-only:has(> .game-forest-scene) > header {
+  flex-shrink: 0;
   background: linear-gradient(90deg, #edf7e8, #fffcf0);
   color: #476951;
 }
