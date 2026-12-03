@@ -19,10 +19,7 @@ export function QuantityOptionsForm({
       ),
     });
   return (
-    <div className="space-y-4 rounded-2xl border border-line bg-cream p-4">
-      <p className="text-sm font-semibold">
-        Chuẩn 15 · Chỉ số 42 · Trong phạm vi mười
-      </p>
+    <div className="mt-5 space-y-4 rounded-2xl border border-line bg-cream p-4">
       <div className="flex gap-3">
         {(
           [

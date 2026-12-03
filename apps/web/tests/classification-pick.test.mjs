@@ -66,7 +66,7 @@ test("the form renders checkboxes per animal with suggested environments marked"
       showErrors: true,
     }),
   );
-  assert.match(html, /Nơi sống đúng \(tích 1 hoặc nhiều đáp án\)/);
+  assert.match(html, /Nơi sống đúng/);
   assert.equal(html.match(/type="checkbox"/g)?.length, 2);
   assert.equal(html.match(/data-suggested="true"/g)?.length, 2);
   assert.match(html, /Đã chọn 2/);

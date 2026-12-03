@@ -79,9 +79,6 @@ export function ClassificationPickOptionsForm({
   return (
     <div className="mt-6">
       <p className="text-base font-semibold">2. Con vật và nơi sống</p>
-      <p className="mt-1 text-xs leading-5 text-ink-soft">
-        Chọn con vật rồi tích một hoặc nhiều môi trường đúng (ví dụ con ếch có thể chọn cả Dưới nước và Trên cạn). Khi bé thả vào bất kỳ môi trường nào đã tích đều tính đúng. Không dùng AI.
-      </p>
       <ol className="mt-3 grid gap-3">
         {value.map((row, index) => {
           const animal = animals.find((entry) => entry.id === row.animalAssetId);
@@ -120,7 +117,7 @@ export function ClassificationPickOptionsForm({
               </div>
               <fieldset>
                 <legend className="text-xs font-medium text-ink-soft">
-                  Nơi sống đúng (tích 1 hoặc nhiều đáp án)
+                  Nơi sống đúng
                   {row.environmentAssetIds.length > 0 && (
                     <span className="ml-1.5 font-semibold text-leaf">
                       · Đã chọn {row.environmentAssetIds.length}

@@ -24,7 +24,6 @@ export function clockTimesFromText(texts: readonly string[]): { times: ClockTime
 export function ClockOptionsForm({ value, onChange, showErrors = false }: { value: string[]; onChange: (value: string[]) => void; showErrors?: boolean }) {
   return <fieldset className="mt-6">
     <legend className="text-base font-semibold">2. Giờ của từng câu</legend>
-    <p className="mt-1 text-xs leading-5 text-ink-soft">Mỗi ô là một câu. Bé quay cả kim giờ và kim phút. Độ khó chọn sau khi chơi thử.</p>
     <ol className="mt-3 space-y-3">
       {value.map((text, index) => {
         const error = showErrors || text.trim() ? clockTimeError(value, index) : null;

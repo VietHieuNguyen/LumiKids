@@ -106,10 +106,6 @@ export function MatchingPickOptionsForm({
             )}
           </div>
         </div>
-        <p className="mt-1 text-xs leading-5 text-ink-soft">
-          Chỉ hiển thị học liệu đã có sẵn đúng 1 ảnh bóng trong kho ({assets.length} học liệu).
-          Chỉ cần chọn con vật, đáp án bóng tự động ghép. Không dùng AI.
-        </p>
 
         <input
           type="search"
@@ -193,9 +189,6 @@ export function MatchingPickOptionsForm({
                   </span>
                   <span className="line-clamp-2 text-xs font-semibold leading-tight text-ink">
                     {asset.name}
-                  </span>
-                  <span className="rounded-full bg-cream px-2 py-0.5 text-[10px] font-medium text-ink-soft">
-                    Có bóng
                   </span>
                 </button>
               );

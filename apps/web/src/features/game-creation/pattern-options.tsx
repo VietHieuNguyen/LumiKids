@@ -64,7 +64,6 @@ export function PatternOptions({
             </option>
           ))}
         </select>
-        <span className="text-xs text-ink-soft">Cần ít nhất 5 dãy để chấm Chỉ số 46.</span>
       </label>
     </div>
   );
