@@ -31,12 +31,12 @@ export function PlayHistoryTable({ data, loading, page, onPage }: { data: PlayHi
         <table className="w-full table-fixed text-left text-sm">
           <thead className="border-b border-line text-ink-soft">
             <tr>
-              <th className="px-4 py-2 font-medium sm:px-2">Trò chơi</th>
-              <th className="px-2 py-2 font-medium">Bắt đầu</th>
-              <th className="px-2 py-2 font-medium">Thời gian tương tác</th>
-              <th className="px-2 py-2 text-right font-medium">Số lần chọn</th>
-              <th className="px-2 py-2 font-medium">Kết quả</th>
-              <th className="px-2 py-2 font-medium">Điểm · mức · nhận xét</th>
+              <th className="w-[22%] px-3 py-2 font-medium sm:px-2">Trò chơi</th>
+              <th className="w-[14%] px-2 py-2 font-medium">Bắt đầu</th>
+              <th className="w-[10%] px-2 py-2 font-medium">Thời gian</th>
+              <th className="w-[8%] px-2 py-2 text-right font-medium">Chọn</th>
+              <th className="w-[12%] px-2 py-2 font-medium">Kết quả</th>
+              <th className="w-[34%] px-2 py-2 font-medium">Điểm · chi tiết</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
