@@ -9,15 +9,44 @@ import { difficultyLabels, gameTypeLabels } from "../game-library/labels";
 const levelText = (level: Recommendation["level"]) =>
   level === "LEVEL_0" ? "Chưa đủ dữ liệu" : `Mức ${level.replace("LEVEL_", "")}`;
 
+function splitReasonLines(reason: string): string[] {
+  return reason
+    .split(/(?<=\.)\s+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
 function RecommendationReason({ reason }: { reason: string }) {
   const [expanded, setExpanded] = useState(false);
   const long = reason.length > 150;
-  return <div className="text-sm leading-6 text-ink-soft [overflow-wrap:anywhere]">
-    <p>{long && !expanded ? `${reason.slice(0, 150).trimEnd()}…` : reason}</p>
-    {long && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="min-h-11 font-semibold text-leaf underline underline-offset-4">
-      {expanded ? "Thu gọn" : "Xem thêm"}
-    </button>}
-  </div>;
+  const shown = long && !expanded ? `${reason.slice(0, 150).trimEnd()}…` : reason;
+  const lines = splitReasonLines(shown);
+  return (
+    <div className="space-y-1 text-xs leading-5 text-ink-soft [overflow-wrap:anywhere]">
+      {lines.length > 1 ? (
+        <ul className="space-y-1">
+          {lines.map((line, index) => (
+            <li key={index} className="flex items-start gap-1.5">
+              <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-leaf/50" />
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>{shown}</p>
+      )}
+      {long && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+          className="min-h-8 font-semibold text-leaf underline underline-offset-4"
+        >
+          {expanded ? "Thu gọn" : "Xem thêm"}
+        </button>
+      )}
+    </div>
+  );
 }
 
 const DIFFICULTY_PILLS = {
