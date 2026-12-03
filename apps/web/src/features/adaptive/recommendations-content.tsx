@@ -20,27 +20,64 @@ function RecommendationReason({ reason }: { reason: string }) {
   </div>;
 }
 
+const DIFFICULTY_PILLS = {
+  EASY: { label: "Dễ", className: "bg-[#e7f4ea] text-[#1f5132]" },
+  MEDIUM: { label: "Trung bình", className: "bg-[#fbf2d8] text-[#7c5d14]" },
+  HARD: { label: "Khó", className: "bg-[#fbe8e5] text-[#9a342a]" },
+} as const;
+
+function compactReason(reason: string): string {
+  const colon = reason.indexOf(": ");
+  return colon >= 0 ? reason.slice(colon + 2) : reason;
+}
+
 export function AdaptiveTargets({ targets }: { targets: AdaptiveTarget[] }) {
   if (!targets.length) return null;
-  return <section aria-label="Độ khó gợi ý theo chỉ số" className="rounded-2xl border border-line bg-cream p-4">
-    <h3 className="text-sm font-semibold text-ink">Độ khó gợi ý theo chỉ số</h3>
-    <p className="mt-1 text-xs leading-5 text-ink-soft">Dựa trên các lượt chơi gần đây; người lớn chọn trò trước khi trẻ chơi.</p>
-    <ul className="mt-3 grid gap-3 md:grid-cols-2">
-      {targets.map((target) => {
-        const change = target.decision === "RAISE" ? "↑ Đã tăng" : "↓ Đã giảm";
-        const date = target.changedAt ? ` ngày ${formatDate(target.changedAt).slice(0, 5)}` : "";
-        return <li key={target.criterionCode} className="min-w-0 rounded-xl border border-line bg-paper p-3 text-xs leading-5 [overflow-wrap:anywhere]">
-          <p className="font-semibold text-ink">Chỉ số {target.criterionCode} · Độ khó gợi ý: {difficultyLabels[target.targetDifficulty]}</p>
-          <p className="mt-1 text-ink-soft">
-            {target.decision === "INITIAL" ? `Bắt đầu ở mức ${difficultyLabels[target.targetDifficulty]}` :
-              target.decision === "KEEP" ? "Giữ nguyên độ khó" :
-                `${change}${target.previousDifficulty ? ` từ ${difficultyLabels[target.previousDifficulty]}` : ""}${date}`}
-          </p>
-          <p className="mt-1 text-ink-soft">{target.reason}</p>
-        </li>;
-      })}
-    </ul>
-  </section>;
+  return (
+    <section aria-label="Độ khó gợi ý theo chỉ số" className="rounded-2xl border border-line bg-cream/60 p-4">
+      <h3 className="text-sm font-bold text-ink">Độ khó gợi ý theo chỉ số</h3>
+      <ul className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        {targets.map((target) => {
+          const pill = DIFFICULTY_PILLS[target.targetDifficulty];
+          const arrow = target.decision === "RAISE" ? "↑" : target.decision === "LOWER" ? "↓" : null;
+          const date = target.changedAt ? formatDate(target.changedAt).slice(0, 5) : "";
+          const trendTitle =
+            target.decision === "RAISE"
+              ? `Tăng từ ${target.previousDifficulty ? difficultyLabels[target.previousDifficulty] : ""} ${date}`.trim()
+              : target.decision === "LOWER"
+                ? `Giảm từ ${target.previousDifficulty ? difficultyLabels[target.previousDifficulty] : ""} ${date}`.trim()
+                : target.reason;
+          return (
+            <li
+              key={target.criterionCode}
+              title={target.reason}
+              className="flex min-w-0 flex-col gap-1 rounded-xl border border-line bg-paper px-3 py-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-ink">CS {target.criterionCode}</span>
+                <div className="flex items-center gap-1.5">
+                  {arrow && (
+                    <span
+                      title={trendTitle}
+                      className={`text-xs font-bold ${target.decision === "RAISE" ? "text-leaf" : "text-[#9a5c14]"}`}
+                    >
+                      {arrow}{date ? ` ${date}` : ""}
+                    </span>
+                  )}
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${pill.className}`}>
+                    {pill.label}
+                  </span>
+                </div>
+              </div>
+              <p className="truncate text-[11px] text-ink-soft">
+                {compactReason(target.reason)}
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 }
 
 export function RecommendationsContent({ data, action, actionAll, audience = "teacher", loading = false, error = "", onRetry }: {

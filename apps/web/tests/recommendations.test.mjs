@@ -77,17 +77,20 @@ test("loading and error with retry replace stale recommendations", () => {
   assert.doesNotMatch(error, /Sắp xếp theo quy tắc/);
 });
 
-test("each adaptive decision shows the target, previous difficulty, date and reason", () => {
+test("each adaptive decision shows compact criterion code, difficulty pill, trend arrow and reason", () => {
   const target = { criterionCode: "42", targetDifficulty: "MEDIUM", decision: "RAISE", previousDifficulty: "EASY", changedAt: "2026-11-30T10:00:00.000Z", reason: "Ba phiên gần đây phù hợp để tăng độ khó.", evidenceSessionIds: [] };
   const renderTarget = (changes) => render({ ...base, recommendations: [], targets: [{ ...target, ...changes }] });
-  assert.match(renderTarget({}), /Độ khó gợi ý: Trung bình/);
-  assert.match(renderTarget({}), /↑ Đã tăng từ Dễ ngày 30\/11/);
-  assert.match(renderTarget({}), /Ba phiên gần đây phù hợp/);
-  assert.match(renderTarget({ decision: "LOWER", previousDifficulty: "MEDIUM", targetDifficulty: "EASY" }), /↓ Đã giảm từ Trung bình ngày 30\/11/);
+  const raised = renderTarget({});
+  assert.match(raised, /CS 42/);
+  assert.match(raised, /Trung bình/);
+  assert.match(raised, /↑ 30\/11/);
+  assert.match(raised, /Ba phiên gần đây phù hợp/);
+  assert.match(renderTarget({ decision: "LOWER", previousDifficulty: "MEDIUM", targetDifficulty: "EASY" }), /↓ 30\/11/);
   const initial = renderTarget({ decision: "INITIAL", previousDifficulty: null, changedAt: null, targetDifficulty: "EASY" });
-  assert.match(initial, /Bắt đầu ở mức Dễ/);
-  assert.doesNotMatch(initial, /Đã tăng|Đã giảm|ngày 30/);
-  assert.match(renderTarget({ decision: "KEEP", previousDifficulty: null, changedAt: null }), /Giữ nguyên độ khó/);
+  assert.match(initial, /Dễ/);
+  assert.doesNotMatch(initial, /↑|↓|30\/11/);
+  const kept = renderTarget({ decision: "KEEP", previousDifficulty: null, changedAt: null, reason: "Giữ độ khó Trung bình: 2 phiên gần nhất trung bình 95%." });
+  assert.match(kept, /2 phiên gần nhất trung bình 95%/);
 });
 
 test("long reasons start condensed with an accessible expand action", () => {
