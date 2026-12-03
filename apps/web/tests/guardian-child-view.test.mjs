@@ -7,6 +7,7 @@ import {
   CatalogPagination,
   GUARDIAN_CATALOG_PAGE_SIZE,
   GUARDIAN_GAME_CATEGORIES,
+  groupGamesByType,
   guardianCatalogParams,
 } from "../src/features/family/guardian-catalog-pagination.tsx";
 import {
@@ -148,6 +149,15 @@ test("guardianCatalogParams builds server-side paginated search params and Catal
   assert.equal(params.get("difficulty"), "MEDIUM");
   assert.equal(params.get("search"), "hình khối");
   assert.equal(GUARDIAN_GAME_CATEGORIES.length, 11);
+  const shelves = groupGamesByType([
+    { id: "1", gameType: "COUNTING" },
+    { id: "2", gameType: "SHAPE_RECOGNITION" },
+    { id: "3", gameType: "COUNTING" },
+  ]);
+  assert.equal(shelves.length, 2);
+  assert.equal(shelves[0].type, "COUNTING");
+  assert.equal(shelves[0].games.length, 2);
+  assert.equal(shelves[1].meta.label, "Hình khối");
 
   const familyParams = guardianCatalogParams({ scope: "FAMILY", page: 0 });
   assert.equal(familyParams.get("page"), "1");

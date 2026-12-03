@@ -19,16 +19,17 @@ import { GameSymbol } from "../game-runtime/components/game-symbol";
 import type { FamilyApi } from "./api";
 import {
   CatalogPagination,
-  GAME_CATEGORY_BY_TYPE,
+  GAME_TONE_STYLES,
   GUARDIAN_CATALOG_PAGE_SIZE,
-  GUARDIAN_GAME_CATEGORIES,
+  GUARDIAN_GAME_GROUPS,
+  groupGamesByType,
   guardianCatalogParams,
 } from "./guardian-catalog-pagination";
 
 const DIFFICULTY_STYLES: Record<GameDifficulty, { label: string; className: string }> = {
-  EASY: { label: "Dễ", className: "bg-[#dff3e4] text-[#185c34]" },
-  MEDIUM: { label: "Vừa", className: "bg-[#fef0c7] text-[#8a5a00]" },
-  HARD: { label: "Khó", className: "bg-[#fde2df] text-[#a32c22]" },
+  EASY: { label: "Dễ", className: "bg-[#e7f4ea] text-[#1f5132]" },
+  MEDIUM: { label: "Vừa", className: "bg-[#fbf2d8] text-[#7c5d14]" },
+  HARD: { label: "Khó", className: "bg-[#fbe8e5] text-[#9a342a]" },
 };
 
 const FILTER_OPTIONS: { value: "" | GameDifficulty; label: string }[] = [
@@ -38,15 +39,7 @@ const FILTER_OPTIONS: { value: "" | GameDifficulty; label: string }[] = [
   { value: "HARD", label: "Khó" },
 ];
 
-function GameCover({
-  game,
-  library,
-  accent,
-}: {
-  game: SavedGame;
-  library: GameLibraryApi;
-  accent: string;
-}) {
+function GameCover({ game, library }: { game: SavedGame; library: GameLibraryApi }) {
   const assetId = game.coverAssetIds[0] ?? null;
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -76,15 +69,12 @@ function GameCover({
         loading="lazy"
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
-        className="h-full w-full object-contain p-2.5 transition duration-200 group-hover:scale-105"
+        className="h-full w-full object-contain p-3 transition duration-200 group-hover:scale-105"
       />
     );
   }
   return (
-    <span
-      className="grid h-12 w-12 place-items-center rounded-2xl bg-white/90 shadow-sm"
-      style={{ color: accent }}
-    >
+    <span className="grid h-12 w-12 place-items-center rounded-xl bg-white text-leaf">
       <GameSymbol type={game.gameType} />
     </span>
   );
@@ -92,9 +82,9 @@ function GameCover({
 
 /**
  * Kho trò chơi cho phụ huynh:
- * - Chia trò chơi theo loại với bảng màu tươi sáng, trực quan, ít chữ.
- * - Bài giáo viên giao hiển thị gọn (bài đã hoàn thành 100% tự thu gọn 1 dòng).
- * - Bấm 1 chạm để mở cho con chơi ngay.
+ * - Bài cô giao thu gọn mặc định, bấm "Xem" để mở danh sách trò bên dưới.
+ * - Thanh lọc 1 dòng gọn gàng (Loại trò chơi · Độ khó · Tìm kiếm).
+ * - Trò chơi được chia theo từng nhóm loại rõ ràng, ít chữ, dễ nhìn.
  */
 export function GuardianGameCatalog({
   child,
@@ -123,7 +113,10 @@ export function GuardianGameCatalog({
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [expandedDoneIds, setExpandedDoneIds] = useState<Record<string, boolean>>({});
+  // All teacher assignments start collapsed; only open when user clicks "Xem" (or via ?assignment=...).
+  const [expandedAssignments, setExpandedAssignments] = useState<Record<string, boolean>>(() =>
+    highlightAssignmentId ? { [highlightAssignmentId]: true } : {},
+  );
   const [launchingId, setLaunchingId] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -153,7 +146,6 @@ export function GuardianGameCatalog({
     `guardian-catalog:${group?.ageGroupId ?? ""}:${gameType}:${difficulty}:${debouncedSearch}:${page}`,
   );
 
-  // Separate teacher assignments from guardian picks.
   const teacherAssignments = activities.filter((a) => a.source === "TEACHER" && a.state === "OPEN");
   const openAssignments = activities.filter((a) => a.source !== "TEACHER" && a.state === "OPEN");
   const openByVersion = new Map<string, string>();
@@ -165,6 +157,7 @@ export function GuardianGameCatalog({
 
   const visibleGames = games.data?.items ?? [];
   const pagination = games.data?.pagination;
+  const shelves = groupGamesByType(visibleGames);
 
   async function playNow(game: SavedGame) {
     if (launchingId) return;
@@ -205,80 +198,115 @@ export function GuardianGameCatalog({
 
   const needsCode = !child.currentClass && !child.loginCodeIssuedAt;
 
+  function renderGameCard(game: SavedGame) {
+    const isOpen = openByVersion.has(game.versionId);
+    const isBusy = launchingId === game.versionId;
+    const diff = DIFFICULTY_STYLES[game.difficulty];
+    return (
+      <li key={game.versionId}>
+        <button
+          type="button"
+          disabled={launchingId !== null}
+          onClick={() => void playNow(game)}
+          className="guardian-game-card group disabled:opacity-60"
+        >
+          <div className="guardian-game-stage">
+            <GameCover game={game} library={library} />
+            <span
+              className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${diff.className}`}
+            >
+              {diff.label}
+            </span>
+            {isOpen && (
+              <span className="absolute left-2 top-2 rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold text-white">
+                Đang mở
+              </span>
+            )}
+          </div>
+          <div className="flex flex-1 flex-col justify-between gap-2.5 p-3">
+            <p className="line-clamp-2 text-sm font-semibold leading-snug text-ink">{game.name}</p>
+            <span className="guardian-game-play">{isBusy ? "Đang mở…" : "▶ Chơi"}</span>
+          </div>
+        </button>
+      </li>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {needsCode && onOpenCode && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#f2d488] bg-[#fef7e0] px-4 py-2.5 text-xs font-medium text-[#7a5400]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#e6dec4] bg-[#fcfaf2] px-4 py-2.5 text-xs font-medium text-ink">
           <span>Cấp mã để lưu kết quả chơi của con.</span>
           <button
             type="button"
             onClick={onOpenCode}
-            className="rounded-full bg-[#c9870a] px-3 py-1 font-bold text-white"
+            className="rounded-full bg-leaf px-3 py-1 font-semibold text-white"
           >
             Cấp mã
           </button>
         </div>
       )}
 
-      {/* Teacher assignments — warm accent; 100%-completed ones collapse to 1 compact line */}
+      {/* Teacher assignments — all collapsed by default; click row or "Xem" to expand */}
       {teacherAssignments.length > 0 && (
-        <section aria-label="Bài giáo viên giao" className="guardian-assigned-card space-y-2.5">
+        <section aria-label="Bài giáo viên giao" className="guardian-assigned-card space-y-2">
           <div className="flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="inline-block h-2.5 w-2.5 rounded-full bg-[#e09218]"
-            />
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#c4841d]" />
             <h2 className="text-sm font-bold text-ink">
               Bài cô giao ({teacherAssignments.length})
             </h2>
           </div>
-          <ul className="space-y-2">
+          <ul className="space-y-1.5">
             {teacherAssignments.map((act) => {
               const highlighted = highlightAssignmentId === act.assignmentId;
               const completedCount = act.games.filter((g) => g.completed).length;
               const allDone = act.games.length > 0 && completedCount === act.games.length;
-              const expanded = !allDone || highlighted || Boolean(expandedDoneIds[act.assignmentId]);
+              const expanded = Boolean(expandedAssignments[act.assignmentId]);
               return (
                 <li
                   key={act.assignmentId}
                   className={`guardian-assigned-item ${highlighted ? "is-highlighted" : ""}`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    onClick={() =>
+                      setExpandedAssignments((prev) => ({
+                        ...prev,
+                        [act.assignmentId]: !expanded,
+                      }))
+                    }
+                    className="flex w-full flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-left transition hover:bg-cream/60"
+                  >
                     <div className="flex min-w-0 items-center gap-2">
-                      {allDone && (
-                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#dff3e4] text-[11px] font-bold text-[#185c34]">
-                          ✓
-                        </span>
-                      )}
-                      <p className="truncate text-sm font-bold text-ink">{act.title}</p>
-                      <span className="shrink-0 rounded-full bg-[#f4f6f1] px-2 py-0.5 text-[11px] font-semibold text-ink-soft">
+                      <span
+                        aria-hidden="true"
+                        className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                          allDone
+                            ? "bg-[#e7f4ea] text-[#1f5132]"
+                            : "bg-[#faf2df] text-[#91600c]"
+                        }`}
+                      >
+                        {allDone ? "✓" : "•"}
+                      </span>
+                      <span className="truncate text-sm font-semibold text-ink">{act.title}</span>
+                      <span className="shrink-0 rounded-full bg-cream px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ink-soft">
                         {completedCount}/{act.games.length}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-3">
                       {act.dueAt && !allDone && (
-                        <span className="text-[11px] font-medium text-[#9a6300]">
+                        <span className="text-[11px] text-ink-soft">
                           Hạn {formatDateTime(act.dueAt)}
                         </span>
                       )}
-                      {allDone && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedDoneIds((prev) => ({
-                              ...prev,
-                              [act.assignmentId]: !expanded,
-                            }))
-                          }
-                          className="text-xs font-semibold text-leaf hover:underline"
-                        >
-                          {expanded ? "Thu gọn" : "Xem"}
-                        </button>
-                      )}
+                      <span className="text-xs font-semibold text-leaf">
+                        {expanded ? "Ẩn ▴" : "Xem ▾"}
+                      </span>
                     </div>
-                  </div>
+                  </button>
                   {expanded && (
-                    <div className="mt-2.5 flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-2 border-t border-[#f0ece0] bg-[#fdfcf8] px-3.5 py-3">
                       {act.games.map((g) => (
                         <button
                           key={g.versionId}
@@ -287,10 +315,10 @@ export function GuardianGameCatalog({
                           onClick={() =>
                             router.push(`/child/games/${g.versionId}?assignmentId=${act.assignmentId}`)
                           }
-                          className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition disabled:opacity-50 ${
+                          className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
                             g.completed
-                              ? "border border-[#b8e4c9] bg-[#eef8f2] text-[#1c6f43] hover:bg-[#dff3e4]"
-                              : "bg-[#2c7a4b] text-white hover:bg-[#23653d]"
+                              ? "border border-[#cfe2d3] bg-[#edf6ef] text-[#245433] hover:bg-[#e1f0e4]"
+                              : "bg-leaf text-white hover:opacity-90"
                           }`}
                         >
                           <span>{g.completed ? "✓" : "▶"}</span>
@@ -306,100 +334,77 @@ export function GuardianGameCatalog({
         </section>
       )}
 
-      {/* Main colorful catalog frame */}
-      <section aria-label="Kho trò chơi" className="guardian-catalog-frame space-y-4">
-        {/* Category chips (11 game types with distinct pastel themes) */}
-        <div
-          className="flex flex-wrap items-center gap-2"
-          role="group"
-          aria-label="Lọc theo loại trò chơi"
-        >
-          <button
-            type="button"
-            aria-pressed={gameType === ""}
-            onClick={() => {
-              setGameType("");
-              setPage(1);
-            }}
-            className="guardian-type-chip"
-            style={
-              gameType === ""
-                ? { backgroundColor: "#20382b", borderColor: "#20382b", color: "#ffffff" }
-                : { backgroundColor: "#ffffff", borderColor: "#dfe2d9", color: "#20382b" }
-            }
-          >
-            Tất cả
-          </button>
-          {GUARDIAN_GAME_CATEGORIES.map((cat) => {
-            const active = gameType === cat.type;
-            return (
-              <button
-                key={cat.type}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  setGameType(active ? "" : cat.type);
-                  setPage(1);
-                }}
-                className="guardian-type-chip"
-                style={
-                  active
-                    ? { backgroundColor: cat.accent, borderColor: cat.accent, color: "#ffffff" }
-                    : { backgroundColor: cat.bg, borderColor: cat.border, color: cat.accent }
-                }
-              >
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: active ? "#ffffff" : cat.dot }}
-                />
-                {cat.label}
-              </button>
-            );
-          })}
-        </div>
+      {/* Clean, calm, shelf-organized Game Catalog */}
+      <section aria-label="Kho trò chơi" className="guardian-catalog-frame space-y-5">
+        {/* Single-row toolbar: Category dropdown + Difficulty pills + Search */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Loại trò chơi"
+              value={gameType}
+              onChange={(event) => {
+                setGameType(event.target.value as "" | GameType);
+                setPage(1);
+              }}
+              className="asset-input min-h-9 w-auto py-1.5 pr-8 text-xs font-semibold"
+            >
+              <option value="">Tất cả loại</option>
+              {GUARDIAN_GAME_GROUPS.map((grp) => (
+                <optgroup key={grp.label} label={grp.label}>
+                  {grp.items.map((item) => (
+                    <option key={item.type} value={item.type}>
+                      {item.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
 
-        {/* Compact difficulty + search bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-line/70 pt-3">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Độ khó">
-            {FILTER_OPTIONS.map((opt) => {
-              const active = difficulty === opt.value;
-              return (
-                <button
-                  key={opt.label}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    setDifficulty(opt.value);
-                    setPage(1);
-                  }}
-                  className={`min-h-8 rounded-full border px-3 text-xs font-semibold transition ${
-                    active
-                      ? "border-leaf bg-leaf text-paper"
-                      : "border-line bg-paper text-ink hover:border-leaf/50"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
+            <div
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-cream/60 p-1"
+              role="group"
+              aria-label="Độ khó"
+            >
+              {FILTER_OPTIONS.map((opt) => {
+                const active = difficulty === opt.value;
+                return (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setDifficulty(opt.value);
+                      setPage(1);
+                    }}
+                    className={`min-h-7 rounded-full px-3 text-xs font-semibold transition ${
+                      active
+                        ? "bg-leaf text-white"
+                        : "text-ink-soft hover:bg-white hover:text-ink"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
           <div className="flex w-full items-center gap-2 sm:w-auto">
             {pagination && (
-              <span className="shrink-0 text-xs font-semibold tabular-nums text-ink-soft">
+              <span className="shrink-0 text-xs font-medium tabular-nums text-ink-soft">
                 {pagination.total} trò
               </span>
             )}
             <input
               type="search"
               aria-label="Tìm trò chơi"
-              placeholder="Tìm…"
+              placeholder="Tìm trò chơi…"
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);
                 setPage(1);
               }}
-              className="asset-input min-h-9 w-full py-1.5 text-xs sm:w-48"
+              className="asset-input min-h-9 w-full py-1.5 text-xs sm:w-52"
             />
           </div>
         </div>
@@ -410,7 +415,7 @@ export function GuardianGameCatalog({
             {openAssignments.map((act) => (
               <span
                 key={act.assignmentId}
-                className="inline-flex items-center gap-1.5 rounded-full border border-leaf/30 bg-white px-2.5 py-0.5 text-xs font-medium text-ink"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-cream/50 px-2.5 py-0.5 text-xs font-medium text-ink"
               >
                 <span>{act.title}</span>
                 <button
@@ -432,87 +437,70 @@ export function GuardianGameCatalog({
         {games.error && <ErrorBanner message={games.error} onRetry={games.reload} />}
 
         {groups.data && !group && (
-          <p className="rounded-2xl bg-[#fef6dc] p-4 text-sm text-[#8a5a00]">
+          <p className="rounded-xl bg-[#fcfaf2] p-4 text-sm text-[#805309]">
             Chưa có trò chơi cho độ tuổi này.
           </p>
         )}
 
         {((groups.loading && !groups.data) || (group && games.loading && !games.data)) && (
-          <p role="status" className="py-6 text-center text-sm text-ink-soft">
+          <p role="status" className="py-8 text-center text-sm text-ink-soft">
             Đang tải…
           </p>
         )}
 
         {group && games.data && visibleGames.length === 0 && (
-          <p className="rounded-2xl border border-dashed border-line bg-white/70 p-6 text-center text-sm text-ink-soft">
+          <p className="rounded-xl border border-dashed border-line bg-cream/30 p-8 text-center text-sm text-ink-soft">
             Không có trò chơi phù hợp.
           </p>
         )}
 
         {visibleGames.length > 0 && (
           <>
-            <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
-              {visibleGames.map((game) => {
-                const isOpen = openByVersion.has(game.versionId);
-                const isBusy = launchingId === game.versionId;
-                const theme = GAME_CATEGORY_BY_TYPE[game.gameType];
-                const diff = DIFFICULTY_STYLES[game.difficulty];
-                return (
-                  <li key={game.versionId}>
-                    <button
-                      type="button"
-                      disabled={launchingId !== null}
-                      onClick={() => void playNow(game)}
-                      className="guardian-game-card group disabled:opacity-60"
-                      style={{ borderColor: theme.border }}
-                    >
-                      <div
-                        className="relative flex aspect-[16/10] w-full items-center justify-center"
-                        style={{ backgroundColor: theme.bg }}
-                      >
-                        <GameCover game={game} library={library} accent={theme.accent} />
-                        <span
-                          className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-bold ${diff.className}`}
-                        >
-                          {diff.label}
-                        </span>
-                        {isOpen && (
-                          <span className="absolute left-2 top-2 rounded-full bg-[#20382b] px-2 py-0.5 text-[10px] font-bold text-white">
-                            Đang mở
+            {gameType ? (
+              <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
+                {visibleGames.map((game) => renderGameCard(game))}
+              </ul>
+            ) : (
+              <div className="space-y-6">
+                {shelves.map((shelf) => {
+                  const tone = GAME_TONE_STYLES[shelf.meta.tone];
+                  return (
+                    <div key={shelf.type} className="space-y-3">
+                      <div className="flex items-center justify-between gap-2 border-b border-line/70 pb-2">
+                        <div className="flex items-center gap-2">
+                          <span
+                            aria-hidden="true"
+                            className="h-2.5 w-2.5 rounded-full"
+                            style={{ backgroundColor: tone.dot }}
+                          />
+                          <h3 className="text-sm font-bold text-ink">{shelf.meta.label}</h3>
+                          <span
+                            className="rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums"
+                            style={{ backgroundColor: tone.badgeBg, color: tone.badgeText }}
+                          >
+                            {shelf.games.length}
                           </span>
-                        )}
-                      </div>
-                      <div className="flex flex-1 flex-col justify-between gap-2.5 p-3">
-                        <div className="space-y-1">
-                          <p className="line-clamp-2 text-sm font-bold leading-snug text-ink">
-                            {game.name}
-                          </p>
-                          {!gameType && (
-                            <span
-                              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
-                              style={{ backgroundColor: theme.bg, color: theme.accent }}
-                            >
-                              <span
-                                aria-hidden="true"
-                                className="h-1.5 w-1.5 rounded-full"
-                                style={{ backgroundColor: theme.dot }}
-                              />
-                              {theme.label}
-                            </span>
-                          )}
                         </div>
-                        <span
-                          className="guardian-game-play"
-                          style={{ backgroundColor: theme.bg, color: theme.accent }}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGameType(shelf.type);
+                            setPage(1);
+                          }}
+                          className="text-xs font-semibold text-leaf hover:underline"
                         >
-                          {isBusy ? "Đang mở…" : "▶ Chơi"}
-                        </span>
+                          Xem tất cả →
+                        </button>
                       </div>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+                      <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
+                        {shelf.games.map((game) => renderGameCard(game))}
+                      </ul>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             {pagination && (
               <CatalogPagination
                 page={page}

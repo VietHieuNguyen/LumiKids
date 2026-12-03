@@ -2,32 +2,60 @@ import type { ActivityScope, GameDifficulty, GameType } from "@lumikids/shared";
 
 export const GUARDIAN_CATALOG_PAGE_SIZE = 24;
 
-export interface GameCategoryTheme {
+export type GameTone = "sage" | "sky" | "honey";
+
+export interface GameCategoryMeta {
   type: GameType;
   label: string;
-  bg: string;
-  border: string;
-  accent: string;
-  dot: string;
+  group: string;
+  tone: GameTone;
 }
 
-export const GUARDIAN_GAME_CATEGORIES: readonly GameCategoryTheme[] = [
-  { type: "COUNTING", label: "Đếm số", bg: "#e8f7ee", border: "#b8e4c9", accent: "#1c6f43", dot: "#26a65b" },
-  { type: "QUANTITY", label: "Tách / Gộp", bg: "#f3edff", border: "#d8c6fc", accent: "#5f3ea3", dot: "#7c52cc" },
-  { type: "QUANTITY_COMPARISON_CHANGE", label: "So sánh", bg: "#fff1e6", border: "#fcd0b1", accent: "#b85016", dot: "#e87032" },
-  { type: "NON_STANDARD_MEASUREMENT", label: "Đo lường", bg: "#fef6dc", border: "#f5dc8f", accent: "#916200", dot: "#d99b16" },
-  { type: "SHAPE_RECOGNITION", label: "Hình khối", bg: "#fdecf3", border: "#f6c1d7", accent: "#ad2d5b", dot: "#df4d80" },
-  { type: "PATTERN", label: "Quy tắc", bg: "#e6f7f5", border: "#afe4dd", accent: "#126d66", dot: "#1da59a" },
-  { type: "SPATIAL_POSITION", label: "Vị trí", bg: "#edf0fe", border: "#c4cdfa", accent: "#394ab3", dot: "#5568d8" },
-  { type: "TIME_SEQUENCE", label: "Thứ tự", bg: "#e9f4fe", border: "#b7daf9", accent: "#1a5f9e", dot: "#2c82d4" },
-  { type: "CLOCK_TIME", label: "Xem giờ", bg: "#e6f7fa", border: "#aee3ed", accent: "#0d6b7f", dot: "#1997b3" },
-  { type: "CLASSIFICATION", label: "Phân loại", bg: "#f0f7e4", border: "#cce3a6", accent: "#48750e", dot: "#6da822" },
-  { type: "MATCHING", label: "Ghép cặp", bg: "#feefe9", border: "#f7c7b5", accent: "#b24728", dot: "#df6847" },
+export const GAME_TONE_STYLES: Record<GameTone, { dot: string; badgeBg: string; badgeText: string }> = {
+  sage: { dot: "#3a734b", badgeBg: "#eaf3ec", badgeText: "#245433" },
+  sky: { dot: "#356d9c", badgeBg: "#eaf2f9", badgeText: "#204c73" },
+  honey: { dot: "#c4841d", badgeBg: "#faf2df", badgeText: "#805309" },
+};
+
+export const GUARDIAN_GAME_CATEGORIES: readonly GameCategoryMeta[] = [
+  { type: "COUNTING", label: "Đếm số", group: "Số & Đo lường", tone: "sage" },
+  { type: "QUANTITY", label: "Tách / Gộp", group: "Số & Đo lường", tone: "sage" },
+  { type: "QUANTITY_COMPARISON_CHANGE", label: "So sánh · Thêm · Bớt", group: "Số & Đo lường", tone: "sage" },
+  { type: "NON_STANDARD_MEASUREMENT", label: "Đo lường", group: "Số & Đo lường", tone: "sage" },
+  { type: "SHAPE_RECOGNITION", label: "Hình khối", group: "Hình, Quy tắc & Thời gian", tone: "sky" },
+  { type: "PATTERN", label: "Sắp xếp theo quy tắc", group: "Hình, Quy tắc & Thời gian", tone: "sky" },
+  { type: "SPATIAL_POSITION", label: "Vị trí không gian", group: "Hình, Quy tắc & Thời gian", tone: "sky" },
+  { type: "TIME_SEQUENCE", label: "Thứ tự thời gian", group: "Hình, Quy tắc & Thời gian", tone: "sky" },
+  { type: "CLOCK_TIME", label: "Xem giờ", group: "Hình, Quy tắc & Thời gian", tone: "sky" },
+  { type: "CLASSIFICATION", label: "Phân loại", group: "Khám phá & Ghép cặp", tone: "honey" },
+  { type: "MATCHING", label: "Ghép cặp", group: "Khám phá & Ghép cặp", tone: "honey" },
 ];
 
-export const GAME_CATEGORY_BY_TYPE: Record<GameType, GameCategoryTheme> = Object.fromEntries(
+export const GAME_CATEGORY_BY_TYPE: Record<GameType, GameCategoryMeta> = Object.fromEntries(
   GUARDIAN_GAME_CATEGORIES.map((item) => [item.type, item]),
-) as Record<GameType, GameCategoryTheme>;
+) as Record<GameType, GameCategoryMeta>;
+
+export const GUARDIAN_GAME_GROUPS: readonly { label: string; items: readonly GameCategoryMeta[] }[] =
+  ["Số & Đo lường", "Hình, Quy tắc & Thời gian", "Khám phá & Ghép cặp"].map((label) => ({
+    label,
+    items: GUARDIAN_GAME_CATEGORIES.filter((item) => item.group === label),
+  }));
+
+export function groupGamesByType<T extends { gameType: GameType }>(
+  items: readonly T[],
+): { type: GameType; meta: GameCategoryMeta; games: T[] }[] {
+  const byType = new Map<GameType, T[]>();
+  for (const item of items) {
+    const bucket = byType.get(item.gameType);
+    if (bucket) bucket.push(item);
+    else byType.set(item.gameType, [item]);
+  }
+  return [...byType.entries()].map(([type, games]) => ({
+    type,
+    meta: GAME_CATEGORY_BY_TYPE[type],
+    games,
+  }));
+}
 
 export interface GuardianCatalogQuery {
   ageGroupId?: string;
