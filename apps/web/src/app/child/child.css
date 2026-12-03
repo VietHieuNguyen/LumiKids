@@ -91,8 +91,24 @@
 .ck-card:nth-child(2) { animation-delay: 60ms; }
 .ck-card:nth-child(3) { animation-delay: 120ms; }
 @keyframes ck-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-.ck-cardHead { display: flex; align-items: flex-start; gap: 12px; }
-.ck-cardTitle { font-family: var(--display); font-size: clamp(24px, 4.5vw, 30px); font-weight: 800; line-height: 1.12; overflow-wrap: anywhere; }
+.ck-cardHead { display: flex; align-items: center; gap: 12px; }
+.ck-cardToggle {
+  display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;
+  padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer;
+}
+.ck-cardToggle:focus-visible { outline: 3px solid var(--leaf); outline-offset: 4px; border-radius: 16px; }
+.ck-cardActions { display: flex; align-items: center; gap: 8px; flex: none; }
+.ck-expand {
+  flex: none; display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+  border: 0; background: #eef6f0; color: var(--leaf); cursor: pointer;
+  box-shadow: 0 0 0 1.5px var(--line), 0 4px 10px -4px rgba(24, 56, 41, 0.2);
+  transition: background-color 0.15s ease, transform 0.2s ease;
+}
+.ck-expand:hover { background: #dff0e4; }
+.ck-expand svg { transition: transform 0.22s ease; }
+.ck-expand[aria-expanded="true"] svg { transform: rotate(180deg); }
+.ck-cardBody { margin-top: 16px; border-top: 1px dashed var(--line); padding-top: 16px; }
+.ck-cardTitle { font-family: var(--display); font-size: clamp(22px, 4vw, 28px); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
 .ck-cardNote { margin-top: 4px; font-size: 16px; line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere; }
 .ck-meta { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ck-chip {
@@ -104,7 +120,7 @@
 .ck-star { width: 26px; height: 26px; }
 
 /* ---------- Game tiles ---------- */
-.ck-games { margin-top: 18px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); }
+.ck-games { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); }
 @media (min-width: 720px) { .ck-games { gap: 14px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); } }
 .ck-tile {
   --tile: #fff6d8; --tile-edge: #e8a91d; --tile-emblem: #ffcd4f;

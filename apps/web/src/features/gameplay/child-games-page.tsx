@@ -34,6 +34,14 @@ export function ChildGamesPage() {
   );
 }
 
+function sortIncompleteFirst(list: ChildAssignment[]): ChildAssignment[] {
+  return [...list].sort((a, b) => {
+    const aDone = a.games.length > 0 && a.games.every((game) => game.completed);
+    const bDone = b.games.length > 0 && b.games.every((game) => game.completed);
+    return Number(aDone) - Number(bDone);
+  });
+}
+
 function ChildHome({ api, name }: { api: GameplayApi; name: string }) {
   const { canSpeak, speak } = useSpeech();
   const [items, setItems] = useState<ChildAssignment[] | null>(null);
@@ -55,11 +63,15 @@ function ChildHome({ api, name }: { api: GameplayApi; name: string }) {
     return () => abort.abort();
   }, [api, retry]);
 
-  const open = items?.filter((item) => item.state === "OPEN" && item.source === "TEACHER") ?? [];
-  const home = items?.filter((item) => item.state === "OPEN" && item.source === "GUARDIAN") ?? [];
-  const closed = items?.filter((item) => item.state === "CLOSED") ?? [];
+  const open = sortIncompleteFirst(
+    items?.filter((item) => item.state === "OPEN" && item.source === "TEACHER") ?? [],
+  );
+  const home = sortIncompleteFirst(
+    items?.filter((item) => item.state === "OPEN" && item.source === "GUARDIAN") ?? [],
+  );
+  const hasAnyOpen = open.length > 0 || home.length > 0;
   const greeting = `Chào ${name}!`;
-  const lead = open.length || home.length ? "Hôm nay mình chơi gì nào?" : "Cùng xem cô giao gì nhé.";
+  const lead = hasAnyOpen ? "Hôm nay mình chơi gì nào?" : "Cùng xem cô giao gì nhé.";
 
   return (
     <main className="ck-main">
@@ -85,7 +97,7 @@ function ChildHome({ api, name }: { api: GameplayApi; name: string }) {
         </div>
       )}
 
-      {items && items.length === 0 && <Empty canSpeak={canSpeak} speak={speak} />}
+      {items && !hasAnyOpen && <Empty canSpeak={canSpeak} speak={speak} />}
 
       {open.length > 0 && (
         <section className="ck-section" aria-labelledby="open-heading">
@@ -108,17 +120,6 @@ function ChildHome({ api, name }: { api: GameplayApi; name: string }) {
           <div className="ck-stack">
             {home.map((item) => (
               <OpenCard key={item.assignmentId} item={item} canSpeak={canSpeak} speak={speak} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {closed.length > 0 && (
-        <section className="ck-section" aria-labelledby="closed-heading">
-          <h2 id="closed-heading" className="ck-sectionTitle">Bài đã hết giờ</h2>
-          <div className="ck-stack">
-            {closed.map((item) => (
-              <ClosedCard key={item.assignmentId} item={item} api={api} canSpeak={canSpeak} speak={speak} />
             ))}
           </div>
         </section>
@@ -162,39 +163,68 @@ function Stars({ games }: { games: ChildAssignmentGame[] }) {
 
 function OpenCard({ item, canSpeak, speak }: { item: ChildAssignment; canSpeak: boolean; speak: (text: string) => void }) {
   const [now] = useState(() => new Date());
+  const [expanded, setExpanded] = useState(false);
   const deadline = deadlineLabel(item.playableUntil, now);
   const done = item.games.filter((game) => game.completed).length;
-  const allDone = done === item.games.length;
+  const allDone = item.games.length > 0 && done === item.games.length;
   const sentence = [item.title, progressSentence(done, item.games.length), deadline?.text].filter(Boolean).join(". ");
+  const bodyId = `body-${item.assignmentId}`;
+
   return (
     <article className="ck-card" aria-labelledby={`a-${item.assignmentId}`}>
       <div className="ck-cardHead">
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <h3 id={`a-${item.assignmentId}`} className="ck-cardTitle">{item.title}</h3>
-          {item.note && <p className="ck-cardNote">{item.note}</p>}
-          <div className="ck-meta">
-            <Stars games={item.games} />
-            {deadline && (
-              <span className="ck-chip" data-urgent={deadline.urgent}>
-                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M9 5v4l2.5 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-                {deadline.text}
-              </span>
-            )}
+        <button
+          type="button"
+          className="ck-cardToggle"
+          aria-expanded={expanded}
+          aria-controls={bodyId}
+          onClick={() => setExpanded((open) => !open)}
+        >
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <h3 id={`a-${item.assignmentId}`} className="ck-cardTitle">{item.title}</h3>
+            <div className="ck-meta">
+              <Stars games={item.games} />
+              {deadline && (
+                <span className="ck-chip" data-urgent={deadline.urgent}>
+                  <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M9 5v4l2.5 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+                  {deadline.text}
+                </span>
+              )}
+            </div>
           </div>
+        </button>
+        <div className="ck-cardActions">
+          {canSpeak && <SayButton text={sentence} speak={speak} />}
+          <button
+            type="button"
+            className="ck-expand"
+            aria-expanded={expanded}
+            aria-controls={bodyId}
+            aria-label={expanded ? `Thu gọn ${item.title}` : `Mở ${item.title}`}
+            onClick={() => setExpanded((open) => !open)}
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
         </div>
-        {canSpeak && <SayButton text={sentence} speak={speak} />}
       </div>
-      <ul className="ck-games">
-        {item.games.map((game) => (
-          <li key={game.versionId}>
-            <GameTile assignmentId={item.assignmentId} game={game} />
-          </li>
-        ))}
-      </ul>
-      {allDone && (
-        <p className="ck-done">
-          <Star filled /> Giỏi quá! Con làm xong hết rồi. Con vẫn chơi lại được nhé.
-        </p>
+
+      {expanded && (
+        <div id={bodyId} className="ck-cardBody">
+          <ul className="ck-games">
+            {item.games.map((game) => (
+              <li key={game.versionId}>
+                <GameTile assignmentId={item.assignmentId} game={game} />
+              </li>
+            ))}
+          </ul>
+          {allDone && (
+            <p className="ck-done">
+              <Star filled /> Giỏi quá! Con làm xong hết rồi.
+            </p>
+          )}
+        </div>
       )}
     </article>
   );
@@ -242,68 +272,5 @@ function GameTile({ assignmentId, game }: { assignmentId: string; game: ChildAss
     >
       {inner}
     </Link>
-  );
-}
-
-function ClosedCard({ item, api, canSpeak, speak }: { item: ChildAssignment; api: GameplayApi; canSpeak: boolean; speak: (text: string) => void }) {
-  const [request, setRequest] = useState(item.replayRequest);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const done = item.games.filter((game) => game.completed).length;
-  async function ask() {
-    setBusy(true);
-    setError("");
-    try {
-      await api.requestReplay(item.assignmentId);
-      setRequest({ status: "PENDING", requestedAt: new Date().toISOString(), grantedUntil: null });
-      if (canSpeak) speak("Con đã nhờ cô rồi. Đợi cô đồng ý nhé.");
-    } catch (failure) {
-      setError(gameplayError(failure));
-    } finally {
-      setBusy(false);
-    }
-  }
-  const pending = request?.status === "PENDING";
-  const rejected = request?.status === "REJECTED";
-  return (
-    <article className="ck-card ck-closed" aria-labelledby={`c-${item.assignmentId}`}>
-      <div className="ck-closedRow">
-        <div style={{ display: "flex", gap: 14, alignItems: "center", minWidth: 0, flex: "1 1 260px" }}>
-          <span className="ck-moon" aria-hidden="true">
-            <svg width="30" height="30" viewBox="0 0 30 30"><path d="M19 4a11 11 0 1 0 7 17A9 9 0 0 1 19 4Z" fill="currentColor" /></svg>
-          </span>
-          <div style={{ minWidth: 0 }}>
-            <h3 id={`c-${item.assignmentId}`} className="ck-cardTitle">{item.title}</h3>
-            <div className="ck-meta">
-              <Stars games={item.games} />
-              <span className="ck-chip" data-urgent="true">Hết giờ chơi</span>
-            </div>
-          </div>
-        </div>
-        {item.source === "GUARDIAN" ? (
-          <span className="ck-sent">Nhờ bố mẹ chọn lại nhé</span>
-        ) : pending ? (
-          <span className="ck-sent" role="status">
-            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M4 7l8 6 8-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>
-            Đã nhờ cô, đợi cô nhé
-          </span>
-        ) : (
-          <div style={{ display: "grid", gap: 8, justifyItems: "end" }}>
-            {rejected && <span className="ck-sent" data-tone="no">Lần trước cô chưa đồng ý</span>}
-            <button type="button" className="ck-ask" onClick={() => void ask()} disabled={busy}>
-              <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 22s-8-4.7-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 21 11c0 6.3-8 11-8 11Z" fill="#fff" stroke="#183829" strokeWidth="2" strokeLinejoin="round" /></svg>
-              {busy ? "Đang gửi…" : "Xin cô chơi lại"}
-            </button>
-          </div>
-        )}
-        {canSpeak && (
-          <SayButton
-            text={`${item.title}. Bài này đã hết giờ. ${progressSentence(done, item.games.length)} ${item.source === "GUARDIAN" ? "Con nhờ bố mẹ chọn lại nhé." : pending ? "Con đã nhờ cô rồi." : "Con bấm nút vàng để xin cô chơi lại."}`}
-            speak={speak}
-          />
-        )}
-      </div>
-      {error && <p className="ck-error" role="alert">{error}</p>}
-    </article>
   );
 }
