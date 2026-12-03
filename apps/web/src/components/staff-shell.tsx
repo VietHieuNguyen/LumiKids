@@ -9,9 +9,11 @@ import { AdminShell } from "@/components/admin-shell";
 export function StaffPage({
   children,
   topbarBack,
+  topbarBreadcrumbs,
 }: {
   children: ReactNode;
   topbarBack?: { href: string; label?: string };
+  topbarBreadcrumbs?: { label: string; href?: string }[];
 }) {
   const pathname = usePathname();
   const { session } = useAuth();
@@ -21,7 +23,11 @@ export function StaffPage({
   const guardian = pathname === "/family" || pathname.startsWith("/family/") ||
     (pathname === "/account" && permissions.includes("MANAGE_FAMILY") && !permissions.includes("READ_OWN_CLASSROOMS"));
   return (
-    <AdminShell variant={admin ? "admin" : guardian ? "guardian" : "teacher"} topbarBack={topbarBack}>
+    <AdminShell
+      variant={admin ? "admin" : guardian ? "guardian" : "teacher"}
+      topbarBack={topbarBack}
+      topbarBreadcrumbs={topbarBreadcrumbs}
+    >
       {children}
     </AdminShell>
   );

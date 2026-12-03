@@ -17,20 +17,19 @@ import { GameGenerationApi } from "../game-creation/api";
 import type { GameLibraryApi } from "../game-library/api";
 import { FamilyApi } from "./api";
 import { ChildFormDialog } from "./child-form-dialog";
-import { childPlace } from "./family-home-page";
 import { GuardianAdaptiveTab } from "./guardian-adaptive-tab";
 import { GuardianFamilyGamesTab } from "./guardian-family-games-tab";
 import { GuardianGameCatalog } from "./guardian-game-catalog";
 import { GuardianResultsTab } from "./guardian-results-tab";
 import { SupportAccessPanel } from "./support-access-panel";
 
-export type GuardianTabId = "catalog" | "family-games" | "adaptive" | "results" | "info";
+export type GuardianTabId = "results" | "catalog" | "family-games" | "adaptive" | "info";
 
 const GUARDIAN_TABS: readonly { id: GuardianTabId; label: string }[] = [
+  { id: "results", label: "Kết quả" },
   { id: "catalog", label: "Kho trò chơi" },
   { id: "family-games", label: "Tạo trò riêng" },
   { id: "adaptive", label: "Luyện theo năng lực" },
-  { id: "results", label: "Kết quả" },
   { id: "info", label: "Thông tin & Lớp" },
 ];
 
@@ -82,7 +81,7 @@ function ChildDetail({
   const child = children.data?.find((entry) => entry.childId === childId) ?? null;
   const atHome = Boolean(child && !child.currentClass);
 
-  const [tab, setTab] = useState<GuardianTabId>("catalog");
+  const [tab, setTab] = useState<GuardianTabId>(highlightAssignmentId ? "catalog" : "results");
   const [page, setPage] = useState(1);
   const [historyFilters, setHistoryFilters] = useState<PlayHistoryFilters>({});
   const historyFilterKey = playHistoryFilterKey(historyFilters);
@@ -138,46 +137,17 @@ function ChildDetail({
     }
   }
 
-  const place = childPlace(child);
-  const shortPlace = child.currentClass
-    ? child.currentClass.className
-    : child.joinRequests.some((request) => request.status === "PENDING")
-      ? "Chờ duyệt"
-      : "Ở nhà";
-  const initial = child.fullName.trim().split(/\s+/).pop()?.charAt(0).toUpperCase() ?? "B";
   const age = ageInYears(child.dob, localToday());
   const pending = child.joinRequests.filter((request) => request.status === "PENDING");
+  const breadcrumbs = [
+    { label: "Gia đình", href: "/family" },
+    { label: "Con của tôi", href: "/family" },
+    { label: child.fullName },
+  ];
 
   return (
-    <StaffPage topbarBack={back}>
-      <main className="classroom-workspace mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6">
-        <section className="guardian-child-card" aria-label="Thông tin của bé">
-          <div className="flex min-w-0 flex-1 items-center gap-4">
-            <span aria-hidden="true" className="guardian-child-avatar">
-              {initial}
-            </span>
-            <div className="min-w-0 flex-1">
-              <h1 className="guardian-child-name break-words">{child.fullName}</h1>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                {age !== null && <span className="guardian-child-chip">{age} tuổi</span>}
-                <span className={`guardian-child-chip is-${place.tone}`}>
-                  <span aria-hidden="true" className="guardian-child-dot" />
-                  {shortPlace}
-                </span>
-              </div>
-            </div>
-          </div>
-          {atHome && (
-            <button
-              type="button"
-              className="asset-button-secondary min-h-10 shrink-0 text-xs"
-              onClick={() => setDialog("code")}
-            >
-              {child.loginCodeIssuedAt ? "Cấp mã mới" : "Cấp mã"}
-            </button>
-          )}
-        </section>
-
+    <StaffPage topbarBack={back} topbarBreadcrumbs={breadcrumbs}>
+      <main className="classroom-workspace mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-6">
         {actionError && <ErrorBanner message={actionError} />}
 
       {/* 4 clean main tabs */}

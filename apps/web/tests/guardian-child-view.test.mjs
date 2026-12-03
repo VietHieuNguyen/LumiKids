@@ -6,6 +6,7 @@ import { GuardianPlayLogList, playItemStats } from "../src/features/family/guard
 import {
   CatalogPagination,
   GUARDIAN_CATALOG_PAGE_SIZE,
+  GUARDIAN_GAME_CATEGORIES,
   guardianCatalogParams,
 } from "../src/features/family/guardian-catalog-pagination.tsx";
 import {
@@ -134,6 +135,7 @@ test("PlayHistoryFilterBar renders skill, context, difficulty, status filters an
 test("guardianCatalogParams builds server-side paginated search params and CatalogPagination renders page controls", () => {
   const params = guardianCatalogParams({
     ageGroupId: "age-5-6",
+    gameType: "SHAPE_RECOGNITION",
     difficulty: "MEDIUM",
     search: "  hình khối  ",
     page: 2,
@@ -142,12 +144,15 @@ test("guardianCatalogParams builds server-side paginated search params and Catal
   assert.equal(params.get("pageSize"), String(GUARDIAN_CATALOG_PAGE_SIZE));
   assert.equal(params.get("status"), "ACTIVE");
   assert.equal(params.get("ageGroupId"), "age-5-6");
+  assert.equal(params.get("gameType"), "SHAPE_RECOGNITION");
   assert.equal(params.get("difficulty"), "MEDIUM");
   assert.equal(params.get("search"), "hình khối");
+  assert.equal(GUARDIAN_GAME_CATEGORIES.length, 11);
 
   const familyParams = guardianCatalogParams({ scope: "FAMILY", page: 0 });
   assert.equal(familyParams.get("page"), "1");
   assert.equal(familyParams.get("scope"), "FAMILY");
+  assert.equal(familyParams.get("gameType"), null);
   assert.equal(familyParams.get("search"), null);
 
   const hidden = renderToStaticMarkup(
@@ -171,7 +176,7 @@ test("guardianCatalogParams builds server-side paginated search params and Catal
     }),
   );
   assert.match(multiPage, /Trang trước/);
-  assert.match(multiPage, /Trang 2\/3 · 65 trò chơi/);
+  assert.match(multiPage, /Trang 2\/3 · 65 trò/);
   assert.match(multiPage, /Trang sau/);
 });
 
