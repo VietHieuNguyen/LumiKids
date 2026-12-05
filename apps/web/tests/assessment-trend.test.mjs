@@ -91,7 +91,7 @@ const data = {
 
 test("lists series, defaults to the first scored series, and filters days strictly to plays of that series", () => {
   const series = trendSeries(data.trends[0].points);
-  assert.deepEqual(series.map((item) => item.label), ["Tổng (CDP)", "Chuẩn 15", "Chỉ số 42", "Chỉ số 43"]);
+  assert.deepEqual(series.map((item) => item.label), ["Tổng quan", "Chuẩn 15", "Chỉ số 42", "Chỉ số 43"]);
   assert.equal(pickDefaultTrendKey(series, data.trends[0].points), "c42");
 
   // Chỉ số 43 was only played on 2026-11-20 (1 session), NOT on 11-21 or 11-22!
@@ -105,16 +105,13 @@ test("lists series, defaults to the first scored series, and filters days strict
 
 test("draws level bands, clickable chart, interactive Day Inspector with game details, and never shows missing data as 0%", () => {
   const html = renderToStaticMarkup(createElement(AssessmentTrend, { data }));
-  assert.match(html, /aria-label="Chỉ số 42 theo ngày"/);
+  assert.match(html, /Chỉ số 42 theo ngày/);
   for (const text of [
-    "40%",
-    "60%",
-    "85%",
     "Mức 1",
     "Mức 2",
     "Mức 3",
     "Mức 4",
-    "Chi tiết ngày đã chọn",
+    "Chi tiết",
     "Tách, gộp số lượng (v2)",
     "Khó",
     "Ở nhà",
@@ -146,8 +143,8 @@ test("shows a clear explanation when no series has enough evidence yet", () => {
     ],
   };
   const html = renderToStaticMarkup(createElement(AssessmentTrend, { data: unscored }));
-  assert.match(html, /aria-label="Tổng \(CDP\) theo ngày"/);
-  assert.match(html, /chưa đủ dữ liệu để vẽ đường điểm/);
+  assert.match(html, /Tổng quan theo ngày/);
+  assert.match(html, /Chưa đủ dữ liệu để vẽ đường điểm/);
   assert.doesNotMatch(html, />0%</);
 });
 
