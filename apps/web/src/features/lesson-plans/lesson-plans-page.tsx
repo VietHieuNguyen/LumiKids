@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { MarkdownPreview } from "./markdown-preview";
 import type { FormEvent } from "react";
+import { MAX_LESSON_IMPORT_CHARS, parseLessonImportText } from "@lumikids/shared";
 import type { LessonPlanSummary } from "@lumikids/shared";
 import { classroomError } from "../classrooms/api";
 import type { ClassroomApi } from "../classrooms/api";
@@ -43,6 +45,7 @@ function Plans({ api, library }: { api: ClassroomApi; library: GameLibraryApi })
   const groups = useResource((signal) => library.ageGroups(signal), "age-groups");
   const skills = useResource((signal) => library.curriculum(signal), "curriculum");
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
 
@@ -79,10 +82,14 @@ function Plans({ api, library }: { api: ClassroomApi; library: GameLibraryApi })
     <ClassroomShell
       title="Giáo án"
       actions={
-        <button type="button" className="lumi-button-sun" onClick={() => setCreating(true)}>
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
-          Giáo án mới
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <a className="asset-button-secondary" href="/templates/khung-giao-an-ctgdmn.md" download>Tải khung mẫu</a>
+          <button type="button" className="asset-button-secondary" onClick={() => setImporting(true)}>Nhập từ văn bản</button>
+          <button type="button" className="lumi-button-sun" onClick={() => setCreating(true)}>
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
+            Giáo án mới
+          </button>
+        </div>
       }
     >
       <div className="mb-5 flex flex-wrap items-center gap-2.5 rounded-2xl border border-line bg-paper p-3">
@@ -168,6 +175,14 @@ function Plans({ api, library }: { api: ClassroomApi; library: GameLibraryApi })
           ))}
         </ul>
       )}
+      {importing && (
+        <ImportPlanDialog
+          plans={plans}
+          groups={groups.data ?? []}
+          onClose={() => setImporting(false)}
+          onCreated={(lessonPlanId) => router.push(`/teacher/lesson-plans/${lessonPlanId}`)}
+        />
+      )}
       {creating && (
         <CreatePlanDialog
           plans={plans}
@@ -180,9 +195,15 @@ function Plans({ api, library }: { api: ClassroomApi; library: GameLibraryApi })
   );
 }
 
+/** Starter blocks of the CTGDMN progression; the teacher fills instructions and attaches games. */
+export const STARTER_BLOCKS = [
+  { title: "Ổn định tổ chức, gây hứng thú", instruction: "", durationMinutes: null, versionId: null },
+  { title: "Nội dung chính", instruction: "", durationMinutes: null, versionId: null },
+  { title: "Kết thúc", instruction: "", durationMinutes: null, versionId: null },
+];
+
 function CreatePlanDialog({ plans, groups, onClose, onCreated }: { plans: LessonPlanApi; groups: { ageGroupId: string; name: string }[]; onClose: () => void; onCreated: (id: string) => void }) {
   const [title, setTitle] = useState("");
-  const [topic, setTopic] = useState("");
   const [ageGroupId, setAgeGroupId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -192,7 +213,7 @@ function CreatePlanDialog({ plans, groups, onClose, onCreated }: { plans: Lesson
     setBusy(true);
     setError("");
     try {
-      const created = await plans.create({ title: title.trim(), topic: topic.trim(), ageGroupId: ageGroupId || null });
+      const created = await plans.create({ title: title.trim(), ageGroupId: ageGroupId || null, blocks: STARTER_BLOCKS });
       onCreated(created.lessonPlanId);
     } catch (failure) {
       setError(classroomError(failure));
@@ -206,10 +227,7 @@ function CreatePlanDialog({ plans, groups, onClose, onCreated }: { plans: Lesson
           <label className="asset-label" htmlFor="plan-title">Tên giáo án</label>
           <input id="plan-title" className="asset-input mt-1" required maxLength={200} placeholder="Ví dụ: Bé đếm các con vật trong vườn" value={title} onChange={(event) => setTitle(event.target.value)} />
         </div>
-        <div>
-          <label className="asset-label" htmlFor="plan-topic">Chủ đề (tùy chọn)</label>
-          <input id="plan-topic" className="asset-input mt-1" maxLength={200} value={topic} onChange={(event) => setTopic(event.target.value)} />
-        </div>
+        <p className="text-sm text-ink-soft">Hệ thống tạo sẵn 3 khối: Ổn định, Nội dung chính, Kết thúc. Bạn chỉ cần điền nội dung và gắn trò chơi. Chủ đề, chuẩn và thời lượng có thể điền sau trong phần Chi tiết.</p>
         <div>
           <label className="asset-label" htmlFor="plan-age">Nhóm tuổi (tùy chọn)</label>
           <select id="plan-age" className="asset-input mt-1" value={ageGroupId} onChange={(event) => setAgeGroupId(event.target.value)}>
@@ -221,6 +239,136 @@ function CreatePlanDialog({ plans, groups, onClose, onCreated }: { plans: Lesson
         <div className="flex justify-end gap-2">
           <button type="button" className="asset-button-secondary" onClick={onClose} disabled={busy}>Hủy</button>
           <button className="asset-button-primary" disabled={busy || !title.trim()}>{busy ? "Đang tạo…" : "Tạo và soạn"}</button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+/** Reads a lesson file or pasted text, previews it on the same page, then creates a draft. No AI is used. */
+function ImportPlanDialog({ plans, groups, onClose, onCreated }: { plans: LessonPlanApi; groups: { ageGroupId: string; name: string }[]; onClose: () => void; onCreated: (id: string) => void }) {
+  const [text, setText] = useState("");
+  const [format, setFormat] = useState<"pdf" | "docx" | "md" | "txt" | "paste">("paste");
+  const [fileName, setFileName] = useState("");
+  const [title, setTitle] = useState("");
+  const [ageGroupId, setAgeGroupId] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [error, setError] = useState("");
+  const parsed = useMemo(() => parseLessonImportText(text), [text]);
+  const firstLine = text.split("\n").find((line) => line.trim())?.replace(/^[#*\s]+/, "").trim().slice(0, 200) ?? "";
+  const tooLong = text.length > MAX_LESSON_IMPORT_CHARS;
+  const sectionRows = [
+    { key: "objectives", label: "Mục tiêu", value: parsed.objectives ? "Có" : null },
+    { key: "preparation", label: "Chuẩn bị", value: parsed.preparation ? "Có" : null },
+    { key: "progression", label: "Tiến trình", value: parsed.blocks.length ? `${parsed.blocks.length} khối hoạt động` : null },
+    { key: "evaluation", label: "Đánh giá", value: parsed.evaluation ? "Có" : null },
+  ] as const;
+
+  async function pickFile(file: File | undefined) {
+    if (!file) return;
+    setError("");
+    setReading(true);
+    try {
+      const result = await plans.importFile(file);
+      setText(result.text);
+      setFormat(result.format);
+      setFileName(file.name);
+    } catch (failure) {
+      setError(classroomError(failure));
+    } finally {
+      setReading(false);
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || tooLong || !text.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const created = await plans.create({
+        title: (title.trim() || firstLine || "Giáo án nhập từ văn bản").slice(0, 200),
+        topic: "",
+        ageGroupId: ageGroupId || null,
+        skillCode: null,
+        durationMinutes: null,
+        objectives: parsed.objectives,
+        preparation: parsed.preparation,
+        evaluation: parsed.evaluation,
+        blocks: parsed.blocks.map((block) => ({ title: block.title, instruction: block.instruction, durationMinutes: null, versionId: null })),
+      });
+      onCreated(created.lessonPlanId);
+    } catch (failure) {
+      setError(classroomError(failure));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog title="Nhập giáo án" onClose={onClose} wide>
+      <form className="space-y-5" onSubmit={submit}>
+        <div className="flex flex-wrap items-center gap-3">
+          <a className="asset-text-button" href="/templates/khung-giao-an-ctgdmn.md" download>Tải khung giáo án mẫu (.md)</a>
+          <label className="asset-button-secondary cursor-pointer">
+            {reading ? "Đang đọc file…" : "Chọn file"}
+<a className="asset-text-button mb-2 inline-block" href="/templates/khung-giao-an-ctgdmn.md" download>Tải khung giáo án mẫu (.md)</a>
+            <input type="file" accept=".pdf,.docx,.md,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/markdown,text/plain" className="sr-only" disabled={reading} onChange={(event) => { void pickFile(event.target.files?.[0]); event.target.value = ""; }} />
+          </label>
+          <span className="text-xs text-ink-soft">
+            {fileName ? `Đã đọc ${fileName}` : "PDF, DOCX, Markdown (.md) hoặc văn bản (.txt), tối đa 10 MB. Hoặc dán nội dung bên dưới."}
+          </span>
+        </div>
+
+        <div className="grid gap-5 lg:grid-cols-2">
+          <div className="min-w-0">
+            <label className="asset-label" htmlFor="import-text">Nội dung giáo án</label>
+            <textarea id="import-text" className="asset-input mt-2 min-h-96 font-mono text-sm" value={text} onChange={(event) => { setText(event.target.value); setFormat("paste"); setFileName(""); }} />
+            <p className={`mt-1 text-xs ${tooLong ? "text-berry" : "text-ink-soft"}`}>{text.length.toLocaleString("vi-VN")} / {MAX_LESSON_IMPORT_CHARS.toLocaleString("vi-VN")} ký tự</p>
+            <p className="mt-1 text-xs text-ink-soft">Dùng các tiêu đề Mục tiêu, Chuẩn bị, Tiến trình, Đánh giá. Mỗi bước đánh số (1., 2., 3.) trong Tiến trình là một khối hoạt động.</p>
+          </div>
+
+          <div className="min-w-0 space-y-4">
+            <div className="rounded-xl border border-line bg-cream/40 p-3 text-sm">
+              <p className="font-semibold">Nhận diện</p>
+              <ul className="mt-2 space-y-1.5">
+                {sectionRows.map((row) => (
+                  <li key={row.key} className="flex items-center justify-between gap-2">
+                    <span>{row.label}</span>
+                    {row.value ? <span className="font-semibold text-leaf">{row.value}</span> : <span className="font-semibold text-berry">Thiếu, sẽ để trống</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="max-h-96 overflow-y-auto rounded-xl border border-line bg-paper p-4" aria-label="Xem trước nội dung">
+              {!text.trim() ? (
+                <p className="text-sm text-ink-soft">Nội dung sẽ hiện ở đây để bạn đối chiếu trước khi tạo.</p>
+              ) : format === "md" ? (
+                <MarkdownPreview source={text} />
+              ) : (
+                <p className="whitespace-pre-wrap text-sm leading-6">{text}</p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="asset-label" htmlFor="import-title">Tên giáo án</label>
+            <input id="import-title" className="asset-input mt-1" maxLength={200} placeholder={firstLine || "Lấy từ dòng đầu tiên"} value={title} onChange={(event) => setTitle(event.target.value)} />
+          </div>
+          <div>
+            <label className="asset-label" htmlFor="import-age">Nhóm tuổi (tùy chọn)</label>
+            <select id="import-age" className="asset-input mt-1" value={ageGroupId} onChange={(event) => setAgeGroupId(event.target.value)}>
+              <option value="">Chưa chọn</option>
+              {groups.map((group) => <option key={group.ageGroupId} value={group.ageGroupId}>{group.name}</option>)}
+            </select>
+          </div>
+        </div>
+        {error && <p role="alert" className="asset-error">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <button type="button" className="asset-button-secondary" onClick={onClose} disabled={busy}>Hủy</button>
+          <button className="asset-button-primary" disabled={busy || reading || tooLong || !text.trim()}>{busy ? "Đang tạo…" : "Tạo bản nháp"}</button>
         </div>
       </form>
     </Dialog>

@@ -52,6 +52,9 @@ interface DraftBlock {
 interface Draft {
   title: string;
   topic: string;
+  domainCode: string;
+  activityName: string;
+  subTopic: string;
   ageGroupId: string;
   skillCode: string;
   durationMinutes: string;
@@ -67,6 +70,9 @@ function draftOf(plan: LessonPlan): Draft {
   return {
     title: plan.title,
     topic: plan.topic,
+    domainCode: plan.domainCode,
+    activityName: plan.activityName,
+    subTopic: plan.subTopic,
     ageGroupId: plan.ageGroupId ?? "",
     skillCode: plan.skillCode ?? "",
     durationMinutes: plan.durationMinutes ? String(plan.durationMinutes) : "",
@@ -165,6 +171,9 @@ function Editor({ plans, library, initial, onReload, onSaved }: { plans: LessonP
       const result = await plans.save(saved.lessonPlanId, {
         title: draft.title.trim(),
         topic: draft.topic.trim(),
+        domainCode: draft.domainCode,
+        activityName: draft.activityName.trim(),
+        subTopic: draft.subTopic.trim(),
         ageGroupId: draft.ageGroupId || null,
         skillCode: draft.skillCode || null,
         durationMinutes: minutesOf(draft.durationMinutes),
@@ -207,6 +216,7 @@ function Editor({ plans, library, initial, onReload, onSaved }: { plans: LessonP
       actions={
         <>
           <StatusPill tone={lessonStatusTones[saved.status]}>{lessonStatusLabels[saved.status]}</StatusPill>
+          <Link className="asset-button-secondary" href={`/teacher/lesson-plans/${saved.lessonPlanId}/present`}>Trình chiếu</Link>
           <button type="button" className="asset-button-secondary" disabled={busy || conflict || !draft.title.trim()} onClick={() => void save("DRAFT")}>
             {busy ? "Đang lưu…" : saved.status === "COMPLETE" ? "Chuyển về nháp" : "Lưu nháp"}
           </button>
@@ -237,8 +247,22 @@ function Editor({ plans, library, initial, onReload, onSaved }: { plans: LessonP
                 <input className="asset-input mt-1" required maxLength={200} value={draft.title} onChange={(event) => set("title", event.target.value)} />
               </label>
               <label className="asset-label block">
+                Lĩnh vực
+                <select className="asset-input mt-1" value={draft.domainCode} onChange={(event) => set("domainCode", event.target.value)}>
+                  <option value="COGNITIVE">Phát triển nhận thức</option>
+                </select>
+              </label>
+              <label className="asset-label block">
+                Hoạt động
+                <input className="asset-input mt-1" maxLength={200} placeholder="Ví dụ: Khám phá khoa học" value={draft.activityName} onChange={(event) => set("activityName", event.target.value)} />
+              </label>
+              <label className="asset-label block">
                 Chủ đề
                 <input className="asset-input mt-1" maxLength={200} value={draft.topic} onChange={(event) => set("topic", event.target.value)} />
+              </label>
+              <label className="asset-label block">
+                Đề tài
+                <input className="asset-input mt-1" maxLength={200} value={draft.subTopic} onChange={(event) => set("subTopic", event.target.value)} />
               </label>
               <label className="asset-label block">
                 Nhóm tuổi

@@ -1,4 +1,4 @@
-import { lessonPlanListSchema, lessonPlanSchema } from "@lumikids/shared";
+import { lessonImportResultSchema, lessonPlanListSchema, lessonPlanSchema } from "@lumikids/shared";
 import type { CreateLessonPlanInput, SaveLessonPlanInput } from "@lumikids/shared";
 import type { ClassroomApi } from "../classrooms/api";
 
@@ -12,6 +12,12 @@ export class LessonPlanApi {
   }
   async detail(lessonPlanId: string, signal?: AbortSignal) {
     return lessonPlanSchema.parse(await this.api.raw(`/teacher/lesson-plans/${id(lessonPlanId)}`, { signal }));
+  }
+  /** UC-AI-07: the API reads the file (PDF, DOCX, Markdown or text); the teacher reviews the text before saving. */
+  async importFile(file: File) {
+    const body = new FormData();
+    body.append("file", file);
+    return lessonImportResultSchema.parse(await this.api.raw("/teacher/lesson-plans/import", { method: "POST", body }));
   }
   async create(input: CreateLessonPlanInput) {
     return lessonPlanSchema.parse(await this.api.raw("/teacher/lesson-plans", { method: "POST", body: input }));
