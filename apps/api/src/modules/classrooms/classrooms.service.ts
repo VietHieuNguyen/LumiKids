@@ -670,6 +670,11 @@ export class ClassroomsService {
     childId: string,
   ): Promise<ClassroomChildDetail> {
     const { child, periods } = await this.childInClass(classId, childId);
+    const [header, guardians] = await Promise.all([
+      this.repository.findClassroomHeader(classId),
+      this.repository.childGuardians(childId),
+    ]);
+    if (!header) throw new NotFoundException(CHILD_NOT_FOUND);
     return {
       ...childProfile(child),
       currentlyEnrolled: periods.some((period) => period.endedAt === null),
@@ -677,21 +682,6 @@ export class ClassroomsService {
         startedAt: period.startedAt.toISOString(),
         endedAt: period.endedAt?.toISOString() ?? null,
       })),
-    };
-  }
-  /** Only sessions started while the child was in this class (a former teacher keeps that window). */
-    const [header, guardians] = await Promise.all([
-      this.repository.findClassroomHeader(classId),
-      this.repository.childGuardians(childId),
-    ]);
-    if (!header) throw new NotFoundException(CHILD_NOT_FOUND);
-  async teacherPlayHistory(
-    teacher: Principal,
-    classId: string,
-    childId: string,
-    query: Partial<PlayHistoryQuery> & { page: number; pageSize: number },
-  ): Promise<PlayHistoryPage> {
-    await this.requireTeacherOf(teacher, classId);
       classroom: {
         classId: header.classId,
         className: header.className,
@@ -703,6 +693,16 @@ export class ClassroomsService {
         fullName: entry.guardian.user.fullName,
         relationship: entry.guardian.relationship,
       })),
+    };
+  }
+  /** Only sessions started while the child was in this class (a former teacher keeps that window). */
+  async teacherPlayHistory(
+    teacher: Principal,
+    classId: string,
+    childId: string,
+    query: Partial<PlayHistoryQuery> & { page: number; pageSize: number },
+  ): Promise<PlayHistoryPage> {
+    await this.requireTeacherOf(teacher, classId);
     return this.classPlayHistory(classId, childId, query);
   }
   /** Sessions started while the child was in this class, with their stored scores. */

@@ -527,11 +527,6 @@ export class ClassroomsRepository {
 
   // ---------- Groups ----------
 
-  listGroups(classId: string) {
-    return this.prisma.classGroup.findMany({
-      where: { classId },
-      orderBy: { name: 'asc' },
-      select: {
   findClassroomHeader(classId: string) {
     return this.prisma.classroom.findUnique({
       where: { classId },
@@ -560,6 +555,11 @@ export class ClassroomsRepository {
     });
   }
 
+  listGroups(classId: string) {
+    return this.prisma.classGroup.findMany({
+      where: { classId },
+      orderBy: { name: 'asc' },
+      select: {
         groupId: true,
         name: true,
         members: {
