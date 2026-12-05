@@ -4,6 +4,7 @@ import { gameTypeLabels } from "../game-library/labels";
 import { StatusPill } from "./classroom-ui";
 import { EvaluationCell } from "./evaluation-cell";
 import { formatDateTime, formatPlayTime, playStatusLabels } from "./format";
+import { Pagination } from "../admin/data-table";
 
 const playTones = { COMPLETED: "green", ABANDONED: "slate", IN_PROGRESS: "blue" } as const;
 /** Lost connection or abnormal end: the record may miss part of the play (FR-3.6 AC-05). */
@@ -67,13 +68,7 @@ export function PlayHistoryTable({ data, loading, page, onPage }: { data: PlayHi
         </table>
       </div>
     )}
-    {data && data.pagination.totalPages > 1 && (
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-        <button type="button" className="asset-button-secondary min-h-11" disabled={page <= 1 || loading} onClick={() => onPage(page - 1)}>← Mới hơn</button>
-        <span className="tabular-nums text-ink-soft">Trang {page}/{data.pagination.totalPages}</span>
-        <button type="button" className="asset-button-secondary min-h-11" disabled={page >= data.pagination.totalPages || loading} onClick={() => onPage(page + 1)}>Cũ hơn →</button>
-      </div>
-    )}
+    {data && <Pagination page={page} pages={data.pagination.totalPages} total={data.pagination.total} size={data.pagination.pageSize} sizeOptions={[data.pagination.pageSize]} onPage={onPage} />}
     </>
   );
 }

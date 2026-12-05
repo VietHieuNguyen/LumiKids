@@ -119,7 +119,6 @@ function Directory({ api, initialTarget }: { api: ClassroomApi; initialTarget?: 
   return (
     <ClassroomShell
       title="Trẻ"
-      eyebrow="Quản trị"
       back={{ href: "/admin", label: "Tổng quan" }}
       actions={
         <button type="button" className="lumi-button-sun" onClick={() => setDialog({ kind: "create" })}>
@@ -131,10 +130,10 @@ function Directory({ api, initialTarget }: { api: ClassroomApi; initialTarget?: 
       {counts && (
         <KpiRow
           items={[
-            { label: "Hồ sơ trẻ", value: counts.all },
-            { label: "Chưa xếp lớp", value: counts.unassigned },
-            { label: "Chưa có mã đăng nhập", value: counts.withoutCode, hint: "Hồ sơ đang hoạt động" },
-            { label: "Đã khóa", value: counts.disabled },
+            { label: "Tổng hồ sơ trẻ", value: counts.all, hint: "Mọi hồ sơ đã tạo, kể cả đã khóa" },
+            { label: "Chưa vào lớp", value: counts.unassigned, hint: "Cần xếp lớp để trẻ được giao bài" },
+            { label: "Chưa có mã đăng nhập", value: counts.withoutCode, hint: "Hồ sơ đang hoạt động nhưng chưa cấp mã" },
+            { label: "Đang bị khóa", value: counts.disabled, hint: "Không đăng nhập được cho đến khi mở khóa" },
           ]}
         />
       )}
@@ -147,7 +146,7 @@ function Directory({ api, initialTarget }: { api: ClassroomApi; initialTarget?: 
 
       <Panel title="Danh sách trẻ" description="Tìm, lọc theo lớp, nguồn hồ sơ và mã đăng nhập; chọn nhiều trẻ để xếp lớp, chuyển lớp hoặc khóa hồ sơ.">
         <Toolbar>
-          <SearchBox id="child-search" label="Tìm trẻ theo tên" placeholder="Tên trẻ…" value={search} onChange={setSearch} />
+          <SearchBox id="child-search" maxLength={100} label="Tìm trẻ theo tên" placeholder="Tên trẻ…" value={search} onChange={setSearch} />
           <FilterSelect
             id="filter-class"
             label="Lớp"

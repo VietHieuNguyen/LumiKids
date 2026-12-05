@@ -1,4 +1,5 @@
 "use client";
+import { useDebounced } from "../admin/data-table";
 import Link from "next/link";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -314,11 +315,13 @@ export function TransferDialog({
 
 function TeachersPanel({ api, classroom, onChange }: { api: ClassroomApi; classroom: ClassroomDetail; onChange: (value: ClassroomDetail) => void }) {
   const archived = classroom.status === "ARCHIVED";
-  const teachers = useResource(archived ? null : (signal) => api.teachers(signal), "teachers");
+  const [teacherSearch, setTeacherSearch] = useState("");
+  const query = useDebounced(teacherSearch.trim());
+  const teachers = useResource(archived ? null : (signal) => api.teacherOptions(query, signal), query);
   const available = (teachers.data ?? []).filter((teacher) => !classroom.teachers.some((item) => item.userId === teacher.userId));
   const [userId, setUserId] = useState("");
   const mutation = useMutation();
-  const picked = userId || available[0]?.userId || "";
+  const picked = available.some((teacher) => teacher.userId === userId) ? userId : "";
   return (
     <Panel title={`Giáo viên (${classroom.teachers.length})`}>
       {classroom.teachers.length === 0 && <p className="text-sm text-ink-soft">Lớp chưa có giáo viên phụ trách.</p>}
@@ -349,24 +352,29 @@ function TeachersPanel({ api, classroom, onChange }: { api: ClassroomApi; classr
           className="mt-4 space-y-2"
           onSubmit={(event) => {
             event.preventDefault();
+            if (!picked || teachers.loading) return;
             void mutation.run(async () => {
               onChange(await api.addTeacher(classroom.classId, picked));
               setUserId("");
             });
           }}
         >
-          <label className="asset-label" htmlFor="add-teacher">Thêm giáo viên</label>
+          <label className="asset-label">Tìm giáo viên để thêm
+            <input className="asset-input mt-1" maxLength={100} value={teacherSearch} onChange={(event) => { setTeacherSearch(event.target.value); setUserId(""); }} placeholder="Tên, email hoặc số điện thoại" />
+          </label>
+          {teachers.loading && <p role="status" className="text-sm text-ink-soft">Đang tìm giáo viên…</p>}
           {teachers.error && <ErrorBanner message={teachers.error} onRetry={teachers.reload} />}
-          {teachers.data && available.length === 0 ? (
-            <p className="text-sm text-ink-soft">Mọi giáo viên đang hoạt động đã ở trong lớp.</p>
+          {!teachers.loading && teachers.data && available.length === 0 ? (
+            <p className="text-sm text-ink-soft">Không tìm thấy giáo viên có thể thêm. Thử từ khóa khác.</p>
           ) : (
             <div className="flex gap-2">
-              <select id="add-teacher" className="asset-input min-w-0 flex-1" value={picked} onChange={(event) => setUserId(event.target.value)} disabled={!teachers.data || mutation.busy}>
+              <select id="add-teacher" className="asset-input min-w-0 flex-1" value={picked} onChange={(event) => setUserId(event.target.value)} aria-label="Chọn giáo viên" disabled={!teachers.data || teachers.loading || mutation.busy}>
+                <option value="">Chọn giáo viên</option>
                 {available.map((teacher) => (
                   <option key={teacher.userId} value={teacher.userId}>{teacher.fullName}</option>
                 ))}
               </select>
-              <button className="asset-button-primary" disabled={!picked || mutation.busy}>Thêm</button>
+              <button className="asset-button-primary" disabled={!picked || teachers.loading || mutation.busy}>Thêm</button>
             </div>
           )}
         </form>

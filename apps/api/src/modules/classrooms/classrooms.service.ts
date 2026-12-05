@@ -25,6 +25,7 @@ import type {
   ClassroomDetail,
   ClassroomQuery,
   ClassroomSummary,
+  AdminClassroomQuery,
   ClassroomTeacher,
   CreateChildInput,
   CreateClassroomInput,
@@ -252,10 +253,19 @@ export class ClassroomsService {
     return this.repository.listActiveTeachers();
   }
 
+  teacherOptions(query: string): Promise<ClassroomTeacher[]> {
+    return this.repository.teacherOptions(query);
+  }
+
   // ---------- Admin: classrooms ----------
 
   async listClassrooms(query: ClassroomQuery): Promise<ClassroomSummary[]> {
     return (await this.repository.listClassrooms(query)).map(summary);
+  }
+
+  async adminClassroomPage(query: AdminClassroomQuery) {
+    const { total, rows } = await this.repository.adminClassroomPage(query);
+    return { total, items: rows.map(summary) };
   }
   async classroom(classId: string): Promise<ClassroomDetail> {
     const row = await this.repository.findClassroom(classId);
