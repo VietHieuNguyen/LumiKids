@@ -75,6 +75,7 @@ model User {
   teacherProfile         Teacher?
   guardianProfile        Guardian?
   verification           EmailVerification?
+  passwordRecovery       PasswordRecovery?
   classInvites           ClassInvite[]
   teacherAssessments     TeacherAssessment[]
   joinDecisions          ClassJoinRequest[]
@@ -132,6 +133,15 @@ model EmailVerification {
   sentAt     DateTime @default(now()) @db.Timestamptz(3)
 }
 
+model PasswordRecovery {
+  userId     String   @id @db.Uuid
+  user       User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  codeDigest String   @db.Char(64)
+  expiresAt  DateTime @db.Timestamptz(3)
+  attempts   Int      @default(0)
+  sentAt     DateTime @default(now()) @db.Timestamptz(3)
+}
+
 model AiTokenUsage {
   id            String   @id @default(uuid()) @db.Uuid
   userId        String   @db.Uuid
@@ -146,6 +156,12 @@ model AiTokenUsage {
   thoughtTokens Int?
   cachedTokens  Int?
   totalTokens   Int?
+  usageDay      DateTime @default(dbgenerated("((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh'::text))::date")) @db.Date
+  estimatedCostUsd Decimal? @db.Decimal(24, 12)
+  estimatedCostVnd Decimal? @db.Decimal(24, 6)
+  pricingVersion String? @db.VarChar(100)
+  usdToVnd      Decimal? @db.Decimal(20, 8)
+  fxFetchedAt   DateTime? @db.Timestamptz(3)
   /// Wall time of the call to the AI service, for latency reporting (NFR-2).
   durationMs    Int?
   createdAt     DateTime @default(now()) @db.Timestamptz(3)
@@ -153,6 +169,16 @@ model AiTokenUsage {
   @@unique([requestId, attempt])
   @@index([userId, createdAt])
   @@index([createdAt])
+  @@index([usageDay, model])
+}
+
+model AiExchangeRate {
+  id        String @id @default(uuid()) @db.Uuid
+  usdToVnd  Decimal @db.Decimal(20, 8)
+  quotedAt  String? @db.VarChar(100)
+  fetchedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([fetchedAt])
 }
 
 enum Gender {
