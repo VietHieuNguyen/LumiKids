@@ -1,4 +1,6 @@
 import { z } from "zod";
+import type { Skill } from "./game-library.js";
+import { cognitiveCurriculum } from "./cognitive-curriculum.js";
 import { gameTypeSchema } from "./game-content/common.js";
 
 /** FR-1.6: Active/inactive lifecycle for catalog entries (referenced entries are deactivated, never deleted). */
@@ -150,3 +152,20 @@ export type AdminCurriculumCatalog = z.infer<typeof adminCurriculumCatalogSchema
 export type AdminSkillItem = z.infer<typeof adminSkillItemSchema>;
 export type AdminCriterionItem = z.infer<typeof adminCriterionItemSchema>;
 export type AdminTopicItem = z.infer<typeof adminTopicItemSchema>;
+
+/**
+ * Standards per learning domain. A new domain is added here (its standards list) and switched on
+ * with `activeInTlcn`; profile screens read this registry, so they need no code change.
+ */
+export const curriculumByDomain: Record<z.infer<typeof learningDomainCodeSchema>, Skill[]> = {
+  COGNITIVE: cognitiveCurriculum,
+  PHYSICAL: [],
+  LANGUAGE: [],
+  SOCIAL_EMOTIONAL: [],
+  AESTHETIC: [],
+};
+
+/** Standards of every domain switched on for TLCN, in domain order. */
+export const activeCurriculumSkills: Skill[] = LEARNING_DOMAINS.filter((domain) => domain.activeInTlcn).flatMap(
+  (domain) => curriculumByDomain[domain.code],
+);
