@@ -124,28 +124,38 @@ function GameRun({
   const effectAudio = useRef<HTMLAudioElement | null>(null);
   const mascotResult = useRef<"CORRECT" | "INCORRECT" | null>(null);
   const mascotBusy = useRef(false);
+  const feedbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const dismissMascot = useCallback(() => {
     mascotBusy.current = false;
+    clearTimeout(feedbackTimer.current);
     effectAudio.current?.pause();
     setMascotEvent(null);
   }, []);
   useLayoutEffect(() => {
     controller.setCallbacks({ onInteraction: (event) => {
-      // A hint has no result: no mascot or effect sound, only the light-up on the board.
-      if (mode === "PLAY" && isAnswerInteraction(event) && (!mascotBusy.current || mascotResult.current !== event.result)) {
+      // A hint has no result: no mascot, sound or spoken line, only the light-up on the board.
+      // Preview plays the same sound and spoken line (the teacher hears what a child hears); only the mascot is play-only.
+      if (isAnswerInteraction(event) && (!mascotBusy.current || mascotResult.current !== event.result)) {
+        const isPlay = mode === "PLAY";
         stopSpeech();
-        mascotBusy.current = true;
-        mascotResult.current = event.result;
-        setMascotEvent({ id: event.eventId, result: event.result });
+        if (isPlay) {
+          mascotBusy.current = true;
+          mascotResult.current = event.result;
+          setMascotEvent({ id: event.eventId, result: event.result });
+        }
         effectAudio.current?.pause();
         const sound = new Audio(`/audio/effect/${event.result === "CORRECT" ? "correct" : "incorrect"}.mp3`);
         sound.volume = event.result === "CORRECT" ? 0.55 : 0.4;
         effectAudio.current = sound;
         void sound.play().catch(() => {});
+        // A short spoken line after the sound, so a child who cannot read still hears the result.
+        clearTimeout(feedbackTimer.current);
+        const line = event.result === "CORRECT" ? "Giỏi quá!" : "Chưa đúng rồi, con thử lại nhé.";
+        feedbackTimer.current = setTimeout(() => speak(line), 700);
       }
       onInteraction?.(event);
     }, onComplete });
-  }, [controller, mode, onInteraction, onComplete, stopSpeech]);
+  }, [controller, mode, onInteraction, onComplete, stopSpeech, speak]);
   useEffect(() => {
     const stop = () => effectAudio.current?.pause();
     const visibility = () => { if (document.hidden) stop(); };
