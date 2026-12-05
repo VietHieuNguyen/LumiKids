@@ -8,8 +8,12 @@ import { AssessmentProfileContent, type ProfileAudience } from "./assessment-pro
 import { AssessmentTrend } from "./assessment-trend";
 import { CompetencyScoreChart } from "./competency-score-chart";
 
-export function AssessmentProfilePanel({ childId, load, loadTrend, audience = "staff", libraryApi }: {
+export type AssessmentView = "overview" | "trend" | "criteria";
+
+/** One section of the child's assessment: the profile summary, its trend, or the score of each criterion. */
+export function AssessmentProfilePanel({ childId, view = "overview", load, loadTrend, audience = "staff", libraryApi }: {
   childId: string;
+  view?: AssessmentView;
   load: (signal: AbortSignal) => Promise<AssessmentProfileResponse>;
   /** FR-4.1 AC-03: the profile over time (adults only). */
   loadTrend?: (signal: AbortSignal) => Promise<AssessmentTrendResponse>;
@@ -17,14 +21,35 @@ export function AssessmentProfilePanel({ childId, load, loadTrend, audience = "s
   libraryApi?: GameLibraryApi | null;
 }) {
   const profile = useResource(load, childId);
-  const trend = useResource(loadTrend ?? null, `trend:${childId}`);
+  const trend = useResource(view === "trend" && loadTrend ? loadTrend : null, `trend:${childId}`);
   const [selectedAge, setSelectedAge] = useState<string | null>(null);
   const loadedProfile = profile.data?.childId === childId ? profile.data : null;
   const activeProfile = loadedProfile
     ? (loadedProfile.profiles.find((item) => item.ageGroup === selectedAge) ?? loadedProfile.profiles[0] ?? null)
     : null;
+
+  if (view === "trend") {
+    return (
+      <Panel title="Xu hướng theo thời gian">
+        {trend.error ? <ErrorBanner message={trend.error} onRetry={trend.reload} /> :
+          trend.data?.childId === childId ? <AssessmentTrend data={trend.data} /> :
+            <p className="text-sm text-ink-soft" role="status">Đang tải xu hướng…</p>}
+      </Panel>
+    );
+  }
+
+  if (view === "criteria") {
+    return (
+      <Panel title="Điểm từng chỉ số" description="Mỗi chỉ số hiển thị mức và điểm đã tổng hợp từ các lượt chơi.">
+        {profile.error ? <ErrorBanner message={profile.error} onRetry={profile.reload} /> :
+          loadedProfile ? <CompetencyScoreChart profile={activeProfile} audience={audience} /> :
+            <p className="text-sm text-ink-soft" role="status">Đang tải chỉ số…</p>}
+      </Panel>
+    );
+  }
+
   return (
-    <Panel title="Hồ sơ đánh giá Nhận thức">
+    <Panel title="Hồ sơ phát triển">
       {profile.error ? <ErrorBanner message={profile.error} onRetry={profile.reload} /> :
         loadedProfile ? (
           <AssessmentProfileContent
@@ -37,20 +62,6 @@ export function AssessmentProfilePanel({ childId, load, loadTrend, audience = "s
         ) : (
           <p className="text-sm text-ink-soft" role="status">Đang tải hồ sơ đánh giá…</p>
         )}
-      {loadedProfile && (
-        <div className="mt-6 border-t border-line pt-5">
-          <h3 className="mb-3 text-sm font-semibold text-ink">Biểu đồ năng lực theo chỉ số</h3>
-          <CompetencyScoreChart profile={activeProfile} audience={audience} />
-        </div>
-      )}
-      {loadTrend && (
-        <div className="mt-6 border-t border-line pt-5">
-          <h3 className="mb-3 text-sm font-semibold text-ink">Xu hướng theo thời gian</h3>
-          {trend.error ? <ErrorBanner message={trend.error} onRetry={trend.reload} /> :
-            trend.data?.childId === childId ? <AssessmentTrend data={trend.data} /> :
-              <p className="text-sm text-ink-soft" role="status">Đang tải xu hướng…</p>}
-        </div>
-      )}
     </Panel>
   );
 }
