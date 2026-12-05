@@ -594,34 +594,6 @@ export class ClassroomsRepository {
 
   // ---------- Groups ----------
 
-  findClassroomHeader(classId: string) {
-    return this.prisma.classroom.findUnique({
-      where: { classId },
-      select: {
-        classId: true,
-        className: true,
-        ageGroup: { select: { name: true } },
-        schoolYear: { select: { name: true } },
-        teachers: {
-          orderBy: { addedAt: 'asc' },
-          select: { teacher: { select: { fullName: true } } },
-        },
-      },
-    });
-  }
-
-  childGuardians(childId: string) {
-    return this.prisma.guardianChild.findMany({
-      where: { childId },
-      orderBy: { createdAt: 'asc' },
-      select: {
-        guardian: {
-          select: { relationship: true, user: { select: { fullName: true } } },
-        },
-      },
-    });
-  }
-
   listGroups(classId: string) {
     return this.prisma.classGroup.findMany({
       where: { classId },
