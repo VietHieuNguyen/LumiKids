@@ -1053,6 +1053,12 @@ model LessonPlan {
   lessonPlanId       String           @id @default(uuid()) @db.Uuid
   title              String           @db.VarChar(200)
   topic              String           @default("") @db.VarChar(200)
+  /** Lĩnh vực phát triển (mẫu CTGDMN); only COGNITIVE is active in TLCN. */
+  domainCode         String           @default("COGNITIVE") @db.VarChar(30)
+  /** Hoạt động (for example "Khám phá khoa học"). */
+  activityName       String           @default("") @db.VarChar(200)
+  /** Đề tài, the narrower theme under the chủ đề in `topic`. */
+  subTopic           String           @default("") @db.VarChar(200)
   ageGroupId         String?          @db.VarChar(20)
   ageGroup           AgeGroup?        @relation(fields: [ageGroupId], references: [ageGroupId], onDelete: Restrict)
   skillCode          String?          @db.VarChar(20)
