@@ -10,6 +10,7 @@ import {
 } from "../src/features/game-creation/reference-assets.ts";
 import { ReferenceAssetsPanel } from "../src/features/game-creation/reference-assets-panel.tsx";
 
+const fixtureTime = Date.now();
 const sampleCatalog = {
   animals: [
     {
@@ -21,7 +22,7 @@ const sampleCatalog = {
       image: {
         url: "https://storage.example.test/lion.png",
         expiresIn: 300,
-        expiresAt: "2026-12-01T16:05:00.000Z",
+        expiresAt: new Date(fixtureTime + 300_000).toISOString(),
       },
     },
     {
@@ -42,7 +43,7 @@ const sampleCatalog = {
       image: {
         url: "https://storage.example.test/savanna.png",
         expiresIn: 300,
-        expiresAt: "2026-12-01T16:02:00.000Z",
+        expiresAt: new Date(fixtureTime + 120_000).toISOString(),
       },
     },
   ],
@@ -54,7 +55,7 @@ test("parseReferenceAssetCatalog validates animals, environments and computes ea
   assert.equal(parsed.environments.length, 1);
   assert.equal(
     referenceCatalogExpireAt(parsed),
-    Date.parse("2026-12-01T16:02:00.000Z"),
+    fixtureTime + 120_000,
   );
   assert.throws(() => parseReferenceAssetCatalog({ animals: "bad", environments: [] }));
   assert.throws(() =>

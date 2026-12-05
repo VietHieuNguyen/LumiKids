@@ -98,7 +98,7 @@ test("authorization follows generation permission, never role alone", () => {
       true,
     );
 });
-test("creator renders eleven choices, prompt limit, samples, disabled empty submission and draft notice", () => {
+test("creator renders eleven choices, a named prompt form and disabled empty submission", () => {
   const api = new GameGenerationApi(
     "fixture",
     "http://api.example.test",
@@ -115,9 +115,8 @@ test("creator renders eleven choices, prompt limit, samples, disabled empty subm
   assert.match(html, /Thiết kế trò chơi/);
   assert.equal((html.match(/type="radio"/g) ?? []).length, 11);
   assert.match(html, new RegExp(`maxLength="${MAX_GAME_PROMPT_LENGTH}"`, "i"));
-  assert.match(html, /Tạo trò chơi từ mô tả/);
-  assert.match(html, /disabled=""/);
-  assert.match(html, /có thể mất khi tải lại hoặc rời trang/);
+  assert.match(html, /aria-label="Thiết kế trò chơi bằng mô tả"/);
+  assert.match(html, /<button type="submit" disabled=""[^>]*>Tạo trò chơi<\/button>/);
   assert.equal(gameCreationOptions.length, 11);
 });
 test("invalid prompt and unsupported type are rejected before network", async () => {

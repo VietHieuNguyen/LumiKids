@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 const ts = createRequire(import.meta.url)("typescript");
 
 export async function resolve(specifier, context, nextResolve) {
-  if (specifier === "next/link") return nextResolve("next/link.js", context);
+  if (specifier === "next/link" || specifier === "next/navigation") return nextResolve(`${specifier}.js`, context);
   try {
     return await nextResolve(specifier, context);
   } catch (error) {
