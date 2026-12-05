@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { AdminOverview } from "@lumikids/shared";
 import { ClassroomShell, ErrorBanner, Notice, Panel, StatusPill } from "../classrooms/classroom-shell";
 import { formatDateTime } from "../classrooms/format";
@@ -9,6 +9,7 @@ import { useResource } from "../classrooms/use-resource";
 import { useRowLink } from "../classrooms/use-row-link";
 import type { ClassroomApi } from "../classrooms/api";
 import { AdminApi } from "./api";
+import { AdminDateRange, daysThroughToday } from "./date-range";
 import { attentionItems } from "./attention";
 import type { AttentionItem } from "./attention";
 import { percent, shortDay, trendLabel } from "./format";
@@ -32,11 +33,9 @@ function Dashboard({ api }: { api: ClassroomApi }) {
   const admin = useMemo(() => new AdminApi(api), [api]);
   const overview = useResource((signal) => admin.overview(signal), "overview");
   const data = overview.data;
-  const year = data?.schoolYear;
   return (
     <ClassroomShell
       title="Tổng quan trường"
-      eyebrow={year ? `Năm học ${year.name}${year.daysLeft >= 0 ? ` · còn ${year.daysLeft} ngày` : " · đã kết thúc"}` : "Quản trị"}
       actions={
         <button type="button" className="asset-button-secondary" onClick={overview.reload} disabled={overview.loading}>
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className={overview.loading ? "motion-safe:animate-spin" : ""}>
@@ -48,24 +47,19 @@ function Dashboard({ api }: { api: ClassroomApi }) {
     >
       {overview.error && <ErrorBanner message={overview.error} onRetry={overview.reload} />}
       {!data && !overview.error && <Skeleton />}
-      {data && <DashboardBody data={data} />}
+      {data && <DashboardBody data={data} admin={admin} />}
     </ClassroomShell>
   );
 }
 
-export function DashboardBody({ data }: { data: AdminOverview }) {
+function DashboardBody({ data, admin }: { data: AdminOverview; admin: AdminApi }) {
   return (
     <div className="admin-dashboard">
-      <nav aria-label="Thao tác quản trị" className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-paper p-3">
-        <Link href="/admin/children" className="asset-button-primary">Quản lý trẻ</Link>
-        <Link href="/admin/children#unassigned-children" className="asset-button-secondary">Xếp lớp{data.attention.unassignedChildren > 0 ? ` (${data.attention.unassignedChildren})` : ""}</Link>
-        <Link href="/admin/classrooms" className="asset-button-secondary">Quản lý lớp</Link>
-      </nav>
-      <Attention items={attentionItems(data)} />
+      <Activity admin={admin} />
       <Kpis data={data} />
-      <Activity data={data} />
+      <Attention items={attentionItems(data)} />
       <Classes data={data} />
-      <p className="text-xs text-ink-soft">Số liệu tính lúc {formatDateTime(data.generatedAt)}, theo giờ Việt Nam.</p>
+      <p className="text-xs text-ink-soft">{data.schoolYear && <>Năm học {data.schoolYear.name}. </>}Cập nhật lúc {formatDateTime(data.generatedAt)}, giờ Việt Nam.</p>
     </div>
   );
 }
@@ -82,25 +76,11 @@ function Skeleton() {
 
 // ---------- 1. What needs action ----------
 
-const toneStyle = {
-  block: { box: "border-berry/25 bg-[#fff4f1]", icon: "bg-berry text-white", label: "Cần xử lý ngay" },
-  warn: { box: "border-sun-edge/40 bg-sun-soft", icon: "bg-sun text-ink", label: "Nên xử lý" },
-  info: { box: "border-line bg-paper", icon: "bg-sky text-ink", label: "Để biết" },
+const toneClass = {
+  block: "text-berry",
+  warn: "text-ink",
+  info: "text-ink-soft",
 } as const;
-
-function ToneIcon({ tone }: { tone: AttentionItem["tone"] }) {
-  return (
-    <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${toneStyle[tone].icon}`}>
-      {tone === "block" ? (
-        <svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 5.5v5.5M10 14.2v.3" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
-      ) : tone === "warn" ? (
-        <svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M10 6.5V10l2.2 1.6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-      ) : (
-        <svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 9v5M10 6v.3" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
-      )}
-    </span>
-  );
-}
 
 function Attention({ items }: { items: AttentionItem[] }) {
   if (!items.length)
@@ -116,24 +96,16 @@ function Attention({ items }: { items: AttentionItem[] }) {
       </section>
     );
   return (
-    <section aria-labelledby="attention-heading">
-      <h2 id="attention-heading" className="font-display text-xl font-bold">
-        Cần xử lý <span className="ml-1 rounded-full bg-ink px-2 py-0.5 align-middle font-sans text-xs text-white">{items.length}</span>
-      </h2>
-      <ul className="mt-3 grid gap-3 lg:grid-cols-2">
+    <section aria-labelledby="attention-heading" className="admin-panel">
+      <h2 id="attention-heading">Cần xử lý <span className="ml-1 text-xs font-normal tabular-nums text-ink-soft">({items.length})</span></h2>
+      <ul className="mt-2 divide-y divide-line">
         {items.map((item) => (
-          <li key={item.id} className={`flex flex-wrap items-start gap-3 rounded-2xl border p-4 sm:flex-nowrap ${toneStyle[item.tone].box}`}>
-            <ToneIcon tone={item.tone} />
-            <div className="min-w-0 flex-1 basis-[calc(100%-52px)] sm:basis-0">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">{toneStyle[item.tone].label}</p>
-              <p className="font-semibold leading-snug">{item.title}</p>
-              <p className="mt-0.5 text-sm leading-relaxed text-ink-soft">{item.detail}</p>
+          <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3">
+            <div className="min-w-0 flex-1 basis-52">
+              <p className={`text-sm font-semibold ${toneClass[item.tone]}`}>{item.title}</p>
+              <p className="mt-1 text-xs leading-5 text-ink-soft">{item.detail}</p>
             </div>
-            {item.href && (
-              <Link href={item.href} className="asset-button-secondary ml-[52px] shrink-0 sm:ml-0 sm:self-center">
-                {item.action}
-              </Link>
-            )}
+            {item.href && <Link className="asset-text-button inline-flex min-h-9 items-center" href={item.href}>{item.action}</Link>}
           </li>
         ))}
       </ul>
@@ -141,116 +113,96 @@ function Attention({ items }: { items: AttentionItem[] }) {
   );
 }
 
-// ---------- 2. Headline numbers ----------
+// ---------- 2. Headline numbers: one strip, the first figure leads ----------
 
 function Kpis({ data }: { data: AdminOverview }) {
   const trend = trendLabel(data.week.sessions, data.week.previousSessions);
   const participation = percent(data.week.activeChildren, data.totals.enrolledChildren);
   const completion = percent(data.week.completed, data.week.sessions);
-  const tiles = [
-    { label: "Lớp đang mở", value: data.totals.activeClasses, note: `${data.totals.activeTeachers} giáo viên đang hoạt động`, href: "/admin/classrooms" },
-    { label: "Trẻ đang học", value: data.totals.enrolledChildren, note: `${data.attention.unassignedChildren} hồ sơ chưa xếp lớp`, href: "/admin/children" },
-    {
-      label: "Trẻ chơi trong 7 ngày",
-      value: data.week.activeChildren,
-      note: participation === null ? "Chưa có trẻ đang học" : `${participation}% số trẻ đang học`,
-      href: null,
-    },
-    {
-      label: "Lượt chơi 7 ngày",
-      value: data.week.sessions,
-      note: completion === null ? trend.text : `${completion}% chơi đến hết · ${trend.text}`,
-      href: null,
-      direction: trend.direction,
-    },
-  ];
+  const n = (value: number) => value.toLocaleString("vi-VN");
   return (
-    <section aria-label="Chỉ số chính" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {tiles.map((tile) => {
-        const body = (
-          <>
-            <span className="text-sm font-semibold text-ink-soft">{tile.label}</span>
-            <span className="admin-kpi-value mt-1 flex items-baseline gap-2 font-display text-4xl font-extrabold leading-none tabular-nums">
-              {tile.value}
-              {tile.direction && tile.direction !== "flat" && (
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className={tile.direction === "up" ? "text-leaf" : "rotate-180 text-berry"}>
-                  <path d="M8 3l5 6H3Z" fill="currentColor" />
-                </svg>
-              )}
-            </span>
-            <span className="mt-2 text-xs leading-snug text-ink-soft">{tile.note}</span>
-          </>
-        );
-        const style = "admin-kpi flex flex-col rounded-lg border border-line bg-paper";
-        return tile.href ? (
-          <Link key={tile.label} href={tile.href} className={`${style} hover:border-leaf/40`}>
-            {body}
-          </Link>
-        ) : (
-          <div key={tile.label} className={style}>
-            {body}
-          </div>
-        );
-      })}
-    </section>
+    <dl className="admin-summary-strip" aria-label="Chỉ số chính">
+      <div>
+        <dt><Link href="/admin/children">Trẻ đang học</Link></dt>
+        <dd>{n(data.totals.enrolledChildren)}</dd>
+        <dd className="admin-report-note">{data.attention.unassignedChildren ? `${n(data.attention.unassignedChildren)} trẻ chưa vào lớp nào` : "Tất cả trẻ đã vào lớp"}</dd>
+      </div>
+      <div>
+        <dt><Link href="/admin/classrooms">Lớp đang mở</Link></dt>
+        <dd>{n(data.totals.activeClasses)}</dd>
+        <dd className="admin-report-note">{n(data.totals.activeTeachers)} giáo viên đang dạy</dd>
+      </div>
+      <div>
+        <dt>Trẻ đã chơi trong 7 ngày qua</dt>
+        <dd>{n(data.week.activeChildren)}</dd>
+        <dd className="admin-report-note">{participation === null ? "Chưa có trẻ đang học" : `${participation}% trong số trẻ đang học`}</dd>
+      </div>
+      <div>
+        <dt>Lượt chơi trong 7 ngày qua</dt>
+        <dd>{n(data.week.sessions)}</dd>
+        <dd className="admin-report-note">{completion === null ? trend.text : `${completion}% lượt chơi đến hết · ${trend.text}`}</dd>
+      </div>
+    </dl>
   );
 }
 
 // ---------- 3. Use over time ----------
 
-function Activity({ data }: { data: AdminOverview }) {
-  const max = Math.max(1, ...data.days.map((day) => day.sessions));
-  const total = data.days.reduce((sum, day) => sum + day.sessions, 0);
-  const last = data.days.length - 1;
+function Activity({ admin }: { admin: AdminApi }) {
+  const [range, setRange] = useState(() => daysThroughToday(14));
+  const result = useResource((signal) => admin.activity(range, signal), range.from + range.to);
+  const days = result.data ?? [];
+  const total = days.reduce((sum, day) => sum + day.sessions, 0);
+  const completed = days.reduce((sum, day) => sum + day.completed, 0);
+  const rate = percent(completed, total);
+  const max = Math.max(1, ...days.map((day) => day.sessions));
   return (
-    <Panel title="Lượt chơi 14 ngày gần nhất" description="Mỗi cột là số lượt trẻ mở trò trong ngày. Rê chuột hoặc chọn một cột để xem chi tiết.">
-      {total === 0 ? (
-        <p className="rounded-2xl border border-dashed border-line bg-white p-6 text-center text-sm text-ink-soft">
-          Chưa có lượt chơi nào trong 14 ngày. Khi giáo viên giao bài và trẻ đăng nhập, biểu đồ sẽ hiện ở đây.
-        </p>
-      ) : (
-        <>
-          <div className="admin-chart relative flex items-end gap-[2px] border-b border-line pt-6">
-            {data.days.map((day, index) => {
-              const height = day.sessions ? Math.max(4, (day.sessions / max) * 100) : 0;
-              return (
-                <div key={day.date} tabIndex={0} role="img" aria-label={`${shortDay(day.date)}: ${day.sessions} lượt chơi, ${day.completed} chơi hết, ${day.children} trẻ`} className="group relative flex h-full flex-1 items-end justify-center">
-                  {(index === last || day.sessions === max) && day.sessions > 0 && (
-                    <span className="absolute text-xs font-semibold tabular-nums text-ink" style={{ bottom: `calc(${height}% + 4px)` }}>
-                      {day.sessions}
-                    </span>
-                  )}
-                  <div
-                    className={`admin-chart-bar w-full max-w-9 rounded-t-[4px] ${index === last ? "is-today" : ""}`}
-                    style={{ height: `${height}%` }}
-                  />
-                  <div aria-hidden="true" className="pointer-events-none absolute bottom-full z-10 mb-1 hidden w-max rounded-md bg-ink px-3 py-2 text-xs text-white group-hover:block group-focus:block">
-                    <p className="font-semibold">{shortDay(day.date)}</p>
-                    <p>{day.sessions} lượt · {day.completed} chơi hết</p>
-                    <p>{day.children} trẻ</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          <div className="mt-2 flex justify-between text-xs text-ink-soft" aria-hidden="true">
-            <span>{shortDay(data.days[0]?.date ?? "")}</span>
-            <span>Hôm nay</span>
-          </div>
-          <table className="sr-only">
-            <caption>Lượt chơi theo ngày</caption>
-            <thead>
-              <tr><th>Ngày</th><th>Lượt chơi</th><th>Chơi đến hết</th><th>Số trẻ</th></tr>
-            </thead>
-            <tbody>
-              {data.days.map((day) => (
-                <tr key={day.date}><td>{shortDay(day.date)}</td><td>{day.sessions}</td><td>{day.completed}</td><td>{day.children}</td></tr>
+    <section className="admin-report-primary" aria-labelledby="school-activity">
+      <div className="admin-report-heading">
+        <div>
+          <h2 id="school-activity">Lượt chơi theo ngày</h2>
+          <p className="mt-1 text-xs text-ink-soft">Từ {shortDay(range.from)} đến {shortDay(range.to)}</p>
+        </div>
+        <AdminDateRange initialDays={14} range={range} onChange={setRange} />
+      </div>
+      <div className="mt-4" aria-busy={result.loading}>
+        {result.loading ? (
+          <div role="status" aria-label="Đang tải biểu đồ" className="h-40 animate-pulse rounded bg-ink/5 motion-reduce:animate-none" />
+        ) : result.error ? (
+          <ErrorBanner message={result.error} onRetry={result.reload} />
+        ) : total === 0 ? (
+          <p className="rounded-lg border border-dashed border-line px-4 py-8 text-sm text-ink-soft">
+            Chưa có lượt chơi từ {shortDay(range.from)} đến {shortDay(range.to)}. Chọn khoảng ngày khác để xem hoạt động.
+          </p>
+        ) : (
+          <>
+            <p className="mb-3 text-sm text-ink-soft"><strong className="admin-report-total">{total.toLocaleString("vi-VN")}</strong> lượt chơi {rate !== null && <span>· {rate}% chơi đến hết</span>}</p>
+            <div className="admin-chart relative flex items-end gap-px border-b border-line pt-4" aria-hidden="true">
+              {days.map((day, index) => (
+                <div key={day.date} title={`${shortDay(day.date)}: ${day.sessions} lượt chơi, ${day.completed} chơi hết, ${day.children} trẻ`}
+                  className={`admin-chart-bar min-w-0 flex-1 rounded-t-sm ${index === days.length - 1 ? "is-today" : ""}`}
+                  style={{ height: day.sessions ? `${Math.max(2, day.sessions / max * 100)}%` : 1 }} />
               ))}
-            </tbody>
-          </table>
-        </>
-      )}
-    </Panel>
+            </div>
+            <div className="mt-2 flex justify-between gap-3 text-xs tabular-nums text-ink-soft" aria-hidden="true">
+              <span>{shortDay(range.from)}</span><span>{shortDay(range.to)}</span>
+            </div>
+            <details className="mt-2 text-sm">
+              <summary className="min-h-10 cursor-pointer py-2 font-medium">Xem số liệu từng ngày</summary>
+              <div className="max-h-72 overflow-auto rounded border border-line">
+                <table className="w-full text-left text-sm tabular-nums">
+                  <caption className="sr-only">Lượt chơi theo ngày, giờ Việt Nam</caption>
+                  <thead><tr><th scope="col" className="p-2">Ngày</th><th scope="col" className="p-2">Lượt chơi</th><th scope="col" className="p-2">Chơi đến hết</th><th scope="col" className="p-2">Số trẻ</th></tr></thead>
+                  <tbody className="divide-y divide-line">
+                    {days.map((day) => <tr key={day.date}><th scope="row" className="p-2 font-normal">{shortDay(day.date)}</th><td className="p-2">{day.sessions}</td><td className="p-2">{day.completed}</td><td className="p-2">{day.children}</td></tr>)}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </>
+        )}
+      </div>
+    </section>
   );
 }
 

@@ -11,6 +11,7 @@ import { useClassroomSession } from "../classrooms/use-classroom-session";
 import { useResource } from "../classrooms/use-resource";
 import { AdminApi } from "./api";
 import { KpiRow } from "./account-ui";
+import { Pagination, pageOf, pageSizeOf, useListState } from "./data-table";
 
 /** Today in Vietnam as "YYYY-MM-DD", the same calendar the school years use. */
 const vietnamToday = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
@@ -31,15 +32,18 @@ export function SchoolYearsPage() {
 function SchoolYears({ api }: { api: ClassroomApi }) {
   const admin = useMemo(() => new AdminApi(api), [api]);
   const years = useResource((signal) => admin.schoolYears(signal), "school-years");
+  const view = useListState({ page: "1", size: "25" });
+  const { state } = view;
   const [dialog, setDialog] = useState<{ year: SchoolYearUsage | null } | null>(null);
   const [today] = useState(vietnamToday);
   const all = years.data ?? [];
+  const size = pageSizeOf(state.size);
+  const paged = pageOf(all, Number(state.page) || 1, size);
   const current = all.find((year) => phase(year, today).label === "Đang diễn ra");
 
   return (
     <ClassroomShell
       title="Năm học"
-      eyebrow="Quản trị"
       actions={
         <button type="button" className="lumi-button-sun" onClick={() => setDialog({ year: null })}>
           <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
@@ -51,10 +55,10 @@ function SchoolYears({ api }: { api: ClassroomApi }) {
       {years.data && (
         <KpiRow
           items={[
-            { label: "Năm học", value: all.length },
-            { label: "Năm đang diễn ra", value: current?.name ?? "Chưa có", hint: current ? `${formatDateOnly(current.startDate)} – ${formatDateOnly(current.endDate)}` : "Hãy tạo năm học cho hôm nay." },
-            { label: "Lớp đang hoạt động", value: current?.activeClassroomCount ?? 0, hint: current ? `trong năm ${current.name}` : undefined },
-            { label: "Trẻ đang học", value: current?.childCount ?? 0, hint: current ? `trong năm ${current.name}` : undefined },
+            { label: "Năm học hiện tại", value: current?.name ?? "Chưa có", hint: current ? `Từ ${formatDateOnly(current.startDate)} đến ${formatDateOnly(current.endDate)}` : "Hãy tạo năm học cho hôm nay." },
+            { label: "Tổng số năm học", value: all.length, hint: "Gồm năm đã kết thúc và năm sắp tới" },
+            { label: "Lớp đang học", value: current?.activeClassroomCount ?? 0, hint: current ? `Lớp thuộc năm ${current.name}` : "Chưa có năm học hiện tại" },
+            { label: "Trẻ đang học", value: current?.childCount ?? 0, hint: current ? `Trẻ đã vào lớp trong năm ${current.name}` : "Chưa có năm học hiện tại" },
           ]}
         />
       )}
@@ -66,9 +70,9 @@ function SchoolYears({ api }: { api: ClassroomApi }) {
             <p className="mt-1 text-sm text-ink-soft">Tạo năm học trước, rồi thêm lớp ở trang Quản lý lớp.</p>
           </div>
         )}
-        {all.length > 0 && (
+        {paged.rows.length > 0 && (
           <ul className="divide-y divide-line md:hidden">
-            {all.map((year) => {
+            {paged.rows.map((year) => {
               const state = phase(year, today);
               return (
                 <li key={year.schoolYearId} className="space-y-3 py-4">
@@ -87,7 +91,7 @@ function SchoolYears({ api }: { api: ClassroomApi }) {
             })}
           </ul>
         )}
-        {all.length > 0 && (
+        {paged.rows.length > 0 && (
           <div className="hidden max-w-full overflow-x-auto md:block">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="border-b border-line text-ink-soft">
@@ -101,7 +105,7 @@ function SchoolYears({ api }: { api: ClassroomApi }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {all.map((year) => {
+                {paged.rows.map((year) => {
                   const state = phase(year, today);
                   return (
                     <tr key={year.schoolYearId}>
@@ -130,6 +134,14 @@ function SchoolYears({ api }: { api: ClassroomApi }) {
             <p className="mt-3 px-4 text-xs text-ink-soft sm:px-0">Cột Lớp: số lớp đang hoạt động / tổng số lớp (gồm lớp đã lưu trữ).</p>
           </div>
         )}
+        <Pagination
+          page={paged.page}
+          pages={paged.pages}
+          total={all.length}
+          size={size}
+          onPage={(page) => view.update({ page: String(page) })}
+          onSize={(nextSize) => view.update({ size: String(nextSize) })}
+        />
       </Panel>
       {dialog && (
         <SchoolYearDialog

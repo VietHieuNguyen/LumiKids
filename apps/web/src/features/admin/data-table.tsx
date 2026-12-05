@@ -77,7 +77,7 @@ export function SortHeader({
       <button
         type="button"
         onClick={() => onSort(field, next)}
-        className={`-mx-1.5 inline-flex min-h-8 items-center gap-1 rounded px-1.5 transition-colors hover:bg-leaf-soft hover:text-ink ${active ? "text-ink" : ""} ${align === "right" ? "flex-row-reverse" : ""}`}
+        className={`-mx-1.5 inline-flex min-h-8 items-center gap-1 whitespace-nowrap rounded px-1.5 transition-colors hover:bg-leaf-soft hover:text-ink ${active ? "text-ink" : ""} ${align === "right" ? "flex-row-reverse" : ""}`}
       >
         {label}
         <svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" className={active ? "opacity-100" : "opacity-35"}>
@@ -196,6 +196,7 @@ export function Pagination({
   pages,
   total,
   size = PAGE_SIZE,
+  sizeOptions = PAGE_SIZES,
   onPage,
   onSize,
 }: {
@@ -203,12 +204,16 @@ export function Pagination({
   pages: number;
   total: number;
   size?: number;
+  sizeOptions?: readonly number[];
   onPage: (page: number) => void;
   onSize?: (size: number) => void;
 }) {
   if (total === 0) return null;
-  const from = (page - 1) * size + 1;
-  const to = Math.min(total, page * size);
+  const totalPages = Math.max(1, pages);
+  const current = Math.min(Math.max(1, page), totalPages);
+  const from = (current - 1) * size + 1;
+  const to = Math.min(total, current * size);
+  const options = sizeOptions.includes(size) ? sizeOptions : [...sizeOptions, size].sort((a, b) => a - b);
   const button = "inline-flex h-9 min-w-9 items-center justify-center rounded-md border px-2 tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-40";
   return (
     <nav aria-label="Phân trang" className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-[13px]">
@@ -220,14 +225,14 @@ export function Pagination({
           <label className="flex items-center gap-2">
             <span>Mỗi trang</span>
             <select className="asset-input !h-9 !min-h-9 w-auto !py-0" value={size} onChange={(event) => onSize(Number(event.target.value))}>
-              {PAGE_SIZES.map((option) => <option key={option} value={option}>{option}</option>)}
+              {options.map((option) => <option key={option} value={option}>{option}</option>)}
             </select>
           </label>
         )}
       </div>
       <div className="flex items-center gap-1">
-        <button type="button" className={`${button} border-line bg-paper hover:bg-leaf-soft`} disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Trang trước">‹</button>
-        {pageNumbers(page, pages).map((item, index) =>
+        <button type="button" className={`${button} border-line bg-paper hover:bg-leaf-soft`} disabled={current <= 1} onClick={() => onPage(current - 1)} aria-label="Trang trước">‹</button>
+        {pageNumbers(current, totalPages).map((item, index) =>
           item === "gap" ? (
             <span key={`gap-${index}`} aria-hidden="true" className="px-1 text-ink-soft">…</span>
           ) : (
@@ -235,15 +240,15 @@ export function Pagination({
               key={item}
               type="button"
               aria-label={`Trang ${item}`}
-              aria-current={item === page ? "page" : undefined}
-              className={`${button} ${item === page ? "border-ink bg-ink font-semibold text-paper" : "border-line bg-paper hover:bg-leaf-soft"}`}
-              onClick={() => item !== page && onPage(item)}
+              aria-current={item === current ? "page" : undefined}
+              className={`${button} ${item === current ? "border-ink bg-ink font-semibold text-paper" : "border-line bg-paper hover:bg-leaf-soft"}`}
+              onClick={() => item !== current && onPage(item)}
             >
               {item}
             </button>
           ),
         )}
-        <button type="button" className={`${button} border-line bg-paper hover:bg-leaf-soft`} disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="Trang sau">›</button>
+        <button type="button" className={`${button} border-line bg-paper hover:bg-leaf-soft`} disabled={current >= totalPages} onClick={() => onPage(current + 1)} aria-label="Trang sau">›</button>
       </div>
     </nav>
   );

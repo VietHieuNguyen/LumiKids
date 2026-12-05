@@ -6,6 +6,10 @@ import { z } from "zod";
  */
 const classRef = z.object({ classId: z.uuid(), className: z.string() });
 
+export const adminActivityRangeSchema = z.strictObject({ from: z.iso.date(), to: z.iso.date() })
+  .refine(({ from, to }) => from <= to && Date.parse(to) - Date.parse(from) <= 365 * 86_400_000);
+export type AdminActivityRange = z.infer<typeof adminActivityRangeSchema>;
+
 export const adminOverviewSchema = z.object({
   generatedAt: z.iso.datetime(),
   /** The school year containing today (or the latest one when none does). */

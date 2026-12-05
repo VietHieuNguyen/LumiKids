@@ -21,6 +21,7 @@ import { AssetFilters } from "./asset-filters";
 import { AssetForm } from "./asset-form";
 import { AssetStatusDialog } from "./asset-status-dialog";
 import { AssetIcon as Icon } from "./asset-icon";
+import { Pagination } from "../../admin/data-table";
 
 type Overlay =
   | { kind: "upload" }
@@ -123,15 +124,9 @@ export function AssetLibrary({
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6 sm:pt-9">
         <header className="mb-6 flex flex-wrap items-end justify-between gap-5">
           <div className="min-w-0">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-leaf">
-              Quản trị · Học liệu dùng chung
-            </p>
             <h1 className="font-display text-4xl font-extrabold leading-tight text-ink">
               Thư viện hình ảnh
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">
-              Quản lý hình ảnh cho trò đếm, ghép cặp và phân loại của bé.
-            </p>
           </div>
           {!accessStatus && (
             <button
@@ -284,48 +279,21 @@ export function AssetLibrary({
                   ))}
                 </div>
                 {pagination && (
-                  <nav
-                    aria-label="Phân trang thư viện hình ảnh"
-                    className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5"
-                  >
-                    <p className="text-sm text-ink-soft">
-                      {(pagination.page - 1) * pagination.pageSize + 1}–
-                      {(pagination.page - 1) * pagination.pageSize +
-                        result.items.length}{" "}
-                      trong {pagination.total} hình ảnh
-                    </p>
-                    <div className="flex items-center gap-3">
-                      <button
-                        type="button"
-                        className="asset-button-secondary"
-                        disabled={pagination.page <= 1}
-                        onClick={() =>
-                          apply(changeAssetPage(filters, filters.page - 1))
-                        }
-                      >
-                        ← Trước
-                      </button>
-                      <span
-                        aria-live="polite"
-                        className="text-sm text-ink-soft"
-                      >
-                        Trang {pagination.page} / {pagination.totalPages}
-                      </span>
-                      <button
-                        type="button"
-                        className="asset-button-secondary"
-                        disabled={
-                          pagination.page >=
-                          Math.min(pagination.totalPages, 10000)
-                        }
-                        onClick={() =>
-                          apply(changeAssetPage(filters, filters.page + 1))
-                        }
-                      >
-                        Sau →
-                      </button>
-                    </div>
-                  </nav>
+                  <div className="mt-6">
+                    <Pagination
+                      page={pagination.page}
+                      pages={pagination.totalPages}
+                      total={pagination.total}
+                      size={filters.pageSize}
+                      sizeOptions={[12, 20, 40, 100]}
+                      onPage={(nextPage) =>
+                        apply(changeAssetPage(filters, nextPage))
+                      }
+                      onSize={(nextSize) =>
+                        apply({ ...filters, pageSize: nextSize, page: 1 })
+                      }
+                    />
+                  </div>
                 )}
               </>
             ) : (

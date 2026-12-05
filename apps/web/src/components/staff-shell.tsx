@@ -18,10 +18,10 @@ export function StaffPage({
   const pathname = usePathname();
   const { session } = useAuth();
   const admin = pathname === "/admin" || pathname.startsWith("/admin/") ||
-    (pathname === "/account" && !!session?.user.permissions.includes("MANAGE_CLASSROOMS"));
+    ((pathname === "/account" || pathname.startsWith("/account/")) && !!session?.user.permissions.includes("MANAGE_CLASSROOMS"));
   const permissions = session?.user.permissions ?? [];
   const guardian = pathname === "/family" || pathname.startsWith("/family/") ||
-    (pathname === "/account" && permissions.includes("MANAGE_FAMILY") && !permissions.includes("READ_OWN_CLASSROOMS"));
+    ((pathname === "/account" || pathname.startsWith("/account/")) && permissions.includes("MANAGE_FAMILY") && !permissions.includes("READ_OWN_CLASSROOMS"));
   return (
     <AdminShell
       variant={admin ? "admin" : guardian ? "guardian" : "teacher"}

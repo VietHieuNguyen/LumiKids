@@ -61,27 +61,27 @@ export function StatusFilter<T extends string>({
   );
 }
 
-export function SearchBox({ id, label, placeholder, value, onChange }: { id: string; label: string; placeholder: string; value: string; onChange: (value: string) => void }) {
+export function SearchBox({ id, label, placeholder, value, onChange, maxLength }: { id: string; label: string; placeholder: string; value: string; onChange: (value: string) => void; maxLength?: number }) {
   return (
-    <div className="relative min-w-0 flex-1 sm:max-w-xs">
+    <div className="relative min-w-0 sm:max-w-xs sm:flex-[1_1_14rem]">
       <label className="sr-only" htmlFor={id}>{label}</label>
       <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
         <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
         <path d="m10.5 10.5 3 3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
-      <input id={id} type="search" className="asset-input w-full !pl-9" placeholder={placeholder} value={value} onChange={(event) => onChange(event.target.value)} />
+      <input id={id} type="search" className="asset-input w-full !pl-9" placeholder={placeholder} value={value} maxLength={maxLength} onChange={(event) => onChange(event.target.value)} />
     </div>
   );
 }
 
 export function KpiRow({ items }: { items: readonly { label: string; value: number | string; hint?: string }[] }) {
   return (
-    <dl className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <dl className="admin-summary-strip" aria-label="Chỉ số tổng quan">
       {items.map((item) => (
-        <div key={item.label} className="rounded-lg border border-line bg-paper px-4 py-3">
-          <dt className="text-xs font-medium text-ink-soft">{item.label}</dt>
-          <dd className="mt-1 text-2xl font-semibold tabular-nums">{item.value}</dd>
-          {item.hint && <dd className="text-xs text-ink-soft">{item.hint}</dd>}
+        <div key={item.label}>
+          <dt>{item.label}</dt>
+          <dd>{typeof item.value === "number" ? item.value.toLocaleString("vi-VN") : item.value}</dd>
+          {item.hint && <dd className="admin-report-note">{item.hint}</dd>}
         </div>
       ))}
     </dl>

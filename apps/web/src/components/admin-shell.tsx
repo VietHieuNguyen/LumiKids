@@ -100,7 +100,8 @@ export function AdminShell({
     [...sections]
       .sort((a, b) => b.href.length - a.href.length)
       .find((item) => item.href !== "/admin" && (pathname.startsWith(item.href) || (item.href === "/admin/games" && pathname === "/admin/game-preview"))) ?? sections[0];
-  const title = pathname === "/account" ? "Tài khoản" : pathname.endsWith("/assignments/new") ? "Giao bài mới" : pathname.endsWith("/create") ? "Tạo trò chơi" : pathname === "/admin/game-preview" ? "Xem thử trò chơi" : current.label;
+  const accountRoute = pathname === "/account" || pathname.startsWith("/account/");
+  const title = accountRoute ? "Tài khoản" : pathname.endsWith("/assignments/new") ? "Giao bài mới" : pathname.endsWith("/create") ? "Tạo trò chơi" : pathname === "/admin/game-preview" ? "Xem thử trò chơi" : current.label;
   function closeDrawer() { drawer.current?.close(); }
   const links = <>
     <Link className="admin-brand" href={home} aria-label={`${siteName} — ${homeLabel}`}><LumiLogo size={36} /><LumiWordmark /></Link>
@@ -110,7 +111,7 @@ export function AdminShell({
         .map((item, index, shown) => (
           <Fragment key={item.href}>
             {item.group && item.group !== shown[index - 1]?.group && <p className="admin-nav-group">{item.group}</p>}
-            <Link href={item.href} onClick={closeDrawer} aria-current={pathname !== "/account" && current.href === item.href ? "page" : undefined}>
+            <Link href={item.href} onClick={closeDrawer} aria-current={!accountRoute && current.href === item.href ? "page" : undefined}>
               <Icon path={item.icon} />{item.label}
             </Link>
           </Fragment>
