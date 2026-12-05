@@ -20,6 +20,10 @@ export const lessonBlockInputSchema = z
 const planFields = {
   title: z.string().trim().min(1).max(200),
   topic: text(200).default(""),
+  /** Lĩnh vực (CTGDMN template); the teacher picks among the domains switched on. */
+  domainCode: z.string().trim().min(1).max(30).default("COGNITIVE"),
+  activityName: text(200).default(""),
+  subTopic: text(200).default(""),
   ageGroupId: z.string().max(20).nullable().default(null),
   skillCode: z.string().regex(/^\d{2}$/).nullable().default(null),
   durationMinutes: minutes(480).default(null),
@@ -77,6 +81,9 @@ export const lessonPlanSummarySchema = z.object({
 });
 export const lessonPlanListSchema = z.array(lessonPlanSummarySchema);
 export const lessonPlanSchema = lessonPlanSummarySchema.extend({
+  domainCode: z.string(),
+  activityName: z.string(),
+  subTopic: z.string(),
   objectives: z.string(),
   preparation: z.string(),
   evaluation: z.string(),
