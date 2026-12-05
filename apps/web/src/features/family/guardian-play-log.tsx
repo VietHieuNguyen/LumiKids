@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { PlayHistoryItem, PlayHistoryPage } from "@lumikids/shared";
 import { criterionLevelLabels, formatDateTime, formatPlayTime, formatScore } from "../classrooms/format";
+import { Pagination } from "../admin/data-table";
 
 export function playItemStats(item: PlayHistoryItem) {
   const isFamilyPractice = item.scope === "FAMILY";
@@ -119,7 +120,7 @@ export function GuardianPlayLogList({
                 </div>
                 <div className="flex items-center gap-2">
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${
+                    className={`rounded-md px-2.5 py-1 text-[13px] font-semibold tabular-nums ${
                       hasPositiveScore ? "bg-leaf-soft text-leaf" : "bg-cream text-ink-soft"
                     }`}
                   >
@@ -179,29 +180,7 @@ export function GuardianPlayLogList({
         })}
       </ul>
 
-      {data.pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between pt-1 text-xs">
-          <button
-            type="button"
-            className="asset-button-secondary min-h-9 text-xs"
-            disabled={page <= 1 || loading}
-            onClick={() => onPage(page - 1)}
-          >
-            ← Mới hơn
-          </button>
-          <span className="tabular-nums text-ink-soft">
-            Trang {page}/{data.pagination.totalPages}
-          </span>
-          <button
-            type="button"
-            className="asset-button-secondary min-h-9 text-xs"
-            disabled={page >= data.pagination.totalPages || loading}
-            onClick={() => onPage(page + 1)}
-          >
-            Cũ hơn →
-          </button>
-        </div>
-      )}
+      <Pagination page={page} pages={data.pagination.totalPages} total={data.pagination.total} size={data.pagination.pageSize} sizeOptions={[data.pagination.pageSize]} onPage={onPage} />
     </div>
   );
 }
