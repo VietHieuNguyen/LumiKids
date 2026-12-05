@@ -73,6 +73,18 @@ function setup() {
     findChild: vi.fn((id: string) =>
       Promise.resolve(id === childId ? { ...child } : null),
     ),
+    findClassroomHeader: vi.fn((classId: string) =>
+      Promise.resolve({
+        classId,
+        className: 'A',
+        ageGroup: { name: 'Chồi 4–5' },
+        schoolYear: { name: '2026-2027' },
+        teachers: [{ teacher: { fullName: 'Cô Lan' } }],
+      }),
+    ),
+    childGuardians: vi.fn(() =>
+      Promise.resolve([{ guardian: { relationship: 'MOTHER', user: { fullName: 'Mẹ Hoa' } } }]),
+    ),
     findClassroom: vi.fn((classId: string) => {
       const status = statuses.get(classId);
       return Promise.resolve(status ? classroom(classId, status) : null);

@@ -661,7 +661,8 @@ export class ClassroomsService {
     childId: string,
   ): Promise<ClassroomChildDetail> {
     await this.requireTeacherOf(teacher, classId);
-    return this.classChild(classId, childId);
+    // Guardians are not shown to teachers: they see the child's class, not the family.
+    return { ...(await this.classChild(classId, childId)), guardians: [] };
   }
   /** A child as seen from one class (admin reads any class; teachers go through teacherChild). */
   async classChild(
@@ -679,6 +680,11 @@ export class ClassroomsService {
     };
   }
   /** Only sessions started while the child was in this class (a former teacher keeps that window). */
+    const [header, guardians] = await Promise.all([
+      this.repository.findClassroomHeader(classId),
+      this.repository.childGuardians(childId),
+    ]);
+    if (!header) throw new NotFoundException(CHILD_NOT_FOUND);
   async teacherPlayHistory(
     teacher: Principal,
     classId: string,
@@ -686,6 +692,17 @@ export class ClassroomsService {
     query: Partial<PlayHistoryQuery> & { page: number; pageSize: number },
   ): Promise<PlayHistoryPage> {
     await this.requireTeacherOf(teacher, classId);
+      classroom: {
+        classId: header.classId,
+        className: header.className,
+        ageGroupName: header.ageGroup.name,
+        schoolYearName: header.schoolYear.name,
+      },
+      teachers: header.teachers.map((entry) => ({ fullName: entry.teacher.fullName })),
+      guardians: guardians.map((entry) => ({
+        fullName: entry.guardian.user.fullName,
+        relationship: entry.guardian.relationship,
+      })),
     return this.classPlayHistory(classId, childId, query);
   }
   /** Sessions started while the child was in this class, with their stored scores. */
