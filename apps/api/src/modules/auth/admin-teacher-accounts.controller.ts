@@ -10,12 +10,14 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import type { z } from 'zod';
 import {
   bulkAccountStatusSchema,
   createTeacherAccountSchema,
   updateTeacherAccountSchema,
+  teacherQuerySchema,
 } from '@lumikids/shared';
 import { CurrentUser, Permissions } from './decorators/auth.decorators.js';
 import { TeacherAccountsService } from './teacher-accounts.service.js';
@@ -39,6 +41,18 @@ export class AdminTeacherAccountsController {
   @Get()
   list() {
     return this.accounts.list();
+  }
+
+  @Get('page')
+  @Header('Cache-Control', 'no-store')
+  page(@Query() query: unknown) {
+    return this.accounts.page(parse(teacherQuerySchema, query, 'Bộ lọc giáo viên không hợp lệ.'));
+  }
+
+  @Get('selection')
+  @Header('Cache-Control', 'no-store')
+  selection(@Query() query: unknown) {
+    return this.accounts.selection(parse(teacherQuerySchema, query, 'Bộ lọc giáo viên không hợp lệ.'));
   }
 
   /** Deactivate or reactivate up to 100 accounts in one transaction; reports what was skipped. */

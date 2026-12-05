@@ -44,6 +44,9 @@ export class AuthTestStore {
   find(tokenId: string) {
     return Promise.resolve(this.tokens.get(tokenId) ?? null);
   }
+  isActive(sessionId: string, userId: string) {
+    return Promise.resolve([...this.tokens.values()].some(token => token.session.sessionId === sessionId && token.session.userId === userId && !token.session.revokedAt && token.session.expiresAt > new Date()));
+  }
 
   rotate(
     tokenId: string,

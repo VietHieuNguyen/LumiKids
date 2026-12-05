@@ -147,7 +147,13 @@ function LoginForm() {
           {mode === "child" ? (
             <p className="lg-help">Chưa có mã? Con hỏi cô giáo hoặc bố mẹ nhé.</p>
           ) : (
-            <p className="lg-help">Phụ huynh chưa có tài khoản? <Link className="lg-link" href="/register">Đăng ký</Link>. Thầy cô nhận tài khoản từ quản trị viên.</p>
+            <div className="mt-5 border-t border-line pt-4 text-center">
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm">
+                <Link className="lg-link inline-flex min-h-11 items-center" href="/forgot-password">Quên mật khẩu?</Link>
+                <Link className="lg-link inline-flex min-h-11 items-center" href="/register">Đăng ký cho phụ huynh</Link>
+              </div>
+              <p className="mt-1 text-xs leading-5 text-ink-soft">Thầy cô nhận tài khoản từ quản trị viên.</p>
+            </div>
           )}
           <Link className="lg-back" href="/">
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H4m3.5-3.5L4 8l3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>

@@ -165,6 +165,7 @@ export class AuthController {
 
   /** Change one's own password; every session of the account ends, so the client signs in again. */
   @Post('password')
+  @Throttle({ default: { ttl: 900_000, limit: 5 }, private: { ttl: 900_000, limit: 5 } })
   @HttpCode(200)
   @UseGuards(BrowserRequestGuard)
   @Permissions('READ_OWN_ACCOUNT')

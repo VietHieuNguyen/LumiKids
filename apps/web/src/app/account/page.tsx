@@ -1,48 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
 import { StaffPage } from "@/components/staff-shell";
 import { Notice } from "@/features/classrooms/classroom-shell";
-import { ChangePasswordPanel } from "@/features/account/change-password-panel";
+import { AccountNavigation } from "@/features/account/account-navigation";
+import { AccountHeader } from "@/features/account/account-header";
 import { ProfileSections } from "@/features/account/profile-sections";
 import { useClassroomSession } from "@/features/classrooms/use-classroom-session";
 
-const roleLabels: Record<string, string> = {
-  ROLE_ADMIN: "Quản trị viên",
-  ROLE_TEACHER: "Giáo viên",
-  ROLE_GUARDIAN: "Người giám hộ",
-};
-
 export default function AccountPage() {
-  const { session, loading, logout } = useAuth();
+  const { session, loading } = useAuth();
   const { api } = useClassroomSession("READ_OWN_ACCOUNT");
   const router = useRouter();
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!loading && !session) router.replace("/login");
   }, [loading, session, router]);
-
-  async function handleLogout() {
-    setError("");
-    setSubmitting(true);
-    try {
-      await logout();
-      router.replace("/login");
-    } catch (failure) {
-      setError(
-        failure instanceof Error
-          ? failure.message
-          : "Đăng xuất không thành công.",
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   if (loading || !session)
     return (
@@ -68,30 +44,10 @@ export default function AccountPage() {
 
   return (
     <StaffPage>
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6">
-        <header className="flex flex-wrap items-center gap-4">
-          <span aria-hidden="true" className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-line bg-leaf-soft text-2xl font-semibold">
-            {user.fullName.trim().split(/\s+/).pop()?.charAt(0).toUpperCase()}
-          </span>
-          <div className="min-w-0 flex-[1_1_12rem]">
-            <p className="text-sm font-semibold uppercase tracking-wide text-leaf">
-              {user.roles.map((role) => roleLabels[role] ?? role).join(", ") || "Chưa được cấp vai trò"}
-            </p>
-            <h1 id="account-heading" className="break-words font-display text-3xl font-extrabold leading-tight sm:text-4xl">
-              Xin chào, {user.fullName}
-            </h1>
-            <p className="mt-0.5 text-sm text-ink-soft [overflow-wrap:anywhere]">{user.email}</p>
-          </div>
-          <button type="button" onClick={handleLogout} disabled={submitting} className="asset-button-secondary ml-auto">
-            {submitting ? "Đang đăng xuất…" : "Đăng xuất"}
-          </button>
-        </header>
-
-        {error && <p role="alert" className="asset-error mb-4">{error}</p>}
-
+      <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6">
+        <AccountHeader />
+        <AccountNavigation />
         {api && <ProfileSections api={api} />}
-
-        <ChangePasswordPanel />
 
         {shortcuts.length > 0 && (
           <h2 className="mt-8 text-base font-semibold">Lối tắt</h2>

@@ -71,16 +71,14 @@ export default function RegisterPage() {
         </div>
         <div className="lg-field">
           <label htmlFor="reg-email" className="lg-label">Email</label>
-          <input id="reg-email" type="email" className="lg-input" required maxLength={254} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={submitting} aria-describedby="reg-email-hint" />
-          <p id="reg-email-hint" className="lg-hint">Mã xác minh gồm 6 chữ số sẽ được gửi tới email này.</p>
+          <input id="reg-email" type="email" className="lg-input" required maxLength={254} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={submitting} />
         </div>
         <div className="lg-field">
           <label htmlFor="reg-password" className="lg-label">Mật khẩu</label>
           <div className="lg-passwordWrap">
-            <input id="reg-password" type={showPassword ? "text" : "password"} className="lg-input lg-inputPassword" required minLength={10} maxLength={128} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={submitting} aria-describedby="reg-password-hint" />
+            <input id="reg-password" type={showPassword ? "text" : "password"} className="lg-input lg-inputPassword" required minLength={10} maxLength={128} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={submitting} />
             <button type="button" aria-controls="reg-password" aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"} aria-pressed={showPassword} onClick={() => setShowPassword((visible) => !visible)} className="lg-reveal">{showPassword ? "Ẩn" : "Hiện"}</button>
           </div>
-          <p id="reg-password-hint" className="lg-hint">Ít nhất 10 kí tự.</p>
         </div>
         <div className="lg-field">
           <label htmlFor="reg-confirm" className="lg-label">Nhập lại mật khẩu</label>

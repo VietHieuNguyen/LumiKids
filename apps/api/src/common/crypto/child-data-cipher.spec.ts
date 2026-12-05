@@ -18,7 +18,9 @@ describe('child data cipher', () => {
   it('refuses a wrong key or a changed value', () => {
     const sealed = sealText(key, '2021-05-01');
     expect(() => openText(randomBytes(32), sealed)).toThrow();
-    const tampered = sealed.slice(0, -2) + (sealed.endsWith('A') ? 'B' : 'A');
+    const bytes = Buffer.from(sealed.slice(3), 'base64');
+    bytes[bytes.length - 1] ^= 1;
+    const tampered = 'v1:' + bytes.toString('base64');
     expect(() => openText(key, tampered)).toThrow();
   });
 

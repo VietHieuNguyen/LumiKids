@@ -249,7 +249,7 @@ describe('Auth HTTP contract (offline)', () => {
     for (const token of store.tokens.values()) token.expiresAt = new Date(0);
     await refresh(cookie).expect(401);
   });
-  it('invalidates refresh on logout while access remains valid until expiry', async () => {
+  it('invalidates refresh and access tokens when the session is revoked', async () => {
     const response = await login().expect(200);
     const cookie = cookieOf(response);
     await request(app.getHttpServer())
@@ -261,7 +261,7 @@ describe('Auth HTTP contract (offline)', () => {
     await request(app.getHttpServer())
       .get('/api/v1/auth/me')
       .auth(dataOf(response).accessToken, { type: 'bearer' })
-      .expect(200);
+      .expect(401);
   });
   it('denies another owner even when the caller has the coarse permission', async () => {
     const response = await login().expect(200);

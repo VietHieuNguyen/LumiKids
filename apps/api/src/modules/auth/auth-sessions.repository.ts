@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { verifierMatches } from './refresh-token.js';
@@ -13,8 +13,14 @@ export class AuthSessionsRepository {
     userId: string,
     token: { tokenId: string; verifier: string },
     expiresAt: Date,
+    expectedPasswordHash?: string,
   ) {
-    return this.prisma.authSession.create({
+    return this.prisma.$transaction(async tx => {
+      // Password updates take the same user row lock, so an old password cannot create a new family after reset.
+      const rows = await tx.$queryRaw<{ passwordHash: string; status: string }[]>`SELECT "passwordHash", "status" FROM "User" WHERE "userId" = ${userId}::uuid FOR UPDATE`;
+      const user = rows[0];
+      if (!user || user.status !== 'ACTIVE' || (expectedPasswordHash !== undefined && user.passwordHash !== expectedPasswordHash)) throw new UnauthorizedException('Invalid email or password.');
+      return tx.authSession.create({
       data: {
         userId,
         expiresAt,
@@ -26,7 +32,12 @@ export class AuthSessionsRepository {
           },
         },
       },
+      });
     });
+  }
+
+  async isActive(sessionId: string, userId: string): Promise<boolean> {
+    return Boolean(await this.prisma.authSession.findFirst({ where: { sessionId, userId, revokedAt: null, expiresAt: { gt: new Date() } }, select: { sessionId: true } }));
   }
 
   find(tokenId: string) {
