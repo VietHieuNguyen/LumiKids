@@ -228,3 +228,5 @@ export * from "./assessment-profile.js";
 export * from "./recommendations.js";
 export * from "./curriculum-catalog.js";
 export * from "./notifications.js";
+export { forgotPasswordSchema, resetPasswordSchema } from './password-recovery.js';
+export type { ResetPasswordInput } from './password-recovery.js';
