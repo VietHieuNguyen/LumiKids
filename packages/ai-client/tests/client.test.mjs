@@ -47,6 +47,16 @@ test('usage is preserved on successful and rejected generated content', async ()
     return error.code === 'AI_OUTPUT_INVALID';
   });
 });
+test('provider model metadata survives both response paths', async () => {
+  const metadata = { model: 'model-alias', modelVersion: 'model-version' };
+  const success = await client(async () => Response.json({ ...output, ...metadata })).generate(input);
+  assert.equal(success.modelVersion, 'model-version');
+  await assert.rejects(client(async () => Response.json({ error: { code: 'AI_TIMEOUT', retryable: true, ...metadata } }, { status: 504 })).generate(input), (error) => {
+    assert.equal(error.model, 'model-alias');
+    assert.equal(error.modelVersion, 'model-version');
+    return error.code === 'AI_TIMEOUT';
+  });
+});
 test("request validates type, whitespace, length, strict fields and disallows client asset list", () => {
   for (const value of [
     { gameType: "NOPE", prompt: "x" },

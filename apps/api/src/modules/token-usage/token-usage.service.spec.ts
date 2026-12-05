@@ -111,6 +111,14 @@ describe('token usage access and accounting', () => {
       userId: adminFixture.userId,
     });
   });
+  it('records the same instant for the calendar day and history timestamp', async () => {
+    const { db, service } = setup();
+    await service.record(adminFixture.userId, { requestId: 'fixture', attempt: 1, gameType: 'COUNTING' } as never, 'OK');
+    const row = db.aiTokenUsage.create.mock.calls[0][0].data;
+    expect(row.createdAt).toBeInstanceOf(Date);
+    const vnDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(row.createdAt);
+    expect(row.usageDay.toISOString().slice(0, 10)).toBe(vnDay);
+  });
   it('protects the admin endpoint with role and permission guards', () => {
     const reflector = new Reflector();
     expect(
@@ -131,6 +139,53 @@ describe('token usage access and accounting', () => {
       { ...query, fake: true },
     ])
       expect(tokenUsageQuerySchema.safeParse(input).success).toBe(false);
+  });
+
+  it('applies the model filter to every report query, independently of pagination', async () => {
+    const { db, service } = setup();
+    const filtered = tokenUsageQuerySchema.parse({ ...query, model: 'gemini-3.5-flash-lite', pageSize: 10 });
+    await service.report(adminFixture, filtered, false);
+    expect(db.aiTokenUsage.groupBy.mock.calls[0][0].where.model).toBe('gemini-3.5-flash-lite');
+    expect(db.aiTokenUsage.groupBy.mock.calls[1][0]).toMatchObject({ by: ['model', 'usageDay', 'status'], where: { model: 'gemini-3.5-flash-lite' } });
+    expect(db.aiTokenUsage.findMany.mock.calls[0][0].where.model).toBe('gemini-3.5-flash-lite');
+  });
+
+  it('supports configurable pageSize for token usage history pagination', async () => {
+    const { db, service } = setup();
+    const parsedDefault = tokenUsageQuerySchema.parse({
+      from: '2026-11-01',
+      to: '2026-11-20',
+    });
+    expect(parsedDefault.pageSize).toBe(25);
+    expect(
+      tokenUsageQuerySchema.safeParse({
+        from: '2026-11-01',
+        to: '2026-11-20',
+        pageSize: 101,
+      }).success,
+    ).toBe(false);
+
+    const parsed = tokenUsageQuerySchema.parse({
+      from: '2026-11-01',
+      to: '2026-11-20',
+      page: 2,
+      pageSize: 10,
+    });
+    db.$transaction.mockResolvedValueOnce([[], [], 23, []]);
+    const report = await service.report(
+      { ...adminFixture, roles: ['ROLE_ADMIN'], permissions: ['MANAGE_USERS'] },
+      parsed,
+      true,
+    );
+    expect(db.aiTokenUsage.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 10, take: 10 }),
+    );
+    expect(report.pagination).toEqual({
+      page: 2,
+      pageSize: 10,
+      total: 23,
+      totalPages: 3,
+    });
   });
 });
 

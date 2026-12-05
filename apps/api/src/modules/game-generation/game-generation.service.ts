@@ -994,8 +994,9 @@ export class GameGenerationService {
         request,
         error instanceof AiClientError ? error.code : 'INTERNAL_ERROR',
         error instanceof AiClientError ? error.usage : undefined,
-        undefined,
+        error instanceof AiClientError ? error.modelVersion ?? error.model : undefined,
         Date.now() - started,
+        error instanceof AiClientError ? error.model : undefined,
       );
       throw error;
     }
@@ -1004,8 +1005,9 @@ export class GameGenerationService {
       request,
       'OK',
       output.usage,
-      output.model,
+      output.modelVersion ?? output.model,
       Date.now() - started,
+      output.model,
     );
     return output;
   }
