@@ -167,6 +167,17 @@ export const classroomChildDetailSchema = classroomChildSchema
   .extend({
     currentlyEnrolled: z.boolean(),
     periods: z.array(enrollmentPeriodSchema),
+    /** The class this profile is read from, with its school year. */
+    classroom: z.object({
+      classId: z.uuid(),
+      className: z.string(),
+      ageGroupName: z.string(),
+      schoolYearName: z.string(),
+    }),
+    /** Teachers in charge of that class now. */
+    teachers: z.array(z.object({ fullName: z.string() })),
+    /** Linked guardians (name and relationship only; contact details stay with Admin). */
+    guardians: z.array(z.object({ fullName: z.string(), relationship: z.enum(["MOTHER", "FATHER", "GRANDPARENT", "OTHER"]) })),
   });
 export const playHistoryItemSchema = z.object({
   sessionId: z.uuid(),
@@ -218,6 +229,18 @@ export const classroomTeacherListSchema = z.array(classroomTeacherSchema);
 /** A child created without a class: the answer is just the new id. */
 export const createdChildIdSchema = z.object({ childId: z.uuid() });
 export const classroomSummaryListSchema = z.array(classroomSummarySchema);
+export const adminClassroomQuerySchema = classroomQuerySchema.extend({
+  schoolYearId: z.uuid(),
+  q: z.string().trim().max(100).default(""),
+  age: z.string().min(1).max(20).optional(),
+  teachers: z.literal("NONE").optional(),
+  sort: z.enum(["name", "age", "teachers", "children"]).default("name"),
+  dir: z.enum(["asc", "desc"]).default("asc"),
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+export type AdminClassroomQuery = z.infer<typeof adminClassroomQuerySchema>;
+export const adminClassroomPageSchema = z.object({ items: classroomSummaryListSchema, total: z.number().int().nonnegative() });
 /** A child's profile without class context (admin edit response). */
 export const childProfileSchema = classroomChildSchema.omit({ enrolledAt: true });
 export const childProfileListSchema = z.array(childProfileSchema);
