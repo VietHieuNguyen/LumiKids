@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { ClassroomChildDetail } from "@lumikids/shared";
 import { StaffPage } from "@/components/staff-shell";
-import { AssessmentProfilePanel } from "../evaluation-profile/assessment-profile-panel";
+import { AssessmentProfilePanel, type AssessmentView } from "../evaluation-profile/assessment-profile-panel";
 import { RecommendationsPanel } from "../adaptive/recommendations-panel";
 import type { GameLibraryApi } from "../game-library/api";
 import type { ClassroomApi, ClassroomScope } from "./api";
@@ -26,7 +26,15 @@ import type { PlayHistoryFilters } from "./play-history-filter-bar";
 import { useClassroomSession } from "./use-classroom-session";
 import { useResource } from "./use-resource";
 
-type TeacherChildTab = "results" | "adaptive" | "notes" | "info";
+type TeacherChildTab = "overview" | "trend" | "criteria" | "history" | "adaptive" | "notes" | "info";
+const assessmentTabs: readonly TeacherChildTab[] = ["overview", "trend", "criteria"];
+
+const relationshipLabels: Record<"MOTHER" | "FATHER" | "GRANDPARENT" | "OTHER", string> = {
+  MOTHER: "Mẹ",
+  FATHER: "Bố",
+  GRANDPARENT: "Ông/bà",
+  OTHER: "Người giám hộ",
+};
 
 function displayClassName(name: string) {
   return /^lớp\s/i.test(name.trim()) ? name.trim() : `Lớp ${name.trim()}`;
@@ -68,15 +76,15 @@ function ChildResults({
 }) {
   const classroom = useResource((signal) => (scope === "admin" ? api.adminClassroom(classId, signal) : api.myClassroom(classId, signal)), classId);
   const child = useResource((signal) => api.child(classId, childId, signal, scope), childId);
-  const [tab, setTab] = useState<TeacherChildTab>("results");
+  const [tab, setTab] = useState<TeacherChildTab>("overview");
   const [page, setPage] = useState(1);
   const [historyFilters, setHistoryFilters] = useState<PlayHistoryFilters>({});
   const filterKey = playHistoryFilterKey(historyFilters);
   const history = useResource(
-    tab === "results"
+    tab === "history"
       ? (signal) => api.playHistory(classId, childId, page, signal, scope, historyFilters)
       : null,
-    `${childId}:${page}:${tab === "results"}:${filterKey}`,
+    `${childId}:${page}:${tab === "history"}:${filterKey}`,
   );
   const [issuing, setIssuing] = useState(false);
 
@@ -119,12 +127,20 @@ function ChildResults({
         { label: profile.fullName },
       ];
 
+  const showAssessment = scope === "admin" || profile.currentlyEnrolled;
   const tabs: { id: TeacherChildTab; label: string }[] = [
-    { id: "results", label: "Kết quả" },
+    ...(showAssessment ? [
+      { id: "overview" as const, label: "Tổng quan" },
+      { id: "trend" as const, label: "Xu hướng" },
+      { id: "criteria" as const, label: "Chỉ số" },
+    ] : []),
+    { id: "history", label: "Lịch sử chơi" },
     ...(scope === "teacher" && profile.currentlyEnrolled ? [{ id: "adaptive" as const, label: "Gợi ý & Độ khó" }] : []),
     ...(scope === "teacher" ? [{ id: "notes" as const, label: "Nhận xét" }] : []),
     { id: "info", label: "Thông tin & Mã" },
   ];
+  const guardianNames = profile.guardians.map((guardian) => `${guardian.fullName} (${relationshipLabels[guardian.relationship]})`);
+  const teacherNames = profile.teachers.map((teacher) => teacher.fullName);
 
   return (
     <StaffPage topbarBack={back} topbarBreadcrumbs={breadcrumbs}>
@@ -171,39 +187,73 @@ function ChildResults({
           </div>
         </div>
 
-        {/* Tab 1: Kết quả (full-width assessment profile + play history) */}
-        {tab === "results" && (
-          <div className="space-y-6">
-            {(scope === "admin" || profile.currentlyEnrolled) && (
-              <AssessmentProfilePanel
-                childId={childId}
-                libraryApi={libraryApi}
-                load={(signal) => api.assessmentProfile(childId, signal, scope === "teacher" ? classId : undefined)}
-                loadTrend={(signal) => api.assessmentTrend(childId, signal, scope === "teacher" ? classId : undefined)}
-              />
-            )}
-            <Panel title="Lịch sử chơi">
-              <PlayHistoryFilterBar
-                value={historyFilters}
-                onChange={(next) => {
-                  setHistoryFilters(next);
-                  setPage(1);
-                }}
-              />
-              {history.error && <ErrorBanner message={history.error} onRetry={history.reload} />}
-              {history.loading && !history.data && <p role="status" className="text-sm text-ink-soft">Đang tải…</p>}
-              {history.data && history.data.pagination.total === 0 && (
-                <p className="text-sm text-ink-soft">
-                  {filterKey.replaceAll("|", "")
-                    ? "Không có lượt chơi nào khớp bộ lọc."
-                    : "Chưa có lượt chơi nào."}
-                </p>
-              )}
-              {history.data && history.data.pagination.total > 0 && (
-                <PlayHistoryTable data={history.data} loading={history.loading} page={page} onPage={setPage} />
-              )}
-            </Panel>
+        {/* Header: who the child is, which class and school year, who is in charge, who the guardians are. */}
+        <section aria-label="Thông tin trẻ" className="rounded-3xl border border-line bg-paper p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="font-display text-2xl font-bold [overflow-wrap:anywhere]">{profile.fullName}</h1>
+              <p className="mt-1 text-sm text-ink-soft">
+                {age === null ? "" : `${age} tuổi · `}{genderLabels[profile.gender]} · {profile.classroom.ageGroupName}
+              </p>
+            </div>
           </div>
+          <dl className="mt-5 grid gap-4 border-t border-line pt-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <dt className="text-xs font-semibold text-ink-soft">Lớp</dt>
+              <dd className="mt-1 font-semibold">{displayClassName(profile.classroom.className)}</dd>
+              <dd className="text-xs text-ink-soft">Năm học {profile.classroom.schoolYearName}{profile.currentlyEnrolled ? "" : " · đã chuyển lớp"}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-ink-soft">Giáo viên phụ trách</dt>
+              <dd className="mt-1 font-semibold">{teacherNames.length ? teacherNames.join(", ") : "Chưa có"}</dd>
+            </div>
+            {scope === "admin" && (
+              <div>
+                <dt className="text-xs font-semibold text-ink-soft">Phụ huynh</dt>
+                <dd className="mt-1 font-semibold">{guardianNames.length ? guardianNames.join(", ") : "Chưa liên kết"}</dd>
+              </div>
+            )}
+            <div>
+              <dt className="text-xs font-semibold text-ink-soft">Mã đăng nhập</dt>
+              <dd className="mt-1 font-semibold">{profile.loginCodeIssuedAt ? `Cấp ${formatDateTime(profile.loginCodeIssuedAt)}` : "Chưa cấp"}</dd>
+            </div>
+          </dl>
+        </section>
+
+        {/* Assessment views: one section per tab, so each stays readable on its own. */}
+        {showAssessment && assessmentTabs.includes(tab) && (
+          <AssessmentProfilePanel
+            key={tab}
+            childId={childId}
+            view={tab as AssessmentView}
+            libraryApi={libraryApi}
+            load={(signal) => api.assessmentProfile(childId, signal, scope === "teacher" ? classId : undefined)}
+            loadTrend={(signal) => api.assessmentTrend(childId, signal, scope === "teacher" ? classId : undefined)}
+          />
+        )}
+
+        {tab === "history" && (
+          <Panel title="Lịch sử chơi">
+            <PlayHistoryFilterBar
+              value={historyFilters}
+              onChange={(next) => {
+                setHistoryFilters(next);
+                setPage(1);
+              }}
+            />
+            {history.error && <ErrorBanner message={history.error} onRetry={history.reload} />}
+            {history.loading && !history.data && <p role="status" className="text-sm text-ink-soft">Đang tải…</p>}
+            {history.data && history.data.pagination.total === 0 && (
+              <p className="text-sm text-ink-soft">
+                {filterKey.replaceAll("|", "")
+                  ? "Không có lượt chơi nào khớp bộ lọc."
+                  : "Chưa có lượt chơi nào."}
+              </p>
+            )}
+            {history.data && history.data.pagination.total > 0 && (
+              <PlayHistoryTable data={history.data} loading={history.loading} page={page} onPage={setPage} />
+            )}
+          </Panel>
         )}
 
         {/* Tab 2: Gợi ý & Độ khó */}
