@@ -213,7 +213,7 @@ export function GuardianGameCatalog({
           <div className="guardian-game-stage">
             <GameCover game={game} library={library} />
             <span
-              className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${diff.className}`}
+              className={`absolute right-2 top-2 rounded-md px-2.5 py-1 text-xs font-semibold ${diff.className}`}
             >
               {diff.label}
             </span>
@@ -475,7 +475,7 @@ export function GuardianGameCatalog({
                           />
                           <h3 className="text-sm font-bold text-ink">{shelf.meta.label}</h3>
                           <span
-                            className="rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums"
+                            className="rounded-md px-2.5 py-1 text-xs font-semibold tabular-nums"
                             style={{ backgroundColor: tone.badgeBg, color: tone.badgeText }}
                           >
                             {shelf.games.length}

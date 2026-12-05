@@ -243,7 +243,7 @@ export function GuardianFamilyGamesTab({
                     <div className="relative flex aspect-[16/10] w-full items-center justify-center bg-cream/70">
                       <FamilyGameCover game={game} library={library} />
                       <span
-                        className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${DIFFICULTY_STYLES[game.difficulty]}`}
+                        className={`absolute right-2 top-2 rounded-md px-2.5 py-1 text-xs font-semibold ${DIFFICULTY_STYLES[game.difficulty]}`}
                       >
                         {difficultyLabels[game.difficulty]}
                       </span>

@@ -19,13 +19,13 @@ export function Panel({ title, description, actions, children }: { title: string
 
 export function StatusPill({ tone, children }: { tone: "green" | "slate" | "amber" | "red" | "blue"; children: ReactNode }) {
   const tones = {
-    green: "bg-leaf-soft text-leaf ring-leaf/25",
-    slate: "bg-ink/5 text-ink-soft ring-ink/10",
-    amber: "bg-sun-soft text-[#8a5a00] ring-sun-edge/40",
-    red: "bg-[#fff1ee] text-berry ring-berry/25",
-    blue: "bg-sky text-[#1d5a73] ring-[#1d5a73]/20",
+    green: "bg-leaf text-paper",
+    slate: "bg-cream text-ink",
+    amber: "bg-sun-soft text-[#6f4a00]",
+    red: "bg-berry text-paper",
+    blue: "bg-[#1d5a73] text-paper",
   } as const;
-  return <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded-md px-2.5 py-1 text-[13px] font-semibold leading-5 ${tones[tone]}`}>{children}</span>;
 }
 
 export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: () => void }) {
