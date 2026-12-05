@@ -63,6 +63,15 @@ export function GuardianResultsTab({
         load={(signal) => family.assessmentProfile(childId, signal)}
       />
 
+      <AssessmentProfilePanel
+        key={`trend-${classKey}`}
+        childId={childId}
+        view="trend"
+        audience="guardian"
+        load={(signal) => family.assessmentProfile(childId, signal)}
+        loadTrend={(signal) => family.assessmentTrend(childId, signal)}
+      />
+
       <section className="space-y-3 rounded-2xl border border-line bg-paper p-4 sm:p-5" aria-label="Nhận xét của giáo viên">
         <h3 className="text-base font-bold text-ink">Nhận xét của giáo viên</h3>
         {notesError && <ErrorBanner message={notesError} onRetry={onRetryNotes} />}
