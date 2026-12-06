@@ -146,7 +146,7 @@ export function GuardianAdaptiveTab({
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-ink">{item.activityName}</p>
                     <div className="mt-1 flex flex-wrap gap-1.5">
-                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${DIFF_PILL[item.targetDifficulty]}`}>
+                      <span className={`rounded-md px-2.5 py-1 text-xs font-semibold ${DIFF_PILL[item.targetDifficulty]}`}>
                         {difficultyLabels[item.targetDifficulty]}
                       </span>
                       <span className="rounded-full bg-cream px-2 py-0.5 text-[11px] text-ink-soft">

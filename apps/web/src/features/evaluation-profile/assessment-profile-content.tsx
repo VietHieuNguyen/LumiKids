@@ -1,18 +1,17 @@
 "use client";
 import { useState } from "react";
-import { assessmentCriterionLabels, cognitiveCurriculum } from "@lumikids/shared";
+import { LEARNING_DOMAINS, activeCurriculumSkills, assessmentCriterionLabels, curriculumByDomain } from "@lumikids/shared";
 import type {
   AssessmentProfileResponse,
   ChildDevelopmentProfileView,
   CriterionLevel,
-  EvidenceGame,
 } from "@lumikids/shared";
 import { Dialog } from "../classrooms/classroom-ui";
 import type { GameLibraryApi } from "../game-library/api";
 import { difficultyLabels } from "../game-library/labels";
 import { EvidenceSummary, EvidenceChips } from "./evidence-summary";
 import { formatDate, formatDateTime } from "../classrooms/format";
-import { PlayedGamesByDifficulty, SkillGamesPreview } from "./played-games-strip";
+import { PlayedGamesByDifficulty } from "./played-games-strip";
 import { isOutOfScopeCriterion, outOfScopeReason } from "./scope";
 
 export type ProfileAudience = "guardian" | "staff";
@@ -161,8 +160,22 @@ export function AssessmentProfileContent({
         )}
       </section>
 
-      <section aria-label="Ba chuẩn Nhận thức" className="grid gap-3 sm:grid-cols-3">
-        {cognitiveCurriculum.map(({ skillCode, name, criterions }) => {
+      <p className="text-xs leading-5 text-ink-soft">
+        Điểm và mức là chỉ số theo quy tắc của hệ thống, không phải chẩn đoán. Ô &ldquo;Chưa có&rdquo; nghĩa là chưa đủ lượt chơi để đánh giá, không phải điểm 0.
+      </p>
+
+      {LEARNING_DOMAINS.map((domain) => {
+        const domainSkills = curriculumByDomain[domain.code];
+        // Inactive domains stay hidden until they are switched on (activeInTlcn), so no empty placeholders show.
+        if (!domain.activeInTlcn || domainSkills.length === 0) return null;
+        return (
+      <section key={domain.code} aria-label={domain.name} className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-sm font-semibold text-ink">{domain.name}</h3>
+          <span className="text-xs text-ink-soft">{domainSkills.length} chuẩn</span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+        {domainSkills.map(({ skillCode, name, criterions }) => {
           const skill = profile?.skills.find((entry) => entry.skillCode === skillCode);
           const level = skill?.level ?? "LEVEL_0";
           const reasons = skill?.insufficientEvidenceReasons ?? [];
@@ -170,22 +183,15 @@ export function AssessmentProfileContent({
             .filter(({ criterionCode }) => !isOutOfScopeCriterion(criterionCode, profile?.ageGroup))
             .map(({ criterionCode }) => criterionCode);
           const inScopeCount = inScopeCodes.length;
-          const skillGames: EvidenceGame[] = profile
-            ? profile.criteria
-                .filter((entry) => inScopeCodes.includes(entry.criterionCode))
-                .flatMap((entry) => entry.evidenceGames ?? [])
-            : [];
           return (
             <article key={skillCode} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-paper p-4">
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Chuẩn {skillCode}</p>
-                <h3 className="mt-1 text-sm font-semibold leading-5 text-ink [overflow-wrap:anywhere]">{name}</h3>
+                <h3 className="text-sm font-semibold leading-5 text-ink [overflow-wrap:anywhere]">Chuẩn {skillCode} · {name}</h3>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <LevelPill level={level} />
                 <ScoreValue score={level === "LEVEL_0" ? null : skill?.scoreSS ?? null} />
               </div>
-              <SkillGamesPreview games={skillGames} libraryApi={libraryApi} />
               {!guardian && (
                 <EvidenceSummary level={level} lastSufficient={skill?.lastSufficient ?? null} reasons={reasons} />
               )}
@@ -202,7 +208,10 @@ export function AssessmentProfileContent({
             </article>
           );
         })}
+        </div>
       </section>
+        );
+      })}
 
       {profile && (
         <footer className="text-xs text-ink-soft">
@@ -258,7 +267,7 @@ export function SkillDetail({
   libraryApi?: GameLibraryApi | null;
 }) {
   const guardian = audience === "guardian";
-  const skill = cognitiveCurriculum.find((entry) => entry.skillCode === skillCode);
+  const skill = activeCurriculumSkills.find((entry) => entry.skillCode === skillCode);
   if (!skill) return null;
   return (
     <>

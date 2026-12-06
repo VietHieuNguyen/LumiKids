@@ -93,7 +93,7 @@ export function AdaptiveTargets({ targets }: { targets: AdaptiveTarget[] }) {
                       {arrow}{date ? ` ${date}` : ""}
                     </span>
                   )}
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${pill.className}`}>
+                  <span className={`rounded-md px-2.5 py-1 text-xs font-semibold ${pill.className}`}>
                     {pill.label}
                   </span>
                 </div>

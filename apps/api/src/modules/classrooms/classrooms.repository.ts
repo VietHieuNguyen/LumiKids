@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import type { Prisma } from '../../generated/prisma/client.js';
+import { Prisma } from '../../generated/prisma/client.js';
+import { adminWordFilters } from '../../common/admin/word-search.js';
 import type { Gender } from '../../generated/prisma/enums.js';
-import type { AdminChildFilter, AdminChildQuery } from '@lumikids/shared';
+import type { AdminChildFilter, AdminChildQuery, AdminClassroomQuery } from '@lumikids/shared';
 
 const summaryInclude = {
   schoolYear: true,
@@ -217,6 +218,34 @@ export class ClassroomsRepository {
       orderBy: [{ schoolYear: { startDate: 'desc' } }, { className: 'asc' }],
     });
   }
+
+  async adminClassroomPage(query: AdminClassroomQuery) {
+    const teacherCount = Prisma.sql`(SELECT count(*) FROM "ClassroomTeacher" ct WHERE ct."classId" = c."classId")`;
+    const filters = [Prisma.sql`c."schoolYearId" = ${query.schoolYearId}::uuid`, ...adminWordFilters(query.q, Prisma.sql`concat_ws(' ', c."className", a.name)`)];
+    if (query.status) filters.push(Prisma.sql`c.status = ${query.status}::"ClassroomStatus"`);
+    if (query.age) filters.push(Prisma.sql`c."ageGroupId" = ${query.age}`);
+    if (query.teachers === 'NONE') filters.push(Prisma.sql`${teacherCount} = 0`);
+    const sorts = {
+      name: Prisma.sql`lower(c."className")`,
+      age: Prisma.sql`a."minAge"`,
+      teachers: teacherCount,
+      children: Prisma.sql`(SELECT count(*) FROM "ClassroomEnrollment" e WHERE e."classId" = c."classId" AND e."endedAt" IS NULL)`,
+    };
+    const direction = query.dir === 'desc' ? Prisma.sql`DESC` : Prisma.sql`ASC`;
+    return this.prisma.$transaction(async (tx) => {
+      const [{ ids, total }] = await tx.$queryRaw<{ ids: string[]; total: number }[]>(Prisma.sql`
+        WITH matching AS (
+          SELECT c."classId", c."className", ${sorts[query.sort]} AS ordering
+          FROM "Classroom" c JOIN "AgeGroup" a USING ("ageGroupId")
+          WHERE ${Prisma.join(filters, ' AND ')}
+        )
+        SELECT ARRAY(SELECT "classId" FROM matching ORDER BY ordering ${direction}, lower("className") ${direction}, "classId" LIMIT ${query.pageSize} OFFSET ${(query.page - 1) * query.pageSize}) AS ids,
+               (SELECT count(*)::int FROM matching) AS total`);
+      const rows = await tx.classroom.findMany({ where: { classId: { in: ids } }, include: summaryInclude });
+      const byId = new Map(rows.map((row) => [row.classId, row]));
+      return { total, rows: ids.flatMap((id) => byId.get(id) ?? []) };
+    }, { isolationLevel: 'RepeatableRead' });
+  }
   findClassroom(classId: string) {
     return this.prisma.classroom.findUnique({
       where: { classId },
@@ -261,6 +290,16 @@ export class ClassroomsRepository {
   }
 
   // ---------- Teachers ----------
+
+  teacherOptions(query: string) {
+    const filters = adminWordFilters(query, Prisma.sql`concat_ws(' ', u."fullName", u.email, u.phone)`);
+    return this.prisma.$queryRaw<{ userId: string; fullName: string; email: string }[]>(Prisma.sql`
+      SELECT u."userId", u."fullName", u.email FROM "User" u
+      JOIN "UserRole" ur ON ur."userId" = u."userId"
+      JOIN "Role" r ON r."roleId" = ur."roleId" AND r.code = 'ROLE_TEACHER'
+      WHERE u.status = 'ACTIVE' ${filters.length ? Prisma.sql`AND ${Prisma.join(filters, ' AND ')}` : Prisma.empty}
+      ORDER BY lower(u."fullName"), u."userId" LIMIT 30`);
+  }
 
   listActiveTeachers() {
     return this.prisma.user.findMany({
@@ -491,6 +530,34 @@ export class ClassroomsRepository {
       select: { enrollmentId: true },
     });
     return enrollment !== null;
+  }
+
+  findClassroomHeader(classId: string) {
+    return this.prisma.classroom.findUnique({
+      where: { classId },
+      select: {
+        classId: true,
+        className: true,
+        ageGroup: { select: { name: true } },
+        schoolYear: { select: { name: true } },
+        teachers: {
+          orderBy: { addedAt: 'asc' },
+          select: { teacher: { select: { fullName: true } } },
+        },
+      },
+    });
+  }
+
+  childGuardians(childId: string) {
+    return this.prisma.guardianChild.findMany({
+      where: { childId },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        guardian: {
+          select: { relationship: true, user: { select: { fullName: true } } },
+        },
+      },
+    });
   }
 
   listPeriods(classId: string, childId: string): Promise<Period[]> {

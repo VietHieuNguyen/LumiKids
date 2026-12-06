@@ -28,6 +28,7 @@ import {
   classroomChildDetailSchema,
   classroomDetailSchema,
   classroomSummaryListSchema,
+  adminClassroomPageSchema,
   classroomTeacherListSchema,
   childLoginLockStateSchema,
   classLoginLockListSchema,
@@ -107,6 +108,7 @@ export class ClassroomApi {
           : AbortSignal.timeout(20000),
         headers: {
           Authorization: `Bearer ${this.token}`,
+          ...(options.method && options.method !== "GET" ? { "X-CSRF-Protection": "1" } : {}),
           // A FormData upload sets its own multipart boundary.
           ...(options.body === undefined || options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
         },
@@ -169,8 +171,14 @@ export class ClassroomApi {
   async teachers(signal?: AbortSignal) {
     return classroomTeacherListSchema.parse(await this.request("/admin/teachers", { signal }));
   }
+  async teacherOptions(q: string, signal?: AbortSignal) {
+    return classroomTeacherListSchema.parse(await this.raw(`/admin/teachers/search?${new URLSearchParams({ q })}`, { signal }));
+  }
   async adminClassrooms(params: URLSearchParams, signal?: AbortSignal) {
     return classroomSummaryListSchema.parse(await this.request(`/admin/classrooms?${params}`, { signal }));
+  }
+  async adminClassroomPage(params: URLSearchParams, signal?: AbortSignal) {
+    return adminClassroomPageSchema.parse(await this.raw(`/admin/classrooms/page?${params}`, { signal }));
   }
   async adminClassroom(classId: string, signal?: AbortSignal) {
     return classroomDetailSchema.parse(await this.request(`/admin/classrooms/${ClassroomApi.id(classId)}`, { signal }));

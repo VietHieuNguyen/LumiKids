@@ -19,6 +19,7 @@ import { useResource } from "./use-resource";
 import { useNavigationMemory } from "./navigation-memory";
 import { ActivityPicker, AllocationReview, overridesFor } from "../adaptive/adaptive-assignment";
 import type { AllocationOverrides } from "../adaptive/adaptive-assignment";
+import { Pagination } from "../admin/data-table";
 
 const MAX_GAMES = 10;
 const steps = ["Người nhận và lịch", "Chọn trò chơi", "Kiểm tra và giao"] as const;
@@ -379,13 +380,7 @@ function GamePicker({ libraryApi, ageGroup, selected, onChange }: { libraryApi: 
           );
         })}
       </ul>
-      {results.data && results.data.pagination.totalPages > 1 && (
-        <div className="mt-3 flex items-center justify-between text-sm">
-          <button type="button" className="asset-button-secondary" disabled={page <= 1} onClick={() => setPage((n) => n - 1)}>← Trước</button>
-          <span className="tabular-nums text-ink-soft">{page}/{results.data.pagination.totalPages}</span>
-          <button type="button" className="asset-button-secondary" disabled={page >= results.data.pagination.totalPages} onClick={() => setPage((n) => n + 1)}>Sau →</button>
-        </div>
-      )}
+      {results.data && <Pagination page={page} pages={results.data.pagination.totalPages} total={results.data.pagination.total} size={results.data.pagination.pageSize} sizeOptions={[results.data.pagination.pageSize]} onPage={setPage} />}
     </Panel>
   );
 }

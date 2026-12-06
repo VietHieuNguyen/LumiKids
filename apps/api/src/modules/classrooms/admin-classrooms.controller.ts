@@ -12,9 +12,10 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import type { z } from 'zod';
+import { z } from 'zod';
 import {
   addClassroomTeacherSchema,
+  adminClassroomQuerySchema,
   classroomQuerySchema,
   childLoginLockRequestSchema,
   createChildSchema,
@@ -105,11 +106,20 @@ export class AdminClassroomsController {
     return this.classrooms.listTeachers();
   }
 
+  @Get('teachers/search')
+  teacherOptions(@Query('q') query: unknown) {
+    return this.classrooms.teacherOptions(parse(z.string().trim().max(100).default(''), query, 'Từ khóa giáo viên không hợp lệ.'));
+  }
+
   @Get('classrooms')
   list(@Query() value: unknown) {
     return this.classrooms.listClassrooms(
       parse(classroomQuerySchema, value, 'Bộ lọc lớp học không hợp lệ.'),
     );
+  }
+  @Get('classrooms/page')
+  page(@Query() value: unknown) {
+    return this.classrooms.adminClassroomPage(parse(adminClassroomQuerySchema, value, 'Bộ lọc lớp học không hợp lệ.'));
   }
   @Post('classrooms')
   create(@Body() value: unknown) {

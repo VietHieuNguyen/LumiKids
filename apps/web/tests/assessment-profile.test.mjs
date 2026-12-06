@@ -159,7 +159,7 @@ test("guardian mode uses concise text and renders played game thumbnails separat
   );
   assert.match(overview, /Tổng quan Nhận thức/);
   assert.match(overview, /Xem chi tiết/);
-  assert.match(overview, /Trò chơi đã luyện/);
+  assert.doesNotMatch(overview, /Trò chơi đã luyện/); // the game strip now lives in the standard detail dialog only
   assert.doesNotMatch(overview, /Chuẩn 18/);
 
   const detail = renderToStaticMarkup(

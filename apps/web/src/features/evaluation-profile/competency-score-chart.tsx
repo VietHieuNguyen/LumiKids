@@ -1,5 +1,5 @@
 "use client";
-import { assessmentCriterionLabels, cognitiveCurriculum } from "@lumikids/shared";
+import { activeCurriculumSkills, assessmentCriterionLabels } from "@lumikids/shared";
 import type { ChildDevelopmentProfileView, CriterionLevel } from "@lumikids/shared";
 import { isOutOfScopeCriterion } from "./scope";
 
@@ -66,7 +66,7 @@ function criterionDetail(criterion: CriterionItem | undefined, scored: boolean):
 
 /** Builds grouped in-scope criteria rows for the horizontal competency chart. */
 export function buildCompetencyGroups(profile: Profile): CompetencySkillGroup[] {
-  return cognitiveCurriculum.map(({ skillCode, name, criterions }) => {
+  return activeCurriculumSkills.map(({ skillCode, name, criterions }) => {
     const skill = profile.skills.find((entry) => entry.skillCode === skillCode);
     const skillLevel: CriterionLevel = skill?.level ?? "LEVEL_0";
     const scoreSS = skillLevel === "LEVEL_0" ? null : (skill?.scoreSS ?? null);
