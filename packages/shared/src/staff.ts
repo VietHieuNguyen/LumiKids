@@ -53,6 +53,26 @@ export const teacherAccountSchema = z.object({
 });
 export const teacherAccountListSchema = z.array(teacherAccountSchema);
 
+const teacherFilters = z.strictObject({
+  q: z.string().trim().max(100).default(""),
+  status: staffAccountStatusSchema.optional(),
+  classes: z.enum(["HAS", "NONE"]).optional(),
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+});
+export const teacherQuerySchema = teacherFilters.extend({
+  sort: z.enum(["name", "classes", "lastLogin", "createdAt"]).default("name"),
+  dir: z.enum(["asc", "desc"]).default("asc"),
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+}).refine(({ from, to }) => !from || !to || from <= to);
+export type TeacherQuery = z.infer<typeof teacherQuerySchema>;
+export const teacherPageSchema = z.object({ items: teacherAccountListSchema, total: z.number().int().nonnegative() });
+export const teacherSelectionSchema = z.object({
+  items: z.array(teacherAccountSchema.pick({ userId: true, fullName: true })),
+  truncated: z.boolean(),
+});
+
 /** Returned once when an account is created or its password is reset; never stored in clear. */
 export const issuedPasswordSchema = z.object({
   account: teacherAccountSchema,

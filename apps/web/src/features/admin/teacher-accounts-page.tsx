@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import type { BulkAccountStatusResult, IssuedPassword, TeacherAccount } from "@lumikids/shared";
 import { classroomError } from "../classrooms/api";
@@ -18,28 +18,22 @@ import {
   DetailRows,
   DetailSection,
   Initial,
-  KpiRow,
   ResetPasswordDialog,
   SearchBox,
-  StatusFilter,
   openOnRowClick,
 } from "./account-ui";
 import {
   EmptyState,
   FilterSelect,
   Pagination,
-  ResultCount,
   SelectBox,
   SelectionBar,
   SortHeader,
   SortSelect,
   Toolbar,
-  compareName,
-  pageOf,
-  pageSizeOf,
-  sortRows,
-  textMatches,
-  useCrossPageSelection,
+  toParams,
+  useDebounced,
+  useServerSelection,
   useListState,
 } from "./data-table";
 import type { SortDir } from "./data-table";
@@ -59,45 +53,48 @@ export function TeacherAccountsPage() {
 
 function Accounts({ api }: { api: ClassroomApi }) {
   const admin = useMemo(() => new AdminApi(api), [api]);
-  const list = useResource((signal) => admin.teachers(signal), "teachers");
-  const view = useListState({ q: "", status: "", classes: "", sort: "name", dir: "asc", page: "1", size: "25" });
+  const view = useListState({ q: "", status: "", classes: "", from: "", to: "", sort: "name", dir: "asc", page: "1", size: "20" });
   const { state } = view;
+  const [search, setSearch] = useState(state.q);
+  const q = useDebounced(search.trim());
+  useEffect(() => {
+    if (q !== state.q) view.update({ q });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
   const [dialog, setDialog] = useState<{ kind: "create" } | { kind: "edit" | "status" | "reset"; account: TeacherAccount } | null>(null);
   const [issued, setIssued] = useState<{ result: IssuedPassword; reason: "created" | "reset" } | null>(null);
   const [now] = useState(() => new Date());
+  const [notice, setNotice] = useState("");
 
-  const all = list.data ?? [];
-  const count = (status: string) => (status ? all.filter((account) => account.status === status).length : all.length);
-  const activeClassCount = (account: TeacherAccount) => account.classes.filter((item) => item.status === "ACTIVE").length;
+  const sizes = [10, 20, 50, 100];
+  const size = sizes.includes(Number(state.size)) ? Number(state.size) : 20;
+  const page = Math.max(1, Number(state.page) || 1);
   const sortDir: SortDir = state.dir === "desc" ? "desc" : "asc";
-  const compare: Record<string, (a: TeacherAccount, b: TeacherAccount) => number> = {
-    name: (a, b) => compareName(a.fullName, b.fullName),
-    classes: (a, b) => activeClassCount(a) - activeClassCount(b) || compareName(a.fullName, b.fullName),
-    // Never signed in sorts first in ascending order.
-    lastLogin: (a, b) => (a.lastLoginAt ?? "").localeCompare(b.lastLoginAt ?? "") || compareName(a.fullName, b.fullName),
-  };
-  const shown = sortRows(
-    all.filter(
-      (account) =>
-        (!state.status || account.status === state.status) &&
-        (state.classes !== "NONE" || activeClassCount(account) === 0) &&
-        (state.classes !== "HAS" || activeClassCount(account) > 0) &&
-        textMatches(state.q, account.fullName, account.email, account.specialization),
-    ),
-    compare[state.sort] ?? compare.name,
-    sortDir,
-  );
-  const paged = pageOf(shown, Number(state.page) || 1, pageSizeOf(state.size));
+  const filter = { q: state.q, status: state.status, classes: state.classes, from: state.from, to: state.to };
+  const invalidDays = Boolean(state.from && state.to && state.from > state.to);
+  const params = toParams({ ...filter, sort: state.sort, dir: sortDir, page, pageSize: size });
+  const list = useResource(invalidDays ? null : (signal) => admin.teacherPage(params, signal), params.toString());
+  const ready = !list.loading && !list.error && !invalidDays;
+  const rows = ready ? list.data?.items ?? [] : [];
+  const total = ready ? list.data?.total ?? 0 : 0;
+  const pages = Math.max(1, Math.ceil(total / size));
+  useEffect(() => {
+    if (ready && page > pages) view.update({ page: String(pages) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, page, pages]);
   const onSort = (sort: string, dir: SortDir) => view.update({ sort, dir });
-  const replace = (account: TeacherAccount) => {
-    if (list.data) list.replace(list.data.map((item) => (item.userId === account.userId ? account : item)));
-  };
+  const reset = () => { setSearch(""); view.reset(); };
   const activeClasses = (account: TeacherAccount) => account.classes.filter((item) => item.status === "ACTIVE");
-  const unassigned = all.filter((account) => account.status === "ACTIVE" && activeClasses(account).length === 0).length;
-  const selection = useCrossPageSelection(paged.rows.map((account) => account.userId), shown.map((account) => account.userId));
+  const selection = useServerSelection({
+    idOf: (pick: { userId: string; fullName: string }) => pick.userId,
+    pageRows: rows,
+    total,
+    resetKey: toParams(filter).toString(),
+    loadAll: () => admin.teacherSelection(toParams({ ...filter, sort: state.sort, dir: sortDir })),
+  });
   const [detailId, setDetailId] = useState<string | null>(null);
   const [bulk, setBulk] = useState<"ACTIVE" | "DISABLED" | null>(null);
-  const detail = all.find((account) => account.userId === detailId) ?? null;
+  const detail = list.data?.items.find((account) => account.userId === detailId) ?? null;
   const [lockError, setLockError] = useState("");
   const pick = (account: TeacherAccount) => (kind: "edit" | "status" | "reset" | "unlock") => {
     if (kind === "unlock") return void unlock(account);
@@ -105,7 +102,9 @@ function Accounts({ api }: { api: ClassroomApi }) {
   };
   const unlock = async (account: TeacherAccount) => {
     try {
-      replace(await admin.unlockTeacher(account.userId));
+      await admin.unlockTeacher(account.userId);
+      setNotice("Đã mở khóa đăng nhập.");
+      list.reload();
     } catch (failure) {
       setLockError(classroomError(failure));
     }
@@ -114,7 +113,6 @@ function Accounts({ api }: { api: ClassroomApi }) {
   return (
     <ClassroomShell
       title="Giáo viên"
-      eyebrow="Quản trị"
       actions={
         <button type="button" className="lumi-button-sun" onClick={() => setDialog({ kind: "create" })}>
           <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
@@ -123,31 +121,13 @@ function Accounts({ api }: { api: ClassroomApi }) {
       }
     >
       {list.error && <ErrorBanner message={list.error} onRetry={list.reload} />}
-      {list.data && (
-        <KpiRow
-          items={[
-            { label: "Tài khoản giáo viên", value: all.length },
-            { label: "Đang hoạt động", value: count("ACTIVE") },
-            { label: "Chưa được phân lớp", value: unassigned },
-            { label: "Đã vô hiệu hóa", value: count("DISABLED") },
-          ]}
-        />
-      )}
+      {notice && <p role="status" className="mb-4 rounded-lg bg-leaf-soft px-4 py-3 text-sm text-leaf">{notice}</p>}
 
-      <Panel title="Tài khoản giáo viên" description="Tạo tài khoản kèm mật khẩu tạm, sửa thông tin, đặt lại mật khẩu hoặc vô hiệu hóa khi giáo viên nghỉ.">
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <StatusFilter
-            value={state.status}
-            onChange={(status) => view.update({ status })}
-            options={[
-              { value: "", label: "Tất cả", count: count("") },
-              { value: "ACTIVE", label: "Đang hoạt động", count: count("ACTIVE") },
-              { value: "DISABLED", label: "Đã vô hiệu hóa", count: count("DISABLED") },
-            ]}
-          />
-        </div>
+      <Panel title="Tài khoản giáo viên">
         <Toolbar>
-          <SearchBox id="teacher-search" label="Tìm giáo viên" placeholder="Tên, email hoặc chuyên môn…" value={state.q} onChange={(q) => view.update({ q })} />
+          <SearchBox id="teacher-search" maxLength={100} label="Tìm giáo viên" placeholder="Tên, email, mã hoặc số điện thoại" value={search} onChange={setSearch} />
+          <FilterSelect id="teacher-status" label="Trạng thái" value={state.status} onChange={(status) => view.update({ status })}
+            options={[{ value: "", label: "Tất cả" }, { value: "ACTIVE", label: "Đang hoạt động" }, { value: "DISABLED", label: "Đã vô hiệu hóa" }]} />
           <FilterSelect
             id="teacher-classes"
             label="Phân lớp"
@@ -159,6 +139,9 @@ function Accounts({ api }: { api: ClassroomApi }) {
               { value: "NONE", label: "Chưa được phân lớp" },
             ]}
           />
+          <label className="asset-label">Ngày tạo từ<input type="date" className="asset-input mt-1" value={state.from} onChange={(event) => view.update({ from: event.target.value })} /></label>
+          <label className="asset-label">Đến ngày<input type="date" className="asset-input mt-1" value={state.to} onChange={(event) => view.update({ to: event.target.value })} /></label>
+          <button type="button" className="asset-button-secondary self-end" onClick={reset}>Đặt lại bộ lọc</button>
           <SortSelect
             id="teacher-sort"
             sort={state.sort}
@@ -171,24 +154,19 @@ function Accounts({ api }: { api: ClassroomApi }) {
             ]}
           />
         </Toolbar>
-        {list.data && (
-          <div className="mb-3">
-            <ResultCount shown={shown.length} total={all.length} noun="giáo viên" changed={view.changed} onReset={view.reset} />
-          </div>
-        )}
-
-        {list.loading && !list.data && <p role="status" className="py-6 text-sm text-ink-soft">Đang tải danh sách giáo viên…</p>}
-        {list.data && shown.length === 0 && (
-          <EmptyState filtered={all.length > 0} title="Chưa có giáo viên nào" hint="Thêm tài khoản để phân công giáo viên vào lớp." onReset={view.reset} />
+        {invalidDays && <p role="alert" className="mb-3 text-sm text-berry">Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.</p>}
+        {!invalidDays && list.loading && <div role="status" aria-label="Đang tải danh sách giáo viên" className="my-4 space-y-2">{[1, 2, 3].map((key) => <div key={key} className="h-12 animate-pulse rounded bg-ink/5 motion-reduce:animate-none" />)}</div>}
+        {ready && total === 0 && (
+          <EmptyState filtered={view.changed > 0} title="Chưa có giáo viên nào" hint="Thêm tài khoản để phân công giáo viên vào lớp." onReset={reset} />
         )}
 
         <SelectionBar selection={selection} noun="giáo viên">
           <button type="button" className="asset-button-secondary text-berry" onClick={() => setBulk("DISABLED")}>Vô hiệu hóa</button>
           <button type="button" className="asset-button-secondary" onClick={() => setBulk("ACTIVE")}>Kích hoạt lại</button>
         </SelectionBar>
-        {shown.length > 0 && (
+        {rows.length > 0 && (
           <>
-            <div className="hidden overflow-x-auto md:block">
+            <div className="hidden overflow-x-auto md:block" role="region" aria-label="Bảng giáo viên" tabIndex={0}>
               <table className="w-full min-w-[820px] text-left text-sm">
                 <thead className="border-b border-line bg-cream/60 text-ink-soft">
                   <tr>
@@ -205,7 +183,7 @@ function Accounts({ api }: { api: ClassroomApi }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {paged.rows.map((account) => (
+                  {rows.map((account) => (
                     <tr
                       key={account.userId}
                       onClick={openOnRowClick(() => setDetailId(account.userId)).onClick}
@@ -213,7 +191,7 @@ function Accounts({ api }: { api: ClassroomApi }) {
                     >
                       <td className="py-3 pl-3 pr-0 align-top">
                         <span className="flex h-8 items-center">
-                          <SelectBox checked={selection.has(account.userId)} onChange={() => selection.toggle(account.userId)} label={`Chọn ${account.fullName}`} />
+                          <SelectBox checked={selection.has(account.userId)} onChange={() => selection.toggle(account)} label={`Chọn ${account.fullName}`} />
                         </span>
                       </td>
                       <td className="px-3 py-3">
@@ -246,11 +224,11 @@ function Accounts({ api }: { api: ClassroomApi }) {
               <span className="text-[13px] text-ink-soft">Chọn cả trang</span>
             </div>
             <ul className="divide-y divide-line md:hidden">
-              {paged.rows.map((account) => (
+              {rows.map((account) => (
                 <li key={account.userId} className="py-4 first:pt-0">
                   <div className="flex items-start gap-3">
                     <span className="flex h-8 items-center">
-                      <SelectBox checked={selection.has(account.userId)} onChange={() => selection.toggle(account.userId)} label={`Chọn ${account.fullName}`} />
+                      <SelectBox checked={selection.has(account.userId)} onChange={() => selection.toggle(account)} label={`Chọn ${account.fullName}`} />
                     </span>
                     <Initial name={account.fullName} muted={account.status !== "ACTIVE"} />
                     <div className="min-w-0 flex-1">
@@ -267,7 +245,7 @@ function Accounts({ api }: { api: ClassroomApi }) {
             </ul>
           </>
         )}
-        <Pagination page={paged.page} pages={paged.pages} total={shown.length} size={pageSizeOf(state.size)} onPage={(page) => view.update({ page: String(page) })} onSize={(size) => view.update({ size: String(size) })} />
+        <Pagination page={page} pages={pages} total={total} size={size} sizeOptions={sizes} onPage={(page) => view.update({ page: String(page) })} onSize={(size) => view.update({ size: String(size) })} />
       </Panel>
 
       {detail && (
@@ -282,7 +260,7 @@ function Accounts({ api }: { api: ClassroomApi }) {
       )}
       {bulk && (
         <BulkStatusDialog
-          names={new Map(all.filter((account) => selection.selected.includes(account.userId)).map((account) => [account.userId, account.fullName]))}
+          names={new Map(selection.selected.map((account) => [account.userId, account.fullName]))}
           activate={bulk === "ACTIVE"}
           consequences={
             bulk === "ACTIVE"
@@ -296,8 +274,8 @@ function Accounts({ api }: { api: ClassroomApi }) {
           onConfirm={async () => {
             // The API takes 100 accounts per call.
             const merged: BulkAccountStatusResult = { updated: [], skipped: [] };
-            for (let start = 0; start < selection.selected.length; start += 100) {
-              const result = await admin.bulkTeacherStatus({ userIds: selection.selected.slice(start, start + 100), status: bulk });
+            for (let start = 0; start < selection.selectedIds.length; start += 100) {
+              const result = await admin.bulkTeacherStatus({ userIds: selection.selectedIds.slice(start, start + 100), status: bulk });
               merged.updated.push(...result.updated);
               merged.skipped.push(...result.skipped);
             }
@@ -316,7 +294,7 @@ function Accounts({ api }: { api: ClassroomApi }) {
           onClose={() => setDialog(null)}
           onCreated={(result) => {
             setDialog(null);
-            if (list.data) list.replace([...list.data, result.account].sort((a, b) => a.fullName.localeCompare(b.fullName, "vi")));
+            list.reload();
             setIssued({ result, reason: "created" });
           }}
         />
@@ -328,7 +306,8 @@ function Accounts({ api }: { api: ClassroomApi }) {
           onClose={() => setDialog(null)}
           onSaved={(account) => {
             setDialog(null);
-            replace(account);
+            setNotice(`Đã lưu thông tin ${account.fullName}.`);
+            list.reload();
           }}
         />
       )}
@@ -349,7 +328,11 @@ function Accounts({ api }: { api: ClassroomApi }) {
                   "Có thể kích hoạt lại bất cứ lúc nào.",
                 ]
           }
-          onConfirm={async () => replace(await admin.updateTeacher(dialog.account.userId, { status: dialog.account.status === "DISABLED" ? "ACTIVE" : "DISABLED" }))}
+          onConfirm={async () => {
+            await admin.updateTeacher(dialog.account.userId, { status: dialog.account.status === "DISABLED" ? "ACTIVE" : "DISABLED" });
+            setNotice("Đã cập nhật trạng thái tài khoản.");
+            list.reload();
+          }}
           onClose={() => setDialog(null)}
         />
       )}
@@ -359,7 +342,7 @@ function Accounts({ api }: { api: ClassroomApi }) {
           onClose={() => setDialog(null)}
           onConfirm={async () => {
             const result = await admin.resetPassword(dialog.account.userId);
-            replace(result.account);
+            list.reload();
             setDialog(null);
             setIssued({ result, reason: "reset" });
           }}

@@ -10,7 +10,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .config import Settings, get_settings
 from .contracts import GenerationRequest
-from .gateway import AiFailure, generate
+from .gateway import AiFailure, ModelMetadata, generate
 
 logger = logging.getLogger('uvicorn.error')
 app = FastAPI(title='LumiKids internal AI gateway', version='1.0.0', docs_url=None, redoc_url=None)
@@ -68,6 +68,7 @@ async def handle_failure(_request: Request, error: AiFailure) -> JSONResponse:
         body['diagnostic'] = error.diagnostic
     if error.usage is not None:
         body['usage'] = error.usage
+    body.update(error.model_metadata)
     return JSONResponse({'error': body}, status_code=error.status)
 
 
@@ -87,18 +88,21 @@ async def generate_game(request: GenerationRequest, settings: Annotated[Settings
     started = time.monotonic()
     status = 'OK'
     usage: dict = {}
+    model_metadata: ModelMetadata = {}
     try:
-        result = await generate(request, settings, usage)
-        return {'requestId': str(request.request_id), 'gameContent': result, 'model': settings.gemini_model, 'usage': usage or None}
+        result = await generate(request, settings, usage, model_metadata)
+        return {'requestId': str(request.request_id), 'gameContent': result, 'model': settings.gemini_model, 'usage': usage or None, **model_metadata}
     except AiFailure as error:
         status = error.code
         error.usage = usage or None
+        error.model_metadata = model_metadata
         raise
     except Exception:
         status = 'AI_PROVIDER_ERROR'
         # No raw SDK exception/trace logging: provider payloads can contain credentials.
         failure = AiFailure('AI_PROVIDER_ERROR')
         failure.usage = usage or None
+        failure.model_metadata = model_metadata
         raise failure from None
     finally:
         logger.info('requestId=%s gameType=%s durationMs=%d status=%s attempt=%d', request.request_id,

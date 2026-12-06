@@ -146,7 +146,7 @@ export class AdminOverviewRepository {
   }
 
   /** Sessions per school-local day from `fromDay` (inclusive). */
-  daily(fromDay: string, timeZone: string, includeHome = false) {
+  daily(fromDay: string, timeZone: string, includeHome = false, endExclusive?: string) {
     const childScope = includeHome ? Prisma.sql`TRUE` : schoolChild;
     const sessionScope = includeHome ? Prisma.sql`TRUE` : schoolSession;
     return this.prisma.$queryRaw<DayRow[]>(Prisma.sql`
@@ -156,7 +156,8 @@ export class AdminOverviewRepository {
              count(DISTINCT p."childId")::int AS children
       FROM "PlaySession" p
       JOIN "Child" c ON c."childId" = p."childId"
-      WHERE (p."startedAt" AT TIME ZONE ${timeZone})::date >= ${fromDay}::date
+      WHERE p."startedAt" >= (${fromDay}::date::timestamp AT TIME ZONE ${timeZone})
+        ${endExclusive ? Prisma.sql`AND p."startedAt" < (${endExclusive}::date::timestamp AT TIME ZONE ${timeZone})` : Prisma.empty}
         AND ${childScope} AND ${sessionScope}
       GROUP BY 1`);
   }

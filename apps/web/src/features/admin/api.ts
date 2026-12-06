@@ -14,9 +14,12 @@ import {
   issuedPasswordSchema,
   teacherAccountListSchema,
   teacherAccountSchema,
+  teacherPageSchema,
+  teacherSelectionSchema,
 } from "@lumikids/shared";
 import type {
   BulkAccountStatusInput,
+  AdminActivityRange,
   CreateTeacherAccountInput,
   UpdateAgeGroupInput,
   UpdateGuardianAccountInput,
@@ -31,8 +34,17 @@ export class AdminApi {
   async overview(signal?: AbortSignal) {
     return adminOverviewSchema.parse(await this.api.raw("/admin/overview", { signal }));
   }
+  async activity(range: AdminActivityRange, signal?: AbortSignal) {
+    return adminOverviewSchema.shape.days.parse(await this.api.raw(`/admin/overview/activity?${new URLSearchParams(range)}`, { signal }));
+  }
   async teachers(signal?: AbortSignal) {
     return teacherAccountListSchema.parse(await this.api.raw("/admin/teacher-accounts", { signal }));
+  }
+  async teacherPage(params: URLSearchParams, signal?: AbortSignal) {
+    return teacherPageSchema.parse(await this.api.raw(`/admin/teacher-accounts/page?${params}`, { signal }));
+  }
+  async teacherSelection(params: URLSearchParams) {
+    return teacherSelectionSchema.parse(await this.api.raw(`/admin/teacher-accounts/selection?${params}`));
   }
   async createTeacher(input: CreateTeacherAccountInput) {
     return issuedPasswordSchema.parse(await this.api.raw("/admin/teacher-accounts", { method: "POST", body: input }));

@@ -1,11 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
-import type { AdminOverview } from '@lumikids/shared';
+import type { AdminActivityRange, AdminOverview } from '@lumikids/shared';
 import appConfig from '../../common/config/app.config.js';
 import { AdminOverviewRepository } from './admin-overview.repository.js';
 import {
   SCHOOL_TIME_ZONE,
   currentYear,
+  daysBetween,
   fillDays,
   localDay,
   shiftDay,
@@ -24,6 +25,11 @@ export class AdminOverviewService {
     private readonly repository: AdminOverviewRepository,
     @Inject(appConfig.KEY) private readonly config: ConfigType<typeof appConfig>,
   ) {}
+
+  async activity({ from, to }: AdminActivityRange) {
+    const rows = await this.repository.daily(from, SCHOOL_TIME_ZONE, this.config.devMode, shiftDay(to, 1));
+    return fillDays(rows, to, daysBetween(from, to) + 1);
+  }
 
   async overview(): Promise<AdminOverview> {
     const now = this.now();

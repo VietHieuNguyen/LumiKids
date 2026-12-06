@@ -117,7 +117,10 @@ describe('CurriculumService — Admin catalog management (FR-1.6)', () => {
     });
     await expect(
       service.updateSkill(admin, 'P1', { status: 'ACTIVE' }),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toSatisfy(
+      (err: unknown) =>
+        err instanceof BadRequestException && !/tlcn/i.test(err.message),
+    );
 
     repository.findCriterion.mockResolvedValueOnce({
       criterionCode: '42',

@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
-import { prepareFilters, OBJECT_TYPES } from "../metadata";
+import { prepareFilters, DEFAULT_FILTERS, OBJECT_TYPES } from "../metadata";
 import type { AssetFilters as Filters, AssetStatus } from "../types";
 import { AssetIcon as Icon } from "./asset-icon";
 
@@ -18,13 +18,20 @@ export function AssetFilters({
   const [objectType, setObjectType] = useState(filters.objectType);
   const [status, setStatus] = useState<AssetStatus>(filters.status);
   const [tags, setTags] = useState(filters.tags.join(", "));
-  const [pageSize, setPageSize] = useState(filters.pageSize);
   const [error, setError] = useState("");
   function apply(event: FormEvent) {
     event.preventDefault();
     setError("");
     try {
-      onApply(prepareFilters({ search, objectType, status, tags, pageSize }));
+      onApply(
+        prepareFilters({
+          search,
+          objectType,
+          status,
+          tags,
+          pageSize: filters.pageSize,
+        }),
+      );
     } catch (failure) {
       setError(
         failure instanceof Error
@@ -100,47 +107,32 @@ export function AssetFilters({
           />
         </label>
       </div>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">
-        <label className="flex items-center gap-2 text-sm text-ink-soft">
-          Số ảnh mỗi trang
-          <select
-            className="min-h-11 rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-leaf"
-            value={pageSize}
-            onChange={(event) => setPageSize(Number(event.target.value))}
-          >
-            <option value={12}>12</option>
-            <option value={20}>20</option>
-            <option value={40}>40</option>
-          </select>
-        </label>
-        <div className="flex gap-3">
-          <button
-            type="button"
-            className="asset-text-button"
-            onClick={() => {
-              setSearch("");
-              setObjectType("");
-              setStatus("ACTIVE");
-              setTags("");
-              setPageSize(20);
-              setError("");
-              onApply(
-                prepareFilters({
-                  search: "",
-                  objectType: "",
-                  status: "ACTIVE",
-                  tags: "",
-                  pageSize: 20,
-                }),
-              );
-            }}
-          >
-            Đặt lại
-          </button>
-          <button type="submit" className="asset-button-primary">
-            <Icon name="search" className="h-4 w-4" />Áp dụng bộ lọc
-          </button>
-        </div>
+      <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
+        <button
+          type="button"
+          className="asset-text-button"
+          onClick={() => {
+            setSearch("");
+            setObjectType("");
+            setStatus("ACTIVE");
+            setTags("");
+            setError("");
+            onApply(
+              prepareFilters({
+                search: "",
+                objectType: "",
+                status: "ACTIVE",
+                tags: "",
+                pageSize: DEFAULT_FILTERS.pageSize,
+              }),
+            );
+          }}
+        >
+          Đặt lại
+        </button>
+        <button type="submit" className="asset-button-primary">
+          <Icon name="search" className="h-4 w-4" />Áp dụng bộ lọc
+        </button>
       </div>
       {error && (
         <p role="alert" className="mt-3 text-sm text-berry">

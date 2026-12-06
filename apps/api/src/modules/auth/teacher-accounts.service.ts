@@ -7,6 +7,7 @@ import type {
   ChangeOwnPasswordInput,
   IssuedPassword,
   TeacherAccount,
+  TeacherQuery,
   UpdateTeacherAccountInput,
 } from '@lumikids/shared';
 import { ApiProblem } from '../../common/http/api-problem.js';
@@ -72,6 +73,15 @@ export class TeacherAccountsService {
 
   async list(): Promise<TeacherAccount[]> {
     return (await this.repository.list()).map(toAccount);
+  }
+
+  async page(query: TeacherQuery) {
+    const { rows, total } = await this.repository.page(query);
+    return { items: rows.map(toAccount), total };
+  }
+
+  selection(query: TeacherQuery) {
+    return this.repository.selection(query, 1000);
   }
 
   private async require(userId: string): Promise<TeacherAccount> {

@@ -20,6 +20,7 @@ export class AuthError extends Error {
 
 /** API problem codes whose own Vietnamese message is shown as-is (registration and verification). */
 const ownMessageCodes = new Set([
+  "PASSWORD_RECOVERY_INVALID",
   "ACCOUNT_NOT_VERIFIED",
   "VERIFICATION_INVALID",
   "VERIFICATION_LOCKED",
@@ -31,7 +32,7 @@ const messages: Record<number, string> = {
   400: "Vui lòng kiểm tra lại thông tin đã nhập.",
   401: "Email hoặc mật khẩu không đúng, hoặc tài khoản chưa được kích hoạt.",
   403: "Yêu cầu đăng nhập chưa được cho phép. Vui lòng kiểm tra cấu hình truy cập.",
-  429: "Bạn đã thử quá nhiều lần. Vui lòng đợi một phút rồi thử lại.",
+  429: "Bạn đã thử quá nhiều lần. Vui lòng chờ rồi thử lại.",
 };
 
 async function authRequest(path: string, body?: object): Promise<unknown> {
@@ -94,6 +95,14 @@ export async function login(email: string, password: string): Promise<Session> {
   return withCookieLock(async () => parseSession(await authRequest("login", { email: email.trim().toLowerCase(), password })));
 }
 
+export async function requestPasswordRecovery(email: string): Promise<void> {
+  await authRequest("forgot-password", { email: email.trim().toLowerCase() });
+}
+
+export async function resetForgottenPassword(email: string, code: string, newPassword: string): Promise<void> {
+  await authRequest("reset-password", { email: email.trim().toLowerCase(), code, newPassword });
+}
+
 let refreshInFlight: Promise<Session> | null = null;
 
 // Share one refresh request across React StrictMode effects and callers.
@@ -132,7 +141,7 @@ export async function changePassword(accessToken: string, currentPassword: strin
     400: "Mật khẩu mới cần 10–128 kí tự và khác mật khẩu cũ.",
     401: "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.",
     422: "Mật khẩu hiện tại không đúng.",
-    429: "Bạn đã thử quá nhiều lần. Vui lòng đợi một phút rồi thử lại.",
+    429: "Bạn đã thử quá nhiều lần. Vui lòng chờ rồi thử lại.",
   };
   throw new AuthError(byStatus[response.status] ?? "Chưa đổi được mật khẩu. Vui lòng thử lại.", response.status);
 }

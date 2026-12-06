@@ -32,7 +32,7 @@ function Settings({ api }: { api: ClassroomApi }) {
     site.replace(next);
   };
   return (
-    <ClassroomShell title="Cài đặt trang" eyebrow="Quản trị">
+    <ClassroomShell title="Cài đặt trang">
       {settings.error && <ErrorBanner message={settings.error} onRetry={settings.reload} />}
       {settings.loading && !settings.data && <p role="status" className="text-sm text-ink-soft">Đang tải cài đặt…</p>}
       {settings.data && (

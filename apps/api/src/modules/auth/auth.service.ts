@@ -30,9 +30,9 @@ export class AuthService {
     private readonly config: ConfigType<typeof authConfig>,
   ) {}
 
-  private accessToken(userId: string): Promise<string> {
+  private accessToken(userId: string, sessionId: string): Promise<string> {
     return this.jwt.signAsync(
-      { tokenUse: 'access' },
+      { tokenUse: 'access', sid: sessionId },
       {
         secret: this.config.secret,
         algorithm: 'HS256',
@@ -45,9 +45,9 @@ export class AuthService {
     );
   }
 
-  private async result(user: Principal, refresh: string, expiresAt: Date) {
+  private async result(user: Principal, refresh: string, expiresAt: Date, sessionId: string) {
     return {
-      accessToken: await this.accessToken(user.userId),
+      accessToken: await this.accessToken(user.userId, sessionId),
       tokenType: 'Bearer' as const,
       expiresIn: this.config.accessTtlSeconds,
       user,
@@ -81,11 +81,12 @@ export class AuthService {
     const expiresAt = new Date(
       Date.now() + this.config.refreshTtlSeconds * 1000,
     );
-    await this.sessions.create(account.userId, refresh, expiresAt);
+    const session = await this.sessions.create(account.userId, refresh, expiresAt, account.passwordHash);
     return this.result(
       this.users.toPrincipal(account),
       refresh.value,
       expiresAt,
+      session.sessionId,
     );
   }
 
@@ -104,7 +105,7 @@ export class AuthService {
     );
     if (result !== 'rotated')
       throw new UnauthorizedException('Invalid refresh token.');
-    return this.result(user, replacement.value, token.session.expiresAt);
+    return this.result(user, replacement.value, token.session.expiresAt, token.session.sessionId);
   }
 
   async logout(value: unknown): Promise<void> {

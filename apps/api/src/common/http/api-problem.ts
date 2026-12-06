@@ -212,6 +212,7 @@ const problems = {
     'Tài khoản chưa xác minh email nên chưa khóa hoặc đặt lại mật khẩu được.',
   ],
   PASSWORD_CURRENT_INVALID: [422, 'Mật khẩu hiện tại không đúng.'],
+  PASSWORD_RECOVERY_INVALID: [400, 'Mã không đúng, đã hết hạn hoặc đã dùng. Hãy yêu cầu mã mới.'],
   GROUP_NAME_TAKEN: [409, 'Lớp đã có nhóm trùng tên.'],
   GROUP_MEMBERS_INVALID: [
     422,

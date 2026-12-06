@@ -1,0 +1,156 @@
+# Báo cáo đánh giá tiến độ LumiKids
+
+**Ngày rà soát** 05/12/2026 · **Mã nguồn đối chiếu** cây làm việc tại commit `7abd088`, gồm các thay đổi cục bộ tại thời điểm chạy kiểm thử.
+
+**Phạm vi chức năng đã triển khai ước tính 61%.** LumiKids đã có luồng tạo trò chơi, giao bài, trẻ chơi, chấm điểm từ sự kiện và cập nhật hồ sơ năng lực. Khoảng trống lớn nhất là AI hỗ trợ giáo án và nhận xét, giao bài từ phiên bản giáo án, và minh chứng vận hành trên staging.
+
+**Điểm ước tính theo hồ sơ hiện có là 24,5–32/60 ở TC1 và TC2**, tương đương khoảng 25–32 điểm khi làm tròn. 40 điểm của TC3–TC6 cần thêm minh chứng về thuyết trình, luận văn, vấn đáp và kết quả nổi bật. Phạm vi chức năng dùng SRS hiện tại làm mốc cho đến khi đối chiếu được bản cam kết Bước 3. [system.md](system.md#L116-L380) · [Rubric.md](docs/Rubric.md#L39-L54)
+
+## 1. Cách tính tiến độ chức năng
+
+Mỗi luồng của Chương 4 được tính **1 điểm** khi đã có luồng nghiệp vụ chính, **0,5 điểm** khi mới đáp ứng một phần quan trọng và **0 điểm** khi chưa tìm thấy triển khai. Các luồng được tính ngang nhau. Nhãn **Có luồng chính** dựa trên mã, đường gọi qua các tầng và kiểm thử hiện có. Các tiêu chí định lượng và việc nghiệm thu đầu cuối được ghi riêng.
+
+| Nhóm chức năng | Tổng luồng | Có luồng chính | Một phần | Chưa thấy | Điểm triển khai |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 4.1 Người dùng và lớp học | 9 | 4 | 5 | 0 | 6,5/9 |
+| 4.2 Giáo án và AI | 7 | 0 | 2 | 5 | 1/7 |
+| 4.3 Đánh giá năng lực | 6 | 3 | 2 | 1 | 4/6 |
+| 4.4 CDP, Adaptive và gia đình | 4 | 4 | 0 | 0 | 4/4 |
+| 4.5 Kho trò chơi và giao bài | 5 | 2 | 3 | 0 | 3,5/5 |
+| **Tổng** | **31** | **13** | **12** | **6** | **19/31 = 61,3%** |
+
+Mốc 3,23% của bản rà soát trước dùng phép đếm luồng được xác thực đủ qua UI/API/dịch vụ/DB. Lần này dùng thang triển khai nêu trên và đối chiếu lại CDP, Adaptive, lịch sử chơi tại nhà, thông báo và kho trò chơi gia đình với mã hiện tại. Các mốc ở Chương 5 và phần Hybrid RAG ở Chương 6 được theo dõi riêng.
+
+## 2. Đối chiếu 31 luồng chức năng
+
+### 2.1. Người dùng và lớp học
+
+| Luồng | Trạng thái | Hiện trạng và phần còn thiếu |
+| --- | --- | --- |
+| FR-1.1 Đăng nhập và phân quyền | Một phần | Có đăng ký/xác minh, đăng nhập theo vai trò, khóa tài khoản, kiểm tra quyền tại API và thu hồi phiên. Chưa thấy luồng cấp vai trò Admin qua ứng dụng hoặc số đo chuyển dashboard trong ≤2 giây. [Auth API](apps/api/src/modules/auth/auth.controller.ts) · [JWT guard](apps/api/src/modules/auth/guards/jwt-auth.guard.ts#L84-L91) |
+| FR-1.2 Hồ sơ trẻ | Có luồng chính | Tạo/sửa hồ sơ với lớp tùy chọn, giữ định danh khi chuyển lớp và phân quyền theo quan hệ. Hợp nhất hồ sơ tách thành FR-1.9. [Classrooms service](apps/api/src/modules/classrooms/classrooms.service.ts#L374) · [Family API](apps/api/src/modules/family/family.controller.ts#L35-L51) |
+| FR-1.3 Quản lý lớp | Có luồng chính | Admin tạo lớp với giáo viên hợp lệ, giữ ít nhất một giáo viên phụ trách và có chặn lưu trữ lớp còn trẻ. Vòng đời lớp hiện dùng trạng thái lưu trữ. [Classrooms service](apps/api/src/modules/classrooms/classrooms.service.ts#L265-L337) |
+| FR-1.4 Tài khoản phụ huynh | Một phần | Hồ sơ do phụ huynh tạo có liên kết người chăm sóc và kiểm tra quyền đọc. Chưa thấy luồng mời/xác nhận thêm người chăm sóc cho hồ sơ có sẵn. [Family repository](apps/api/src/modules/family/family.repository.ts#L86-L113) |
+| FR-1.5 Mã đăng nhập trẻ | Có luồng chính | Có cấp, khóa, mở khóa và cấp lại theo quyền, phiên trẻ riêng và nhật ký thao tác quản trị. [Child Auth](apps/api/src/modules/auth/child-auth.controller.ts) · [Classrooms service](apps/api/src/modules/classrooms/classrooms.service.ts#L340-L371) |
+| FR-1.6 Danh mục | Một phần | Có quản lý nhóm tuổi, kỹ năng, chỉ số và chủ đề. Cần xác nhận mức đáp ứng của quản lý lĩnh vực, mẫu hoạt động và quy trình thay đổi phiên bản quy tắc. [Curriculum API](apps/api/src/modules/curriculum/admin-curriculum.controller.ts#L38-L137) |
+| FR-1.7 Dashboard quản lý | Một phần | Có tổng quan vận hành và đã loại dữ liệu gia đình độc lập khỏi thống kê trường. Endpoint chưa nhận bộ lọc lớp/độ tuổi. Cần minh chứng về phân phạm vi trường và tổng hợp kết quả đánh giá. [Dashboard API](apps/api/src/modules/admin-overview/admin-overview.controller.ts#L5-L15) · [Quy tắc lọc dữ liệu](apps/api/src/modules/admin-overview/admin-overview.repository.ts#L11-L18) |
+| FR-1.8 Vào lớp qua liên kết mời | Có luồng chính | Giáo viên tạo/thu hồi mời. Phụ huynh chọn hồ sơ và xác nhận chia sẻ. Duyệt yêu cầu tạo liên kết lớp và xác nhận chia sẻ trong cùng giao dịch. [API lời mời](apps/api/src/modules/family/teacher-class-invites.controller.ts) · [Giao dịch duyệt](apps/api/src/modules/family/family.repository.ts#L218-L260) |
+| FR-1.9 Hợp nhất và kết thúc liên kết | Một phần | Đã có rời lớp và thu hồi chia sẻ. Chưa thấy hợp nhất hồ sơ có đồng xác nhận, ánh xạ mã cũ, khử trùng sự kiện và tổng hợp lại kết quả có phiên bản. [Rời lớp](apps/api/src/modules/family/family.repository.ts#L262) |
+
+### 2.2. Giáo án và AI
+
+| Luồng | Trạng thái | Hiện trạng và phần còn thiếu |
+| --- | --- | --- |
+| UC-AI-01 Sinh giáo án bằng AI | Chưa thấy | Dịch vụ AI hiện cung cấp endpoint sinh nội dung trò chơi. Còn thiếu bản nháp giáo án có bốn phần và tham chiếu trò chơi theo chuẩn đầu ra. [FastAPI](services/ai/app/main.py#L80-L99) |
+| UC-AI-02 Chỉnh sửa và hoàn thiện | Một phần | Có editor bốn phần, kéo thả/di chuyển bằng nút, gắn trò đã lưu, lưu nháp/hoàn chỉnh và chặn xung đột revision. Còn thiếu viết lại từng phần bằng AI, sinh trò ngay trong khối và bản chụp giáo án khi giao. [Editor](apps/web/src/features/lesson-plans/lesson-plan-editor.tsx) · [Lưu revision](apps/api/src/modules/lesson-plans/lesson-plans.repository.ts#L143-L164) |
+| UC-AI-03 Gợi ý học liệu | Chưa thấy | Kho asset và chọn trò đã có. Chưa thấy gợi ý học liệu dựa trên tuổi, chủ đề, mục tiêu và thao tác gắn học liệu do AI đề xuất vào giáo án. [Lesson Plans API](apps/api/src/modules/lesson-plans/lesson-plans.controller.ts) |
+| UC-AI-04 Thư viện giáo án | Một phần | Có danh sách, tìm kiếm/lọc, xem và nhân bản. Còn thiếu gắn lịch dạy với lớp phụ trách và ngày cụ thể. [Thư viện giáo án](apps/web/src/features/lesson-plans/lesson-plans-page.tsx) |
+| UC-AI-05 Phản hồi gợi ý AI | Chưa thấy | Còn thiếu chấm 1–5 sao, ghi chú và cập nhật một phản hồi theo `suggestionId`. [Tiêu chí chấp nhận](system.md#L244-L252) |
+| UC-AI-06 Chatbot giáo viên | Chưa thấy | Còn thiếu hội thoại nhiều lượt, truy xuất lớp/trẻ theo quyền, ẩn định danh và dẫn bằng chứng. [Tiêu chí chấp nhận](system.md#L254-L270) |
+| UC-AI-07 Nhập giáo án có sẵn | Chưa thấy | Còn thiếu nhập DOCX/văn bản, trích xuất an toàn, đối chiếu bốn phần và giữ nguồn nhập để sửa hoặc thử lại. [Tiêu chí chấp nhận](system.md#L272-L288) |
+
+### 2.3. Đánh giá năng lực trẻ
+
+| Luồng | Trạng thái | Hiện trạng và phần còn thiếu |
+| --- | --- | --- |
+| FR-3.1 Nhận xét chuyên môn | Có luồng chính | Giáo viên tạo và phát hành nhận xét riêng, sửa có lịch sử và lý do khi sửa nhận xét đã công bố. Phụ huynh thấy nhận xét đã phát hành. [Teacher Assessments service](apps/api/src/modules/classrooms/teacher-assessments.service.ts#L117-L183) |
+| FR-3.2 AI hỗ trợ viết nhận xét | Chưa thấy | Còn thiếu luồng tạo gợi ý từ bằng chứng được phép, kiểm tra nguồn và duyệt trước khi phát hành. [Tiêu chí chấp nhận](system.md#L296-L302) |
+| FR-3.3 Dấu hiệu cần luyện thêm | Một phần | Có cửa sổ bằng chứng, phân biệt LEVEL_0 với điểm 0 và ưu tiên tiêu chí yếu khi đề xuất luyện tập. Cần đối chiếu cách hiển thị trạng thái cần luyện thêm với điều kiện LEVEL_1/LEVEL_2 và khả năng truy vết từng bằng chứng. [Quy tắc đánh giá](apps/api/src/modules/evaluation-profile/domain/assessment-profile-rules.ts#L39-L69) · [Gợi ý luyện tập](apps/api/src/modules/adaptive/domain/recommendations.ts#L118) |
+| FR-3.4 Lịch sử đánh giá | Một phần | Có lịch sử chơi và nhận xét, bộ lọc lịch sử và chi tiết kết quả qua nhiều màn hình. Cần nghiệm thu truy vết từ kết quả tới cấu hình lượt, log, người xác nhận và lịch sử sửa, cũng như phạm vi đọc sau khi thu hồi chia sẻ. [Lịch sử phụ huynh](apps/web/src/features/family/family-child-page.tsx#L86-L98) · [API lịch sử giáo viên](apps/api/src/modules/classrooms/teacher-classrooms.controller.ts#L52-L75) |
+| FR-3.5 Trẻ tham gia | Có luồng chính | Giao diện trẻ dùng mã đăng nhập, kiểm tra lượt giao và phiên bản, có game runtime. Chưa đo tải màn ≤3 giây và truyền sự kiện ≤1 giây. [Gameplay API](apps/api/src/modules/gameplay/presentation/gameplay.controller.ts) · [Game runtime](apps/web/src/features/game-runtime/game-runtime.tsx) |
+| FR-3.6 Thu thập tương tác | Có luồng chính | Có phiên và sự kiện riêng, máy chủ đối chiếu thao tác, theo dõi trạng thái và bối cảnh trường/nhà, theo dõi thời gian hoạt động và xử lý đánh giá sau hoàn thành. Cần nghiệm thu các ca mất mạng, thoát bất thường và mốc tổng hợp ≤5 phút. [Replay sự kiện](apps/api/src/modules/gameplay/domain/session-replay.ts#L175) · [Lưu phiên và cập nhật kết quả](apps/api/src/modules/gameplay/infrastructure/prisma-play-session.repository.ts#L285-L308) |
+
+### 2.4. CDP, Adaptive và gia đình
+
+| Luồng | Trạng thái | Hiện trạng và phần còn thiếu |
+| --- | --- | --- |
+| FR-4.1 Tổng hợp CDP | Có luồng chính | Đã có CriterionState, SkillState, CDP và xu hướng. Quy tắc và phạm vi theo tuổi có phiên bản. Chưa có kết quả đo mốc cập nhật ≤5 giây trên môi trường nghiệm thu. [API hồ sơ năng lực](apps/api/src/modules/evaluation-profile/presentation/assessment-profile.controller.ts) · [Bộ tính và ghi kết quả](apps/api/src/modules/evaluation-profile/infrastructure/prisma-assessment-snapshots.ts) |
+| FR-4.2 Gợi ý cá nhân hóa | Có luồng chính | Đã có ADAPT-1, tối đa ba gợi ý theo chỉ số, độ tuổi và độ khó mục tiêu, có bước xem trước và xác nhận giao bài. [ADAPT-1](apps/api/src/modules/adaptive/domain/adaptive-rules.ts#L6-L21) · [API giao theo năng lực](apps/api/src/modules/adaptive/presentation/adaptive-assignments.controller.ts) |
+| FR-4.3 Chia sẻ kết quả và thông báo | Có luồng chính | Phụ huynh có kết quả, nhận xét đã phát hành, thông báo trong web và đánh dấu đã đọc. Có khóa chống trùng. Cần đo ≤5 phút và thử ca ghi thông báo thất bại/gửi lại. [Thông báo](apps/api/src/modules/notifications/notifications.service.ts#L43-L116) · [Thông báo trên Web](apps/web/src/features/family/family-child-page.tsx) |
+| FR-4.4 Gia đình độc lập | Có luồng chính | Phụ huynh tạo hồ sơ, mở bài, xem kết quả và nhận gợi ý khi chưa có lớp. Giữ hồ sơ khi vào/rời lớp. Cần đối chiếu khả năng chọn sở thích như đầu vào riêng của lộ trình nếu tiêu chí này giữ nguyên khi nghiệm thu. [Family API](apps/api/src/modules/family/family.controller.ts) · [Gợi ý cho gia đình](apps/api/src/modules/adaptive/presentation/recommendations.controller.ts#L30) |
+
+### 2.5. Kho trò chơi và giao bài
+
+| Luồng | Trạng thái | Hiện trạng và phần còn thiếu |
+| --- | --- | --- |
+| FR-5.1 Kho trò chơi | Có luồng chính | Có kho chung, mẫu đã hỗ trợ, phiên bản, liên kết tiêu chí/tuổi, kiểm tra tài nguyên và xem trước. Cần bộ dữ liệu nghiệm thu đại diện đủ ba nhóm tuổi. [Game Library service](apps/api/src/modules/learning-content/game-library.service.ts) |
+| FR-5.2 Sinh trò chơi | Một phần | Có sinh nội dung theo schema và kiểm tra asset. Một số mẫu được cấu hình theo quy tắc, các lượt gọi LLM có luồng xác thực riêng. Hiện kho gia đình dùng mẫu không gọi LLM. Cần chốt yêu cầu sinh trò bằng AI trong ngữ cảnh gia đình, tích hợp vào khối giáo án và đo thời gian 20/30 giây. [Game Generation service](apps/api/src/modules/game-generation/game-generation.service.ts#L94-L180) |
+| FR-5.3 Giao hoạt động | Một phần | Có bài giao cố định và theo năng lực, phân bổ phiên bản theo trẻ, thời điểm mở và hạn. Còn thiếu liên kết tới phiên bản giáo án, bản chụp khối và đủ tham số thời lượng khuyến nghị, số lượt tối đa, giới hạn hỗ trợ như BR-19. [Mô hình lượt giao](apps/api/prisma/schema.prisma#L883-L912) · [Quy tắc BR-19](system.md#L108) |
+| FR-5.4 Dashboard hoạt động | Một phần | Có danh sách bài giao, tiến độ và lịch sử chơi. Cần xác nhận tổ hợp bộ lọc lớp/trẻ/kỹ năng/bối cảnh/trạng thái, thời điểm cập nhật và mốc ≤30 giây. [Assignments service](apps/api/src/modules/learning-content/assignments.service.ts) |
+| FR-5.5 Kho trò chơi gia đình | Có luồng chính | Có trò riêng theo người tạo, xem trước, giao trong phạm vi chăm sóc và lịch sử luyện tập riêng. Máy chủ loại trò `FAMILY` khỏi chấm chỉ số và cập nhật thích ứng. [Kho gia đình trên Web](apps/web/src/features/family/guardian-family-games-tab.tsx) · [Lọc phạm vi chấm](apps/api/src/modules/gameplay/infrastructure/prisma-play-session.repository.ts#L305-L309) |
+
+## 3. Quy tắc nghiệp vụ, AI và yêu cầu phi chức năng
+
+- **Đánh giá định lượng.** `ce-score-v3` tính điểm ở lần đúng đầu, lần sửa đúng thứ hai/thứ ba và sau gợi ý theo trọng số. Hồ sơ áp dụng cửa sổ 30 ngày, tối thiểu 3 phiên, 2 ngày, 2 bộ nội dung và 15 nhiệm vụ chấm điểm, cùng ngưỡng 40/60/85%. CS 49 nằm ngoài phạm vi 3–4 tuổi. CS 50, CS 52 và Chuẩn 18 nằm ngoài phạm vi chấm tự động hiện tại. [Công thức điểm phiên](apps/api/src/modules/gameplay/domain/criterion-evaluation.ts#L8-L24) · [Quy tắc và phạm vi](apps/api/src/modules/evaluation-profile/domain/assessment-profile-rules.ts#L1-L53) · [Ma trận SRS](system.md#L439-L488)
+- **Hybrid RAG.** Chưa tìm thấy luồng tạo gói bằng chứng theo quyền, kho tri thức đã duyệt, bộ truy xuất hoặc bộ kiểm tra đầu ra LLM cho hồ sơ/nhận xét. SRS cho phép bắt đầu bằng metadata và tìm kiếm toàn văn. Khi nghiệm thu cần kiểm tra độ liên quan tài liệu, độ bám bằng chứng, tính hợp lệ của đề xuất, độ trễ và chi phí. [Thiết kế Hybrid RAG](system.md#L548-L576)
+- **Nhật ký AI.** Sản phẩm đã có số liệu token/chi phí và mã yêu cầu cho sinh trò chơi. Cần đối chiếu đủ trường của BR-07, thử quyền truy cập và xác minh chính sách lưu 90 ngày. Nhật ký sử dụng AI của nhóm phát triển phục vụ TC2.3 là hồ sơ riêng. [Token Usage](apps/api/src/modules/token-usage/token-usage.service.ts) · [BR-07 và BR-08](system.md#L96-L97)
+
+| Yêu cầu | Minh chứng hiện có và phần cần đo |
+| --- | --- |
+| NFR-1 và NFR-3 · Hiệu năng và tải | Chưa thấy số đo p95 API không AI ≤2 giây ở 50 người đồng thời hoặc đối chiếu mức tăng ≤20% giữa 10 và 50 người trong cùng kịch bản. |
+| NFR-2 · Độ trễ AI | Có luồng sinh trò và xử lý lỗi AI. Chưa có báo cáo p50, p95, tỷ lệ đạt ≤20 giây và timeout 30 giây trên tập nghiệm thu. Luồng sinh giáo án còn thiếu. |
+| NFR-4 · Tính khả dụng | Chưa thấy nhật ký uptime ≥99% theo dõi mỗi phút trong 14 ngày liên tiếp trên môi trường phục vụ. |
+| NFR-5 · Xác thực và TLS | Có Argon2id với 19 MiB, time cost 2 và parallelism 1. Cần kiểm chứng TLS ≥1.2 trên endpoint triển khai và chạy lại kiểm thử đăng xuất/phân quyền. [Cấu hình băm mật khẩu](apps/api/src/modules/auth/password.service.ts#L6-L12) |
+| NFR-6 · Mã hóa dữ liệu | Có AES-256-GCM ở tầng ứng dụng cho dữ liệu hồ sơ trẻ được niêm phong. Cần hồ sơ chứng minh phạm vi gồm kết quả đánh giá, bản sao lưu, quản lý khóa và phục hồi. [Mã hóa dữ liệu trẻ](apps/api/src/common/crypto/child-data-cipher.ts) |
+| NFR-7 · Ổn định AI | Chưa có số đo <1% lỗi kỹ thuật trên ≥200 yêu cầu giáo án hợp lệ, tách tỷ lệ lỗi lần đầu và retry. |
+| NFR-8 · Tương thích | Báo cáo UX có 26 mẫu tuyến trên Chromium ở 1440×900 và 390×844. Cần kiểm tra các kích thước 360×800, 768×1024, 1280×720 trên Chrome, Edge và Firefox theo test plan, kèm phiên bản thực tế. [Báo cáo UX](ux_ui_report.md#L1-L16) |
+| Mục 5.1 · Lưu trữ và phục hồi | Cần minh chứng lưu log tương tác/kiểm toán tối thiểu 12 tháng, cấu hình lưu log AI 90 ngày, sao lưu hằng ngày và ít nhất một lần phục hồi có đối chiếu toàn vẹn. |
+
+Các chỉ tiêu và cỡ mẫu lấy theo [Chương 5 của SRS](system.md#L382-L409).
+
+## 4. Kết quả build và kiểm thử
+
+| Kiểm tra | Kết quả lần rà soát | Giới hạn |
+| --- | --- | --- |
+| `pnpm build` | **4/4 tác vụ thành công.** | Build được trên máy rà soát. Cần kiểm lại từ đúng commit nộp với môi trường sạch để phục vụ G8. |
+| `pnpm test` · API mặc định | **667/667 ca qua, 85/85 tệp.** | Bộ HTTP E2E và bộ integration PostgreSQL chạy bằng cấu hình riêng. |
+| `pnpm test` · Web | **33/34 ca qua ở nhóm tạo trò chơi**, sau đó chuỗi test Web dừng. | Assertion kỳ vọng chuỗi “Tạo trò chơi từ mô tả” trong khi giao diện hiện render “Tạo trò chơi”. Các nhóm sau chưa chạy trong lượt này. [Test lỗi](apps/web/tests/game-creation.test.mjs#L101-L119) |
+| API HTTP E2E | **42/90 ca qua, 48 ca lỗi.** | Các ca lỗi trả `401`. Các bộ test bị ảnh hưởng tự ký JWT người lớn thiếu `sid`, trong khi guard yêu cầu `sid` trỏ tới phiên còn hiệu lực. Cần cập nhật fixture và chạy lại để kiểm chứng từng hành vi HTTP. [Fixture lớp học](apps/api/test/classrooms.e2e-spec.ts#L118-L129) · [JWT guard](apps/api/src/modules/auth/guards/jwt-auth.guard.ts#L84-L91) |
+| FastAPI · `python -m pytest -q services/ai/tests` | **35/35 ca qua.** | Các kiểm thử dùng SDK giả lập, chưa đo độ trễ và độ ổn định trên Gemini thật. [README FastAPI](services/ai/README.md#L13) |
+| Integration PostgreSQL | Chưa chạy mới trong lượt rà soát. | Biến `TEST_DATABASE_URL` chưa đặt trong shell. Cần DB kiểm thử riêng và áp migration trước khi chạy. [Cấu hình integration](apps/api/vitest.config.integration.ts) · [Test hồ sơ năng lực](apps/api/test/assessment-profile.integration.ts) |
+
+Báo cáo coverage tuần 12 ghi **99,77% dòng** cho ba thư mục domain được chọn của gameplay, hồ sơ năng lực và adaptive. Cần xuất lại coverage theo đúng commit nộp và ghi rõ phạm vi khi trình bày. [Minh chứng coverage tuần 12](.audit/weekly-reports/logs/12-coverage/coverage-summary.json)
+
+## 5. Đối chiếu rubric
+
+Khoảng điểm dưới đây là ước lượng theo hồ sơ tìm thấy trong workspace. Hồ sơ do nhóm hoặc giảng viên lưu ở ngoài repo cần được đối chiếu trước khi chốt mức. Theo rubric, thiếu minh chứng thì tiêu chí tương ứng chưa được xếp từ Mức 4. [Nguyên tắc chấm](docs/Rubric.md#L4-L19) · [Hồ sơ minh chứng bắt buộc](docs/Rubric.md#L345-L359)
+
+| Tiêu chí | Ước tính | Minh chứng hiện có và phần còn thiếu |
+| --- | ---: | --- |
+| TC1 · Tính thực tiễn | 4–5/10 | Có bối cảnh, người dùng, phạm vi Nhận thức và mục tiêu sản phẩm trong SRS. Chưa thấy biên bản phỏng vấn/khảo sát thật, bảng so sánh giải pháp hoặc KPI nghiệp vụ đã ký ở Bước 3. [Rubric TC1](docs/Rubric.md#L56-L72) |
+| TC2.1 · Phân tích và thiết kế | 6–7/10 | Có BR, AC, 8 NFR định lượng, từ điển sơ bộ và tài liệu kiến trúc. Cần bổ sung ba hình đang chỉ có chú thích trong SRS, cập nhật sơ đồ kỹ thuật theo mã, chốt SDD và truy vết từ AC đến triển khai. [Rubric TC2.1](docs/Rubric.md#L75-L92) |
+| TC2.2 · Hoàn thiện sản phẩm | 4,5–5,5/10 | Luồng trò chơi–giao bài–đánh giá đã có. Còn các phần chức năng ở Mục 2, test hiện còn đỏ và chưa có link staging công khai hay log demo nghiệm thu. Cần đối chiếu theo chức năng và khối lượng ở cam kết Bước 3. [Rubric TC2.2](docs/Rubric.md#L93-L109) |
+| TC2.3 · Làm chủ việc dùng AI | 1,5–2,5/5 | Có tài liệu bàn giao và log AI của sản phẩm. Chưa thấy nhật ký phát triển đối chiếu prompt, phần mã AI sinh, phần sửa của sinh viên và commit. Thiếu cả nhật ký lẫn cam kết phù hợp thì áp G3, tối đa 2,75 điểm. [Rubric TC2.3](docs/Rubric.md#L110-L130) |
+| TC2.4 · Chất lượng mã nguồn | 5,5–7/10 | Có phân mô-đun, cấu hình môi trường, README và lịch sử Git/PR. Cần báo cáo lint/phân tích tĩnh mới, độ trùng lặp, quét secret, tỷ lệ PR được review và danh mục nợ kỹ thuật. [Rubric TC2.4](docs/Rubric.md#L131-L150) |
+| TC2.5 · Kiểm thử | 3–3,5/5 | Có unit, mã test HTTP và integration, coverage cục bộ và báo cáo kiểm tra UX. Còn thiếu bộ test theo AC, báo cáo coverage theo phạm vi chốt, danh sách lỗi, kiểm thử phi chức năng và lần CI đạt. [Rubric TC2.5](docs/Rubric.md#L151-L167) |
+| TC2.6 · CI/CD và vận hành | 0–1,5/5 | Có Compose cho PostgreSQL/MinIO và health endpoint. Chưa thấy tệp pipeline chạy được, lịch sử deploy, staging, rollback, log tập trung hoặc cảnh báo. [Rubric TC2.6](docs/Rubric.md#L168-L182) |
+| TC2.7 · Thực nghiệm người dùng | 0/5 theo hồ sơ hiện có | Báo cáo UX cung cấp bằng chứng kiểm tra kỹ thuật. Chưa thấy thực nghiệm có người dùng đúng đối tượng, kịch bản, dữ liệu ẩn danh, tỷ lệ hoàn thành/SUS và vòng cải tiến đo lại. [Rubric TC2.7](docs/Rubric.md#L183-L197) |
+| **Tổng TC1 + TC2** | **24,5–32/60** | Ước lượng theo minh chứng đã kiểm tra. |
+| TC3 · Thuyết trình | Chưa ước tính /10 | Cần slide, kịch bản demo, thời lượng diễn tập và cách trình bày số liệu. [Rubric TC3](docs/Rubric.md#L198-L211) |
+| TC4 · Luận văn | Chưa ước tính /10 | Có SRS và tài liệu kỹ thuật. Cần luận văn hoàn chỉnh, phần thực nghiệm/bàn luận, tài liệu tham khảo được vận dụng và báo cáo trùng lặp. [Rubric TC4](docs/Rubric.md#L212-L230) |
+| TC5 · Vấn đáp | Chưa ước tính /15 | Cần đánh giá trực tiếp khả năng giải thích lựa chọn kiến trúc, mã nguồn, phép tính, quyền truy cập, kiểm thử và triển khai. [Rubric TC5](docs/Rubric.md#L231-L244) |
+| TC6 · Kết quả nổi bật | Chưa ước tính /5 | Chưa thấy minh chứng đủ để ghi nhận kết quả nổi bật theo rubric. [Rubric TC6](docs/Rubric.md#L245-L254) |
+
+## 6. Thứ tự hoàn thiện trước bảo vệ
+
+1. **Đối chiếu hồ sơ Bước 3 với giảng viên.** Xác nhận bản cam kết sản phẩm cuối và bộ metric chốt trước mốc 50%, sổ tiến độ có xác nhận, phiếu đăng ký, phân công và quyền truy cập repo cho hội đồng. G1 chi phối điều kiện bảo vệ. G2 và G8 có thể làm giảm mức của TC2.2 và TC2.4. [Quy tắc chặn điểm](docs/Rubric.md#L332-L344)
+2. **Khép kín luồng demo từ giáo án đến kết quả.** Ưu tiên sinh giáo án nháp, liên kết phiên bản giáo án với bài giao, lưu bản chụp khối và cấu hình, rồi demo giáo viên → trẻ → phụ huynh. Chốt với giảng viên phạm vi các hạng mục đang thiếu như chatbot, nhập DOCX, gợi ý học liệu, nhận xét AI và Hybrid RAG theo cam kết đã ký.
+3. **Làm xanh kiểm thử và đưa staging lên sớm.** Chạy lại Web, HTTP E2E và integration PostgreSQL sau khi xử lý các lỗi đã ghi nhận. Đóng gói và thiết lập CI/CD, sau đó thu dữ liệu tải, TLS, backup/restore và uptime 14 ngày. G5 và G6 ảnh hưởng trực tiếp điểm kiểm thử và vận hành. [Rubric kiểm thử và CI/CD](docs/Rubric.md#L151-L182)
+4. **Thu minh chứng người dùng và hoàn thiện hồ sơ nộp.** Dùng người dùng đúng nhóm mục tiêu và dữ liệu ẩn danh, đo tác vụ và phản hồi, triển khai cải tiến rồi đo lại. Hoàn thiện nhật ký AI gắn commit, SDD/sơ đồ, ma trận AC–test, báo cáo coverage và quét secret, luận văn, slide và kịch bản vấn đáp. [Chỉ tiêu minh chứng](docs/Rubric.md#L255-L313) · [Danh mục hồ sơ](docs/Rubric.md#L345-L359)
+
+
+
+| Nhóm | Tiến độ ước tính | Phần còn thiếu |
+|---|---:|---|
+| Người dùng và lớp học | 6,5/9 | Liên kết thêm người chăm sóc vào hồ sơ có sẵn, hợp nhất hồ sơ trùng có xác nhận và truy vết, bộ lọc lớp/độ tuổi và phạm vi trường trên dashboard quản lý. FR-1.1–1.9 |
+| Giáo án và AI | 1/7 | Đã soạn, kéo thả, gắn trò và nhân bản giáo án. Còn thiếu sinh bản nháp bằng AI, viết lại từng phần, gợi ý học liệu, chấm sao phản hồi AI, chatbot giáo viên, nhập DOCX/văn bản và gắn lịch dạy. UC-AI-01–07 |
+| Đánh giá năng lực | 4/6 | Đã có nhận xét thủ công, phát hành, lưu lịch sử sửa và chấm điểm từ phiên chơi. Còn thiếu AI hỗ trợ viết nhận xét, cần đối chiếu nốt cách hiển thị “cần luyện thêm” và truy vết từ lịch sử tới bằng chứng. Chưa thấy triển khai Hybrid RAG ở Chương 6. FR-3.1–3.6 · Hybrid RAG |
+| CDP, Adaptive và gia đình | 4/4 luồng chính | Đã có Score/LEVEL, hồ sơ theo độ tuổi, gợi ý theo ADAPT-1, thông báo bài giao và sử dụng độc lập tại nhà. Còn cần đo thời gian cập nhật CDP ≤5 giây, thông báo ≤5 phút và kiểm chứng ca gửi thông báo thất bại. FR-4.1–4.4 |
+| Kho trò chơi và giao bài | 3,5/5 | Đã có kho chung, kho riêng gia đình và phân bổ độ khó theo trẻ. Khoảng trống lớn là giao từ giáo án và lưu bản chụp phiên bản giáo án, các khối, thời lượng và giới hạn lượt. Cũng cần chốt phạm vi sinh trò bằng AI tại nhà: mã hiện tại cho phụ huynh tạo trò theo mẫu không gọi LLM. FR-5.1–5.5 |
+
+## Việc cần ưu tiên trước bảo vệ
+
+1. Xác nhận hồ sơ Bước 3 trước. Workspace chưa có minh chứng cho bản cam kết sản phẩm và bộ metric đã ký đúng mốc, hoặc sổ tiến độ có xác nhận. Nếu bản cam kết chưa được chốt đúng hạn, G1 ảnh hưởng trực tiếp đến điều kiện bảo vệ. Dùng bản cam kết đã ký làm mẫu số chính thức khi tính mức hoàn thành. Quy tắc G1–G10 và hồ sơ bắt buộc
+2. Khép kín luồng demo và làm xanh kiểm thử. pnpm build qua 4/4 tác vụ, bộ test API mặc định qua 667/667, FastAPI qua 35/35. Bộ HTTP riêng qua 42/90. Cả 48 ca rớt đều nhận 401, và các bộ test đó tạo JWT thiếu sid mà guard hiện yêu cầu. Bộ Web dừng ở một assertion về nội dung màn tạo trò chơi, nên các nhóm test Web phía sau chưa chạy trong lượt đó. Cần chạy lại với DB kiểm thử riêng và demo xuyên suốt từ giáo án → giao bài → trẻ chơi → giáo viên/phụ huynh xem kết quả. JWT guard · Test màn tạo trò
+3. Đưa staging lên sớm để thu số liệu. Chưa thấy cấu hình CI/CD và lịch sử deploy trong workspace. Cần đo p95 với 50 người đồng thời, uptime trong 14 ngày, độ ổn định AI trên ít nhất 200 yêu cầu hợp lệ, và lưu minh chứng TLS, mã hóa dữ liệu, sao lưu/phục hồi. Báo cáo UX đã có kiểm tra Chromium ở hai kích thước, còn thiếu ma trận trình duyệt và viewport quy định trong SRS. NFR-1–8 · Báo cáo UX
+4. Bổ sung minh chứng chấm điểm. Chưa thấy hồ sơ khảo sát/phỏng vấn và so sánh giải pháp cho TC1, thực nghiệm người dùng thật có số liệu trước–sau cho TC2.7, hoặc AI Usage Log của nhóm gắn với commit cho TC2.3. Tài liệu thiết kế cũng cần bổ sung các sơ đồ đang chỉ có chú thích hình và cập nhật sơ đồ theo kiến trúc hiện tại. Chuẩn bị kèm ma trận tiêu chí chấp nhận → test, báo cáo coverage, quét secret, danh sách lỗi, luận văn và slide demo. Hồ sơ bắt buộc · Sơ đồ trong SRS

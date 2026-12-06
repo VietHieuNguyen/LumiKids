@@ -1,4 +1,5 @@
 import type { ActivityScope, GameDifficulty, GameType } from "@lumikids/shared";
+import { Pagination } from "../admin/data-table";
 
 export const GUARDIAN_CATALOG_PAGE_SIZE = 24;
 
@@ -103,31 +104,9 @@ export function CatalogPagination({
   loading: boolean;
   onPage: (nextPage: number) => void;
 }) {
-  if (totalPages <= 1) return null;
   return (
-    <nav
-      aria-label="Phân trang kho trò chơi"
-      className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs"
-    >
-      <button
-        type="button"
-        className="asset-button-secondary min-h-9 text-xs"
-        disabled={page <= 1 || loading}
-        onClick={() => onPage(Math.max(1, page - 1))}
-      >
-        ← Trang trước
-      </button>
-      <span className="tabular-nums text-ink-soft">
-        Trang {page}/{totalPages} · {total} trò
-      </span>
-      <button
-        type="button"
-        className="asset-button-secondary min-h-9 text-xs"
-        disabled={page >= totalPages || loading}
-        onClick={() => onPage(Math.min(totalPages, page + 1))}
-      >
-        Trang sau →
-      </button>
-    </nav>
+    <div aria-busy={loading}>
+      <Pagination page={page} pages={totalPages} total={total} size={GUARDIAN_CATALOG_PAGE_SIZE} sizeOptions={[GUARDIAN_CATALOG_PAGE_SIZE]} onPage={onPage} />
+    </div>
   );
 }

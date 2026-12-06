@@ -92,3 +92,14 @@ services/ai/.venv/Scripts/python.exe -B -m pytest services/ai -p no:cacheprovide
 - Cấp mã đăng nhập trẻ: trong lớp là Admin và giáo viên lớp hiện tại; ở nhà là phụ huynh (chỉ khi trẻ chưa có lớp) và Admin.
 - Khóa đăng nhập trẻ (FR-1.5): Admin khóa khi trẻ đang học lớp, bắt buộc lý do; khóa chỉ chặn đăng nhập bằng mã và thu hồi phiên, không ẩn hồ sơ. Bảng `ChildLoginLock` giữ mọi lần khóa. Giáo viên lớp thấy danh sách trẻ bị khóa và lý do. Ghi `CHILD_LOGIN_LOCKED` / `CHILD_LOGIN_UNLOCKED`.
 - Dev mode: `APP_MODE=dev` (mặc định `standard`) chỉ dùng trên máy local với DB local; Admin thấy dữ liệu ở nhà không cần quyền hỗ trợ, mỗi lượt xem ghi audit `devMode: true`. Server từ chối khởi động nếu `NODE_ENV=production` hoặc DB không phải localhost. Không bật trong `.env` dùng chung.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.

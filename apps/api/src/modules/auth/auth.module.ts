@@ -12,6 +12,9 @@ import mailConfig from '../../common/config/mail.config.js';
 import { MailService } from '../../common/mail/mail.service.js';
 import { RegistrationRepository } from './registration.repository.js';
 import { RegistrationService } from './registration.service.js';
+import { PasswordRecoveryService } from './password-recovery.service.js';
+import { PasswordRecoveryRepository } from './password-recovery.repository.js';
+import { PasswordRecoveryController } from './password-recovery.controller.js';
 import { PrismaModule } from '../../prisma/prisma.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { AuthController } from './auth.controller.js';
@@ -34,6 +37,7 @@ import { AuthSessionsRepository } from './auth-sessions.repository.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { RolesGuard, PermissionsGuard } from './guards/authorization.guards.js';
 import { BrowserRequestGuard } from './guards/browser-request.guard.js';
+import { PrivateRateLimitGuard } from '../../common/security/private-rate-limit.guard.js';
 
 @Module({
   imports: [
@@ -54,6 +58,7 @@ import { BrowserRequestGuard } from './guards/browser-request.guard.js';
     }),
   ],
   controllers: [
+    PasswordRecoveryController,
     AuthController,
     ChildAuthController,
     AdminTeacherAccountsController,
@@ -61,6 +66,8 @@ import { BrowserRequestGuard } from './guards/browser-request.guard.js';
     AccountProfileController,
   ],
   providers: [
+    PasswordRecoveryService,
+    PasswordRecoveryRepository,
     AuthService,
     PasswordService,
     AuthSessionsRepository,
@@ -80,6 +87,7 @@ import { BrowserRequestGuard } from './guards/browser-request.guard.js';
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
+    { provide: APP_GUARD, useClass: PrivateRateLimitGuard },
   ],
   // Classrooms issue login codes through the service that owns the code secret.
   exports: [ChildAuthService],

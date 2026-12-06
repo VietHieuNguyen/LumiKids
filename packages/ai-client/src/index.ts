@@ -182,6 +182,7 @@ const successSchema = z.strictObject({
   requestId: z.uuid(),
   gameContent: z.record(z.string(), z.unknown()),
   model: z.string().min(1).max(100),
+  modelVersion: z.string().min(1).max(100).optional(),
   usage: tokenUsageSchema.nullable().optional(),
 });
 const diagnosticSchema = z.strictObject({
@@ -205,6 +206,8 @@ const errorSchema = z.strictObject({
     retryable: z.boolean(),
     diagnostic: diagnosticSchema.optional(),
     usage: tokenUsageSchema.nullable().optional(),
+    model: z.string().min(1).max(100).optional(),
+    modelVersion: z.string().min(1).max(100).optional(),
   }),
 });
 export type AiGenerationResponse = z.infer<typeof successSchema>;
@@ -275,6 +278,8 @@ export class AiClientError extends Error {
     retryable: boolean,
     public readonly diagnostic?: AiDiagnostic,
     public readonly usage?: TokenUsage | null,
+    public readonly model?: string,
+    public readonly modelVersion?: string,
   ) {
     super(code);
     this.name = "AiClientError";
@@ -364,6 +369,8 @@ export class AiClient {
             failure.data.error.retryable,
             failure.data.error.diagnostic,
             failure.data.error.usage,
+            failure.data.error.model,
+            failure.data.error.modelVersion,
           );
         throw new AiClientError(
           "AI_SERVICE_UNAVAILABLE",

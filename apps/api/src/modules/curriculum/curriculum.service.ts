@@ -32,8 +32,8 @@ function isUniqueViolation(error: unknown): boolean {
   );
 }
 
-const TLCN_DOMAIN_ERROR =
-  'Trong phạm vi TLCN chỉ kích hoạt danh mục thuộc lĩnh vực Nhận thức (COGNITIVE).';
+const ACTIVE_DOMAIN_ERROR =
+  'Hiện chỉ kích hoạt danh mục thuộc lĩnh vực Phát triển nhận thức.';
 
 @Injectable()
 export class CurriculumService {
@@ -141,7 +141,7 @@ export class CurriculumService {
     const existing = await this.repository.findSkill(skillCode);
     if (!existing) throw new NotFoundException('Không tìm thấy chuẩn.');
     if (input.status === 'ACTIVE' && existing.domainCode !== 'COGNITIVE')
-      throw new BadRequestException(TLCN_DOMAIN_ERROR);
+      throw new BadRequestException(ACTIVE_DOMAIN_ERROR);
     const updated = await this.repository.updateSkill(skillCode, input);
     await this.audit.record({
       actorUserId: actor.userId,
@@ -204,7 +204,7 @@ export class CurriculumService {
     const existing = await this.repository.findCriterion(criterionCode);
     if (!existing) throw new NotFoundException('Không tìm thấy chỉ số.');
     if (input.status === 'ACTIVE' && existing.skill.domainCode !== 'COGNITIVE')
-      throw new BadRequestException(TLCN_DOMAIN_ERROR);
+      throw new BadRequestException(ACTIVE_DOMAIN_ERROR);
     const updated = await this.repository.updateCriterion(criterionCode, input);
     await this.audit.record({
       actorUserId: actor.userId,
@@ -263,7 +263,7 @@ export class CurriculumService {
     const existing = await this.repository.findTopic(topicId);
     if (!existing) throw new NotFoundException('Không tìm thấy chủ đề.');
     if (input.status === 'ACTIVE' && existing.domainCode !== 'COGNITIVE')
-      throw new BadRequestException(TLCN_DOMAIN_ERROR);
+      throw new BadRequestException(ACTIVE_DOMAIN_ERROR);
     const updated = await this.repository.updateTopic(topicId, input);
     await this.audit.record({
       actorUserId: actor.userId,

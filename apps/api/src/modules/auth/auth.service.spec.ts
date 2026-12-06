@@ -17,7 +17,7 @@ function setup(account: Record<string, unknown> | null, passwordOk: boolean) {
     toPrincipal: vi.fn(() => ({ userId: 'u' })),
   };
   const passwords = { verify: vi.fn(() => Promise.resolve(passwordOk)) };
-  const sessions = { create: vi.fn(() => Promise.resolve()) };
+  const sessions = { create: vi.fn(() => Promise.resolve({ sessionId: 'fixture-session' })) };
   const config = { refreshTtlSeconds: 3600, accessTtlSeconds: 900 };
   const service = new AuthService(
     users as unknown as UsersService,

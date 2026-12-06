@@ -10,11 +10,18 @@ import {
   Notice,
   Panel,
   StatusPill,
+  TabLinks,
 } from "@/features/classrooms/classroom-shell";
 import { gameTypeLabels } from "@/features/game-library/labels";
 import { useClassroomSession } from "@/features/classrooms/use-classroom-session";
 import { useResource } from "@/features/classrooms/use-resource";
 import type { ClassroomApi } from "@/features/classrooms/api";
+import { daysThroughToday } from "../admin/date-range";
+import { PAGE_SIZE, Pagination, SortHeader, SortSelect } from "../admin/data-table";
+import type { SortDir } from "../admin/data-table";
+import { UsageAnalytics, formatCost } from "./usage-analytics";
+
+type AccountSortKey = "calls" | "totalTokens" | "unknownCalls";
 
 const number = (value: number | null) =>
   value === null ? "Chưa nhận" : value.toLocaleString("vi-VN");
@@ -44,16 +51,21 @@ export function TokenUsagePage({ admin = false }: { admin?: boolean }) {
 function Usage({ api, admin }: { api: ClassroomApi; admin: boolean }) {
   const { session } = useAuth();
   const [filters, setFilters] = useState(() => ({
-    from: day(new Date(Date.now() - 29 * 86400000)),
-    to: day(new Date()),
+    ...daysThroughToday(30),
     search: "",
+    model: "",
   }));
   const [applied, setApplied] = useState(filters);
   const [userId, setUserId] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
+  const [accountPage, setAccountPage] = useState(1);
+  const [accountSize, setAccountSize] = useState(10);
+  const [accountSort, setAccountSort] = useState<{ key: AccountSortKey; dir: "asc" | "desc" }>({ key: "totalTokens", dir: "desc" });
   const query = new URLSearchParams({
     ...applied,
     page: String(page),
+    pageSize: String(pageSize),
     ...(userId ? { userId } : {}),
   });
   const result = useResource(
@@ -63,13 +75,72 @@ function Usage({ api, admin }: { api: ClassroomApi; admin: boolean }) {
         .then((data) => tokenUsageReportSchema.parse(data)),
     query.toString(),
   );
-  const data = result.loading || result.error ? null : result.data;
-  function apply(event: FormEvent) {
+  const data = (result.loading && !admin) || result.error ? null : result.data;
+  const accounts = data
+    ? [...data.accounts].sort((a, b) => {
+        const left = a.totals[accountSort.key];
+        const right = b.totals[accountSort.key];
+        return accountSort.dir === "asc" ? left - right : right - left;
+      })
+    : [];
+  const accountPages = Math.max(1, Math.ceil(accounts.length / accountSize));
+  const currentAccountPage = Math.min(accountPage, accountPages);
+  const shownAccounts = accounts.slice((currentAccountPage - 1) * accountSize, currentAccountPage * accountSize);
+  function changeAccountSort(field: string, dir: SortDir) {
+    setAccountSort({ key: field as AccountSortKey, dir });
+    setAccountPage(1);
+  }
+  function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setApplied(filters);
     setUserId("");
     setPage(1);
+    const details = event.currentTarget.closest("details");
+    if (details) details.open = false;
   }
+  function changeModel(model: string) {
+    setFilters((current) => ({ ...current, model }));
+    setApplied((current) => ({ ...current, model }));
+    setPage(1);
+  }
+  function applyPreset(days: number) {
+    const range = daysThroughToday(days);
+    const next = { ...applied, ...range };
+    setFilters(next);
+    setApplied(next);
+    setPage(1);
+  }
+  const presets = [7, 14, 30, 90].map((days) => {
+    const range = daysThroughToday(days);
+    return { days, selected: applied.from === range.from && applied.to === range.to };
+  });
+  const filterCount = Number(Boolean(applied.search)) + Number(Boolean(applied.model));
+  const dateFields = (
+    <>
+      <label className="asset-label">
+        Từ ngày
+        <input
+          type="date"
+          required
+          className="asset-input mt-1"
+          value={filters.from}
+          max={filters.to}
+          onChange={(event) => setFilters({ ...filters, from: event.target.value })}
+        />
+      </label>
+      <label className="asset-label">
+        Đến ngày
+        <input
+          type="date"
+          required
+          className="asset-input mt-1"
+          value={filters.to}
+          min={filters.from}
+          onChange={(event) => setFilters({ ...filters, to: event.target.value })}
+        />
+      </label>
+    </>
+  );
   return (
     <ClassroomShell
       title="Mức sử dụng AI"
@@ -83,61 +154,63 @@ function Usage({ api, admin }: { api: ClassroomApi; admin: boolean }) {
         </button>
       }
     >
-      <form
-        onSubmit={apply}
-        className="mb-5 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-paper p-4"
-      >
-        <label className="asset-label">
-          Từ ngày
-          <input
-            type="date"
-            required
-            className="asset-input mt-1"
-            value={filters.from}
-            max={filters.to}
-            onChange={(e) => setFilters({ ...filters, from: e.target.value })}
-          />
-        </label>
-        <label className="asset-label">
-          Đến ngày
-          <input
-            type="date"
-            required
-            className="asset-input mt-1"
-            value={filters.to}
-            min={filters.from}
-            onChange={(e) => setFilters({ ...filters, to: e.target.value })}
-          />
-        </label>
-        {admin && (
-          <label className="asset-label min-w-0 flex-1 basis-48">
-            Tìm tài khoản
-            <input
-              type="search"
-              maxLength={100}
-              className="asset-input mt-1"
-              placeholder="Tên hoặc email giáo viên"
-              value={filters.search}
-              onChange={(e) =>
-                setFilters({ ...filters, search: e.target.value })
-              }
-            />
-          </label>
-        )}
-        <button className="asset-button-primary" type="submit">
-          Áp dụng
-        </button>
-      </form>
+      {admin && <TabLinks current="summary" tabs={[
+        { id: "summary", label: "Thống kê", href: "/admin/token-usage" },
+        { id: "history", label: "Lịch sử gọi AI", href: "/admin/token-usage/history" },
+      ]} />}
+      {admin ? (
+        <div className="admin-ai-filters mb-5">
+          <div className="admin-ai-presets" role="group" aria-label="Khoảng thời gian nhanh">
+            {presets.map(({ days, selected }) => (
+              <button key={days} type="button" className={selected ? "asset-button-primary" : "asset-button-secondary"} aria-pressed={selected} onClick={() => applyPreset(days)}>
+                {days} ngày
+              </button>
+            ))}
+          </div>
+          <details className="admin-ai-filter-details">
+            <summary className="asset-text-button">
+              Bộ lọc chi tiết{filterCount ? ` (${filterCount})` : ""}
+            </summary>
+            <form onSubmit={apply} className="flex flex-wrap items-end gap-3 border-t border-line pt-3">
+              {dateFields}
+              <label className="asset-label min-w-0 flex-1 basis-48">
+                Tìm tài khoản
+                <input
+                  type="search"
+                  maxLength={100}
+                  className="asset-input mt-1"
+                  placeholder="Tên hoặc email giáo viên"
+                  value={filters.search}
+                  onChange={(event) => setFilters({ ...filters, search: event.target.value })}
+                />
+              </label>
+              <label className="asset-label min-w-0 flex-1 basis-36">
+                Model
+                <select className="asset-input mt-1 w-full" value={filters.model} onChange={(event) => setFilters({ ...filters, model: event.target.value })}>
+                  <option value="">Tất cả model</option>
+                  {result.data?.availableModels.map((model) => <option key={model ?? "__unknown__"} value={model ?? "__unknown__"}>{model ?? "Không có thông tin model"}</option>)}
+                </select>
+              </label>
+              <button className="asset-button-primary" type="submit">Áp dụng</button>
+            </form>
+          </details>
+        </div>
+      ) : (
+        <form onSubmit={apply} className="mb-5 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-paper p-4">
+          {dateFields}
+          <button className="asset-button-primary" type="submit">Áp dụng</button>
+        </form>
+      )}
       {result.error && (
         <ErrorBanner message={result.error} onRetry={result.reload} />
       )}
       {result.loading && (
-        <p role="status" className="py-6 text-sm text-ink-soft">
-          Đang tải mức sử dụng…
-        </p>
+        admin ? <div role="status" aria-label="Đang tải mức sử dụng" className="h-52 rounded-lg border border-line bg-paper p-5">
+          <div className="h-full animate-pulse rounded bg-ink/5 motion-reduce:animate-none" />
+        </div> : <p role="status" className="py-6 text-sm text-ink-soft">Đang tải mức sử dụng…</p>
       )}
       {data && (
-        <div className="space-y-5">
+        <div className="space-y-5" hidden={result.loading}>
           {userId && (
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <span>
@@ -154,26 +227,47 @@ function Usage({ api, admin }: { api: ClassroomApi; admin: boolean }) {
               </button>
             </div>
           )}
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="usage-hero" role="group" aria-label="Tổng trong kỳ">
+            <section className="usage-hero-card usage-hero-main">
+              <p className="text-sm font-semibold text-ink-soft">Tổng token</p>
+              <p className="usage-hero-value">{number(data.totals.totalTokens)}</p>
+              <p className="text-sm text-ink-soft">
+                {number(data.totals.inputTokens)} đầu vào · {number(data.totals.outputTokens)} đầu ra
+              </p>
+            </section>
             {(
               [
-                ["Tổng token", data.totals.totalTokens],
                 ["Đầu vào", data.totals.inputTokens],
                 ["Đầu ra", data.totals.outputTokens],
                 ["Lần gọi AI", data.totals.calls],
               ] as const
             ).map(([label, value]) => (
-              <div
-                key={label}
-                className="rounded-2xl border border-line bg-paper p-4"
-              >
-                <p className="text-xs text-ink-soft">{label}</p>
-                <p className="mt-1.5 break-all text-2xl font-bold tabular-nums text-ink">
-                  {number(value)}
-                </p>
+              <div key={label} className="usage-hero-card">
+                <p className="text-sm font-semibold text-ink-soft">{label}</p>
+                <p className="text-2xl font-bold tabular-nums text-ink">{number(value)}</p>
               </div>
             ))}
           </div>
+          {!admin && <div className="flex flex-wrap items-end gap-3">
+            <label className="asset-label min-w-0 flex-1 sm:max-w-sm">Model
+              <select className="asset-input mt-1 min-h-11" value={applied.model} onChange={event => { const model = event.target.value; setFilters(current => ({ ...current, model })); setApplied(current => ({ ...current, model })); setPage(1); }}>
+                <option value="">Tất cả model</option>
+                {data.availableModels.map(model => <option key={model ?? "__unknown__"} value={model ?? "__unknown__"}>{model ?? "Chưa ghi nhận model"}</option>)}
+              </select>
+            </label>
+            <div className="flex flex-wrap gap-2" aria-label="Khoảng thời gian nhanh">
+              {[7, 30, 90].map(days => <button key={days} type="button" className="asset-button-secondary min-h-11" onClick={() => { const next = { ...applied, from: day(new Date(Date.now() - (days - 1) * 86400000)), to: day(new Date()) }; setFilters(next); setApplied(next); setPage(1); }}>{days} ngày</button>)}
+            </div>
+          </div>}
+          <UsageAnalytics
+            data={data}
+            admin={admin}
+            onModel={changeModel}
+            onSyncRate={async () => {
+              await api.raw("/token-usage/exchange-rate/sync", { method: "POST", body: {} });
+              result.reload();
+            }}
+          />
           <LatencyPanel latency={data.latency} />
           {data.totals.unknownCalls > 0 && (
             <p
@@ -186,22 +280,25 @@ function Usage({ api, admin }: { api: ClassroomApi; admin: boolean }) {
           {admin && (
             <Panel
               title="Sử dụng theo tài khoản"
+              description="Tối đa 100 tài khoản có nhiều lượt gọi nhất. Dùng ô tìm kiếm hoặc lịch sử để tra cứu tài khoản khác."
             >
+              <SortSelect id="account-sort" sort={accountSort.key} dir={accountSort.dir} onSort={changeAccountSort}
+                options={[{ field: "totalTokens", label: "Tổng token" }, { field: "calls", label: "Lần gọi" }, { field: "unknownCalls", label: "Chưa nhận số liệu" }]} />
               <div className="relative overflow-x-auto">
                 <table className="w-full min-w-[580px] text-left">
                   <thead>
                     <tr>
                       <th className="p-2">Tài khoản</th>
-                      <th className="p-2 text-right">Lần gọi</th>
-                      <th className="p-2 text-right">Tổng token</th>
-                      <th className="p-2 text-right">Chưa nhận số liệu</th>
+                      <SortHeader label="Lần gọi" field="calls" sort={accountSort.key} dir={accountSort.dir} onSort={changeAccountSort} align="right" />
+                      <SortHeader label="Tổng token" field="totalTokens" sort={accountSort.key} dir={accountSort.dir} onSort={changeAccountSort} align="right" />
+                      <SortHeader label="Chưa nhận số liệu" field="unknownCalls" sort={accountSort.key} dir={accountSort.dir} onSort={changeAccountSort} align="right" />
                       <th>
                         <span className="sr-only">Chi tiết</span>
                       </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
-                    {data.accounts.map((a) => (
+                    {shownAccounts.map((a) => (
                       <tr key={a.userId}>
                         <td className="p-2">
                           <p className="font-medium">
@@ -241,9 +338,20 @@ function Usage({ api, admin }: { api: ClassroomApi; admin: boolean }) {
                   Không có tài khoản phù hợp.
                 </p>
               )}
+              {accounts.length > 0 && (
+                <Pagination
+                  page={currentAccountPage}
+                  pages={accountPages}
+                  total={accounts.length}
+                  size={accountSize}
+                  sizeOptions={[10, 25, 50]}
+                  onPage={setAccountPage}
+                  onSize={(next) => { setAccountSize(next); setAccountPage(1); }}
+                />
+              )}
             </Panel>
           )}
-          <Panel
+          {!admin && <Panel
             title="Lịch sử gọi AI"
           >
             {!data.items.length ? (
@@ -261,6 +369,7 @@ function Usage({ api, admin }: { api: ClassroomApi; admin: boolean }) {
                       <th className="p-2 text-right">Đầu vào</th>
                       <th className="p-2 text-right">Đầu ra</th>
                       <th className="p-2 text-right">Tổng</th>
+                      <th className="p-2 text-right">Ước tính USD</th>
                       <th className="p-2">Phản hồi AI</th>
                     </tr>
                   </thead>
@@ -297,6 +406,7 @@ function Usage({ api, admin }: { api: ClassroomApi; admin: boolean }) {
                         >
                           {number(i.totalTokens)}
                         </td>
+                        <td className="p-2 text-right text-xs tabular-nums">{formatCost(i.estimatedCostUsd, "USD")}</td>
                         <td className="p-2 text-xs" title={i.status}>
                           <StatusPill tone={i.status === "OK" ? "green" : "red"}>
                             {i.status === "OK" ? "Thành công" : "Lỗi"}
@@ -308,31 +418,18 @@ function Usage({ api, admin }: { api: ClassroomApi; admin: boolean }) {
                 </table>
               </div>
             )}
-            {data.pagination.totalPages > 1 && (
-              <nav
-                aria-label="Phân trang lịch sử token"
-                className="mt-4 flex items-center justify-between gap-3"
-              >
-                <button
-                  className="asset-button-secondary"
-                  disabled={page <= 1}
-                  onClick={() => setPage(page - 1)}
-                >
-                  Trước
-                </button>
-                <span className="text-sm">
-                  {page} / {data.pagination.totalPages}
-                </span>
-                <button
-                  className="asset-button-secondary"
-                  disabled={page >= data.pagination.totalPages}
-                  onClick={() => setPage(page + 1)}
-                >
-                  Sau
-                </button>
-              </nav>
-            )}
-          </Panel>
+            <Pagination
+              page={Math.min(page, Math.max(1, data.pagination.totalPages))}
+              pages={Math.max(1, data.pagination.totalPages)}
+              total={data.pagination.total}
+              size={pageSize}
+              onPage={setPage}
+              onSize={(nextSize) => {
+                setPageSize(nextSize);
+                setPage(1);
+              }}
+            />
+          </Panel>}
         </div>
       )}
     </ClassroomShell>

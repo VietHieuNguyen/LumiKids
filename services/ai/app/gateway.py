@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import re
 from typing import Literal, TypedDict
 
 import httpx
@@ -24,6 +25,11 @@ ProviderCategory = Literal['INVALID_API_KEY', 'MODEL_OR_ENDPOINT_UNAVAILABLE',
 class ProviderDiagnostic(TypedDict):
     providerStatus: int
     category: ProviderCategory
+
+
+class ModelMetadata(TypedDict, total=False):
+    model: str
+    modelVersion: str
 
 
 def provider_error_category(error: errors.APIError) -> ProviderCategory:
@@ -54,6 +60,7 @@ class AiFailure(Exception):
         self.status = status
         self.diagnostic = diagnostic
         self.usage: dict | None = None
+        self.model_metadata: ModelMetadata = {}
 
 
 def parse_output(text: str | None, schema: dict) -> dict:
@@ -71,7 +78,8 @@ def parse_output(text: str | None, schema: dict) -> dict:
         raise AiFailure('AI_CONTRACT_INVALID') from None
 
 
-async def generate(request: GenerationRequest, settings: Settings, usage: dict | None = None) -> dict:
+async def generate(request: GenerationRequest, settings: Settings, usage: dict | None = None,
+                   model_metadata: ModelMetadata | None = None) -> dict:
     if not settings.configured:
         raise AiFailure('AI_NOT_CONFIGURED', status=503)
     # No SDK retry: Nest owns the single bounded regenerate/retry policy.
@@ -83,6 +91,8 @@ async def generate(request: GenerationRequest, settings: Settings, usage: dict |
                 retry_options=types.HttpRetryOptions(attempts=1),
             ),
         ).aio as client:
+            if model_metadata is not None:
+                model_metadata['model'] = settings.gemini_model
             response = await asyncio.wait_for(client.models.generate_content(
                 model=settings.gemini_model,
                 contents=build_prompt(request),
@@ -93,6 +103,9 @@ async def generate(request: GenerationRequest, settings: Settings, usage: dict |
                     max_output_tokens=settings.gemini_max_output_tokens,
                 ),
             ), timeout=settings.gemini_timeout_ms / 1000)
+        version = getattr(response, 'model_version', None)
+        if model_metadata is not None and isinstance(version, str) and re.fullmatch(r'[A-Za-z0-9._/-]{1,100}', version):
+            model_metadata['modelVersion'] = version
         metadata = response.usage_metadata
         if metadata is not None and metadata.total_token_count is not None and usage is not None:
             usage.update({

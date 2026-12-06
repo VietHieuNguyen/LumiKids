@@ -32,7 +32,7 @@ export function ProfileSections({ api }: { api: ClassroomApi }) {
     return (
       <p role="alert" className="asset-error mt-8">
         {profile.error}{" "}
-        <button type="button" className="font-semibold underline" onClick={profile.reload}>Thử lại</button>
+        <button type="button" className="font-semibold hover:text-ink" onClick={profile.reload}>Thử lại</button>
       </p>
     );
   if (!profile.data)

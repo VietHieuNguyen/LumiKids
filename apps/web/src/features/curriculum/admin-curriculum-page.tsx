@@ -59,7 +59,6 @@ function CatalogBody({ api }: { api: ClassroomApi }) {
   return (
     <ClassroomShell
       title="Danh mục chương trình"
-      eyebrow="Quản trị · FR-1.6"
       actions={
         <div className="flex flex-wrap gap-2">
           <Link href="/admin/age-groups" className="asset-button-secondary">
@@ -78,11 +77,7 @@ function CatalogBody({ api }: { api: ClassroomApi }) {
         </div>
       }
     >
-      <p className="mb-4 text-sm text-ink-soft">
-        Trong TLCN chỉ kích hoạt nội dung và chỉ số thuộc <strong>Lĩnh vực Nhận thức</strong>. Danh mục đang được tham chiếu chỉ được ngừng sử dụng để bảo toàn lịch sử; sửa đổi tăng phiên bản mà không ghi đè kết quả cũ.
-      </p>
-
-      <div role="tablist" className="mb-5 inline-flex gap-1.5 rounded-2xl border border-line bg-cream/60 p-1.5">
+      <div role="tablist" aria-label="Danh mục chương trình" className="mb-5 flex flex-wrap gap-1.5 rounded-lg border border-line bg-paper p-1.5 sm:w-fit">
         {(
           [
             ["skills", "Chuẩn & Chỉ số"],
@@ -92,19 +87,30 @@ function CatalogBody({ api }: { api: ClassroomApi }) {
         ).map(([id, label]) => (
           <button
             key={id}
+            id={`curriculum-tab-${id}`}
             type="button"
             role="tab"
+            tabIndex={tab === id ? 0 : -1}
             aria-selected={tab === id}
+            aria-controls="curriculum-panel"
             onClick={() => setTab(id)}
-            className={`min-h-10 rounded-xl px-4 text-sm font-semibold transition ${
-              tab === id ? "bg-leaf text-paper" : "text-ink-soft hover:bg-paper/70 hover:text-ink"
-            }`}
+            onKeyDown={(event) => {
+              const tabs = ["skills", "topics", "domains"] as const;
+              const index = tabs.indexOf(id);
+              const target = { ArrowLeft: (index + 2) % 3, ArrowRight: (index + 1) % 3, Home: 0, End: 2 }[event.key];
+              if (target === undefined) return;
+              event.preventDefault();
+              const next = tabs[target];
+              setTab(next);
+              document.getElementById(`curriculum-tab-${next}`)?.focus();
+            }}
+            className={`min-h-10 rounded-md px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf ${tab === id ? "bg-ink text-paper" : "text-ink-soft hover:bg-cream hover:text-ink"}`}
           >
             {label}
           </button>
         ))}
       </div>
-
+      <div id="curriculum-panel" role="tabpanel" aria-labelledby={`curriculum-tab-${tab}`}>
       {error && <ErrorBanner message={error} />}
       {resource.error && <ErrorBanner message={resource.error} onRetry={resource.reload} />}
       {resource.loading && !data && <p role="status" className="text-sm text-ink-soft">Đang tải danh mục…</p>}
@@ -300,7 +306,7 @@ function CatalogBody({ api }: { api: ClassroomApi }) {
 
       {data && tab === "domains" && (
         <div className="grid gap-5 lg:grid-cols-2">
-          <Panel title="5 Lĩnh vực phát triển" description="Trong TLCN chỉ kích hoạt Lĩnh vực Nhận thức; 4 lĩnh vực còn lại dành cho giai đoạn mở rộng.">
+          <Panel title="5 Lĩnh vực phát triển">
             <ul className="divide-y divide-line text-sm">
               {data.domains.map((domain) => (
                 <li key={domain.code} className="flex items-center justify-between gap-3 py-3">
@@ -311,14 +317,14 @@ function CatalogBody({ api }: { api: ClassroomApi }) {
                     </p>
                   </div>
                   <StatusPill tone={domain.activeInTlcn ? "green" : "slate"}>
-                    {domain.activeInTlcn ? "Kích hoạt (TLCN)" : "Mở rộng sau"}
+                    {domain.activeInTlcn ? "Đang kích hoạt" : "Chưa kích hoạt"}
                   </StatusPill>
                 </li>
               ))}
             </ul>
           </Panel>
 
-          <Panel title={`Mẫu hoạt động (${data.activityTemplates.length})`} description="Các mẫu trò chơi đã cài đặt renderer và quy tắc chấm chuẩn.">
+          <Panel title={`Mẫu hoạt động (${data.activityTemplates.length})`} description="Các mẫu trò chơi hiện có và chỉ số đánh giá tương ứng.">
             <ul className="divide-y divide-line text-sm">
               {data.activityTemplates.map((tpl) => (
                 <li key={tpl.activityId} className="flex items-center justify-between gap-3 py-2.5">
@@ -338,6 +344,7 @@ function CatalogBody({ api }: { api: ClassroomApi }) {
         </div>
       )}
 
+      </div>
       {skillDialog && (
         <SkillFormDialog
           mode={skillDialog}
@@ -446,7 +453,7 @@ function SkillFormDialog({
               <select id="skill-domain" className="asset-input mt-1 w-full" value={domainCode} onChange={(e) => setDomainCode(e.target.value as LearningDomainCode)}>
                 {LEARNING_DOMAINS.map((d) => (
                   <option key={d.code} value={d.code}>
-                    {d.name}{d.activeInTlcn ? "" : " (mở rộng sau TLCN)"}
+                    {d.name}{d.activeInTlcn ? "" : " (chưa kích hoạt)"}
                   </option>
                 ))}
               </select>
@@ -574,7 +581,7 @@ function TopicFormDialog({
               <select id="topic-domain" className="asset-input mt-1 w-full" value={domainCode} onChange={(e) => setDomainCode(e.target.value as LearningDomainCode)}>
                 {LEARNING_DOMAINS.map((d) => (
                   <option key={d.code} value={d.code}>
-                    {d.name}{d.activeInTlcn ? "" : " (mở rộng sau TLCN)"}
+                    {d.name}{d.activeInTlcn ? "" : " (chưa kích hoạt)"}
                   </option>
                 ))}
               </select>

@@ -27,6 +27,8 @@ const PUBLIC = [
   'ChildAuthController.login',
   'ChildAuthController.refresh',
   'ChildAuthController.logout',
+  'PasswordRecoveryController.request',
+  'PasswordRecoveryController.reset',
   'SiteSettingsController.get',
   'SiteSettingsController.logo',
 ];

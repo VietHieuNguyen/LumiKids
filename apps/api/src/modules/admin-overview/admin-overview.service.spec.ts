@@ -91,6 +91,14 @@ function setup() {
 }
 
 describe('AdminOverviewService', () => {
+  it('returns seven inclusive days with zero filling for the selected activity period', async () => {
+    const { service, repository } = setup();
+    const result = await service.activity({ from: '2026-11-11', to: '2026-11-17' });
+    expect(repository.daily).toHaveBeenCalledWith('2026-11-11', 'Asia/Ho_Chi_Minh', false, '2026-11-18');
+    expect(result).toHaveLength(7);
+    expect(result[0]).toMatchObject({ date: '2026-11-11', sessions: 0 });
+    expect(result[6]).toMatchObject({ date: '2026-11-17', sessions: 10 });
+  });
   it('turns raw counts into what the admin must act on', async () => {
     const { service, repository, classA, classB, classC } = setup();
     const result = await service.overview();

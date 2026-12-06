@@ -125,15 +125,15 @@ function Accounts({ api }: { api: ClassroomApi }) {
   };
 
   return (
-    <ClassroomShell title="Phụ huynh" eyebrow="Quản trị">
+    <ClassroomShell title="Phụ huynh">
       {accounts.error && <ErrorBanner message={accounts.error} onRetry={accounts.reload} />}
       {counts && (
         <KpiRow
           items={[
-            { label: "Tài khoản phụ huynh", value: counts.all },
-            { label: "Đang hoạt động", value: counts.active },
-            { label: "Chờ xác minh email", value: counts.pending },
-            { label: "Hồ sơ trẻ", value: counts.children, hint: `${counts.unplacedChildren} trẻ chưa có lớp` },
+            { label: "Tổng tài khoản phụ huynh", value: counts.all, hint: "Đã đăng ký trên hệ thống" },
+            { label: "Đang hoạt động", value: counts.active, hint: "Đăng nhập và quản lý được hồ sơ con" },
+            { label: "Chờ xác minh email", value: counts.pending, hint: "Chưa bấm link trong email xác minh" },
+            { label: "Hồ sơ trẻ của phụ huynh", value: counts.children, hint: `${counts.unplacedChildren} trẻ chưa vào lớp nào` },
           ]}
         />
       )}
@@ -152,7 +152,7 @@ function Accounts({ api }: { api: ClassroomApi }) {
           />
         </div>
         <Toolbar>
-          <SearchBox id="guardian-search" label="Tìm phụ huynh" placeholder="Tên, email hoặc tên con…" value={search} onChange={setSearch} />
+          <SearchBox id="guardian-search" maxLength={100} label="Tìm phụ huynh" placeholder="Tên, email hoặc tên con…" value={search} onChange={setSearch} />
           <FilterSelect
             id="guardian-children"
             label="Hồ sơ con"

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { AgeGroup, GameDifficulty, GameLibraryPage, SavedGame, Skill } from "@lumikids/shared";
 import { StaffPage } from "@/components/staff-shell";
 import { Notice } from "../classrooms/classroom-shell";
+import { Pagination } from "../admin/data-table";
 import { LibraryIcon as Icon } from "./library-icon";
 import { GameLibraryApi, libraryError } from "./api";
 import { useLibrarySession } from "./use-library-session";
@@ -142,6 +143,7 @@ function LibraryContent({
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [advanced, setAdvanced] = useState(false);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(24);
   const [reload, setReload] = useState(0);
   const [catalog, setCatalog] = useState<Skill[]>([]);
   const [ageGroups, setAgeGroups] = useState<AgeGroup[]>([]);
@@ -178,13 +180,17 @@ function LibraryContent({
     status: filters.status,
     mine: filters.mine,
     page,
+    pageSize,
     reload,
   });
   const busy = loadedKey !== queryKey;
 
   useEffect(() => {
     const abort = new AbortController();
-    const params = new URLSearchParams({ page: String(page), pageSize: "24" });
+    const params = new URLSearchParams({
+      page: String(page),
+      pageSize: String(pageSize),
+    });
     if (debouncedSearch) params.set("search", debouncedSearch);
     if (filters.gameType) params.set("gameType", filters.gameType);
     if (filters.difficulty) params.set("difficulty", filters.difficulty);
@@ -198,6 +204,10 @@ function LibraryContent({
       .list(params, abort.signal)
       .then((result) => {
         if (abort.signal.aborted) return;
+        if (result.pagination.totalPages > 0 && page > result.pagination.totalPages) {
+          setPage(result.pagination.totalPages);
+          return;
+        }
         setData(result);
         setError("");
       })
@@ -219,6 +229,7 @@ function LibraryContent({
     filters.status,
     filters.mine,
     page,
+    pageSize,
     reload,
     queryKey,
   ]);
@@ -256,6 +267,7 @@ function LibraryContent({
   return (
     <StaffPage>
       <main className="mx-auto max-w-6xl space-y-5 px-4 pb-16 pt-5 sm:px-6">
+        {admin && <h1 className="font-display text-2xl font-bold">Kho trò chơi</h1>}
         {/* Compact instant-filter toolbar + Create action */}
         <section
           aria-label="Bộ lọc kho trò chơi"
@@ -403,10 +415,10 @@ function LibraryContent({
 
         {/* Results */}
         <section aria-label="Danh sách trò chơi" aria-busy={busy} className="space-y-6">
-          {busy && !data ? (
-            <p role="status" className="rounded-2xl border border-line bg-paper p-10 text-center text-sm text-ink-soft">
-              Đang tải…
-            </p>
+          {busy && (admin || !data) ? (
+            admin ? <div role="status" aria-label="Đang tải kho trò chơi" className="space-y-2">
+              {[1, 2, 3].map((row) => <div key={row} className="h-11 animate-pulse rounded bg-ink/5 motion-reduce:animate-none" />)}
+            </div> : <p role="status" className="rounded-2xl border border-line bg-paper p-10 text-center text-sm text-ink-soft">Đang tải…</p>
           ) : error ? (
             <div role="alert" className="asset-error flex items-center justify-between gap-3 p-4">
               <span>{error}</span>
@@ -439,7 +451,7 @@ function LibraryContent({
             </div>
           ) : (
             <>
-              {groupByActivity(data.items).map((group) => (
+              {admin ? <AdminGameTable items={data.items} /> : groupByActivity(data.items).map((group) => (
                 <section key={group.activityId} className="space-y-3" aria-label={group.activityName}>
                   <div className="flex items-baseline gap-2 border-b border-line/70 pb-1.5">
                     <h2 className="text-sm font-bold text-ink">{group.activityName}</h2>
@@ -462,7 +474,7 @@ function LibraryContent({
                           <div className="relative">
                             <Cover api={api} game={game} />
                             <span
-                              className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${diff.className}`}
+                              className={`absolute right-2 top-2 rounded-md px-2.5 py-1 text-xs font-semibold ${diff.className}`}
                             >
                               {diff.label}
                             </span>
@@ -493,36 +505,50 @@ function LibraryContent({
                 </section>
               ))}
 
-              {data.pagination.totalPages > 1 && (
-                <nav
-                  className="flex items-center justify-center gap-4 pt-2"
-                  aria-label="Phân trang kho trò chơi"
-                >
-                  <button
-                    type="button"
-                    className="asset-button-secondary min-h-9 text-xs"
-                    disabled={page <= 1 || busy}
-                    onClick={() => setPage((n) => n - 1)}
-                  >
-                    ← Trước
-                  </button>
-                  <span className="text-xs font-medium tabular-nums text-ink-soft">
-                    Trang {page} / {data.pagination.totalPages}
-                  </span>
-                  <button
-                    type="button"
-                    className="asset-button-secondary min-h-9 text-xs"
-                    disabled={page >= data.pagination.totalPages || busy}
-                    onClick={() => setPage((n) => n + 1)}
-                  >
-                    Sau →
-                  </button>
-                </nav>
-              )}
+              <Pagination
+                page={Math.min(page, Math.max(1, data.pagination.totalPages))}
+                pages={Math.max(1, data.pagination.totalPages)}
+                total={data.pagination.total}
+                size={pageSize}
+                sizeOptions={[12, 24, 36, 48]}
+                onPage={setPage}
+                onSize={(nextSize) => {
+                  setPageSize(nextSize);
+                  setPage(1);
+                }}
+              />
             </>
           )}
         </section>
       </main>
     </StaffPage>
+  );
+}
+
+function AdminGameTable({ items }: { items: SavedGame[] }) {
+  return (
+    <div className="overflow-x-auto rounded-lg border border-line bg-paper" role="region" aria-label="Bảng trò chơi" tabIndex={0}>
+      <table className="w-full min-w-[620px] text-left text-sm">
+        <thead><tr>
+          {["Trò chơi", "Loại", "Nhóm tuổi", "Độ khó", "Trạng thái"].map((label) => <th key={label} scope="col" className="px-3">{label}</th>)}
+        </tr></thead>
+        <tbody className="divide-y divide-line">
+          {items.map((game) => (
+            <tr key={game.versionId} className="align-top hover:bg-cream/50">
+              <th scope="row" className="w-[38%] min-w-40 break-words px-3">
+                <Link href={`/admin/games/${game.versionId}`} className="font-semibold text-leaf hover:underline">{game.name}</Link>
+                <p className="text-xs text-ink-soft">
+                  {game.activityName}{game.criterions[0] && ` · ${game.criterions[0].criterionCode}`}
+                </p>
+              </th>
+              <td className="px-3">{gameTypeLabels[game.gameType]}</td>
+              <td className="px-3">{game.ageGroup?.name ?? "Chưa gắn nhóm tuổi"}</td>
+              <td className="px-3">{difficultyLabels[game.difficulty]}</td>
+              <td className="px-3">{game.status === "ACTIVE" ? "Đang dùng" : "Đã lưu trữ"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
