@@ -43,6 +43,9 @@ function summary(row: LessonPlanSummaryRow): LessonPlanSummary {
 function detail(row: LessonPlanRow): LessonPlan {
   return {
     ...summary(row),
+    domainCode: row.domainCode,
+    activityName: row.activityName,
+    subTopic: row.subTopic,
     objectives: row.objectives,
     preparation: row.preparation,
     evaluation: row.evaluation,
@@ -104,6 +107,9 @@ export class LessonPlansService {
     return {
       title: data.title,
       topic: data.topic,
+      domainCode: data.domainCode,
+      activityName: data.activityName,
+      subTopic: data.subTopic,
       ageGroupId: data.ageGroupId,
       skillCode: data.skillCode,
       durationMinutes: data.durationMinutes,
@@ -153,6 +159,9 @@ export class LessonPlansService {
       {
         title: `${source.title} (bản sao)`.slice(0, 200),
         topic: source.topic,
+        domainCode: source.domainCode,
+        activityName: source.activityName,
+        subTopic: source.subTopic,
         ageGroupId: source.ageGroupId,
         skillCode: source.skillCode,
         durationMinutes: source.durationMinutes,

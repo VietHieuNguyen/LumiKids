@@ -24,6 +24,9 @@ const detailSelect = {
   objectives: true,
   preparation: true,
   evaluation: true,
+  domainCode: true,
+  activityName: true,
+  subTopic: true,
   sourceLessonPlanId: true,
   editor: { select: { fullName: true } },
   blocks: {
@@ -54,6 +57,9 @@ export type LessonPlanRow = Prisma.LessonPlanGetPayload<{ select: typeof detailS
 export interface LessonPlanData {
   title: string;
   topic: string;
+  domainCode: string;
+  activityName: string;
+  subTopic: string;
   ageGroupId: string | null;
   skillCode: string | null;
   durationMinutes: number | null;
