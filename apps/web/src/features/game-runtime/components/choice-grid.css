@@ -16,24 +16,24 @@
 .game-picture-only .matching-grid-rail { display: block; }
 .game-picture-only .matching-grid-rail .matching-card-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(116px, 156px));
+  grid-template-columns: repeat(auto-fit, minmax(clamp(112px, 12vw, 176px), 1fr));
   justify-content: center;
-  gap: 12px;
+  gap: clamp(12px, 1.6vw, 22px);
   padding: 8px;
   overflow: visible;
   scroll-snap-type: none;
 }
 .game-picture-only .matching-grid-rail .matching-card-list > :is(.matching-picture-card, .classification-animal-card, .classification-environment-card) {
-  --picture-height: 88px;
-  --environment-height: 92px;
+  --picture-height: clamp(88px, 19vh, 176px);
+  --environment-height: clamp(88px, 19vh, 176px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 132px;
+  height: clamp(120px, 24vh, 224px);
   min-height: 0;
-  padding: 6px;
+  padding: 8px;
   border: 2px solid var(--frame-color);
   border-radius: 16px;
   box-shadow: 0 3px 0 #c4a568;
@@ -41,7 +41,7 @@
 .game-picture-only .matching-grid-rail .matching-card-list > *::before { content: none; }
 .game-picture-only .matching-grid-rail :is(.matching-picture, .classification-source-picture) {
   width: 100%;
-  height: 88px;
+  height: clamp(88px, 19vh, 176px);
   object-fit: contain;
 }
 .game-picture-only .matching-grid-rail .matching-card-window { width: 100%; }
@@ -87,4 +87,31 @@
   .game-picture-only .matching-grid-rail .matching-card-list:has(.classification-environment-card) {
     grid-template-columns: minmax(0, 360px);
   }
+}
+
+/* Ghép đôi: animals on the left, shadows on the right; 16 cards form a 4x4 board. */
+.game-picture-only .matching-grid-rail .matching-card-list:has(> .matching-picture-card) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 14px);
+  width: 100%;
+  margin-inline: auto;
+}
+/* Ghép đôi: 9 pairs per side go 3 columns wide (18 cards = 6 x 3); 8 pairs stay 2 wide (16 = 4 x 4). */
+.game-picture-only .matching-grid-rail .matching-card-list:has(> .matching-picture-card:nth-child(9)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* Ghép đôi: animals on the left, their shadows on the right (4 rows x 4 columns). */
+.game-picture-only:has(.matching-source-tray) .matching-trays {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 24px);
+  width: min(100%, 1100px);
+  margin-inline: auto;
+}
+.game-picture-only .matching-grid-rail .matching-card-list:has(> .matching-picture-card) > .matching-picture-card {
+  height: clamp(104px, 19vh, 170px);
+  padding: 6px;
+}
+.game-picture-only .matching-grid-rail .matching-card-list:has(> .matching-picture-card) :is(.matching-picture) {
+  height: clamp(70px, 13vh, 120px);
 }
