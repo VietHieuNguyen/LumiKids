@@ -32,7 +32,6 @@ import { readableGameText } from "./components/display-text";
 import type { CSSProperties } from "react";
 import { gameSceneTheme, SCENE_BACKGROUNDS } from "./model/backgrounds";
 import { GameSymbol } from "./components/game-symbol";
-import { GameBackdrop } from "./environment/game-backdrop";
 import { GameMusic } from "./components/game-music";
 import { CorrectAnswerMascot } from "./components/correct-answer-mascot";
 import { GameCompletion } from "./components/game-completion";
@@ -295,7 +294,7 @@ function GameRun({
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3Z" />
             </svg>
-            <span>{nextHint ? "Gợi ý" : "Hết gợi ý"}</span>
+            <span className="sr-only">{nextHint ? "Gợi ý" : "Hết gợi ý"}</span>
           </button>
           )}
           {mode === "PLAY" && !started && (
@@ -382,7 +381,6 @@ function GameRun({
         <p className={(content.gameType==="QUANTITY_COMPARISON_CHANGE" || content.gameType === "NON_STANDARD_MEASUREMENT") ? "sr-only" : "game-voice-fallback px-4 py-2 text-center text-sm text-slate-700"}>{currentVoiceInstruction(content, displayedSequence)}</p>
       )}
       <div className="game-forest-scene" data-scene-theme={theme}>
-        <GameBackdrop theme={theme} className="game-forest-canvas" />
         <fieldset
           disabled={paused || !started}
           aria-label="Thao tác trò chơi"
