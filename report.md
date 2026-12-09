@@ -154,3 +154,37 @@ Khoảng điểm dưới đây là ước lượng theo hồ sơ tìm thấy tro
 2. Khép kín luồng demo và làm xanh kiểm thử. pnpm build qua 4/4 tác vụ, bộ test API mặc định qua 667/667, FastAPI qua 35/35. Bộ HTTP riêng qua 42/90. Cả 48 ca rớt đều nhận 401, và các bộ test đó tạo JWT thiếu sid mà guard hiện yêu cầu. Bộ Web dừng ở một assertion về nội dung màn tạo trò chơi, nên các nhóm test Web phía sau chưa chạy trong lượt đó. Cần chạy lại với DB kiểm thử riêng và demo xuyên suốt từ giáo án → giao bài → trẻ chơi → giáo viên/phụ huynh xem kết quả. JWT guard · Test màn tạo trò
 3. Đưa staging lên sớm để thu số liệu. Chưa thấy cấu hình CI/CD và lịch sử deploy trong workspace. Cần đo p95 với 50 người đồng thời, uptime trong 14 ngày, độ ổn định AI trên ít nhất 200 yêu cầu hợp lệ, và lưu minh chứng TLS, mã hóa dữ liệu, sao lưu/phục hồi. Báo cáo UX đã có kiểm tra Chromium ở hai kích thước, còn thiếu ma trận trình duyệt và viewport quy định trong SRS. NFR-1–8 · Báo cáo UX
 4. Bổ sung minh chứng chấm điểm. Chưa thấy hồ sơ khảo sát/phỏng vấn và so sánh giải pháp cho TC1, thực nghiệm người dùng thật có số liệu trước–sau cho TC2.7, hoặc AI Usage Log của nhóm gắn với commit cho TC2.3. Tài liệu thiết kế cũng cần bổ sung các sơ đồ đang chỉ có chú thích hình và cập nhật sơ đồ theo kiến trúc hiện tại. Chuẩn bị kèm ma trận tiêu chí chấp nhận → test, báo cáo coverage, quét secret, danh sách lỗi, luận văn và slide demo. Hồ sơ bắt buộc · Sơ đồ trong SRS
+
+## 7. Rà soát luồng web giáo viên (Codex, chỉ đọc)
+
+Ngày 10/12/2026. Codex rà mã nguồn, không chạy trình duyệt, không sửa file. Các mục đều **chưa kiểm chứng** lại bằng chạy thử; cần xác minh trước khi sửa.
+
+| # | Mức | Vấn đề | Vị trí |
+|---|---|---|---|
+| 1 | Cao | Chuyển lớp không kiểm tra lại đồng ý chia sẻ; lớp mới ghi nhận xét được, lớp cũ vẫn đọc được dữ liệu (BR-15, BR-16) | classrooms.repository.ts:504; teacher-assessments.service.ts:53 |
+| 2 | Cao | Giáo viên lớp mới phát hành/sửa/xóa bản nháp của lớp cũ; API lọc theo trẻ, không theo lớp | child-assessments-panel.tsx:192; teacher-assessments.service.ts:59; teacher-assessments.repository.ts:39 |
+| 3 | Cao | Bài đã giao vẫn hiện tên và tiến độ của trẻ sau khi gia đình thu hồi đồng ý | assignment-detail-page.tsx:274; assignments.service.ts:443 |
+| 4 | Cao | Tab Xu hướng hiện lượt chơi trước khi trẻ vào lớp (không lọc theo ngày ghi danh) | prisma-assessment-profile-reader.ts:396; assessment-trend.tsx:281 |
+| 5 | Cao | Giáo viên được khóa/mở khóa đăng nhập trẻ; FR-1.5 và CLAUDE.md chỉ cho Admin khóa | teacher-child-page.tsx:322; teacher-classrooms.controller.ts:155; system.md:137 |
+| 6 | Trung bình | Giao bài cho một trẻ có thể thành giao cả lớp khi trẻ không còn trong danh sách | assignment-new-page.tsx:61, :102 |
+| 7 | Trung bình | Gợi ý nhận xét ghi kỳ kết thúc = windowEnd (có thể không phải ngày hiện tại) | assessment-drafts.service.ts:97; assessment-profile.ts:235 |
+| 8 | Trung bình | Giao bài theo năng lực có thể khác bản đã xem trước (API tính lại phân bổ) | assignment-new-page.tsx:150; adaptive-assignments.service.ts:80 |
+| 9 | Trung bình | Thử lại sau khi mất phản hồi có thể tạo hai bài giao (không có idempotency key, trái BR-20) | assignment-new-page.tsx:165; assignments.service.ts:251; assignment.ts:37 |
+| 10 | Trung bình | Gợi ý nhận xét vượt 20 giây của trình duyệt: gọi AI tuần tự, mỗi tiêu chí tối đa 2 lần, mỗi lần tới 10 giây. Trình duyệt báo 'không thể kết nối máy chủ' nhưng bản nháp đã lưu trên máy chủ, tải lại mới thấy | assessment-drafts.service.ts:54; http-draft-writer.ts:16; child-assessments-panel.tsx:130; api.ts:107 (timeout 20 s) |
+| 11 | Trung bình | Câu mẫu 'đang tiến bộ dần' không có dữ liệu so sánh kỳ trước (FR-3.2) | assessment-draft-text.ts:43; system.md:304 |
+| 12 | Trung bình | Lỗi quyền khi tải lại Lịch sử chơi vẫn để bảng cũ trên màn hình | use-resource.ts:20; teacher-child-page.tsx:244 |
+| 13 | Trung bình | Chuyển tab Xu hướng làm mất nội dung nhận xét đang soạn, không cảnh báo | child-assessments-panel.tsx:31, :161; teacher-child-page.tsx:281 |
+| 14 | Trung bình | Nhật ký nhận xét thiếu người viết, ngày phát hành, người xác nhận; lịch sử sửa thiếu chỉ số và kỳ cũ; bản nháp không có lý do sửa (FR-3.1, FR-3.4) | child-assessments-panel.tsx:68, :90, :196 |
+| 15 | Trung bình | Yêu cầu vào lớp bị giới hạn 100 bản ghi, không phân trang, không báo | family.repository.ts:196; family-requests-panel.tsx:36 |
+| 16 | Trung bình | Duyệt yêu cầu vào lớp không làm mới danh sách trẻ đã tải | family-requests-panel.tsx:60, :109; teacher-classroom-page.tsx:101 |
+| 17 | Trung bình | API trả email tài khoản phụ huynh cả khi yêu cầu đã từ chối (BR-15); cần xác minh có cần cho yêu cầu đang chờ | family-requests-panel.tsx:162; class-invites.service.ts:97 |
+| 18 | Trung bình | Có thể duyệt lưu phiên bản trò chơi khi xem thử hình ảnh thất bại | game-preview.tsx:133; game-creator.tsx:623; save-game-panel.tsx:228 |
+| 19 | Trung bình | Bộ lọc 'Ở lớp' bỏ sót các phiên cũ có context null (CLAUDE.md coi null là trường) | play-history-table.tsx:51; classrooms.repository.ts:688 |
+| 20 | Trung bình | Biểu đồ Chỉ số chỉ hiện nhóm tuổi đầu tiên, không có điều khiển chọn nhóm tuổi | teacher-child-page.tsx:224; assessment-profile-panel.tsx:25 |
+| 21 | Trung bình | Tạo trò chơi Vị trí trong không gian: không có nút thử lại khi lỗi tải ảnh, không giải thích khi danh mục trống | game-creator.tsx:196, :469 |
+| 22 | Trung bình | Danh mục nhóm tuổi trống làm khóa nút Lưu mà không có giải thích | save-game-panel.tsx:52, :175 |
+| 23 | Thấp | Trẻ đã chuyển lớp vẫn hiện nút Gợi ý/Thêm nhận xét mà API sẽ từ chối | teacher-child-page.tsx:130; child-assessments-panel.tsx:149 |
+| 24 | Thấp | Gợi ý & Độ khó hiện nút giao bài cho giáo viên không có quyền ASSIGN_ACTIVITIES; chữ 'chưa được giao bài' gây hiểu nhầm | teacher-child-page.tsx:260; assignment-new-page.tsx:48 |
+| 25 | Thấp | Trẻ chưa có bằng chứng: gợi ý chỉ hiện 'Đã tạo 0 bản nháp', không giải thích (FR-3.2) | assessment-drafts.service.ts:82; child-assessments-panel.tsx:164 |
+
+Nguyên nhân 'Không thể kết nối máy chủ' khi bấm Gợi ý nhận xét (mục 10): trình duyệt hủy sau 20 giây, trong khi máy chủ vẫn xử lý tiếp và lưu bản nháp. Log `services/ai` cho thấy mỗi lượt gọi Gemini mất khoảng 1–16 giây, nên tổng thời gian dễ vượt 20 giây. Cách sửa: trả kết quả ngay và tạo bản nháp nền, hoặc gọi song song có giới hạn.
