@@ -93,7 +93,7 @@ export class ClassroomApi {
   ) {}
   private async request(
     path: string,
-    options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
+    options: { method?: string; body?: unknown; signal?: AbortSignal; timeoutMs?: number } = {},
   ): Promise<unknown> {
     if (!this.origin) throw new ClassroomApiError("Chưa cấu hình địa chỉ API.", 0);
     let response: Response;
@@ -104,8 +104,8 @@ export class ClassroomApi {
         cache: "no-store",
         redirect: "error",
         signal: options.signal
-          ? AbortSignal.any([options.signal, AbortSignal.timeout(20000)])
-          : AbortSignal.timeout(20000),
+          ? AbortSignal.any([options.signal, AbortSignal.timeout(options.timeoutMs ?? 20000)])
+          : AbortSignal.timeout(options.timeoutMs ?? 20000),
         headers: {
           Authorization: `Bearer ${this.token}`,
           ...(options.method && options.method !== "GET" ? { "X-CSRF-Protection": "1" } : {}),
@@ -264,6 +264,17 @@ export class ClassroomApi {
     return teacherAssessmentDetailSchema.parse(
       await this.request(`${this.assessmentPath(classId, childId)}/${ClassroomApi.id(assessmentId)}`, { signal }),
     );
+  }
+  /** FR-3.2 (mock): one DRAFT note per criterion with evidence; nothing is published here. */
+  async createAssessmentDrafts(classId: string, childId: string) {
+    const body = (await this.request(
+      `/teacher/classrooms/${ClassroomApi.id(classId)}/children/${ClassroomApi.id(childId)}/assessment-drafts`,
+      { method: "POST", body: {}, timeoutMs: 90000 },
+    )) as { created?: unknown; skipped?: unknown };
+    return {
+      created: teacherAssessmentListSchema.parse(body.created ?? []),
+      skipped: Array.isArray(body.skipped) ? (body.skipped as { criterionCode: string; reason: string }[]) : [],
+    };
   }
   async createAssessment(classId: string, childId: string, input: CreateTeacherAssessmentInput) {
     return teacherAssessmentSchema.parse(await this.request(this.assessmentPath(classId, childId), { method: "POST", body: input }));
