@@ -6,6 +6,13 @@ import {
 } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import type { TokenUsage, AiGenerationRequest } from '@lumikids/ai-client';
+
+/** What one AI call is recorded under (BR-07): a game request or an assessment draft. */
+export interface AiUsageKey {
+  requestId: string;
+  attempt: number;
+  gameType: string;
+}
 import { aiHistoryStatusText } from '@lumikids/shared';
 import type { AiHistoryQuery, TokenUsageQuery } from '@lumikids/shared';
 import type { Principal } from '../../common/security/principal.js';
@@ -143,7 +150,7 @@ export class TokenUsageService {
 
   async record(
     userId: string,
-    request: AiGenerationRequest,
+    request: AiUsageKey,
     status: string,
     usage?: TokenUsage | null,
     model?: string,
