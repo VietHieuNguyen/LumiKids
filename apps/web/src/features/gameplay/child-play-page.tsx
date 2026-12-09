@@ -202,7 +202,6 @@ function PlayContent({
               content={game.content}
               assetReader={reader}
               mode="PLAY"
-              defaultExpanded
               paused={!sessionId}
               backHref="/child/games"
               backLabel="Bài của con"

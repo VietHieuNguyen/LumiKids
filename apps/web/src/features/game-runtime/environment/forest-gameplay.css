@@ -239,3 +239,23 @@
 }
 .game-picture-only:has(> [data-scene-theme="ocean"]) { background:#307b9e; box-shadow:0 5px 0 #235e7c; }
 .game-picture-only:has(> [data-scene-theme="ocean"]) > header { background:linear-gradient(90deg,#e1f7ff,#f7fdff); color:#31566b; }
+
+/* Quantity game: same layout for teacher preview and child play. */
+/* Apples: always rows of five, evenly spaced, as large as the width allows. */
+.quantity-source { --apple: clamp(56px, min(calc((100vw - 160px) / 10), 13vh), 150px); display: grid; grid-template-columns: repeat(5, var(--apple)); justify-content: center; gap: 12px; min-height: 0; padding: 12px; }
+.quantity-source-fruit { width: var(--apple); height: var(--apple); padding: 4px; display: grid; place-items: center; }
+.quantity-source-fruit > * { width: 100%; height: 100%; object-fit: contain; }
+/* Three baskets always sit side by side, sized to the screen width so they never drop below the fold. */
+.quantity-baskets { flex-wrap: nowrap; gap: clamp(8px, 2vw, 20px); margin-top: clamp(40px, 18vh, 200px); }
+.quantity-basket { width: calc((100% - 2 * clamp(8px, 2vw, 20px)) / 3); min-width: 0; max-width: 300px; padding: 8px 6px; }
+.quantity-basket-body { height: clamp(80px, 15vh, 180px); margin-top: 14px; }
+.quantity-basket-art { width: 100%; height: 100%; }
+img.quantity-basket-art { content: url("/child-clay/basket.png"); object-fit: contain; }
+.quantity-nest-fruit { width: clamp(40px, 6vw, 60px); height: clamp(40px, 6vw, 60px); }
+/* Full screen: the game fills the screen; baskets sit low and the hint is pinned to the bottom edge. */
+.game-picture-only:fullscreen { display: flex; flex-direction: column; height: 100dvh; }
+.game-picture-only:fullscreen .game-forest-scene,
+.game-picture-only:fullscreen .game-forest-scene > fieldset,
+.game-picture-only:fullscreen .quantity-board { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.game-picture-only:fullscreen .quantity-baskets { margin-top: auto; }
+.game-picture-only:fullscreen .quantity-status { margin-top: 12px; }

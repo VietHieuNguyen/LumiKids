@@ -107,6 +107,8 @@ export function ChildAssessmentsPanel({ api, classId, childId }: { api: Classroo
   const [openHistory, setOpenHistory] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [drafting, setDrafting] = useState(false);
+  const [draftResult, setDraftResult] = useState<{ created: number; skipped: { criterionCode: string; reason: string }[] } | null>(null);
   const notes = list.data ?? [];
   const editingNote = notes.find((note) => note.assessmentId === editing) ?? null;
 
@@ -125,12 +127,52 @@ export function ChildAssessmentsPanel({ api, classId, childId }: { api: Classroo
     }
   }
 
+  async function requestDrafts() {
+    if (drafting || busy) return;
+    setDrafting(true);
+    setError("");
+    setDraftResult(null);
+    try {
+      const result = await api.createAssessmentDrafts(classId, childId);
+      setDraftResult({ created: result.created.length, skipped: result.skipped });
+      list.reload();
+    } catch (failure) {
+      setError(classroomError(failure));
+    } finally {
+      setDrafting(false);
+    }
+  }
+
   return (
     <Panel
       title="Nhận xét của giáo viên"
-      actions={!creating && <button type="button" className="asset-button-primary" onClick={() => { setCreating(true); setError(""); }}>+ Thêm nhận xét</button>}
+      actions={
+        !creating && (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="asset-button-secondary" disabled={drafting || busy} onClick={() => void requestDrafts()}>
+              {drafting ? "Đang gợi ý…" : "Gợi ý nhận xét"}
+            </button>
+            <button type="button" className="asset-button-primary" onClick={() => { setCreating(true); setError(""); }}>+ Thêm nhận xét</button>
+          </div>
+        )
+      }
     >
       {error && <p role="alert" className="asset-error mb-3">{error}</p>}
+      <p className="mb-3 text-xs text-ink-soft">
+        Bản nháp do hệ thống gợi ý từ số liệu; giáo viên xem biểu đồ ở tab Xu hướng trước khi duyệt.
+      </p>
+      {draftResult && (
+        <div role="status" className="mb-4 rounded-xl bg-leaf-soft/60 px-4 py-3 text-sm">
+          <p className="font-semibold">Đã tạo {draftResult.created} bản nháp.</p>
+          {draftResult.skipped.length > 0 && (
+            <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs text-ink-soft">
+              {draftResult.skipped.map((item) => (
+                <li key={`${item.criterionCode}-${item.reason}`}>CS {item.criterionCode}: {item.reason}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {list.error && <ErrorBanner message={list.error} onRetry={list.reload} />}
       {creating && (
         <NoteForm

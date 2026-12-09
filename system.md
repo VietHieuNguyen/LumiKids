@@ -87,7 +87,7 @@ Luồng gia đình độc lập: Phụ huynh đăng ký, tạo hồ sơ trẻ v�
 Luồng liên kết lớp: Quản trị viên tạo lớp và phân công giáo viên phụ trách; giáo viên tạo liên kết mời có mã bí mật cho lớp được phân công; phụ huynh đăng nhập, chọn hồ sơ trẻ và gửi yêu cầu. Sau khi kiểm tra quan hệ, giáo viên xác nhận liên kết phụ huynh-trẻ-lớp. Phụ huynh xác nhận phạm vi chia sẻ dữ liệu học tập trước khi quyền truy cập có hiệu lực. Hồ sơ hiện có được tiếp tục sử dụng; hồ sơ trùng chỉ hợp nhất khi các bên có quyền xác nhận, không tự ghép theo tên hoặc ngày sinh.
 3.2. Quy tắc nghiệp vụ 
 Mã	Quy tắc nghiệp vụ
-BR-01	Một trẻ có một studentId chuẩn; có thể không thuộc lớp hoặc thuộc tối đa một lớp đang hoạt động tại một thời điểm. Lịch sử chuyển lớp được bảo toàn.
+BR-01	Một trẻ có một childId chuẩn; có thể không thuộc lớp hoặc thuộc tối đa một lớp đang hoạt động tại một thời điểm. Lịch sử chuyển lớp được bảo toàn.
 BR-02	Giáo án tạo thủ công, nhập từ nguồn có sẵn hoặc sinh bằng AI đều bắt đầu ở trạng thái “Nháp”. Chỉ giáo viên sở hữu mới được xác nhận chuyển sang “Hoàn chỉnh” sau khi kiểm tra đủ bốn phần và liên kết khối hợp lệ; sửa sau khi phát hành không được làm thay đổi phiên bản đã giao.
 BR-03	Chỉ giáo viên đang phụ trách lớp và có quyền truy cập hồ sơ mới được lập, sửa và phát hành nhận xét chuyên môn cho trẻ thuộc lớp đó.
 BR-04	Phụ huynh chỉ được truy cập hồ sơ trẻ thuộc quan hệ chăm sóc đã xác nhận; quan hệ chờ hoặc bị từ chối không cấp quyền.
@@ -99,7 +99,7 @@ BR-09	Thông tin cần luyện thêm (FR-3.3) chỉ được sinh khi đủ đi�
 BR-10	TLCN chỉ tổng hợp kết quả thuộc Nhận thức. Nhận xét giáo viên lưu riêng; không chuyển thành điểm, không ghi đè và không là đầu vào trực tiếp của adaptive. Thiếu bằng chứng hiển thị “Chưa đủ dữ liệu”.
 BR-11	Mỗi hoạt động trong kho chung (scope = LIBRARY) gắn tiêu chí và nhóm tuổi hợp lệ thuộc Nhận thức. Chỉ câu hỏi/bằng chứng từ trò chơi thuộc kho chung được ánh xạ mới đóng góp cho kỹ năng tương ứng; không chuyển kết quả giữa kỹ năng chỉ vì cùng lĩnh vực. Trò chơi riêng do phụ huynh tạo trong Kho trò chơi gia đình (scope = FAMILY) chỉ lưu hành nội bộ trong gia đình để luyện tập bổ trợ, không gắn chỉ số chấm điểm và hoàn toàn không tham gia tính ScoreCE, ScoreCS, ScoreSS, ScoreCDP hay cập nhật thích ứng (ADAPT-1).
 BR-12	Trẻ đăng nhập hệ thống duy nhất bằng mã đăng nhập riêng (loginCode) gắn với một hồ sơ trẻ (không sử dụng email, mật khẩu hay hình thức đăng nhập khác); chỉ truy cập hoạt động được giao hoặc được người lớn lựa chọn hợp lệ cho đúng hồ sơ. Không được thay đổi liên kết hoặc quyền; gọi AI tuân thủ BR-08.
-BR-13	Sự kiện học tập ghi eventId, sessionId, studentId, activityId, activityVersion, questionId khi có, occurredAt, receivedAt, sequenceNo, eventType, isCorrect khi có, durationMs, attemptCount, hintCount, difficulty và completionStatus. eventId chống ghi trùng; chơi lại tạo sessionId mới. Giữ log tương tác tối thiểu 12 tháng, lưu cấu hình thực tế và bối cảnh SCHOOL/HOME; thời gian tạm dừng được tách khỏi thời gian tương tác.
+BR-13	Sự kiện học tập ghi eventId, sessionId, childId, activityId, activityVersion, questionId khi có, occurredAt, receivedAt, sequenceNo, eventType, isCorrect khi có, durationMs, attemptCount, hintCount, difficulty và completionStatus. eventId chống ghi trùng; chơi lại tạo sessionId mới. Giữ log tương tác tối thiểu 12 tháng, lưu cấu hình thực tế và bối cảnh SCHOOL/HOME; thời gian tạm dừng được tách khỏi thời gian tương tác.
 BR-14	Liên kết mời có thời hạn, giới hạn lượt và khả năng thu hồi; mã được lưu dạng băm. Mở liên kết không làm lộ dữ liệu trẻ hoặc tự cấp quyền.
 BR-15	Phụ huynh xác nhận phạm vi chia sẻ dữ liệu học tập gồm lịch sử trường/nhà và kết quả tổng hợp khi gửi yêu cầu tham gia lớp; nội dung và phiên bản xác nhận được lưu. Quyền truy cập của giáo viên chỉ phát sinh sau khi yêu cầu được duyệt và xác nhận còn hiệu lực. Thu hồi đồng ý phải chặn quyền xem dữ liệu chia sẻ cho đến khi có xác nhận hợp lệ mới. Thông tin tài khoản riêng không phục vụ giảng dạy không được chia sẻ.
 BR-16	Kết thúc liên kết lớp thu hồi quyền xem hồ sơ và log trực tiếp của giáo viên cũ; bảo toàn bản nhận xét đã phát hành và lịch sử. Gia đình tiếp tục sử dụng độc lập.
@@ -124,7 +124,7 @@ AC-04: Đăng xuất thu hồi phiên hoặc token theo thiết kế; phiên đ�
 AC-05: Đăng ký hợp lệ tạo tài khoản người lớn và thực hiện xác minh theo cơ chế của hệ thống; trùng tên đăng nhập/email hoặc thiếu trường bắt buộc bị từ chối. Sau xác minh, phụ huynh tạo hồ sơ gia đình mà không cần lời mời lớp.
 FR-1.2 Quản lý hồ sơ trẻ
 Tạo, cập nhật, tra cứu hồ sơ cơ bản của trẻ.
-AC-01. Tạo thành công khi đủ trường bắt buộc (tên hiển thị, ngày sinh hợp lệ); lớp không bắt buộc. Mỗi trẻ có một studentId chuẩn; tham gia/rời lớp không làm đổi định danh hoặc mất lịch sử.
+AC-01. Tạo thành công khi đủ trường bắt buộc (tên hiển thị, ngày sinh hợp lệ); lớp không bắt buộc. Mỗi trẻ có một childId chuẩn; tham gia/rời lớp không làm đổi định danh hoặc mất lịch sử.
 AC-02. Phụ huynh quản lý hồ sơ thuộc quan hệ chăm sóc đang hiệu lực; giáo viên chỉ truy cập trẻ thuộc lớp phụ trách và phạm vi chia sẻ đã xác nhận. Hồ sơ trùng không được ghép tự động theo tên hoặc ngày sinh.
 FR-1.3 Quản lý lớp học
 Quản trị viên (Admin) tạo lớp, phân công giáo viên phụ trách và xếp trẻ theo độ tuổi.
@@ -134,7 +134,7 @@ FR-1.4 Quản lý tài khoản phụ huynh
 Liên kết tài khoản phụ huynh với hồ sơ trẻ.
 AC-01. Sau liên kết đã xác nhận, phụ huynh chỉ thấy đúng hồ sơ (các) trẻ thuộc quyền. Không cấp quyền khi yêu cầu còn chờ hoặc bị từ chối; một trẻ có thể có nhiều người chăm sóc đã được xác nhận.
 FR-1.5 Quản lý mã đăng nhập của trẻ
-Admin, giáo viên hoặc phụ huynh có quyền cấp, khóa và cấp lại mã đăng nhập duy nhất (loginCode) cho trẻ thuộc phạm vi được phép. Trẻ chỉ đăng nhập bằng mã này, không sử dụng email, mật khẩu hay phương thức đăng nhập khác.
+Admin và giáo viên lớp hiện tại (trẻ đang học lớp) hoặc phụ huynh (trẻ chưa có lớp) có quyền cấp và cấp lại mã đăng nhập duy nhất (loginCode) cho trẻ thuộc phạm vi được phép; chỉ Admin khóa mã, bắt buộc có lý do và ghi nhật ký. Trẻ chỉ đăng nhập bằng mã này, không sử dụng email, mật khẩu hay phương thức đăng nhập khác.
 AC-01: Mỗi hồ sơ trẻ được cấp một mã đăng nhập duy nhất (loginCode), không yêu cầu email hay mật khẩu; mã liên kết duy nhất với một hồ sơ trẻ.
 AC-02: Mã đăng nhập của trẻ bị khóa hoặc thu hồi không thể dùng để truy cập hệ thống; hệ thống không hỗ trợ đăng nhập bằng phương thức khác cho trẻ, và muốn chuyển sang chức năng quản lý của người lớn phải đăng xuất khỏi phiên trẻ và xác thực tài khoản người lớn.
 AC-03: Phiên đăng nhập bằng mã của trẻ chỉ truy cập giao diện hoạt động của chính trẻ đó, không truy cập chức năng quản lý của giáo viên/phụ huynh hay hồ sơ trẻ khác.
@@ -157,7 +157,7 @@ AC-03: Giáo viên phụ trách kiểm tra và duyệt/từ chối. Chỉ yêu c
 FR-1.9 Hợp nhất hồ sơ và kết thúc liên kết
 Tiếp tục sử dụng một hồ sơ trẻ giữa gia đình và lớp; xử lý hồ sơ trùng đã được xác minh.
 AC-01: Hợp nhất cần phụ huynh có quyền và giáo viên liên quan xác nhận; trình bày mã hồ sơ, lịch sử và hồ sơ chuẩn trước khi thực hiện. Không hợp nhất theo tên/ngày sinh đơn thuần.
-AC-02: Chuyển tham chiếu về studentId chuẩn, lưu ánh xạ mã cũ, nguồn và thời điểm; eventId trùng chỉ tính một lần. Tổng hợp lại trạng thái kỹ năng có phiên bản và lý do.
+AC-02: Chuyển tham chiếu về childId chuẩn, lưu ánh xạ mã cũ, nguồn và thời điểm; eventId trùng chỉ tính một lần. Tổng hợp lại trạng thái kỹ năng có phiên bản và lý do.
 AC-03: Kết thúc ClassEnrollment hoặc thu hồi xác nhận chia sẻ chặn quyền xem dữ liệu liên quan của giáo viên cũ ngay tại API; lưu lịch sử và bản nhận xét đã phát hành. Gia đình vẫn sử dụng độc lập; không tự mở thêm quyền sau hợp nhất.
 4.2. Module 2 - Thiết kế hoạt động dạy học tích hợp AI
 Danh sách Use Case:
@@ -273,7 +273,7 @@ UC-AI-07: Nhập giáo án có sẵn
 Thành phần	Nội dung
 Mã và tên	UC-AI-07: Nhập giáo án có sẵn
 Tác nhân (Actor)	Giáo viên mầm non
-Mô tả	Nhập giáo án có sẵn từ tệp PDF, DOCX, MD, TXT hoặc nội dung dán trực tiếp, ánh xạ theo mẫu giáo án CTGDMN (Bộ GD&ĐT) sang các phần và khối hoạt động để tiếp tục biên tập. Không dùng AI.
+Mô tả	Nhập giáo án có sẵn từ tệp PDF, DOCX, MD, TXT hoặc nội dung dán trực tiếp, ánh xạ theo mẫu giáo án CTGDMN (Bộ GD&ĐT) sang các phần và khối hoạt động để tiếp tục biên tập. AI chỉ là bước tùy chọn để chuẩn hóa văn bản (AC-04); luồng chính không phụ thuộc AI.
 Điều kiện tiên quyết	Giáo viên đăng nhập và có quyền tạo giáo án.
 Luồng sự kiện chính	1. Giáo viên tải tệp hoặc dán văn bản.
 2. Hệ thống kiểm tra loại và kích thước theo nội dung tệp, trích xuất văn bản.
@@ -300,6 +300,10 @@ AC-02: Giáo viên sửa/từ chối trước khi lưu chính thức.
 AC-03: Chỉ dựa trên kết quả được phép truy cập; thiếu dữ liệu phải nói rõ.
 AC-04: Lỗi AI không làm mất kết quả đánh giá và có thể viết nhận xét thủ công.
 AC-05: Không trích ngược nội dung nhận xét thành điểm hoặc dữ liệu đầu vào của adaptive.
+AC-06: Nhận xét tổng quan mở đầu bằng một câu ghi nhận tích cực, kể cả khi kết quả ở LEVEL_1 hoặc LEVEL_2; câu mở đầu không nêu kết luận về mức độ.
+AC-07: Mọi nhận định về mức độ phải kèm bằng chứng từ hệ thống (số phiên, số ngày, chỉ số, LEVEL). Không dùng lời khen chung khi không có bằng chứng.
+AC-08: Bản nháp có từ khen mạnh mà kết quả là LEVEL_1 hoặc LEVEL_2 được đánh dấu cảnh báo; giáo viên thấy cảnh báo trước khi duyệt.
+AC-09: Định dạng nội dung trả về: một câu mở đầu tích cực, rồi các gạch đầu dòng theo thứ tự cố định: Kỳ, Bằng chứng, Kết quả theo quy tắc, Gợi ý, Cảnh báo (nếu có), dòng miễn trừ trách nhiệm. Dữ liệu đầu vào và đầu ra của AI cùng theo định dạng này.
 FR-3.3 Phát hiện dấu hiệu cần lưu ý
 Quy tắc xác định kỹ năng cần luyện thêm theo log; AI chỉ hỗ trợ diễn giải căn cứ, không tự thay ngưỡng hoặc đưa ra kết luận chẩn đoán.
 AC-01: Chỉ gắn trạng thái cần luyện thêm khi chỉ số đạt đủ điều kiện cửa sổ bằng chứng (Evidence Window 30 ngày, tối thiểu 3 phiên hợp lệ trên ít nhất 2 ngày, 2 bộ nội dung và 15 nhiệm vụ được chấm, cùng ageGroup theo mục 6.3.2) và có kết quả tổng hợp ở mức thấp: LEVEL_1 (0% ≤ ScoreCS < 40%) hoặc LEVEL_2 (40% ≤ ScoreCS < 60%).
@@ -347,7 +351,7 @@ FR-4.4 Sử dụng độc lập tại gia đình
 Phụ huynh đăng ký, nhập thông tin trẻ và chọn lộ trình theo hệ thống hoặc tự tổ chức hoạt động phù hợp với con.
 AC-01: Không bắt buộc schoolId, classId hoặc teacherId để tạo hồ sơ, chơi, xem kết quả và nhận gợi ý.
 AC-02: Phụ huynh chọn kỹ năng, sở thích và hoạt động; khi chưa có bằng chứng hệ thống dùng mức khởi tạo, hiển thị chưa đủ dữ liệu.
-AC-03: Tham gia lớp tiếp tục sử dụng cùng studentId và lịch sử; rời lớp không làm gián đoạn luồng gia đình. Chơi trò khác chỉ cập nhật đúng kỹ năng được ánh xạ.
+AC-03: Tham gia lớp tiếp tục sử dụng cùng childId và lịch sử; rời lớp không làm gián đoạn luồng gia đình. Chơi trò khác chỉ cập nhật đúng kỹ năng được ánh xạ.
 4.5. Module 5 - Kho hoạt động/trò chơi tương tác cho trẻ
 FR-5.1 Kho hoạt động/trò chơi
 Admin/Giáo viên tạo và quản lý hoạt động Nhận thức theo mẫu được hỗ trợ trong kho chung (scope = LIBRARY). Phụ huynh sử dụng kho chung được phép để luyện tập có tính chỉ số, hoặc tự tạo trò chơi không dùng AI lưu hành nội bộ trong Kho trò chơi gia đình (scope = FAMILY, không tính điểm chỉ số theo FR-5.5).
@@ -365,7 +369,7 @@ FR-5.3 Giao hoạt động cho trẻ
 Giáo viên chọn hoạt động từ kho, gắn vào các khối giáo án và giao cho lớp/nhóm/trẻ. Phụ huynh có thể mở hoạt động gia đình cho trẻ thuộc quyền. Hệ thống lưu mục tiêu, thời lượng khuyến nghị, thời hạn, số lượt tối đa khi có và giới hạn độ khó/hỗ trợ.
 AC-01: Hoạt động đã duyệt được giao đúng lớp/trẻ thuộc quyền và đúng nhóm tuổi; mỗi trẻ nhận cấu hình riêng theo độ khó mục tiêu ADAPT-1 (BR-18, BR-19) trong giới hạn các hoạt động được giao dù dùng chung giáo án. Lượt giao lưu phiên bản giáo án cùng bản chụp khối, hoạt động và giới hạn tại thời điểm phát hành. Thời lượng khuyến nghị được phân biệt với hạn mở và giới hạn lượt.
 AC-02: Mỗi lần chơi mới tạo sessionId mới và log theo FR-3.6.
-AC-03: Sai tuổi, ngoài phạm vi quyền hoặc chưa duyệt bị từ chối; không tạo bản giao một phần khi kiểm tra thất bại. Riêng lượt giao theo năng lực: trẻ chưa có phiên bản phù hợp được liệt kê trước khi giao và không nhận hoạt động đó, các trẻ khác vẫn được giao; nếu không trẻ nào có phiên bản thì từ chối cả lượt giao. Phụ huynh tự chọn hoạt động tại nhà tạo ActivityAssignment riêng có source GUARDIAN hoặc SYSTEM, không bắt buộc classId hay lessonPlanId; một PlaySession luôn tham chiếu lượt giao đã được ghi nhận.
+AC-03: Sai tuổi, ngoài phạm vi quyền hoặc chưa duyệt bị từ chối; không tạo bản giao một phần khi kiểm tra cấu hình chung thất bại (riêng lượt giao theo năng lực xử lý từng trẻ như câu sau). Riêng lượt giao theo năng lực: trẻ chưa có phiên bản phù hợp được liệt kê trước khi giao và không nhận hoạt động đó, các trẻ khác vẫn được giao; nếu không trẻ nào có phiên bản thì từ chối cả lượt giao. Phụ huynh tự chọn hoạt động tại nhà tạo ActivityAssignment riêng có source GUARDIAN, không bắt buộc classId hay lessonPlanId; một PlaySession luôn tham chiếu lượt giao đã được ghi nhận.
 AC-04: Hoạt động được phép tiếp tục tại nhà xuất hiện qua thông báo trong web trong ≤5 phút sau phát hành. Chọn trò khác tạo lượt gia đình riêng; chỉ tính cho bài giáo viên giao khi thỏa chính sách tương đương đã xác định.
 FR-5.4 Xem dashboard hoạt động của trẻ
 Giáo viên và phụ huynh xem tổng quan trong phạm vi được phép: lượt đã làm/chưa làm, kết quả từng câu, thử lại, gợi ý, thời gian tương tác và trạng thái hoàn thành/bỏ dở.
@@ -405,7 +409,7 @@ Giao diện đơn giản, trực quan, ưu tiên thao tác nút bấm/biểu tư
 Dễ bổ sung tiêu chí, độ tuổi, chủ đề và biến thể nội dung trong mẫu đã có qua cấu hình. Cơ chế chơi mới cần triển khai renderer và kiểm thử. Dữ liệu các lĩnh vực được tổ chức để mở rộng sau TLCN. Nội dung AI hợp lệ được lưu và tái sử dụng theo quyền; có hạn mức lượt gọi và không gọi LLM cho từng sự kiện tương tác.
 5.4. Ràng buộc pháp lý và đạo đức khi dùng AI với dữ liệu trẻ em
 Chỉ thu thập dữ liệu cần thiết; người chăm sóc xác nhận phạm vi chia sẻ khi liên kết lớp. Liên kết mời không chứa mật khẩu hoặc định danh trực tiếp của trẻ, có thời hạn, giới hạn lượt và khả năng thu hồi; không cấp quyền truy cập chỉ bằng việc mở liên kết.
-AI không đưa ra kết luận chẩn đoán hoặc xếp loại trẻ mang tính định kiến (BR-09). Chỉ số từ log là ước lượng theo nhiệm vụ Nhận thức; nhận xét chuyên môn của giáo viên được lưu riêng và không bị thay thế bởi nội dung AI chưa duyệt.
+AI không đưa ra kết luận chẩn đoán hoặc xếp loại trẻ mang tính định kiến (BR-09 và mục 3.3). Chỉ số từ log là ước lượng theo nhiệm vụ Nhận thức; nhận xét chuyên môn của giáo viên được lưu riêng và không bị thay thế bởi nội dung AI chưa duyệt.
 Công bố rõ giới hạn của AI (độ chính xác, khả năng sai lệch) trong báo cáo đồ án.
 6. CƠ CHẾ ĐÁNH GIÁ PHÁT TRIỂN NHẬN THỨC (3-6 TUỔI) VÀ KIẾN TRÚC AI HỖ TRỢ CÁ NHÂN HÓA
 Ghi chú phạm vi kỹ thuật: Chương này đặc tả chi tiết cơ chế tính kết quả định lượng qua trò chơi cho trẻ mẫu giáo 3-6 tuổi (phân tầng 3-4 tuổi, 4-5 tuổi, 5-6 tuổi), nguyên tắc tổng hợp hồ sơ và kiến trúc AI (Assessment Engine + Hybrid RAG + LLM) hỗ trợ cá nhân hóa. Các trọng số, ngưỡng LEVEL và điều kiện đủ bằng chứng là cấu hình thử nghiệm của hệ thống, phục vụ theo dõi tiến trình và gợi ý hoạt động, chưa phải thang đo chẩn đoán y khoa hay tâm lý được Bộ GD&ĐT công nhận.
@@ -413,6 +417,7 @@ Ghi chú phạm vi kỹ thuật: Chương này đặc tả chi tiết cơ chế 
 Hệ thống tự động đánh giá kết quả trẻ từ 3-6 tuổi thể hiện trong các trò chơi nhận thức. Để bảo đảm tính chuẩn xác về sư phạm và pháp lý cho toàn bộ lứa tuổi mẫu giáo (thay vì áp đặt trực tiếp bộ chỉ số của trẻ 5 tuổi cho trẻ 3-4 tuổi), hệ thống chuẩn hóa khung đánh giá theo nguyên tắc trục năng lực thống nhất - phân tầng yêu cầu theo nhóm tuổi (ageGroup: '3-4', '4-5', '5-6'):
     • Mốc chuẩn đầu ra bậc 5-6 tuổi (ageGroup = '5-6'): Sử dụng hệ thống mã Chuẩn 15-18 và Chỉ số 42-54 tại Mục IV - Lĩnh vực Nhận thức của Bộ chuẩn phát triển trẻ em 5 tuổi (Quyết định số 4222/QĐ-BGDĐT ngày 27/12/2024).
     • Mức yêu cầu bậc 3-4 tuổi và 4-5 tuổi (ageGroup = '3-4', '4-5'): Giữ nguyên trục mã Chuẩn 15-18 và Chỉ số 42-54 làm định danh kỹ thuật xuyên suốt, đồng thời hạ bậc yêu cầu và phạm vi chỉ số tương ứng với Kết quả mong đợi lĩnh vực Phát triển nhận thức trong Chương trình Giáo dục mầm non (Văn bản hợp nhất số 01/VBHN-BGDĐT ngày 13/04/2021).
+Phạm vi chấm được chốt như sau: Chuẩn 18 (Tiếp cận công nghệ số, CS 53–54) là nội dung về công nghệ nên không thuộc phạm vi chấm của hệ thống trong TLCN; không tạo SkillState, không tạo nhận xét định lượng và không tính vào ScoreCDP. CS 50 (scopeVersion cognitive-games-v3) cũng nằm ngoài phạm vi chấm tự động và do giáo viên nhận xét. Các mục dưới đây mô tả khung chuẩn đầy đủ để đối chiếu, còn phạm vi chấm là phần đã nêu ở đây.
 Giải thích ký hiệu cấu trúc đánh giá (Chuẩn, CS và hệ số k):
     • Chuẩn (ánh xạ thực thể Skill): Là nhóm năng lực lớn thuộc lĩnh vực Phát triển nhận thức (gồm Chuẩn 15: Số, đếm, đo lường; Chuẩn 16: Hình dạng, quy tắc, không gian và thời gian; Chuẩn 17: Khám phá khoa học; Chuẩn 18: Tiếp cận công nghệ số).
     •  CS - Chỉ số (ánh xạ thực thể AssessmentCriterion): Là từ viết tắt của “Chỉ số”, biểu thị từng tiêu chí/hành vi cụ thể, đo lường được nằm trong mỗi Chuẩn (đánh số từ CS 42 đến CS 54 theo Quyết định 4222/QĐ-BGDĐT). Mỗi trò chơi sẽ gắn với một hoặc nhiều Chỉ số (CS) cụ thể.
@@ -570,6 +575,7 @@ Truy vết	Kết quả lưu ageGroup, ruleVersion, scopeVersion và tham chiếu
 Bảo vệ trẻ em	Không gửi thông tin định danh trực tiếp không cần thiết cho LLM (tuân thủ BR-08); kiểm tra quyền trước khi xây dựng gói bằng chứng.
 Không phụ thuộc AI	Dịch vụ AI lỗi/timeout không làm mất điểm hoặc LEVEL; Summary định lượng do Assessment Engine tạo vẫn hiển thị độc lập.
 Kiểm soát nội dung	Chỉ đề xuất hoạt động tồn tại, đã duyệt và phù hợp độ tuổi (3-4, 4-5, 5-6)/quyền; nhận xét chuyên môn mang tên giáo viên cần giáo viên xem xét trước phát hành.
+Kiểm soát giọng văn	Mỗi thay đổi mẫu câu hoặc promptVersion phải qua bộ test đối chiếu: nhận xét không mâu thuẫn với LEVEL đã tính (AC-06 đến AC-08 của FR-3.2).
 Kiểm thử RAG	Đo mức liên quan tài liệu truy xuất, độ bám bằng chứng của Summary, tính hợp lệ của activityVersionId được đề xuất và độ trễ/chi phí lời gọi AI.
 6.7. Kết luận thiết kế cơ chế đánh giá và kiến trúc AI
 Hệ thống sử dụng một chuỗi đánh giá định lượng phân tầng theo 3 nhóm tuổi mẫu giáo (3-4, 4-5, 5-6 tuổi), có thể kiểm thử và truy vết: SessionPerformance cung cấp số liệu gắn ageGroup; CriterionEvaluation phản ánh một lần chơi; CriterionState tổng hợp nhiều phiên cùng bậc yêu cầu; SkillState tổng hợp những chỉ số thuộc phạm vi độ tuổi; ChildDevelopmentProfile trình bày kết quả và lịch sử. Các cấp trong phạm vi đánh giá đều trả LEVEL, với LEVEL_0 khi thiếu bằng chứng hợp lệ.
@@ -587,15 +593,15 @@ STT	Tên thực thể	Các thuộc tính	Ý nghĩa
 6	SchoolYear	schoolYearId: String; name: String	Đại diện cho năm học, dùng để phân loại và tổ chức các lớp học theo từng giai đoạn giáo dục.
 7	AgeGroup	ageGroupId: String; name: String	Đại diện cho nhóm độ tuổi của trẻ mầm non, hỗ trợ phân loại lớp học và xác định hoạt động phù hợp với lứa tuổi.
 8	LessonPlan	lessonPlanId: String; title: String; objectives: String	Đại diện cho giáo án giảng dạy, chứa chủ đề và mục tiêu giáo dục nhằm hỗ trợ giáo viên tổ chức các hoạt động học tập.
-9	Activity	activityId: String; name: String; description: String; ageGroup: AgeGroup; versions: List<ActivityVersion>	Đại diện cho một hoạt động giáo dục dưới hình thức trò chơi, chứa thông tin tổng quan và quản lý các phiên bản trò chơi thuộc hoạt động đó.
+9	Activity	activityId: String; name: String; description: String; versions: List<ActivityVersion>	Danh mục cố định, mỗi loại trò một Activity; đại diện cho một hoạt động giáo dục dưới hình thức trò chơi, chứa thông tin tổng quan và quản lý các phiên bản trò chơi thuộc hoạt động đó.
 10	ActivityVersion	versionId: String; versionNumber: Integer; instruction: String; difficulty: ENUM; content: GameContent; completionRule: ENUM	Đại diện cho một phiên bản cụ thể của hoạt động, xác định nội dung trò chơi, hướng dẫn, mức độ khó và điều kiện hoàn thành.
-11	ActivityAssignment	assignId: String; title: String; deadline: Date; activities: List<ActivityVersion>	Đại diện cho đợt giao hoạt động do giáo viên tạo, bao gồm danh sách các phiên bản trò chơi được giao và thời hạn hoàn thành.
-12	ActivityRecipient	activityRecipientId: String; completionStatus: ENUM	Đại diện cho việc một trẻ được nhận hoạt động đã giao, dùng để theo dõi trạng thái hoàn thành của trẻ đối với hoạt động đó.
+11	ActivityAssignment	assignId: String; assignmentType: ENUM(FIXED, ADAPTIVE); opensAt: DateTime; dueAt: DateTime; activities: List<ActivityVersion> (FIXED) hoặc List<Activity> (ADAPTIVE)	Đại diện cho đợt giao hoạt động do giáo viên tạo, bao gồm danh sách các phiên bản trò chơi được giao và thời hạn hoàn thành.
+12	ActivityRecipient	activityRecipientId: String; versionId: String (chốt lúc giao với ADAPTIVE)	Đại diện cho việc một trẻ được nhận hoạt động đã giao, trạng thái hoàn thành không lưu mà tính từ PlaySession COMPLETED của đúng bài giao.
 13	PlaySession	sessionId: String; interactions: List<InteractionEvent>; performance: SessionPerformance	Đại diện cho một lượt chơi của trẻ đối với một phiên bản hoạt động, lưu trữ các tương tác và kết quả thực hiện để phục vụ đánh giá.
 14	InteractionEvent	eventId: String; eventType: EventType; actionData: ActionData	Đại diện cho một sự kiện tương tác phát sinh trong quá trình trẻ chơi, chẳng hạn như nhấp chuột, kéo thả hoặc lựa chọn đối tượng, nhằm cung cấp dữ liệu làm bằng chứng đánh giá.
-15	SessionPerformance	playSessionId: String; ageGroup: AgeGroup; attemptCount: Integer; correctCount: Integer; incorrectCount: Integer; firstAttemptCorrectCount: Integer; retryCorrectCount: Integer; hintCount: Integer; finalizedScoredItems: Integer; completionDuration: Time	Tổng hợp kết quả thực hiện của trẻ trong một lượt chơi, bao gồm số lần thử, số lần đúng, sai, số lần đúng ngay lần đầu, số lần sử dụng gợi ý và thời gian hoàn thành.
-16	CriterionEvaluation	criterionEvaluationId: String; criterionCode: String; ageGroup: AgeGroup; score: Float; level: ENUM(LEVEL_0..4); ruleVersion: String; summary: String	Đại diện cho kết quả đánh giá một tiêu chí cụ thể dựa trên bằng chứng thu thập từ lượt chơi, bao gồm mức độ đạt được và phần nhận xét kết quả.
-17	CriterionState	criterionStateId: String; criterionCode: String; ageGroup: AgeGroup; score: Float; level: ENUM(LEVEL_0..4); evidenceCount: Integer; ruleVersion: String; summary: String	Đại diện cho trạng thái năng lực hiện tại của trẻ đối với một tiêu chí đánh giá, được tổng hợp và cập nhật dựa trên các kết quả đánh giá qua nhiều lượt chơi.
+15	SessionPerformance	playSessionId: String; totalItemCount: Integer; finalizedItemCount: Integer; attemptCount: Integer; hintCount: Integer; completionDuration: Time; criterionResults: Map<String, CriterionPerformance>	Tổng hợp kết quả thực hiện của trẻ trong một lượt chơi: tổng nhiệm vụ, số nhiệm vụ đã kết thúc, số lần thử, số gợi ý, thời gian tương tác và số liệu theo từng chỉ số (N, F, R, H), chi tiết tại mục 6.2.1.
+16	CriterionEvaluation	criterionEvaluationId: String; criterionCode: String; ageGroup: AgeGroup; score: Float; level: ENUM(LEVEL_0..4); ruleVersion: String; scopeVersion: String; summary: String	Đại diện cho kết quả đánh giá một tiêu chí cụ thể dựa trên bằng chứng thu thập từ lượt chơi, bao gồm mức độ đạt được và phần nhận xét kết quả.
+17	CriterionState	criterionStateId: String; criterionCode: String; ageGroup: AgeGroup; score: Float; level: ENUM(LEVEL_0..4); evidenceCount: Integer; ruleVersion: String; scopeVersion: String; summary: String	Đại diện cho trạng thái năng lực hiện tại của trẻ đối với một tiêu chí đánh giá, được tổng hợp và cập nhật dựa trên các kết quả đánh giá qua nhiều lượt chơi.
 18	SkillState	skillStateId: String; skillCode: String; ageGroup: AgeGroup; score: Float; level: ENUM(LEVEL_0..4); scopeVersion: String; summary: String	Đại diện cho trạng thái phát triển của trẻ đối với một kỹ năng hoặc chuẩn phát triển, được tổng hợp từ trạng thái của các tiêu chí đánh giá liên quan.
 19	Skill	skillCode: String; name: String; description: String; criterions: List<AssessmentCriterion>	Đại diện cho một kỹ năng hoặc chuẩn phát triển cần đạt của trẻ trong lĩnh vực nhận thức, bao gồm các tiêu chí cụ thể dùng để đánh giá mức độ phát triển.
 20	AssessmentCriterion	criterionCode: String; ageGroup: AgeGroup; levelExpectation: String; isAutoScored: Boolean; description: String	Đại diện cho một tiêu chí hoặc chỉ số đánh giá cụ thể thuộc một kỹ năng, làm căn cứ xác định mức độ đạt được của trẻ thông qua các hoạt động giáo dục.

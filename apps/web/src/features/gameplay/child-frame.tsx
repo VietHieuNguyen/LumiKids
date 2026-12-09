@@ -5,35 +5,26 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { LumiLogo, LumiWordmark } from "@/components/lumi-logo";
 
-/** Valley sky, clouds and hills behind the children's screens (decorative only). */
+/** Clay valley backdrop (standard scene image), decorative only. */
 function Valley() {
-  return (
-    <div className="ck-sky" aria-hidden="true">
-      <div className="ck-sun" />
-      <div className="ck-cloud" />
-      <div className="ck-cloud" />
-      <svg className="ck-hills" viewBox="0 0 1440 260" preserveAspectRatio="none">
-        <path d="M0 150C160 90 300 80 470 120s300 70 470 20 330-90 500-40v150H0Z" fill="#cfe9d4" />
-        <path d="M0 200c190-50 360-60 560-20s360 40 560 0 240-30 320-20v100H0Z" fill="#a9d7b4" />
-        <path d="M0 236c240-30 470-28 720-6s480 16 720-4v34H0Z" fill="#88c497" />
-      </svg>
-    </div>
-  );
+  return <div className="ck-sky" aria-hidden="true" />;
 }
 
 export function ChildFrame({
   childName,
   logout,
   children,
+  className,
 }: {
   childName?: string;
   logout?: () => Promise<void>;
   children: ReactNode;
+  className?: string;
 }) {
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
   return (
-    <div className="ck">
+    <div className={`ck${className ? ` ${className}` : ""}`}>
       <Valley />
       <header className="ck-top">
         <span className="ck-brand">
