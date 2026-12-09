@@ -10,6 +10,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .config import Settings, get_settings
 from .contracts import GenerationRequest
+from .assessment_draft import DraftRequest, generate_draft
 from .gateway import AiFailure, ModelMetadata, generate
 
 logger = logging.getLogger('uvicorn.error')
@@ -107,3 +108,28 @@ async def generate_game(request: GenerationRequest, settings: Annotated[Settings
     finally:
         logger.info('requestId=%s gameType=%s durationMs=%d status=%s attempt=%d', request.request_id,
                     request.game_type, (time.monotonic() - started) * 1000, status, request.attempt)
+
+
+@app.post('/v1/assessment-drafts')
+async def draft_assessment(request: DraftRequest, settings: Annotated[Settings, Depends(authorize)]) -> dict:
+    started = time.monotonic()
+    status = 'OK'
+    usage: dict = {}
+    model_metadata: ModelMetadata = {}
+    try:
+        result = await generate_draft(request, settings, usage, model_metadata)
+        return {'requestId': str(request.request_id), 'draft': result, 'usage': usage or None, **model_metadata}
+    except AiFailure as error:
+        status = error.code
+        error.usage = usage or None
+        error.model_metadata = model_metadata
+        raise
+    except Exception:
+        status = 'AI_PROVIDER_ERROR'
+        failure = AiFailure('AI_PROVIDER_ERROR')
+        failure.usage = usage or None
+        failure.model_metadata = model_metadata
+        raise failure from None
+    finally:
+        logger.info('requestId=%s kind=assessment-draft durationMs=%d status=%s attempt=%d', request.request_id,
+                    (time.monotonic() - started) * 1000, status, request.attempt)
