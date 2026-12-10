@@ -11,6 +11,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import {
   CurrentUser,
   Permissions,
@@ -87,6 +88,7 @@ export class GameAssetController {
 
   @Get(':id/url')
   @Permissions('READ_GAME_ASSETS')
+  @Throttle({ private: { limit: 600, ttl: 60_000 } })
   url(@CurrentUser() user: Principal, @Param('id', ParseUUIDPipe) id: string) {
     return this.assets.readUrl(user, id);
   }

@@ -86,7 +86,10 @@ export class GameLibraryController {
   @Get(':versionId/assets/:assetId/read-url')
   @Permissions('READ_GAMES')
   @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 180, ttl: 60000 } })
+  @Throttle({
+    default: { limit: 600, ttl: 60_000 },
+    private: { limit: 600, ttl: 60_000 },
+  })
   readUrl(
     @CurrentUser() user: Principal,
     @Param('versionId', ParseUUIDPipe) versionId: string,

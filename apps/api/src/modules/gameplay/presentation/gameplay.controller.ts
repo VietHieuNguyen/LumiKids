@@ -80,7 +80,10 @@ export class GameplayController {
   @Get('games/:versionId/assets/:assetId/read-url')
   @Permissions('PLAY_GAMES')
   @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 180, ttl: 60000 } })
+  @Throttle({
+    default: { limit: 600, ttl: 60_000 },
+    private: { limit: 600, ttl: 60_000 },
+  })
   readUrl(
     @CurrentChild() child: ChildPrincipal,
     @Param('versionId', ParseUUIDPipe) versionId: string,
@@ -111,7 +114,10 @@ export class GameplayController {
   @HttpCode(200)
   @Permissions('SUBMIT_OWN_INTERACTIONS')
   @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 240, ttl: 60000 } })
+  @Throttle({
+    default: { limit: 240, ttl: 60_000 },
+    private: { limit: 240, ttl: 60_000 },
+  })
   submit(
     @CurrentChild() child: ChildPrincipal,
     @Param('sessionId', ParseUUIDPipe) sessionId: string,
