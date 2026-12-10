@@ -7,6 +7,8 @@ const assessmentSelect = {
   childId: true,
   classId: true,
   authorId: true,
+  scope: true,
+  skillCode: true,
   criterionCode: true,
   periodStart: true,
   periodEnd: true,
@@ -24,7 +26,9 @@ export type AssessmentRow = Prisma.TeacherAssessmentGetPayload<{
 }>;
 
 export interface AssessmentSnapshot {
-  criterionCode: string;
+  scope?: 'CRITERION' | 'SKILL' | 'OVERALL';
+  skillCode?: string | null;
+  criterionCode: string | null;
   periodStart: Date;
   periodEnd: Date;
   content: string;
@@ -75,12 +79,28 @@ export class TeacherAssessmentsRepository {
     childId: string;
     classId: string;
     authorId: string;
-    criterionCode: string;
+    scope?: 'CRITERION' | 'SKILL' | 'OVERALL';
+    skillCode?: string | null;
+    criterionCode?: string | null;
     periodStart: Date;
     periodEnd: Date;
     content: string;
   }) {
-    return this.prisma.teacherAssessment.create({ data, select: assessmentSelect });
+    const scope = data.scope ?? (data.criterionCode ? 'CRITERION' : data.skillCode ? 'SKILL' : 'OVERALL');
+    return this.prisma.teacherAssessment.create({
+      data: {
+        childId: data.childId,
+        classId: data.classId,
+        authorId: data.authorId,
+        scope,
+        skillCode: scope === 'SKILL' ? (data.skillCode ?? null) : null,
+        criterionCode: scope === 'CRITERION' ? (data.criterionCode ?? null) : null,
+        periodStart: data.periodStart,
+        periodEnd: data.periodEnd,
+        content: data.content,
+      },
+      select: assessmentSelect,
+    });
   }
 
   /** Saves the edit and the replaced values together, so a revision never exists without its change. */
@@ -98,6 +118,8 @@ export class TeacherAssessmentsRepository {
           changedBy: revision.changedBy,
           reason: revision.reason,
           previous: {
+            scope: revision.previous.scope ?? (revision.previous.criterionCode ? 'CRITERION' : revision.previous.skillCode ? 'SKILL' : 'OVERALL'),
+            skillCode: revision.previous.skillCode ?? null,
             criterionCode: revision.previous.criterionCode,
             periodStart: revision.previous.periodStart.toISOString().slice(0, 10),
             periodEnd: revision.previous.periodEnd.toISOString().slice(0, 10),

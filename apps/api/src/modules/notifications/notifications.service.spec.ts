@@ -139,6 +139,33 @@ describe('NotificationsService', () => {
     expect(rows[0].body).toContain('Lớp Lá 1');
     expect(rows[0].body).toContain('11/11–10/12');
     expect(rows[0].body).toContain('Bé tham gia tích cực');
+
+    await service.notifyTeacherAssessmentPublished({
+      assessmentId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+      childId,
+      classId,
+      authorName: 'Lê Thị Nguyệt',
+      scope: 'SKILL',
+      skillCode: '15',
+      periodStart: '2026-11-11',
+      periodEnd: '2026-12-10',
+      content: 'Bé hoàn thành tốt Chuẩn 15.',
+    });
+    const skillRows = repository.createManyIgnoreDuplicates.mock.calls[1][0];
+    expect(skillRows[0].title).toContain('Nhận xét mới: Chuẩn 15');
+
+    await service.notifyTeacherAssessmentPublished({
+      assessmentId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3',
+      childId,
+      classId,
+      authorName: 'Lê Thị Nguyệt',
+      scope: 'OVERALL',
+      periodStart: '2026-11-11',
+      periodEnd: '2026-12-10',
+      content: 'Bé rất tiến bộ trong tháng này.',
+    });
+    const overallRows = repository.createManyIgnoreDuplicates.mock.calls[2][0];
+    expect(overallRows[0].title).toBe('Nhận xét tổng quan mới');
   });
 
   it('lists notifications with unsealed childName and unread count for the signed-in guardian', async () => {

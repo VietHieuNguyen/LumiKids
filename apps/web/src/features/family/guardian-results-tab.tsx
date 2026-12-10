@@ -1,7 +1,8 @@
 "use client";
-import { useEffect } from "react";
-import { assessmentCriterionLabels } from "@lumikids/shared";
+import { useEffect, useMemo } from "react";
+import { formatAssessmentTarget } from "@lumikids/shared";
 import type { PlayHistoryPage, TeacherAssessment } from "@lumikids/shared";
+import { AssessmentNoteBody, SCOPE_META, sortAssessments } from "../classrooms/assessment-note-body";
 import { ErrorBanner } from "../classrooms/classroom-shell";
 import { formatDate, formatDateOnly } from "../classrooms/format";
 import { PlayHistoryFilterBar } from "../classrooms/play-history-filter-bar";
@@ -56,11 +57,13 @@ export function GuardianResultsTab({
   filters: PlayHistoryFilters;
   onFilters: (next: PlayHistoryFilters) => void;
 }) {
+  const orderedNotes = useMemo(() => (notes ? sortAssessments(notes) : []), [notes]);
+
   useEffect(() => {
-    if (!highlightNoteId || !notes?.some((note) => note.assessmentId === highlightNoteId)) return;
+    if (!highlightNoteId || !orderedNotes.some((note) => note.assessmentId === highlightNoteId)) return;
     const element = document.getElementById(`teacher-note-${highlightNoteId}`);
     element?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [highlightNoteId, notes]);
+  }, [highlightNoteId, orderedNotes]);
   return (
     <div className="space-y-6">
       <AssessmentProfilePanel
@@ -80,40 +83,50 @@ export function GuardianResultsTab({
         loadTrend={(signal) => family.assessmentTrend(childId, signal)}
       />
 
-      <section className="space-y-3 rounded-2xl border border-line bg-paper p-4 sm:p-5" aria-label="Nhận xét của giáo viên">
-        <h3 className="text-base font-bold text-ink">Nhận xét của giáo viên</h3>
+      <section className="space-y-3.5 rounded-2xl border border-line bg-paper p-4 sm:p-5" aria-label="Nhận xét của giáo viên">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-bold text-ink">Nhận xét của giáo viên</h3>
+          {orderedNotes.length > 0 && (
+            <span className="text-xs text-ink-soft">{orderedNotes.length} nhận xét</span>
+          )}
+        </div>
         {notesError && <ErrorBanner message={notesError} onRetry={onRetryNotes} />}
         {notesLoading && !notes && <p role="status" className="text-sm text-ink-soft">Đang tải…</p>}
-        {notes && notes.length === 0 && <p className="text-sm text-ink-soft">Chưa có nhận xét nào.</p>}
-        {notes && notes.length > 0 && (
-          <ul className="divide-y divide-line">
-            {notes.map((note) => {
+        {notes && orderedNotes.length === 0 && <p className="text-sm text-ink-soft">Chưa có nhận xét nào.</p>}
+        {orderedNotes.length > 0 && (
+          <ul className="space-y-3">
+            {orderedNotes.map((note) => {
               const highlighted = highlightNoteId === note.assessmentId;
+              const target = formatAssessmentTarget(note);
+              const style = SCOPE_META[note.scope];
               return (
                 <li
                   key={note.assessmentId}
                   id={`teacher-note-${note.assessmentId}`}
                   className={
                     highlighted
-                      ? "my-1 rounded-xl bg-leaf-soft/45 px-3.5 py-3 ring-1 ring-leaf/35"
-                      : "py-3 first:pt-0 last:pb-0"
+                      ? "rounded-2xl border border-leaf bg-leaf-soft/45 p-4 ring-2 ring-leaf/30 transition"
+                      : `rounded-2xl border p-4 transition ${style.cardClass}`
                   }
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-leaf">
-                      Chỉ số {note.criterionCode} · {assessmentCriterionLabels[note.criterionCode]}
-                    </p>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${style.badgeClass}`}>
+                        {target.badge}
+                      </span>
+                      <p className="text-sm font-bold text-ink">{target.title}</p>
+                    </div>
                     {highlighted && (
-                      <span className="rounded-full bg-leaf px-2 py-0.5 text-[10px] font-bold text-white">
+                      <span className="rounded-full bg-leaf px-2.5 py-0.5 text-[10px] font-bold text-white">
                         Từ thông báo
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 text-[11px] text-ink-soft">
-                    {formatDateOnly(note.periodStart)} – {formatDateOnly(note.periodEnd)} · {note.authorName}
-                    {note.publishedAt ? ` · ${formatDate(note.publishedAt)}` : ""}
+                  <p className="mt-1 text-[11px] text-ink-soft">
+                    Kỳ {formatDateOnly(note.periodStart)} – {formatDateOnly(note.periodEnd)} · {note.authorName}
+                    {note.publishedAt ? ` · Phát hành ${formatDate(note.publishedAt)}` : ""}
                   </p>
-                  <p className="mt-2 whitespace-pre-line text-sm leading-6 text-ink">{note.content}</p>
+                  <AssessmentNoteBody content={note.content} />
                 </li>
               );
             })}

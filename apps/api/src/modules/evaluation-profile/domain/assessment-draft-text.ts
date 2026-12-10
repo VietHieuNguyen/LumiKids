@@ -125,3 +125,185 @@ export function buildDraftFromFields(evidence: DraftEvidence, fields: DraftField
 export function buildDraftContent(evidence: DraftEvidence): string {
   return buildDraftFromFields(evidence, templateFields(evidence.level));
 }
+
+export interface CriterionBrief {
+  criterionCode: string;
+  level: DraftEvidence['level'];
+  scoreCS: number | null;
+}
+
+export interface SkillDraftInput {
+  skillCode: string;
+  skillLabel: string;
+  level: DraftEvidence['level'];
+  scoreSS: number | null;
+  periodStart: string;
+  periodEnd: string;
+  sufficient: CriterionBrief[];
+  missingCodes: string[];
+  classroomOnlyCodes: string[];
+  totalSessions: number;
+  maxDays: number;
+  totalTasks: number;
+  trend: DraftTrend;
+}
+
+export interface OverallSkillBrief {
+  skillCode: string;
+  skillLabel: string;
+  level: DraftEvidence['level'];
+  scoreSS: number | null;
+  sufficientCount: number;
+  totalInScope: number;
+  missingCodes: string[];
+}
+
+export interface OverallDraftInput {
+  ageGroup: string;
+  level: DraftEvidence['level'];
+  scoreCDP: number | null;
+  periodStart: string;
+  periodEnd: string;
+  skills: OverallSkillBrief[];
+  totalSessions: number;
+  maxDays: number;
+  totalTasks: number;
+  trend: DraftTrend;
+}
+
+const SHORT_LEVEL: Record<DraftEvidence['level'], string> = {
+  LEVEL_0: 'Chưa đủ dữ liệu',
+  LEVEL_1: 'Mức 1',
+  LEVEL_2: 'Mức 2',
+  LEVEL_3: 'Mức 3',
+  LEVEL_4: 'Mức 4',
+};
+
+const SKILL_OPENER: Record<DraftEvidence['level'], string> = {
+  LEVEL_0: 'Chuẩn này hiện chưa có đủ bằng chứng trò chơi để kết luận mức chung.',
+  LEVEL_1: 'Bé đã tham gia các hoạt động thuộc chuẩn này và cần thêm thời gian luyện tập.',
+  LEVEL_2: 'Bé đang dần hình thành các kỹ năng thuộc chuẩn này qua các trò chơi gần đây.',
+  LEVEL_3: 'Bé đạt yêu cầu cơ bản ở các chỉ số đã có dữ liệu trong chuẩn này.',
+  LEVEL_4: 'Bé thực hiện tốt các chỉ số thuộc chuẩn này trong kỳ đánh giá.',
+};
+
+const OVERALL_OPENER: Record<DraftEvidence['level'], string> = {
+  LEVEL_0: 'Hồ sơ nhận thức của bé trong kỳ này vẫn còn một số chỉ số chưa đủ bằng chứng để xếp mức tổng.',
+  LEVEL_1: 'Bé đã bước đầu làm quen với các hoạt động nhận thức và cần được đồng hành thêm ở mức cơ bản.',
+  LEVEL_2: 'Bé tham gia đều các hoạt động nhận thức và đang từng bước tiến bộ qua từng chuẩn.',
+  LEVEL_3: 'Bé đạt mức cơ bản ổn định trên các chuẩn nhận thức qua trò chơi trong kỳ này.',
+  LEVEL_4: 'Bé thể hiện khả năng nhận thức tốt và tự tin ở các chuẩn đã được đánh giá trong kỳ này.',
+};
+
+function formatScoreVi(score: number | null): string {
+  return score === null ? '' : `${score.toFixed(1).replace('.', ',')}%`;
+}
+
+export function buildSkillDraftContent(
+  input: SkillDraftInput,
+  fields?: DraftFields,
+): string {
+  const opener = fields?.opener ?? SKILL_OPENER[input.level];
+  const hint =
+    fields?.hint ??
+    (input.missingCodes.length > 0
+      ? `Gợi ý: giao thêm trò chơi thuộc ${input.missingCodes.map((c) => `CS ${c}`).join(', ')} để hoàn thiện đánh giá chuẩn này.`
+      : LEVEL_HINT[input.level]);
+  const totalInScope = input.sufficient.length + input.missingCodes.length;
+  const scoreText = input.scoreSS === null ? '' : ` (${formatScoreVi(input.scoreSS)})`;
+  const bullets: string[] = [
+    `Kỳ: ${formatDayVi(input.periodStart)} đến ${formatDayVi(input.periodEnd)}, Chuẩn ${input.skillCode} · ${input.skillLabel}.`,
+  ];
+
+  if (input.sufficient.length > 0) {
+    const summaryLevel =
+      input.level !== 'LEVEL_0'
+        ? `${LEVEL_TEXT[input.level]}${scoreText}`
+        : `đã có ${input.sufficient.length}/${totalInScope} chỉ số đủ bằng chứng (chưa đủ để xếp mức chung của chuẩn)`;
+    bullets.push(`Tổng hợp chuẩn: ${summaryLevel}.`);
+    const parts = input.sufficient.map(
+      (item) => `CS ${item.criterionCode} (${SHORT_LEVEL[item.level]}${item.scoreCS !== null ? ` · ${formatScoreVi(item.scoreCS)}` : ''})`,
+    );
+    bullets.push(`Chỉ số đã đủ dữ liệu: ${parts.join('; ')}.`);
+  } else {
+    bullets.push(`Tổng hợp chuẩn: chưa có chỉ số nào đạt đủ bằng chứng trò chơi trong kỳ này.`);
+  }
+
+  if (input.missingCodes.length > 0) {
+    bullets.push(
+      `Chỉ số còn thiếu bằng chứng: ${input.missingCodes.map((c) => `CS ${c}`).join(', ')} (cần thêm lượt chơi hợp lệ trong kỳ).`,
+    );
+  }
+  if (input.classroomOnlyCodes.length > 0) {
+    bullets.push(
+      `Quan sát trực tiếp tại lớp: ${input.classroomOnlyCodes.map((c) => `CS ${c}`).join(', ')} không chấm tự động qua trò chơi; giáo viên bổ sung nhận xét thực tế.`,
+    );
+  }
+  if (input.totalSessions > 0) {
+    bullets.push(
+      `Bằng chứng: ${input.totalSessions} lượt chơi hợp lệ trên ${input.maxDays} ngày, ${input.totalTasks} nhiệm vụ được chấm.`,
+    );
+  }
+  if (input.scoreSS !== null) {
+    bullets.push(trendBullet(input.trend, input.scoreSS));
+  }
+  bullets.push(hint);
+  const praise = findStrongPraise(bullets.join(' '), input.level);
+  if (praise.length > 0) {
+    bullets.push(`Cảnh báo: có từ khen mạnh (${praise.join(', ')}) trong khi kết quả chưa đạt mức 3; giáo viên cần xem lại.`);
+  }
+  bullets.push(DRAFT_DISCLAIMER);
+  return `${opener}\n${bullets.map((b) => `- ${b}`).join('\n')}`;
+}
+
+export function buildOverallDraftContent(
+  input: OverallDraftInput,
+  fields?: DraftFields,
+): string {
+  const opener = fields?.opener ?? OVERALL_OPENER[input.level];
+  const allMissing = input.skills.flatMap((s) => s.missingCodes);
+  const hint =
+    fields?.hint ??
+    (allMissing.length > 0
+      ? `Gợi ý: tiếp tục cho bé luyện các chỉ số còn thiếu (${allMissing.map((c) => `CS ${c}`).join(', ')}) kết hợp hoạt động hằng ngày cùng gia đình.`
+      : LEVEL_HINT[input.level]);
+  const scoreText = input.scoreCDP === null ? '' : ` (${formatScoreVi(input.scoreCDP)})`;
+  const bullets: string[] = [
+    `Kỳ: ${formatDayVi(input.periodStart)} đến ${formatDayVi(input.periodEnd)} · Nhận xét tổng quan nhóm ${input.ageGroup.replace('-', '–')} tuổi.`,
+    input.level !== 'LEVEL_0'
+      ? `Kết quả tổng quan: ${LEVEL_TEXT[input.level]}${scoreText}.`
+      : `Kết quả tổng quan: chưa đủ dữ liệu ở cả 3 chuẩn để xếp mức chung.`,
+  ];
+
+  const skillParts = input.skills.map((skill) => {
+    if (skill.level !== 'LEVEL_0' && skill.scoreSS !== null) {
+      return `Chuẩn ${skill.skillCode} (${SHORT_LEVEL[skill.level]} · ${formatScoreVi(skill.scoreSS)})`;
+    }
+    if (skill.sufficientCount > 0) {
+      return `Chuẩn ${skill.skillCode} (${skill.sufficientCount}/${skill.totalInScope} chỉ số, còn thiếu ${skill.missingCodes.map((c) => `CS ${c}`).join(', ')})`;
+    }
+    return `Chuẩn ${skill.skillCode} (chưa đủ bằng chứng: ${skill.missingCodes.map((c) => `CS ${c}`).join(', ')})`;
+  });
+  bullets.push(`Tổng hợp theo chuẩn: ${skillParts.join('; ')}.`);
+
+  if (allMissing.length > 0) {
+    bullets.push(
+      `Chỉ số còn thiếu bằng chứng: ${allMissing.map((c) => `CS ${c}`).join(', ')}.`,
+    );
+  }
+  if (input.totalSessions > 0) {
+    bullets.push(
+      `Bằng chứng: ${input.totalSessions} lượt chơi hợp lệ trên ${input.maxDays} ngày, ${input.totalTasks} nhiệm vụ được chấm.`,
+    );
+  }
+  if (input.scoreCDP !== null) {
+    bullets.push(trendBullet(input.trend, input.scoreCDP));
+  }
+  bullets.push(hint);
+  const praise = findStrongPraise(bullets.join(' '), input.level);
+  if (praise.length > 0) {
+    bullets.push(`Cảnh báo: có từ khen mạnh (${praise.join(', ')}) trong khi kết quả chưa đạt mức 3; giáo viên cần xem lại.`);
+  }
+  bullets.push(DRAFT_DISCLAIMER);
+  return `${opener}\n${bullets.map((b) => `- ${b}`).join('\n')}`;
+}

@@ -36,7 +36,19 @@ function setup(criteria: unknown[], existing: unknown[] = []) {
   const profiles = { read: vi.fn().mockResolvedValue({ profiles: [{ ageGroup: '5-6', criteria }] }) };
   const notes = {
     list: vi.fn().mockResolvedValue(existing),
-    create: vi.fn(async (_t: unknown, _c: unknown, _ch: unknown, input: { criterionCode: string; content: string }) => ({ criterionCode: input.criterionCode, content: input.content })),
+    create: vi.fn(
+      async (
+        _t: unknown,
+        _c: unknown,
+        _ch: unknown,
+        input: { scope?: string; skillCode?: string | null; criterionCode?: string | null; content: string },
+      ) => ({
+        scope: input.scope ?? 'CRITERION',
+        skillCode: input.skillCode ?? null,
+        criterionCode: input.criterionCode ?? null,
+        content: input.content,
+      }),
+    ),
   };
   const writer = { write: vi.fn().mockResolvedValue({ opener: 'Bé làm tốt hoạt động này.', hint: 'Cho bé chơi thêm.' }) };
   const service = new AssessmentDraftsService(profiles as never, notes as never, writer as never);
@@ -100,5 +112,32 @@ describe('AssessmentDraftsService', () => {
     await service.createDrafts(teacher, classId, childId);
     expect(writer.write).toHaveBeenCalledTimes(2);
     expect(savedContent(notes.create.mock.calls[0])).toContain('Gợi ý');
+  });
+
+  it('creates 1 OVERALL + 3 SKILL drafts in SUMMARY mode and explicitly notes missing criteria', async () => {
+    const { service, notes } = setup([
+      criterion('42', { level: 'LEVEL_4', scoreCS: 95 }),
+      criterion('43', { level: 'LEVEL_3', scoreCS: 75 }),
+      criterion('44', { level: 'LEVEL_0', scoreCS: null, evidenceSessionCount: 0 }),
+      criterion('45', { level: 'LEVEL_3', scoreCS: 80 }),
+    ]);
+    const result = await service.createDrafts(teacher, classId, childId, '5-6', 'SUMMARY');
+    expect(result.created).toHaveLength(4);
+    const scopes = notes.create.mock.calls.map((c) => {
+      const input = c[3];
+      return input.skillCode ? `${input.scope}:${input.skillCode}` : input.scope;
+    });
+    expect(scopes).toEqual(['OVERALL', 'SKILL:15', 'SKILL:16', 'SKILL:17']);
+    const overallText = savedContent(notes.create.mock.calls[0]);
+    expect(overallText).toContain('Chỉ số còn thiếu bằng chứng');
+    expect(overallText).toContain('CS 44');
+    expect(overallText).toContain('CS 51');
+    const skill15Text = savedContent(notes.create.mock.calls[1]);
+    expect(skill15Text).toContain('CS 42');
+    expect(skill15Text).toContain('CS 43');
+    expect(skill15Text).toContain('CS 44');
+    const skill17Text = savedContent(notes.create.mock.calls[3]);
+    expect(skill17Text).toContain('CS 51');
+    expect(skill17Text).toContain('CS 50, CS 52');
   });
 });

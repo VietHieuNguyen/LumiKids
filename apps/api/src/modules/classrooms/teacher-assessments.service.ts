@@ -1,8 +1,10 @@
-import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import type {
+  AssessmentSkillCode,
   CreateTeacherAssessmentInput,
   TeacherAssessment,
   TeacherAssessmentDetail,
+  TeacherAssessmentScope,
   UpdateTeacherAssessmentInput,
 } from '@lumikids/shared';
 import { ApiProblem } from '../../common/http/api-problem.js';
@@ -20,14 +22,37 @@ const NOT_FOUND = 'Không tìm thấy nhận xét.';
 
 const iso = (value: Date) => value.toISOString().slice(0, 10);
 
+function normalizeTarget(
+  scope: TeacherAssessmentScope,
+  skillCode: string | null | undefined,
+  criterionCode: string | null | undefined,
+): { scope: TeacherAssessmentScope; skillCode: AssessmentSkillCode | null; criterionCode: string | null } {
+  if (scope === 'OVERALL') {
+    return { scope: 'OVERALL', skillCode: null, criterionCode: null };
+  }
+  if (scope === 'SKILL') {
+    if (!skillCode || !['15', '16', '17', '18'].includes(skillCode)) {
+      throw new BadRequestException('Chọn chuẩn phát triển (15–18).');
+    }
+    return { scope: 'SKILL', skillCode: skillCode as AssessmentSkillCode, criterionCode: null };
+  }
+  if (!criterionCode) {
+    throw new BadRequestException('Chọn chỉ số nhận xét (42–52).');
+  }
+  return { scope: 'CRITERION', skillCode: null, criterionCode };
+}
+
 function view(row: AssessmentRow): TeacherAssessment {
+  const scope: TeacherAssessmentScope = row.scope ?? (row.criterionCode ? 'CRITERION' : row.skillCode ? 'SKILL' : 'OVERALL');
   return {
     assessmentId: row.assessmentId,
     childId: row.childId,
     classId: row.classId,
     authorId: row.authorId,
     authorName: row.author.fullName,
-    criterionCode: row.criterionCode,
+    scope,
+    skillCode: (row.skillCode as AssessmentSkillCode | null) ?? null,
+    criterionCode: row.criterionCode ?? null,
     periodStart: iso(row.periodStart),
     periodEnd: iso(row.periodEnd),
     content: row.content,
@@ -86,7 +111,9 @@ export class TeacherAssessmentsService {
         changedByName: revision.changedByName,
         reason: revision.reason,
         previous: {
-          criterionCode: revision.previous.criterionCode,
+          scope: revision.previous.scope ?? (revision.previous.criterionCode ? 'CRITERION' : revision.previous.skillCode ? 'SKILL' : 'OVERALL'),
+          skillCode: (revision.previous.skillCode as AssessmentSkillCode | null) ?? null,
+          criterionCode: revision.previous.criterionCode ?? null,
           periodStart: String(revision.previous.periodStart).slice(0, 10),
           periodEnd: String(revision.previous.periodEnd).slice(0, 10),
           content: revision.previous.content,
@@ -103,11 +130,14 @@ export class TeacherAssessmentsService {
     input: CreateTeacherAssessmentInput,
   ): Promise<TeacherAssessment> {
     await this.requireChildInClass(teacher, classId, childId);
+    const target = normalizeTarget(input.scope ?? 'CRITERION', input.skillCode, input.criterionCode);
     const row = await this.repository.create({
       childId,
       classId,
       authorId: teacher.userId,
-      criterionCode: input.criterionCode,
+      scope: target.scope,
+      skillCode: target.skillCode,
+      criterionCode: target.criterionCode,
       periodStart: new Date(`${input.periodStart}T00:00:00.000Z`),
       periodEnd: new Date(`${input.periodEnd}T00:00:00.000Z`),
       content: input.content,
@@ -131,8 +161,20 @@ export class TeacherAssessmentsService {
     const reason = input.reason ?? null;
     if (current.status === 'PUBLISHED' && !reason) throw new ApiProblem('ASSESSMENT_REASON_REQUIRED');
 
+    const currentScope: TeacherAssessmentScope =
+      current.scope ?? (current.criterionCode ? 'CRITERION' : current.skillCode ? 'SKILL' : 'OVERALL');
     const patch: Partial<AssessmentSnapshot> = {};
-    if (input.criterionCode !== undefined) patch.criterionCode = input.criterionCode;
+    if (input.scope !== undefined || input.skillCode !== undefined || input.criterionCode !== undefined) {
+      const nextScope = input.scope ?? currentScope;
+      const target = normalizeTarget(
+        nextScope,
+        input.skillCode !== undefined ? input.skillCode : current.skillCode,
+        input.criterionCode !== undefined ? input.criterionCode : current.criterionCode,
+      );
+      patch.scope = target.scope;
+      patch.skillCode = target.skillCode;
+      patch.criterionCode = target.criterionCode;
+    }
     if (input.content !== undefined) patch.content = input.content;
     if (input.periodStart !== undefined) patch.periodStart = new Date(`${input.periodStart}T00:00:00.000Z`);
     if (input.periodEnd !== undefined) patch.periodEnd = new Date(`${input.periodEnd}T00:00:00.000Z`);
@@ -145,7 +187,9 @@ export class TeacherAssessmentsService {
       changedBy: teacher.userId,
       reason,
       previous: {
-        criterionCode: current.criterionCode,
+        scope: currentScope,
+        skillCode: current.skillCode ?? null,
+        criterionCode: current.criterionCode ?? null,
         periodStart: current.periodStart,
         periodEnd: current.periodEnd,
         content: current.content,
@@ -167,12 +211,16 @@ export class TeacherAssessmentsService {
     if (!(await this.repository.publish(assessmentId, new Date())))
       throw new ApiProblem('ASSESSMENT_NOT_DRAFT');
     const published = await this.requireNote(childId, assessmentId);
+    const publishedScope: TeacherAssessmentScope =
+      published.scope ?? (published.criterionCode ? 'CRITERION' : published.skillCode ? 'SKILL' : 'OVERALL');
     await this.notifications?.notifyTeacherAssessmentPublished({
       assessmentId: published.assessmentId,
       childId: published.childId,
       classId: published.classId,
       authorName: published.author.fullName,
-      criterionCode: published.criterionCode,
+      scope: publishedScope,
+      skillCode: published.skillCode ?? null,
+      criterionCode: published.criterionCode ?? null,
       periodStart: iso(published.periodStart),
       periodEnd: iso(published.periodEnd),
       content: published.content,

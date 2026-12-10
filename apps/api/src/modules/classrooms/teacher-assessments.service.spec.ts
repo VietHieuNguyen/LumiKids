@@ -24,6 +24,8 @@ function row(overrides: Partial<Record<string, unknown>> = {}) {
     childId: randomUUID(),
     classId: randomUUID(),
     authorId: teacher.userId,
+    scope: 'CRITERION',
+    skillCode: null,
     criterionCode: '43',
     periodStart: new Date('2026-11-01T00:00:00.000Z'),
     periodEnd: new Date('2026-11-30T00:00:00.000Z'),
@@ -154,6 +156,33 @@ describe('TeacherAssessmentsService (FR-3.1)', () => {
   it('returns 404 for a note that belongs to another child', async () => {
     const { service, classId, childId } = setup({ note: null });
     await expect(service.detail(teacher, classId, childId, randomUUID())).rejects.toThrow(NotFoundException);
+  });
+
+  it('creates SKILL and OVERALL notes cleanly without requiring criterionCode', async () => {
+    const { service, repository, classId, childId } = setup({});
+    const skillNote = await service.create(teacher, classId, childId, {
+      scope: 'SKILL',
+      skillCode: '15',
+      periodStart: '2026-11-01',
+      periodEnd: '2026-11-30',
+      content: 'Bé đạt chuẩn 15 tốt.',
+    });
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: 'SKILL', skillCode: '15', criterionCode: null }),
+    );
+    expect(skillNote.scope).toBe('SKILL');
+    expect(skillNote.skillCode).toBe('15');
+
+    const overallNote = await service.create(teacher, classId, childId, {
+      scope: 'OVERALL',
+      periodStart: '2026-11-01',
+      periodEnd: '2026-11-30',
+      content: 'Nhận xét tổng quan tháng 11.',
+    });
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: 'OVERALL', skillCode: null, criterionCode: null }),
+    );
+    expect(overallNote.scope).toBe('OVERALL');
   });
 
   it('shows a parent only published notes, never drafts', async () => {

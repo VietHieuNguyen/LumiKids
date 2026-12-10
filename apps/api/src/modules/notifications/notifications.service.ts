@@ -1,9 +1,10 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { assessmentCriterionLabels } from '@lumikids/shared';
+import { assessmentCriterionLabels, assessmentSkillLabels } from '@lumikids/shared';
 import type {
   GuardianNotificationList,
   MarkAllNotificationsReadResponse,
   MarkNotificationReadResponse,
+  TeacherAssessmentScope,
 } from '@lumikids/shared';
 import type { Principal } from '../../common/security/principal.js';
 import {
@@ -24,10 +25,31 @@ export interface NotifyTeacherAssessmentPublishedInput {
   childId: string;
   classId: string;
   authorName: string | null;
-  criterionCode: string;
+  scope?: TeacherAssessmentScope;
+  skillCode?: string | null;
+  criterionCode?: string | null;
   periodStart: string;
   periodEnd: string;
   content: string;
+}
+
+function formatAssessmentTitle(input: {
+  scope?: TeacherAssessmentScope;
+  skillCode?: string | null;
+  criterionCode?: string | null;
+}): string {
+  const scope =
+    input.scope ??
+    (input.criterionCode ? 'CRITERION' : input.skillCode ? 'SKILL' : 'OVERALL');
+  if (scope === 'OVERALL') return 'Nhận xét tổng quan mới';
+  if (scope === 'SKILL') {
+    const code = input.skillCode ?? '';
+    const label = assessmentSkillLabels[code];
+    return `Nhận xét mới: Chuẩn ${code}${label ? ` · ${label}` : ''}`.slice(0, 200);
+  }
+  const code = input.criterionCode ?? '';
+  const label = assessmentCriterionLabels[code];
+  return `Nhận xét mới: Chỉ số ${code}${label ? ` · ${label}` : ''}`.slice(0, 200);
 }
 
 function formatIsoDayShort(isoDate: string): string {
@@ -143,10 +165,7 @@ export class NotificationsService {
       if (!links.length) return 0;
 
       const deliveredAt = this.now();
-      const criterionLabel = assessmentCriterionLabels[input.criterionCode];
-      const titleText = `Nhận xét mới: Chỉ số ${input.criterionCode}${
-        criterionLabel ? ` · ${criterionLabel}` : ''
-      }`.slice(0, 200);
+      const titleText = formatAssessmentTitle(input);
       const bodyText = formatAssessmentBody({
         authorName: input.authorName,
         className,
