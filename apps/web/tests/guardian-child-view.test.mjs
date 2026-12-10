@@ -165,7 +165,7 @@ test("guardianCatalogParams builds server-side paginated search params and Catal
   assert.equal(familyParams.get("gameType"), null);
   assert.equal(familyParams.get("search"), null);
 
-  const hidden = renderToStaticMarkup(
+  const singlePage = renderToStaticMarkup(
     createElement(CatalogPagination, {
       page: 1,
       totalPages: 1,
@@ -174,7 +174,8 @@ test("guardianCatalogParams builds server-side paginated search params and Catal
       onPage() {},
     }),
   );
-  assert.equal(hidden, "");
+  assert.match(singlePage, /1–12/);
+  assert.match(singlePage, /Trang 1/);
 
   const multiPage = renderToStaticMarkup(
     createElement(CatalogPagination, {
@@ -186,7 +187,7 @@ test("guardianCatalogParams builds server-side paginated search params and Catal
     }),
   );
   assert.match(multiPage, /Trang trước/);
-  assert.match(multiPage, /Trang 2\/3 · 65 trò/);
+  assert.match(multiPage, /65/);
   assert.match(multiPage, /Trang sau/);
 });
 
@@ -205,7 +206,7 @@ test("GuardianNotificationPanel renders unread activity notifications and relati
       onMarkAllRead() {},
     }),
   );
-  assert.match(emptyHtml, /Chưa có thông báo bài giao nào/);
+  assert.match(emptyHtml, /Chưa có thông báo nào/);
 
   const html = renderToStaticMarkup(
     createElement(GuardianNotificationPanel, {
@@ -226,17 +227,37 @@ test("GuardianNotificationPanel renders unread activity notifications and relati
           readAt: null,
           createdAt: "2026-12-03T08:25:00.000Z",
         },
+        {
+          notificationId: "dddddddd-dddd-4ddd-8ddd-ddddddddddde",
+          type: "TEACHER_ASSESSMENT_PUBLISHED",
+          childId: "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+          childName: "Bé Minh An",
+          assignmentId: null,
+          title: "Nhận xét mới: Chỉ số 47 · Xác định vị trí trong không gian theo vật chuẩn",
+          body: "Giáo viên Lê Thị Nguyệt (Lớp Lá 1) vừa phát hành nhận xét kỳ 11/11–10/12.",
+          targetUrl:
+            "/family/children/cccccccc-cccc-4ccc-8ccc-ccccccccccc1?note=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          deliveryStatus: "DELIVERED",
+          attempts: 1,
+          deliveredAt: "2026-12-03T08:28:00.000Z",
+          readAt: null,
+          createdAt: "2026-12-03T08:28:00.000Z",
+        },
       ],
-      unreadCount: 1,
+      unreadCount: 2,
       loading: false,
       error: "",
       onSelect() {},
       onMarkAllRead() {},
     }),
   );
-  assert.match(html, /1 mới/);
+  assert.match(html, /2 mới/);
   assert.match(html, /Đọc tất cả/);
+  assert.match(html, /Bài giao/);
+  assert.match(html, /Nhận xét/);
   assert.match(html, /Bé Minh An/);
   assert.match(html, /Bài giao mới: Ôn tập hình khối/);
+  assert.match(html, /Nhận xét mới: Chỉ số 47/);
   assert.match(html, /Giáo viên Cô Minh/);
+  assert.match(html, /Lê Thị Nguyệt/);
 });

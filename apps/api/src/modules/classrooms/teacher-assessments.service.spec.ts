@@ -3,6 +3,7 @@ import { NotFoundException } from '@nestjs/common';
 import type { Principal } from '../../common/security/principal.js';
 import type { ClassroomsRepository } from './classrooms.repository.js';
 import type { ClassroomsService } from './classrooms.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { TeacherAssessmentsRepository } from './teacher-assessments.repository.js';
 import { TeacherAssessmentsService } from './teacher-assessments.service.js';
 
@@ -56,12 +57,16 @@ function setup(options: { inClass?: boolean; enrolledIn?: string | null; note?: 
     publish: vi.fn(() => Promise.resolve(true)),
     deleteDraft: vi.fn(() => Promise.resolve(true)),
   };
+  const notifications = {
+    notifyTeacherAssessmentPublished: vi.fn(() => Promise.resolve(1)),
+  };
   const service = new TeacherAssessmentsService(
     repository as unknown as TeacherAssessmentsRepository,
     classrooms as unknown as ClassroomsService,
     enrollments as unknown as ClassroomsRepository,
+    notifications as unknown as NotificationsService,
   );
-  return { service, repository, classId, childId, current };
+  return { service, repository, notifications, classId, childId, current };
 }
 
 describe('TeacherAssessmentsService (FR-3.1)', () => {
@@ -115,11 +120,25 @@ describe('TeacherAssessmentsService (FR-3.1)', () => {
       .rejects.toMatchObject({ publicCode: 'ASSESSMENT_PERIOD_INVALID' });
   });
 
-  it('publishes only a draft, once', async () => {
-    const { service, repository, classId, childId, current } = setup({});
+  it('publishes only a draft, once, and notifies linked guardians', async () => {
+    const { service, repository, notifications, classId, childId, current } = setup({});
     repository.publish.mockResolvedValueOnce(false);
     await expect(service.publish(teacher, classId, childId, current!.assessmentId))
       .rejects.toMatchObject({ publicCode: 'ASSESSMENT_NOT_DRAFT' });
+    expect(notifications.notifyTeacherAssessmentPublished).not.toHaveBeenCalled();
+
+    const publishedRow = row({ ...current, status: 'PUBLISHED', publishedAt: new Date() });
+    repository.find.mockResolvedValueOnce(current).mockResolvedValueOnce(publishedRow);
+    const result = await service.publish(teacher, classId, childId, current!.assessmentId);
+    expect(result.status).toBe('PUBLISHED');
+    expect(notifications.notifyTeacherAssessmentPublished).toHaveBeenCalledWith(
+      expect.objectContaining({
+        assessmentId: publishedRow.assessmentId,
+        childId: publishedRow.childId,
+        classId: publishedRow.classId,
+        criterionCode: publishedRow.criterionCode,
+      }),
+    );
   });
 
   it('deletes drafts only; a published note stays', async () => {

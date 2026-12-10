@@ -149,7 +149,7 @@ export function GuardianNotificationBell() {
       <button
         type="button"
         aria-label={
-          unreadCount > 0 ? `Thông báo bài giao (${unreadCount} chưa đọc)` : "Thông báo bài giao"
+          unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : "Thông báo"
         }
         aria-expanded={open}
         aria-haspopup="true"

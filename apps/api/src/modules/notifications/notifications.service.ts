@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { assessmentCriterionLabels } from '@lumikids/shared';
 import type {
   GuardianNotificationList,
   MarkAllNotificationsReadResponse,
@@ -16,6 +17,38 @@ export interface NotifyActivityAssignedInput {
   dueAt: Date | null;
   /** Number of playable game versions assigned per childId; children with 0 are skipped. */
   childGameCounts: ReadonlyMap<string, number>;
+}
+
+export interface NotifyTeacherAssessmentPublishedInput {
+  assessmentId: string;
+  childId: string;
+  classId: string;
+  authorName: string | null;
+  criterionCode: string;
+  periodStart: string;
+  periodEnd: string;
+  content: string;
+}
+
+function formatIsoDayShort(isoDate: string): string {
+  const parts = isoDate.slice(0, 10).split('-');
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]}/${parts[1]}`;
+}
+
+function formatAssessmentBody(params: {
+  authorName: string | null;
+  className: string | null;
+  periodStart: string;
+  periodEnd: string;
+  content: string;
+}): string {
+  const actor = params.authorName ? `Giáo viên ${params.authorName}` : 'Giáo viên';
+  const room = params.className ? ` (${params.className})` : '';
+  const period = `${formatIsoDayShort(params.periodStart)}–${formatIsoDayShort(params.periodEnd)}`;
+  const snippet = params.content.replace(/\s+/g, ' ').trim();
+  const suffix = snippet ? `: ${snippet}` : '.';
+  return `${actor}${room} vừa phát hành nhận xét kỳ ${period}${suffix}`.slice(0, 500);
 }
 
 const vietnamDateFormatter = new Intl.DateTimeFormat('vi-VN', {
@@ -92,6 +125,54 @@ export class NotificationsService {
     } catch (error) {
       this.logger.warn(
         `Failed to record activity notifications for assignment ${input.assignmentId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return 0;
+    }
+  }
+
+  async notifyTeacherAssessmentPublished(
+    input: NotifyTeacherAssessmentPublishedInput,
+  ): Promise<number> {
+    try {
+      const [links, className] = await Promise.all([
+        this.repository.findActiveGuardianLinks([input.childId]),
+        this.repository.findClassroomName(input.classId),
+      ]);
+      if (!links.length) return 0;
+
+      const deliveredAt = this.now();
+      const criterionLabel = assessmentCriterionLabels[input.criterionCode];
+      const titleText = `Nhận xét mới: Chỉ số ${input.criterionCode}${
+        criterionLabel ? ` · ${criterionLabel}` : ''
+      }`.slice(0, 200);
+      const bodyText = formatAssessmentBody({
+        authorName: input.authorName,
+        className,
+        periodStart: input.periodStart,
+        periodEnd: input.periodEnd,
+        content: input.content,
+      });
+
+      const rows: NotificationCreateRow[] = links.map(({ guardianId, childId }) => ({
+        userId: guardianId,
+        childId,
+        assignmentId: null,
+        type: 'TEACHER_ASSESSMENT_PUBLISHED',
+        title: titleText,
+        body: bodyText,
+        targetUrl: `/family/children/${childId}?note=${input.assessmentId}`,
+        dedupeKey: `assessment:${input.assessmentId}:guardian:${guardianId}`,
+        deliveryStatus: 'DELIVERED',
+        attempts: 1,
+        deliveredAt,
+      }));
+
+      return await this.repository.createManyIgnoreDuplicates(rows);
+    } catch (error) {
+      this.logger.warn(
+        `Failed to record assessment notifications for assessment ${input.assessmentId}: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );

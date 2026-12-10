@@ -36,9 +36,11 @@ const GUARDIAN_TABS: readonly { id: GuardianTabId; label: string }[] = [
 export function FamilyChildPage({
   childId,
   highlightAssignmentId = null,
+  highlightNoteId = null,
 }: {
   childId: string;
   highlightAssignmentId?: string | null;
+  highlightNoteId?: string | null;
 }) {
   const { session, loading, api, libraryApi, unauthorized, allowed } = useClassroomSession("MANAGE_FAMILY");
   const accessToken = session?.accessToken;
@@ -50,13 +52,14 @@ export function FamilyChildPage({
   if (!allowed) return <Notice>Khu vực này dành cho phụ huynh.</Notice>;
   return (
     <ChildDetail
-      key={`${session.user.userId}:${childId}:${highlightAssignmentId ?? ""}`}
+      key={`${session.user.userId}:${childId}:${highlightAssignmentId ?? ""}:${highlightNoteId ?? ""}`}
       api={api}
       library={libraryApi}
       generationApi={generationApi}
       onUnauthorized={unauthorized}
       childId={childId}
       highlightAssignmentId={highlightAssignmentId}
+      highlightNoteId={highlightNoteId}
     />
   );
 }
@@ -68,6 +71,7 @@ function ChildDetail({
   onUnauthorized,
   childId,
   highlightAssignmentId,
+  highlightNoteId,
 }: {
   api: ClassroomApi;
   library: GameLibraryApi;
@@ -75,6 +79,7 @@ function ChildDetail({
   onUnauthorized: () => void;
   childId: string;
   highlightAssignmentId: string | null;
+  highlightNoteId: string | null;
 }) {
   const family = useMemo(() => new FamilyApi(api), [api]);
   const children = useResource((signal) => family.children(signal), "family-children");
@@ -225,6 +230,7 @@ function ChildDetail({
           notesLoading={notes.loading}
           notesError={notes.error}
           onRetryNotes={notes.reload}
+          highlightNoteId={highlightNoteId}
           history={history.data}
           historyLoading={history.loading}
           historyError={history.error}

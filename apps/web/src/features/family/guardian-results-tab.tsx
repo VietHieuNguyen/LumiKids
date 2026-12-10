@@ -1,4 +1,5 @@
 "use client";
+import { useEffect } from "react";
 import { assessmentCriterionLabels } from "@lumikids/shared";
 import type { PlayHistoryPage, TeacherAssessment } from "@lumikids/shared";
 import { ErrorBanner } from "../classrooms/classroom-shell";
@@ -27,6 +28,7 @@ export function GuardianResultsTab({
   notesLoading,
   notesError,
   onRetryNotes,
+  highlightNoteId = null,
   history,
   historyLoading,
   historyError,
@@ -44,6 +46,7 @@ export function GuardianResultsTab({
   notesLoading: boolean;
   notesError: string;
   onRetryNotes: () => void;
+  highlightNoteId?: string | null;
   history: PlayHistoryPage | null | undefined;
   historyLoading: boolean;
   historyError: string;
@@ -53,6 +56,11 @@ export function GuardianResultsTab({
   filters: PlayHistoryFilters;
   onFilters: (next: PlayHistoryFilters) => void;
 }) {
+  useEffect(() => {
+    if (!highlightNoteId || !notes?.some((note) => note.assessmentId === highlightNoteId)) return;
+    const element = document.getElementById(`teacher-note-${highlightNoteId}`);
+    element?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [highlightNoteId, notes]);
   return (
     <div className="space-y-6">
       <AssessmentProfilePanel
@@ -79,18 +87,36 @@ export function GuardianResultsTab({
         {notes && notes.length === 0 && <p className="text-sm text-ink-soft">Chưa có nhận xét nào.</p>}
         {notes && notes.length > 0 && (
           <ul className="divide-y divide-line">
-            {notes.map((note) => (
-              <li key={note.assessmentId} className="py-3 first:pt-0 last:pb-0">
-                <p className="text-xs font-semibold text-leaf">
-                  Chỉ số {note.criterionCode} · {assessmentCriterionLabels[note.criterionCode]}
-                </p>
-                <p className="mt-0.5 text-[11px] text-ink-soft">
-                  {formatDateOnly(note.periodStart)} – {formatDateOnly(note.periodEnd)} · {note.authorName}
-                  {note.publishedAt ? ` · ${formatDate(note.publishedAt)}` : ""}
-                </p>
-                <p className="mt-2 whitespace-pre-line text-sm leading-6 text-ink">{note.content}</p>
-              </li>
-            ))}
+            {notes.map((note) => {
+              const highlighted = highlightNoteId === note.assessmentId;
+              return (
+                <li
+                  key={note.assessmentId}
+                  id={`teacher-note-${note.assessmentId}`}
+                  className={
+                    highlighted
+                      ? "my-1 rounded-xl bg-leaf-soft/45 px-3.5 py-3 ring-1 ring-leaf/35"
+                      : "py-3 first:pt-0 last:pb-0"
+                  }
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-leaf">
+                      Chỉ số {note.criterionCode} · {assessmentCriterionLabels[note.criterionCode]}
+                    </p>
+                    {highlighted && (
+                      <span className="rounded-full bg-leaf px-2 py-0.5 text-[10px] font-bold text-white">
+                        Từ thông báo
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-ink-soft">
+                    {formatDateOnly(note.periodStart)} – {formatDateOnly(note.periodEnd)} · {note.authorName}
+                    {note.publishedAt ? ` · ${formatDate(note.publishedAt)}` : ""}
+                  </p>
+                  <p className="mt-2 whitespace-pre-line text-sm leading-6 text-ink">{note.content}</p>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

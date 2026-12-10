@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import type {
   CreateTeacherAssessmentInput,
   TeacherAssessment,
@@ -9,6 +9,7 @@ import { ApiProblem } from '../../common/http/api-problem.js';
 import type { Principal } from '../../common/security/principal.js';
 import { ClassroomsRepository } from './classrooms.repository.js';
 import { ClassroomsService } from './classrooms.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import {
   TeacherAssessmentsRepository,
   type AssessmentRow,
@@ -48,6 +49,7 @@ export class TeacherAssessmentsService {
     private readonly repository: TeacherAssessmentsRepository,
     private readonly classrooms: ClassroomsService,
     private readonly enrollments: ClassroomsRepository,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   private async requireChildInClass(teacher: Principal, classId: string, childId: string) {
@@ -164,7 +166,18 @@ export class TeacherAssessmentsService {
     await this.requireNote(childId, assessmentId);
     if (!(await this.repository.publish(assessmentId, new Date())))
       throw new ApiProblem('ASSESSMENT_NOT_DRAFT');
-    return view(await this.requireNote(childId, assessmentId));
+    const published = await this.requireNote(childId, assessmentId);
+    await this.notifications?.notifyTeacherAssessmentPublished({
+      assessmentId: published.assessmentId,
+      childId: published.childId,
+      classId: published.classId,
+      authorName: published.author.fullName,
+      criterionCode: published.criterionCode,
+      periodStart: iso(published.periodStart),
+      periodEnd: iso(published.periodEnd),
+      content: published.content,
+    });
+    return view(published);
   }
 
   /** Parents see only published notes, never drafts or the edit history (FR-4.3). The caller checks the guardian link. */

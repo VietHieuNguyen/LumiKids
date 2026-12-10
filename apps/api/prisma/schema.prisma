@@ -1185,6 +1185,7 @@ model ChildLoginLock {
 
 enum NotificationType {
   ACTIVITY_ASSIGNED
+  TEACHER_ASSESSMENT_PUBLISHED
 }
 
 enum NotificationDeliveryStatus {
