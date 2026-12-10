@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { GuardianPlayLogList, playItemStats } from "../src/features/family/guardian-play-log.tsx";
+import { GuardianTeacherNotesSection } from "../src/features/family/guardian-teacher-notes.tsx";
 import {
   CatalogPagination,
   GUARDIAN_CATALOG_PAGE_SIZE,
@@ -260,4 +261,63 @@ test("GuardianNotificationPanel renders unread activity notifications and relati
   assert.match(html, /Nhận xét mới: Chỉ số 47/);
   assert.match(html, /Giáo viên Cô Minh/);
   assert.match(html, /Lê Thị Nguyệt/);
+});
+
+test("GuardianTeacherNotesSection orders notes Overall → Skill → Criterion, collapses criterion details when high-level notes exist, and hides internal draft disclaimers", () => {
+  const baseNote = {
+    childId: "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+    classId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+    authorId: "11111111-1111-4111-8111-111111111111",
+    authorName: "Lê Thị Nguyệt",
+    periodStart: "2026-11-11",
+    periodEnd: "2026-12-10",
+    status: "PUBLISHED",
+    publishedAt: "2026-12-10T07:00:00.000Z",
+    createdAt: "2026-12-10T06:50:00.000Z",
+    updatedAt: "2026-12-10T07:00:00.000Z",
+    revisionCount: 0,
+  };
+
+  const criterionNote = {
+    ...baseNote,
+    assessmentId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
+    scope: "CRITERION",
+    skillCode: null,
+    criterionCode: "47",
+    content: "Bé tham gia tốt.\n- Gợi ý: Chơi thêm trò định hướng.\n- Bản nháp tự động từ số liệu trò chơi, không phải kết luận chuyên môn; giáo viên xem lại và chỉnh trước khi phát hành.",
+  };
+  const skillNote = {
+    ...baseNote,
+    assessmentId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+    scope: "SKILL",
+    skillCode: "15",
+    criterionCode: null,
+    content: "Bé nắm chắc phần đếm.\n- Chỉ số còn thiếu bằng chứng: CS 44.",
+  };
+  const overallNote = {
+    ...baseNote,
+    assessmentId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+    scope: "OVERALL",
+    skillCode: null,
+    criterionCode: null,
+    content: "Bé tiến bộ đều trong tháng.\n- Gợi ý: Đồng hành cùng bé mỗi tối.",
+  };
+
+  const html = renderToStaticMarkup(
+    createElement(GuardianTeacherNotesSection, {
+      notes: [criterionNote, skillNote, overallNote],
+      loading: false,
+      error: "",
+      onRetry() {},
+      highlightNoteId: overallNote.assessmentId,
+    }),
+  );
+
+  assert.match(html, /Tổng quan/);
+  assert.match(html, /Chuẩn 15/);
+  assert.match(html, /Nhận xét chi tiết theo chỉ số \(1\)/);
+  assert.match(html, /Từ thông báo/);
+  assert.doesNotMatch(html, /Bản nháp tự động từ số liệu trò chơi/);
+  assert.ok(html.indexOf("Nhận xét tổng quan về trẻ") < html.indexOf("Chuẩn 15"));
+  assert.ok(html.indexOf("Chuẩn 15") < html.indexOf("CS 47"));
 });

@@ -12,16 +12,16 @@ export const SCOPE_META: Record<
   OVERALL: {
     label: "Tổng quan",
     badgeClass: "bg-leaf text-white",
-    cardClass: "border-leaf/35 bg-leaf-soft/20",
+    cardClass: "border-leaf/35 bg-leaf-soft/25",
   },
   SKILL: {
     label: "Theo chuẩn",
-    badgeClass: "bg-sky text-[#1d5a73] ring-1 ring-inset ring-[#1d5a73]/20",
+    badgeClass: "bg-[#e8f2f7] text-[#1d5a73] ring-1 ring-inset ring-[#1d5a73]/20",
     cardClass: "border-line bg-paper",
   },
   CRITERION: {
     label: "Theo chỉ số",
-    badgeClass: "bg-leaf-soft text-leaf ring-1 ring-inset ring-leaf/25",
+    badgeClass: "bg-cream text-ink ring-1 ring-inset ring-line",
     cardClass: "border-line bg-paper",
   },
 };
@@ -49,7 +49,15 @@ export function sortAssessments(notes: readonly TeacherAssessment[]): TeacherAss
 }
 
 function isMissingBullet(text: string): boolean {
-  return /^(Chỉ số còn thiếu|Quan sát trực tiếp|Cảnh báo)/i.test(text);
+  return /^(Chỉ số còn thiếu|Quan sát trực tiếp)/i.test(text);
+}
+
+function isHintBullet(text: string): boolean {
+  return /^Gợi ý:/i.test(text);
+}
+
+function isInternalWarningBullet(text: string): boolean {
+  return /^Cảnh báo:/i.test(text);
 }
 
 function isDisclaimerBullet(text: string): boolean {
@@ -58,11 +66,17 @@ function isDisclaimerBullet(text: string): boolean {
 
 /**
  * Renders teacher assessment content cleanly:
- * - Structured AI drafts (opening paragraph + `- Label: detail` lines) show as crisp lead text + scannable bullets,
- *   with missing-evidence notes subtly highlighted in warm amber and disclaimer muted at the bottom.
+ * - Structured AI drafts (opening paragraph + `- Label: detail` lines) show as crisp lead text + scannable bullets.
+ * - In `guardian` mode, internal draft disclaimers and draft-check warnings are hidden, and home suggestions (`Gợi ý:`) are softly highlighted.
  * - Hand-written freeform notes render with preserved line breaks.
  */
-export function AssessmentNoteBody({ content }: { content: string }) {
+export function AssessmentNoteBody({
+  content,
+  audience = "teacher",
+}: {
+  content: string;
+  audience?: "teacher" | "guardian";
+}) {
   const rawLines = content.split(/\r?\n/).map((line) => line.trimEnd());
   const bulletStart = rawLines.findIndex((line) => /^-\s+/.test(line.trim()));
 
@@ -78,8 +92,13 @@ export function AssessmentNoteBody({ content }: { content: string }) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     const text = trimmed.replace(/^-\s+/, "");
-    if (isDisclaimerBullet(text)) disclaimers.push(text);
-    else bullets.push(text);
+    if (isDisclaimerBullet(text)) {
+      if (audience !== "guardian") disclaimers.push(text);
+    } else if (audience === "guardian" && isInternalWarningBullet(text)) {
+      continue;
+    } else {
+      bullets.push(text);
+    }
   }
 
   return (
@@ -96,25 +115,32 @@ export function AssessmentNoteBody({ content }: { content: string }) {
             const hasLabel = colonIndex > 0 && colonIndex <= 38;
             const label = hasLabel ? item.slice(0, colonIndex + 1) : "";
             const body = hasLabel ? item.slice(colonIndex + 1).trim() : item;
-            const warn = isMissingBullet(item);
+            const warn = isMissingBullet(item) || isInternalWarningBullet(item);
+            const hint = audience === "guardian" && isHintBullet(item);
             return (
               <li
                 key={index}
                 className={
                   warn
                     ? "flex items-start gap-2 rounded-lg bg-sun-soft/75 px-2.5 py-1.5 text-[#784f08]"
-                    : "flex items-start gap-2"
+                    : hint
+                      ? "flex items-start gap-2 rounded-lg bg-leaf-soft/65 px-2.5 py-1.5 text-ink"
+                      : "flex items-start gap-2"
                 }
               >
                 <span
                   aria-hidden="true"
                   className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${
-                    warn ? "bg-[#c68a1a]" : "bg-leaf/60"
+                    warn ? "bg-[#c68a1a]" : hint ? "bg-leaf" : "bg-leaf/60"
                   }`}
                 />
                 <span className="min-w-0 flex-1">
-                  {label && <strong className="font-semibold">{label} </strong>}
-                  <span className={warn ? "" : "text-ink-soft"}>{body}</span>
+                  {label && (
+                    <strong className={`font-semibold ${hint ? "text-leaf" : ""}`}>
+                      {label}{" "}
+                    </strong>
+                  )}
+                  <span className={warn || hint ? "" : "text-ink-soft"}>{body}</span>
                 </span>
               </li>
             );
