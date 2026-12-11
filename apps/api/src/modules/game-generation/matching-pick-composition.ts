@@ -5,7 +5,7 @@ import {
   matchingPickOptionsSchema,
   voiceInstructionText,
 } from '@lumikids/shared';
-import type { MatchingContent } from '@lumikids/shared';
+import type { MatchingPictureContent } from '@lumikids/shared';
 import { ApiProblem } from '../../common/http/api-problem.js';
 import {
   isCompatiblePair,
@@ -74,7 +74,7 @@ export function resolveShadowPairs(
     );
 }
 
-function shuffleOrder<T>(items: readonly T[], random: () => number): T[] {
+export function shuffleOrder<T>(items: readonly T[], random: () => number): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -94,7 +94,7 @@ export function composeMatchingShadowGame(
   options: unknown,
   rows: readonly GenerationAssetRow[],
   random: () => number,
-): MatchingContent {
+): MatchingPictureContent {
   const parsed = matchingPickOptionsSchema.safeParse(options);
   if (!parsed.success) throw new ApiProblem('MATCHING_PICK_INVALID');
 

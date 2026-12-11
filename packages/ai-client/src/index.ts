@@ -1,4 +1,4 @@
-import { classificationPickOptionsSchema, comparisonPickOptionsSchema, matchingPickOptionsSchema, shapePickOptionsSchema, spatialOptionsSchema, spatialPositionStructureSchema } from "@lumikids/shared";
+import { classificationPickOptionsSchema, comparisonPickOptionsSchema, matchingOptionsSchema, shapePickOptionsSchema, spatialOptionsSchema, spatialPositionStructureSchema } from "@lumikids/shared";
 import { z } from "zod";
 import {
   gameTypeSchema,
@@ -95,7 +95,7 @@ export const timeSequenceOptionsSchema = z.strictObject({
 });
 export type TimeSequenceOptions = z.infer<typeof timeSequenceOptionsSchema>;
 export const generateGameSchema = generateGameShape
-  .extend({ classification: classificationPickOptionsSchema.optional(), comparisonChange: comparisonPickOptionsSchema.optional(), matching: matchingPickOptionsSchema.optional(), shapeRecognition: shapePickOptionsSchema.optional(), spatialPosition: spatialOptionsSchema.optional(), pattern: patternGenerationOptionsSchema.optional(), quantity: quantityOptionsSchema.optional(), measurement: measurementOptionsSchema.optional(), clock: clockOptionsSchema.optional(), timeSequence: timeSequenceOptionsSchema.optional() })
+  .extend({ classification: classificationPickOptionsSchema.optional(), comparisonChange: comparisonPickOptionsSchema.optional(), matching: matchingOptionsSchema.optional(), shapeRecognition: shapePickOptionsSchema.optional(), spatialPosition: spatialOptionsSchema.optional(), pattern: patternGenerationOptionsSchema.optional(), quantity: quantityOptionsSchema.optional(), measurement: measurementOptionsSchema.optional(), clock: clockOptionsSchema.optional(), timeSequence: timeSequenceOptionsSchema.optional() })
   .refine((input) => input.gameType === "CLASSIFICATION" || input.classification === undefined, {
     path: ["classification"],
     message: "Classification picks are only accepted for CLASSIFICATION.",
