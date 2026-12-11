@@ -1,5 +1,5 @@
 "use client";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { currentComparisonQuestion } from "@lumikids/shared";
 import type {
@@ -64,6 +64,16 @@ function QuestionBoard({
   const insideObjects = history[history.length - 1];
   const count = insideObjects.length;
   const stock = q.mode === "ADD" ? 10 : q.initialCount;
+  const nextFreeToken =
+    q.mode === "COMPARE"
+      ? null
+      : (Array.from({ length: stock }, (_, i) => i).find(
+          (i) => !insideObjects.includes(i),
+        ) ?? null);
+  const canRemoveToken = (index: number) =>
+    q.mode === "REMOVE" || (q.mode === "ADD" && index >= q.initialCount);
+  const lastRemovableToken =
+    [...insideObjects].reverse().find(canRemoveToken) ?? null;
   const [tapGuard] = useState(createTapGuard);
   const move = (sourceId: string, targetId: string) => {
     if (q.mode === "COMPARE") {
@@ -76,6 +86,13 @@ function QuestionBoard({
           sourceId: q.id,
           targetId: sourceId,
         });
+      return;
+    }
+    if (sourceId === "spawner") {
+      if (targetId === "inside" && nextFreeToken !== null) {
+        const next = moveComparisonObject(q, insideObjects, nextFreeToken, "inside");
+        if (next !== insideObjects) setHistory((h) => [...h, next]);
+      }
       return;
     }
     const index = Number(sourceId.replace("token-", ""));
@@ -98,15 +115,19 @@ function QuestionBoard({
     id: string,
     label: string,
     child: ReactNode,
-    onTap: () => void,
+    onTap: (event: MouseEvent<HTMLButtonElement>) => void,
     disabled = false,
+    extraClass = "",
+    dataAttrs?: Record<string, string | boolean | undefined>,
   ) => (
     <button
       key={id}
       type="button"
-      className="comparison-draggable"
+      className={extraClass ? `comparison-draggable ${extraClass}` : "comparison-draggable"}
       aria-label={label}
       disabled={disabled}
+      data-selected={pairing.selectedId === id || undefined}
+      {...dataAttrs}
       onPointerDown={(event) => {
         tapGuard.down();
         pairing.pointerDown(event, id);
@@ -115,7 +136,7 @@ function QuestionBoard({
       onPointerUp={(event) => tapGuard.up(pairing.pointerUp(event))}
       onPointerCancel={pairing.pointerCancel}
       onClick={(event) => {
-        if (tapGuard.click(event.detail)) onTap();
+        if (tapGuard.click(event.detail)) onTap(event);
       }}
       onDragStart={(event) => event.preventDefault()}
     >
@@ -128,6 +149,13 @@ function QuestionBoard({
       aria-label={`${label}: ${amount} ${q.label ?? "đồ vật"}`}
       data-game-target-id={editable ? "inside" : undefined}
       data-hovered={(editable && pairing.hoverId === "inside") || undefined}
+      onClick={
+        editable
+          ? () => {
+              if (pairing.selectedId === "spawner") pairing.drop("inside");
+            }
+          : undefined
+      }
     >
       <h3 className="sr-only">{label}</h3>
       <div className="comparison-objects">
@@ -138,10 +166,10 @@ function QuestionBoard({
           editable
             ? draggable(
                 `token-${index}`,
-                `Lấy ra ${q.label ?? "đồ vật"}`,
+                `Kéo ${q.label ?? "đồ vật"} vào thùng rác để bỏ`,
                 picture(String(index)),
-                () => move(`token-${index}`, "outside"),
-                q.mode === "ADD" && index < q.initialCount,
+                (event) => pairing.select(event, `token-${index}`),
+                !canRemoveToken(index),
               )
             : picture(String(index)),
         )}
@@ -210,30 +238,67 @@ function QuestionBoard({
           </div>
           <div className="comparison-editing">
             {basket(count, "Giỏ của bé", true)}
-            <section
-              className="comparison-group comparison-outside"
-              data-game-target-id="outside"
-              data-hovered={pairing.hoverId === "outside" || undefined}
-              aria-label={
-                q.mode === "ADD" ? "Đồ vật bên ngoài" : "Đồ vật đã lấy ra"
-              }
-            >
-              <h3 className="sr-only">
-                {q.mode === "ADD" ? "Đồ vật bên ngoài" : "Đã lấy ra"}
-              </h3>
-              <div className="comparison-objects">
-                {Array.from({ length: stock }, (_, index) => index)
-                  .filter((index) => !insideObjects.includes(index))
-                  .map((index) => {
-                    return draggable(
-                      `token-${index}`,
-                      `Đưa vào ${q.label ?? "đồ vật"}`,
-                      picture(String(index)),
-                      () => move(`token-${index}`, "inside"),
-                    );
-                  })}
-              </div>
-            </section>
+            <div className="comparison-tray" aria-label="Thêm hoặc bỏ đồ vật">
+              {draggable(
+                "spawner",
+                `Thêm ${q.label ?? "đồ vật"}`,
+                <>
+                  {picture("spawner")}
+                  <span className="comparison-spawner-badge" aria-hidden="true">
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3.2"
+                      strokeLinecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </span>
+                </>,
+                () => move("spawner", "inside"),
+                nextFreeToken === null,
+                "comparison-spawner",
+                { "data-comparison-spawner": true },
+              )}
+              <button
+                type="button"
+                className="comparison-trash"
+                data-game-target-id="outside"
+                data-comparison-trash="true"
+                data-hovered={pairing.hoverId === "outside" || undefined}
+                aria-label={`Thùng rác để bỏ ${q.label ?? "đồ vật"}`}
+                title="Kéo vào thùng rác hoặc bấm để bỏ bớt"
+                disabled={lastRemovableToken === null}
+                onClick={() => {
+                  if (pairing.selectedId?.startsWith("token-")) {
+                    pairing.drop("outside");
+                  } else if (lastRemovableToken !== null) {
+                    move(`token-${lastRemovableToken}`, "outside");
+                  }
+                }}
+              >
+                <svg
+                  width="42"
+                  height="42"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 6h18" />
+                  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                  <path d="M10 11v6M14 11v6" />
+                </svg>
+              </button>
+            </div>
           </div>
           <div className="comparison-actions">
             <button

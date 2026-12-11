@@ -55,7 +55,14 @@ test("three modes render countable pictures, comparison symbols and explicit con
     if(q.mode==="COMPARE") {
       assert.match(markup,/Dấu lớn hơn/);assert.match(markup,/Dấu bé hơn/);assert.match(markup,/Dấu bằng/);
       assert.match(markup,/data-game-target-id="relation"/);assert.doesNotMatch(markup,/Xác nhận/);
-    }else{assert.match(markup,/Xác nhận/);assert.match(markup,/Hoàn tác/);assert.match(markup,/data-game-target-id="inside"/);}
+      assert.equal((markup.match(/class="comparison-group"/g)??[]).length,2);
+    }else{
+      assert.match(markup,/Xác nhận/);assert.match(markup,/Hoàn tác/);assert.match(markup,/data-game-target-id="inside"/);
+      assert.equal((markup.match(/class="comparison-group"/g)??[]).length,1);
+      assert.match(markup,/data-comparison-spawner="true"/);
+      assert.match(markup,/data-comparison-trash="true"/);
+      assert.match(markup,/data-game-target-id="outside"/);
+    }
     assert.equal(currentVoiceInstruction(content,q.id),q.instruction);
   }
   assert.deepEqual(actions,[]);
