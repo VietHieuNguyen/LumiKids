@@ -1,7 +1,9 @@
 import hmac
 import logging
 import time
+from collections.abc import Awaitable, Callable
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
@@ -12,6 +14,10 @@ from .config import Settings, get_settings
 from .contracts import GenerationRequest
 from .assessment_draft import DraftRequest, generate_draft
 from .gateway import AiFailure, ModelMetadata, generate
+from .lesson_plan import (
+    PROMPT_VERSION as LESSON_PROMPT_VERSION, LessonDraftRequest, LessonRewriteRequest, generate_lesson_draft,
+    generate_lesson_rewrite,
+)
 
 logger = logging.getLogger('uvicorn.error')
 app = FastAPI(title='LumiKids internal AI gateway', version='1.0.0', docs_url=None, redoc_url=None)
@@ -133,3 +139,42 @@ async def draft_assessment(request: DraftRequest, settings: Annotated[Settings, 
     finally:
         logger.info('requestId=%s kind=assessment-draft durationMs=%d status=%s attempt=%d', request.request_id,
                     (time.monotonic() - started) * 1000, status, request.attempt)
+
+
+async def run_lesson_call(kind: str, request_id: UUID, attempt: int,
+                          call: Callable[[dict, ModelMetadata], Awaitable[dict]]) -> dict:
+    started = time.monotonic()
+    status = 'OK'
+    usage: dict = {}
+    model_metadata: ModelMetadata = {}
+    try:
+        content = await call(usage, model_metadata)
+        return {'requestId': str(request_id), 'content': content, 'usage': usage or None, **model_metadata}
+    except AiFailure as error:
+        status = error.code
+        error.usage = usage or None
+        error.model_metadata = model_metadata
+        raise
+    except Exception:
+        status = 'AI_PROVIDER_ERROR'
+        # No raw SDK exception/trace logging: provider payloads can contain credentials.
+        failure = AiFailure('AI_PROVIDER_ERROR')
+        failure.usage = usage or None
+        failure.model_metadata = model_metadata
+        raise failure from None
+    finally:
+        logger.info('requestId=%s kind=%s promptVersion=%s durationMs=%d status=%s attempt=%d', request_id, kind,
+                    LESSON_PROMPT_VERSION, (time.monotonic() - started) * 1000, status, attempt)
+
+
+@app.post('/v1/lesson-plan-drafts')
+async def draft_lesson_plan(request: LessonDraftRequest, settings: Annotated[Settings, Depends(authorize)]) -> dict:
+    return await run_lesson_call('lesson-plan-draft', request.request_id, request.attempt,
+                                 lambda usage, metadata: generate_lesson_draft(request, settings, usage, metadata))
+
+
+@app.post('/v1/lesson-section-rewrites')
+async def rewrite_lesson_section(request: LessonRewriteRequest,
+                                 settings: Annotated[Settings, Depends(authorize)]) -> dict:
+    return await run_lesson_call('lesson-section-rewrite', request.request_id, request.attempt,
+                                 lambda usage, metadata: generate_lesson_rewrite(request, settings, usage, metadata))
