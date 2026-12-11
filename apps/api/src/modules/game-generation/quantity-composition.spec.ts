@@ -161,6 +161,56 @@ describe('quantity games', () => {
     expect(state.completed).toBe(true);
     expect(content.items).toHaveLength(5);
   });
+  it('scores split baskets as one question per basket via CONFIRM_QUANTITY_BASKET (3 baskets = 3 items, not 10)', () => {
+    const content = composeQuantity(
+      {
+        mode: 'SPLIT',
+        fruits: [{ name: 'táo', available: 10, required: 10 }],
+        splitCounts: [2, 3, 5],
+      },
+      candidates,
+    );
+    let state = createInitialState(content);
+    const events: GameInteraction[] = [];
+    const confirm = (sourceId: string, itemIds: string[]) => {
+      const transition = applyGameAction(
+        content,
+        state,
+        { actionType: 'CONFIRM_QUANTITY_BASKET', sourceId, itemIds },
+        { eventId: randomUUID(), timestamp: new Date().toISOString() },
+      );
+      state = transition.state;
+      if (transition.interaction) events.push(transition.interaction);
+      return {
+        ...transition,
+        interaction:
+          transition.interaction?.actionType === 'CONFIRM_QUANTITY_BASKET'
+            ? transition.interaction
+            : null,
+      };
+    };
+    // First check: basket-1 exact (2), basket-2 wrong (4), basket-3 wrong (4)
+    expect(confirm('basket-1', ['fruit-0-0', 'fruit-0-1']).interaction?.result).toBe('CORRECT');
+    expect(confirm('basket-2', ['fruit-0-2', 'fruit-0-3', 'fruit-0-4', 'fruit-0-5']).interaction?.result).toBe('INCORRECT');
+    expect(confirm('basket-3', ['fruit-0-6', 'fruit-0-7', 'fruit-0-8', 'fruit-0-9']).interaction?.result).toBe('INCORRECT');
+    expect(state.completed).toBe(false);
+    expect(state.gameType === 'QUANTITY' && state.solvedBasketIds).toEqual(['basket-1']);
+    // Second check: basket-2 exact (3), basket-3 exact (5)
+    expect(confirm('basket-2', ['fruit-0-2', 'fruit-0-3', 'fruit-0-4']).interaction?.result).toBe('CORRECT');
+    expect(confirm('basket-3', ['fruit-0-5', 'fruit-0-6', 'fruit-0-7', 'fruit-0-8', 'fruit-0-9']).completedNow).toBe(true);
+    expect(replaySession(content, events)).toEqual(state);
+    const performance = computeSessionPerformance({
+      content,
+      events,
+      criterionCode: '42',
+      startedAt: new Date(),
+      endedAt: new Date(),
+    });
+    expect(performance.totalItemCount).toBe(3);
+    expect(performance.finalizedItemCount).toBe(3);
+    expect(performance.criterionPerformance.firstAttemptCorrectCount).toBe(1);
+    expect(performance.criterionPerformance.secondAttemptCorrectCount).toBe(2);
+  });
   it('rejects unsatisfiable, out-of-range and missing-asset requests', () => {
     expect(
       quantityOptionsSchema.safeParse({

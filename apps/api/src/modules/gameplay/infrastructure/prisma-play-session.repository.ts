@@ -91,6 +91,7 @@ export function toInteraction(row: EventRow): GameInteraction {
     adjustmentCount?: number;
     hands?: unknown;
     placements?: unknown;
+    itemIds?: unknown;
     zoneId?: unknown;
   };
   const measurement =
@@ -105,7 +106,9 @@ export function toInteraction(row: EventRow): GameInteraction {
         ? { hands: action.hands, adjustmentCount: action.adjustmentCount }
         : row.eventType === 'CONFIRM_TIME_SEQUENCE'
           ? { placements: action.placements }
-          : {};
+          : row.eventType === 'CONFIRM_QUANTITY_BASKET'
+            ? { itemIds: action.itemIds }
+            : {};
   return gameInteractionSchema.parse({
     schemaVersion: row.schemaVersion,
     eventId: row.eventId,
@@ -148,7 +151,9 @@ export function toEventData(
             }
           : event.actionType === 'CONFIRM_TIME_SEQUENCE'
             ? { sourceId: event.sourceId, placements: event.placements }
-            : event.actionType === 'CONFIRM_SPATIAL_POSITION'
+            : event.actionType === 'CONFIRM_QUANTITY_BASKET'
+              ? { sourceId: event.sourceId, itemIds: event.itemIds }
+              : event.actionType === 'CONFIRM_SPATIAL_POSITION'
               ? { sourceId: event.sourceId, zoneId: event.zoneId }
               : 'count' in event
                 ? { sourceId: event.sourceId, count: event.count }

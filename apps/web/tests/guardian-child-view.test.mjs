@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { GuardianPlayLogList, playItemStats } from "../src/features/family/guardian-play-log.tsx";
+import { GuardianTeacherNotesSection } from "../src/features/family/guardian-teacher-notes.tsx";
 import {
   CatalogPagination,
   GUARDIAN_CATALOG_PAGE_SIZE,
@@ -165,7 +166,7 @@ test("guardianCatalogParams builds server-side paginated search params and Catal
   assert.equal(familyParams.get("gameType"), null);
   assert.equal(familyParams.get("search"), null);
 
-  const hidden = renderToStaticMarkup(
+  const singlePage = renderToStaticMarkup(
     createElement(CatalogPagination, {
       page: 1,
       totalPages: 1,
@@ -174,7 +175,8 @@ test("guardianCatalogParams builds server-side paginated search params and Catal
       onPage() {},
     }),
   );
-  assert.equal(hidden, "");
+  assert.match(singlePage, /1–12/);
+  assert.match(singlePage, /Trang 1/);
 
   const multiPage = renderToStaticMarkup(
     createElement(CatalogPagination, {
@@ -186,7 +188,7 @@ test("guardianCatalogParams builds server-side paginated search params and Catal
     }),
   );
   assert.match(multiPage, /Trang trước/);
-  assert.match(multiPage, /Trang 2\/3 · 65 trò/);
+  assert.match(multiPage, /65/);
   assert.match(multiPage, /Trang sau/);
 });
 
@@ -205,7 +207,7 @@ test("GuardianNotificationPanel renders unread activity notifications and relati
       onMarkAllRead() {},
     }),
   );
-  assert.match(emptyHtml, /Chưa có thông báo bài giao nào/);
+  assert.match(emptyHtml, /Chưa có thông báo nào/);
 
   const html = renderToStaticMarkup(
     createElement(GuardianNotificationPanel, {
@@ -226,17 +228,96 @@ test("GuardianNotificationPanel renders unread activity notifications and relati
           readAt: null,
           createdAt: "2026-12-03T08:25:00.000Z",
         },
+        {
+          notificationId: "dddddddd-dddd-4ddd-8ddd-ddddddddddde",
+          type: "TEACHER_ASSESSMENT_PUBLISHED",
+          childId: "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+          childName: "Bé Minh An",
+          assignmentId: null,
+          title: "Nhận xét mới: Chỉ số 47 · Xác định vị trí trong không gian theo vật chuẩn",
+          body: "Giáo viên Lê Thị Nguyệt (Lớp Lá 1) vừa phát hành nhận xét kỳ 11/11–10/12.",
+          targetUrl:
+            "/family/children/cccccccc-cccc-4ccc-8ccc-ccccccccccc1?note=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          deliveryStatus: "DELIVERED",
+          attempts: 1,
+          deliveredAt: "2026-12-03T08:28:00.000Z",
+          readAt: null,
+          createdAt: "2026-12-03T08:28:00.000Z",
+        },
       ],
-      unreadCount: 1,
+      unreadCount: 2,
       loading: false,
       error: "",
       onSelect() {},
       onMarkAllRead() {},
     }),
   );
-  assert.match(html, /1 mới/);
+  assert.match(html, /2 mới/);
   assert.match(html, /Đọc tất cả/);
+  assert.match(html, /Bài giao/);
+  assert.match(html, /Nhận xét/);
   assert.match(html, /Bé Minh An/);
   assert.match(html, /Bài giao mới: Ôn tập hình khối/);
+  assert.match(html, /Nhận xét mới: Chỉ số 47/);
   assert.match(html, /Giáo viên Cô Minh/);
+  assert.match(html, /Lê Thị Nguyệt/);
+});
+
+test("GuardianTeacherNotesSection orders notes Overall → Skill → Criterion, collapses criterion details when high-level notes exist, and hides internal draft disclaimers", () => {
+  const baseNote = {
+    childId: "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+    classId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+    authorId: "11111111-1111-4111-8111-111111111111",
+    authorName: "Lê Thị Nguyệt",
+    periodStart: "2026-11-11",
+    periodEnd: "2026-12-10",
+    status: "PUBLISHED",
+    publishedAt: "2026-12-10T07:00:00.000Z",
+    createdAt: "2026-12-10T06:50:00.000Z",
+    updatedAt: "2026-12-10T07:00:00.000Z",
+    revisionCount: 0,
+  };
+
+  const criterionNote = {
+    ...baseNote,
+    assessmentId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
+    scope: "CRITERION",
+    skillCode: null,
+    criterionCode: "47",
+    content: "Bé tham gia tốt.\n- Gợi ý: Chơi thêm trò định hướng.\n- Bản nháp tự động từ số liệu trò chơi, không phải kết luận chuyên môn; giáo viên xem lại và chỉnh trước khi phát hành.",
+  };
+  const skillNote = {
+    ...baseNote,
+    assessmentId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+    scope: "SKILL",
+    skillCode: "15",
+    criterionCode: null,
+    content: "Bé nắm chắc phần đếm.\n- Chỉ số còn thiếu bằng chứng: CS 44.",
+  };
+  const overallNote = {
+    ...baseNote,
+    assessmentId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+    scope: "OVERALL",
+    skillCode: null,
+    criterionCode: null,
+    content: "Bé tiến bộ đều trong tháng.\n- Gợi ý: Đồng hành cùng bé mỗi tối.",
+  };
+
+  const html = renderToStaticMarkup(
+    createElement(GuardianTeacherNotesSection, {
+      notes: [criterionNote, skillNote, overallNote],
+      loading: false,
+      error: "",
+      onRetry() {},
+      highlightNoteId: overallNote.assessmentId,
+    }),
+  );
+
+  assert.match(html, /Tổng quan/);
+  assert.match(html, /Chuẩn 15/);
+  assert.match(html, /Nhận xét chi tiết theo chỉ số \(1\)/);
+  assert.match(html, /Từ thông báo/);
+  assert.doesNotMatch(html, /Bản nháp tự động từ số liệu trò chơi/);
+  assert.ok(html.indexOf("Nhận xét tổng quan về trẻ") < html.indexOf("Chuẩn 15"));
+  assert.ok(html.indexOf("Chuẩn 15") < html.indexOf("CS 47"));
 });

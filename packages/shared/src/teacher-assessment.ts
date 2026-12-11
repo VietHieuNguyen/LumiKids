@@ -3,9 +3,27 @@ import { z } from "zod";
 /**
  * FR-3.1 teacher assessments. Stored apart from automatic results: it never feeds SkillState or adaptive
  * decisions, and an edit keeps the replaced values in the revision history.
+ * Supports three scopes: OVERALL (whole-child summary), SKILL (Chuẩn 15–18), and CRITERION (CS 42–52).
  */
 
 const dateOnly = z.iso.date();
+
+export const teacherAssessmentScopeSchema = z.enum(["CRITERION", "SKILL", "OVERALL"]);
+export type TeacherAssessmentScope = z.infer<typeof teacherAssessmentScopeSchema>;
+
+export const assessmentDraftModeSchema = z.enum(["SUMMARY", "CRITERIA"]);
+export type AssessmentDraftMode = z.infer<typeof assessmentDraftModeSchema>;
+
+/** Chuẩn Nhận thức 15–18 theo CT GDMN / QĐ 4222. */
+export const assessmentSkillCodeSchema = z.enum(["15", "16", "17", "18"]);
+export type AssessmentSkillCode = z.infer<typeof assessmentSkillCodeSchema>;
+
+export const assessmentSkillLabels: Readonly<Record<string, string>> = {
+  "15": "Số, đếm và đo lường",
+  "16": "Hình dạng, quy tắc, không gian và thời gian",
+  "17": "Khám phá khoa học",
+  "18": "Nhận biết bản thân, gia đình, trường lớp và cộng đồng",
+};
 
 /** Chỉ số Nhận thức 42–52; 51 has no requirement to name the group (see system.md). */
 export const assessmentCriterionCodeSchema = z.string().regex(/^(4[2-9]|5[0-2])$/, "Chỉ số phải nằm trong 42–52.");
@@ -25,31 +43,77 @@ export const assessmentCriterionLabels: Readonly<Record<string, string>> = {
   "52": "Giải thích mối quan hệ giữa động vật, thực vật và môi trường sống",
 };
 
+export function formatAssessmentTarget(note: {
+  scope?: TeacherAssessmentScope;
+  skillCode?: string | null;
+  criterionCode?: string | null;
+}): { badge: string; title: string } {
+  const scope = note.scope ?? (note.criterionCode ? "CRITERION" : note.skillCode ? "SKILL" : "OVERALL");
+  if (scope === "OVERALL") {
+    return { badge: "Tổng quan", title: "Nhận xét tổng quan về trẻ" };
+  }
+  if (scope === "SKILL") {
+    const code = note.skillCode ?? "";
+    return {
+      badge: `Chuẩn ${code}`,
+      title: assessmentSkillLabels[code] ?? `Chuẩn ${code}`,
+    };
+  }
+  const code = note.criterionCode ?? "";
+  return {
+    badge: `CS ${code}`,
+    title: assessmentCriterionLabels[code] ?? `Chỉ số ${code}`,
+  };
+}
+
 export const teacherAssessmentStatusSchema = z.enum(["DRAFT", "PUBLISHED"]);
 
-const assessmentFieldsShape = {
-  criterionCode: assessmentCriterionCodeSchema,
-  periodStart: dateOnly,
-  periodEnd: dateOnly,
-  content: z.string().trim().min(1, "Nhập nội dung nhận xét.").max(2000),
-};
+const contentSchema = z.string().trim().min(1, "Nhập nội dung nhận xét.").max(2000);
 
 /** Creates a draft. Drafts are not shown as the official note until published. */
 export const createTeacherAssessmentSchema = z
-  .object(assessmentFieldsShape)
+  .object({
+    scope: teacherAssessmentScopeSchema.default("CRITERION"),
+    skillCode: assessmentSkillCodeSchema.nullable().optional(),
+    criterionCode: assessmentCriterionCodeSchema.nullable().optional(),
+    periodStart: dateOnly,
+    periodEnd: dateOnly,
+    content: contentSchema,
+  })
   .strict()
-  .refine((value) => value.periodStart <= value.periodEnd, {
-    message: "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.",
-    path: ["periodEnd"],
+  .superRefine((value, ctx) => {
+    if (value.periodStart > value.periodEnd) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.",
+        path: ["periodEnd"],
+      });
+    }
+    if (value.scope === "CRITERION" && !value.criterionCode) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Chọn chỉ số nhận xét.",
+        path: ["criterionCode"],
+      });
+    }
+    if (value.scope === "SKILL" && !value.skillCode) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Chọn chuẩn phát triển.",
+        path: ["skillCode"],
+      });
+    }
   });
 
 /** Edits any field. Editing a published note needs a reason, which is stored with the replaced values. */
 export const updateTeacherAssessmentSchema = z
   .object({
-    criterionCode: assessmentCriterionCodeSchema.optional(),
+    scope: teacherAssessmentScopeSchema.optional(),
+    skillCode: assessmentSkillCodeSchema.nullable().optional(),
+    criterionCode: assessmentCriterionCodeSchema.nullable().optional(),
     periodStart: dateOnly.optional(),
     periodEnd: dateOnly.optional(),
-    content: assessmentFieldsShape.content.optional(),
+    content: contentSchema.optional(),
     reason: z.string().trim().min(1).max(500).optional(),
   })
   .strict();
@@ -60,7 +124,9 @@ export const teacherAssessmentSchema = z.object({
   classId: z.uuid(),
   authorId: z.uuid(),
   authorName: z.string(),
-  criterionCode: assessmentCriterionCodeSchema,
+  scope: teacherAssessmentScopeSchema.default("CRITERION"),
+  skillCode: assessmentSkillCodeSchema.nullable().default(null),
+  criterionCode: assessmentCriterionCodeSchema.nullable().default(null),
   periodStart: dateOnly,
   periodEnd: dateOnly,
   content: z.string(),
@@ -78,7 +144,9 @@ export const teacherAssessmentRevisionSchema = z.object({
   changedByName: z.string(),
   reason: z.string().nullable(),
   previous: z.object({
-    criterionCode: assessmentCriterionCodeSchema,
+    scope: teacherAssessmentScopeSchema.default("CRITERION"),
+    skillCode: assessmentSkillCodeSchema.nullable().default(null),
+    criterionCode: assessmentCriterionCodeSchema.nullable().default(null),
     periodStart: dateOnly,
     periodEnd: dateOnly,
     content: z.string(),
@@ -90,7 +158,8 @@ export const teacherAssessmentDetailSchema = teacherAssessmentSchema.extend({
   revisions: z.array(teacherAssessmentRevisionSchema),
 });
 
-export type CreateTeacherAssessmentInput = z.infer<typeof createTeacherAssessmentSchema>;
+export type CreateTeacherAssessmentInput = z.input<typeof createTeacherAssessmentSchema>;
+export type ParsedCreateTeacherAssessmentInput = z.infer<typeof createTeacherAssessmentSchema>;
 export type UpdateTeacherAssessmentInput = z.infer<typeof updateTeacherAssessmentSchema>;
 export type TeacherAssessment = z.infer<typeof teacherAssessmentSchema>;
 export type TeacherAssessmentDetail = z.infer<typeof teacherAssessmentDetailSchema>;

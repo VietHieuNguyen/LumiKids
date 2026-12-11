@@ -39,6 +39,7 @@ import {
   schoolYearSchema,
 } from "@lumikids/shared";
 import type {
+  AssessmentDraftMode,
   CreateTeacherAssessmentInput,
   UpdateTeacherAssessmentInput,
   CreateAssignmentInput,
@@ -265,15 +266,23 @@ export class ClassroomApi {
       await this.request(`${this.assessmentPath(classId, childId)}/${ClassroomApi.id(assessmentId)}`, { signal }),
     );
   }
-  /** FR-3.2 (mock): one DRAFT note per criterion with evidence; nothing is published here. */
-  async createAssessmentDrafts(classId: string, childId: string) {
+  /** FR-3.2: AI-assisted DRAFT notes (SUMMARY: 1 Overall + 3 Skills, or CRITERIA: per criterion). */
+  async createAssessmentDrafts(classId: string, childId: string, mode: AssessmentDraftMode = "SUMMARY") {
     const body = (await this.request(
       `/teacher/classrooms/${ClassroomApi.id(classId)}/children/${ClassroomApi.id(childId)}/assessment-drafts`,
-      { method: "POST", body: {}, timeoutMs: 90000 },
+      { method: "POST", body: { mode }, timeoutMs: 90000 },
     )) as { created?: unknown; skipped?: unknown };
     return {
       created: teacherAssessmentListSchema.parse(body.created ?? []),
-      skipped: Array.isArray(body.skipped) ? (body.skipped as { criterionCode: string; reason: string }[]) : [],
+      skipped: Array.isArray(body.skipped)
+        ? (body.skipped as {
+            scope?: "CRITERION" | "SKILL" | "OVERALL";
+            skillCode?: string | null;
+            criterionCode: string;
+            label?: string;
+            reason: string;
+          }[])
+        : [],
     };
   }
   async createAssessment(classId: string, childId: string, input: CreateTeacherAssessmentInput) {

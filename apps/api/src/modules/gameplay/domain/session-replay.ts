@@ -77,6 +77,12 @@ function toAction(event: GameInteraction): GameAction {
         sourceId: event.sourceId,
         placements: event.placements,
       };
+    case 'CONFIRM_QUANTITY_BASKET':
+      return {
+        actionType: event.actionType,
+        sourceId: event.sourceId,
+        itemIds: event.itemIds,
+      };
     case 'SELECT_SHAPE':
       return {
         actionType: event.actionType,
@@ -121,7 +127,9 @@ const measurementOf = (event: GameInteraction) =>
         ])
       : event.actionType === 'CONFIRM_TIME_SEQUENCE'
         ? JSON.stringify(event.placements.map((p) => [p.slotId, p.cardId]))
-        : '';
+        : event.actionType === 'CONFIRM_QUANTITY_BASKET'
+          ? JSON.stringify(event.itemIds)
+          : '';
 
 function samePayload(a: GameInteraction, b: GameInteraction): boolean {
   return (

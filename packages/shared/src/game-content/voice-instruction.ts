@@ -9,7 +9,7 @@ export const GAME_INSTRUCTIONS: Record<GameType, string> = {
   CLOCK_TIME: "Bé hãy quay kim giờ và kim phút cho đúng giờ rồi bấm xác nhận nhé!",
   TIME_SEQUENCE: "Bé hãy lắng nghe rồi đặt các thẻ vào đúng chỗ nhé!",
   QUANTITY_COMPARISON_CHANGE: "Bé hãy so sánh, thêm và bớt đồ vật qua ba màn chơi nhé!",
-  QUANTITY: "Bé hãy kéo từng quả vào giỏ theo số lượng được yêu cầu nhé!",
+  QUANTITY: "Bé hãy kéo từng quả vào giỏ theo số lượng được yêu cầu rồi bấm xác nhận nhé!",
   COUNTING: "Bé hãy quan sát các hình, đếm rồi chạm vào số bé chọn nhé!",
   MATCHING: "Bé hãy chọn một hình rồi chạm hoặc kéo đến hình phù hợp để ghép cặp nhé!",
   CLASSIFICATION: "Bé hãy chọn một hình rồi chạm hoặc kéo vào nhóm phù hợp nhé!",

@@ -19,6 +19,7 @@ function makeService() {
   const repository = {
     findActiveGuardianLinks: vi.fn(),
     findAssignmentMeta: vi.fn(),
+    findClassroomName: vi.fn(),
     createManyIgnoreDuplicates: vi.fn(),
     listForUser: vi.fn(),
     markRead: vi.fn(),
@@ -96,6 +97,75 @@ describe('NotificationsService', () => {
     });
 
     expect(count).toBe(0);
+  });
+
+  it('creates deduplicated notifications for all active linked guardians when a teacher publishes a note', async () => {
+    const { service, repository } = makeService();
+    const assessmentId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const childId = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1';
+    const classId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+    const guardian1 = '11111111-1111-4111-8111-111111111111';
+
+    repository.findActiveGuardianLinks.mockResolvedValue([{ guardianId: guardian1, childId }]);
+    repository.findClassroomName.mockResolvedValue('Lớp Lá 1');
+    repository.createManyIgnoreDuplicates.mockResolvedValue(1);
+
+    const count = await service.notifyTeacherAssessmentPublished({
+      assessmentId,
+      childId,
+      classId,
+      authorName: 'Lê Thị Nguyệt',
+      criterionCode: '47',
+      periodStart: '2026-11-11',
+      periodEnd: '2026-12-10',
+      content: 'Bé tham gia tích cực vào các hoạt động xác định vị trí.\nCố gắng phát huy.',
+    });
+
+    expect(count).toBe(1);
+    const rows = repository.createManyIgnoreDuplicates.mock.calls[0][0];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      userId: guardian1,
+      childId,
+      assignmentId: null,
+      type: 'TEACHER_ASSESSMENT_PUBLISHED',
+      targetUrl: `/family/children/${childId}?note=${assessmentId}`,
+      dedupeKey: `assessment:${assessmentId}:guardian:${guardian1}`,
+      deliveryStatus: 'DELIVERED',
+      attempts: 1,
+    });
+    expect(rows[0].title).toContain('Nhận xét mới: Chỉ số 47');
+    expect(rows[0].body).toContain('Lê Thị Nguyệt');
+    expect(rows[0].body).toContain('Lớp Lá 1');
+    expect(rows[0].body).toContain('11/11–10/12');
+    expect(rows[0].body).toContain('Bé tham gia tích cực');
+
+    await service.notifyTeacherAssessmentPublished({
+      assessmentId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+      childId,
+      classId,
+      authorName: 'Lê Thị Nguyệt',
+      scope: 'SKILL',
+      skillCode: '15',
+      periodStart: '2026-11-11',
+      periodEnd: '2026-12-10',
+      content: 'Bé hoàn thành tốt Chuẩn 15.',
+    });
+    const skillRows = repository.createManyIgnoreDuplicates.mock.calls[1][0];
+    expect(skillRows[0].title).toContain('Nhận xét mới: Chuẩn 15');
+
+    await service.notifyTeacherAssessmentPublished({
+      assessmentId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3',
+      childId,
+      classId,
+      authorName: 'Lê Thị Nguyệt',
+      scope: 'OVERALL',
+      periodStart: '2026-11-11',
+      periodEnd: '2026-12-10',
+      content: 'Bé rất tiến bộ trong tháng này.',
+    });
+    const overallRows = repository.createManyIgnoreDuplicates.mock.calls[2][0];
+    expect(overallRows[0].title).toBe('Nhận xét tổng quan mới');
   });
 
   it('lists notifications with unsealed childName and unread count for the signed-in guardian', async () => {

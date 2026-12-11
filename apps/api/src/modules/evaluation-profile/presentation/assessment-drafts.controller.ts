@@ -6,6 +6,7 @@ import {
   ParseUUIDPipe,
   Post,
 } from '@nestjs/common';
+import { assessmentDraftModeSchema } from '@lumikids/shared';
 import type { Principal } from '../../../common/security/principal.js';
 import {
   CurrentUser,
@@ -29,12 +30,15 @@ export class AssessmentDraftsController {
     @Param('childId', ParseUUIDPipe) childId: string,
     @Body() body: unknown,
   ) {
-    const ageGroup =
-      body && typeof body === 'object' && 'ageGroup' in body
-        ? (body as { ageGroup: unknown }).ageGroup
-        : undefined;
+    const raw = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
+    const ageGroup = 'ageGroup' in raw ? raw.ageGroup : undefined;
     if (ageGroup !== undefined && !isAssessmentAgeGroup(ageGroup))
       throw new BadRequestException('Nhóm tuổi đánh giá không hợp lệ.');
-    return this.drafts.createDrafts(teacher, classId, childId, ageGroup);
+    const rawMode = 'mode' in raw ? raw.mode : undefined;
+    const parsedMode = rawMode === undefined ? 'SUMMARY' : assessmentDraftModeSchema.safeParse(rawMode);
+    if (typeof parsedMode !== 'string' && !parsedMode.success)
+      throw new BadRequestException('Chế độ gợi ý nhận xét không hợp lệ.');
+    const mode = typeof parsedMode === 'string' ? parsedMode : parsedMode.data;
+    return this.drafts.createDrafts(teacher, classId, childId, ageGroup, mode);
   }
 }

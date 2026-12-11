@@ -116,7 +116,10 @@ export class GameGenerationController {
   @HttpCode(200)
   @Permissions('GENERATE_GAME_CONTENT')
   @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 180, ttl: 60000 } })
+  @Throttle({
+    default: { limit: 600, ttl: 60_000 },
+    private: { limit: 600, ttl: 60_000 },
+  })
   readPreviewAsset(
     @CurrentUser() user: Principal,
     @Param('id', ParseUUIDPipe) id: string,

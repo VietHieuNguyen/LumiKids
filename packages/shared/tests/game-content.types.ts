@@ -102,6 +102,10 @@ export function narrowInteraction(event: GameInteraction): string {
     case "COMPARE_QUANTITIES":
     case "SELECT_SHAPE":
       return event.targetId;
+    case "CONFIRM_QUANTITY_BASKET":
+      // @ts-expect-error A basket confirmation carries itemIds instead of a drop target.
+      void event.targetId;
+      return event.itemIds.join(",");
     case "CONFIRM_QUANTITY_CHANGE":
       // @ts-expect-error A count confirmation has no drop target.
       void event.targetId;

@@ -4,8 +4,8 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 export interface NotificationCreateRow {
   userId: string;
   childId: string;
-  assignmentId: string;
-  type: 'ACTIVITY_ASSIGNED';
+  assignmentId: string | null;
+  type: 'ACTIVITY_ASSIGNED' | 'TEACHER_ASSESSMENT_PUBLISHED';
   title: string;
   body: string;
   targetUrl: string;
@@ -41,6 +41,12 @@ export class NotificationsRepository {
         creator: { select: { fullName: true } },
       },
     });
+  }
+
+  findClassroomName(classId: string) {
+    return this.prisma.classroom
+      .findUnique({ where: { classId }, select: { className: true } })
+      .then((row) => row?.className ?? null);
   }
 
   async createManyIgnoreDuplicates(rows: readonly NotificationCreateRow[]): Promise<number> {

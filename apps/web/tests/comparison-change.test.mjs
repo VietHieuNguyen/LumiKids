@@ -55,7 +55,14 @@ test("three modes render countable pictures, comparison symbols and explicit con
     if(q.mode==="COMPARE") {
       assert.match(markup,/Dấu lớn hơn/);assert.match(markup,/Dấu bé hơn/);assert.match(markup,/Dấu bằng/);
       assert.match(markup,/data-game-target-id="relation"/);assert.doesNotMatch(markup,/Xác nhận/);
-    }else{assert.match(markup,/Xác nhận/);assert.match(markup,/Hoàn tác/);assert.match(markup,/data-game-target-id="inside"/);}
+      assert.equal((markup.match(/class="comparison-group"/g)??[]).length,2);
+    }else{
+      assert.match(markup,/Xác nhận/);assert.match(markup,/Hoàn tác/);assert.match(markup,/data-game-target-id="inside"/);
+      assert.equal((markup.match(/class="comparison-group"/g)??[]).length,1);
+      assert.match(markup,/data-comparison-spawner="true"/);
+      assert.match(markup,/data-comparison-trash="true"/);
+      assert.match(markup,/data-game-target-id="outside"/);
+    }
     assert.equal(currentVoiceInstruction(content,q.id),q.instruction);
   }
   assert.deepEqual(actions,[]);
@@ -155,7 +162,9 @@ test("orca stays anchored at the bottom left; one recognizable penguin occupies 
 
 test("partition layout removes the empty source tray when all objects are in baskets",()=>{
   const partition=gameContentSchema.parse({schemaVersion:1,gameType:"QUANTITY",mode:"SPLIT",instruction:"Tách quả",items:[{id:"a",assetId},{id:"b",assetId}],basketAssetId,baskets:[{id:"left",label:"Giỏ trái",requirements:[{assetId,count:1}]},{id:"right",label:"Giỏ phải",requirements:[{assetId,count:1}]}],completionRule:"ALL_BASKETS_FILLED"});
-  const state={...createInitialState(partition),completed:true,placements:[{itemId:"a",basketId:"left"},{itemId:"b",basketId:"right"}]};
+  const initialMarkup=renderToStaticMarkup(React.createElement(QuantityGame,{content:partition,state:createInitialState(partition),assetUrls,onAction:()=>{}}));
+  assert.match(initialMarkup,/aria-label="Xác nhận"/);
+  const state={...createInitialState(partition),completed:true,solvedBasketIds:["left","right"],placements:[{itemId:"a",basketId:"left"},{itemId:"b",basketId:"right"}]};
   const markup=renderToStaticMarkup(React.createElement(QuantityGame,{content:partition,state,assetUrls,onAction:()=>{}}));
   assert.doesNotMatch(markup,/class="quantity-source"/);
   assert.match(markup,/quantity-basket-front/);assert.match(markup,/quantity-nest-fruit/);

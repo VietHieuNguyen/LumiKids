@@ -5,9 +5,16 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ childId: string }>;
-  searchParams: Promise<{ assignment?: string | string[] }>;
+  searchParams: Promise<{ assignment?: string | string[]; note?: string | string[] }>;
 }) {
-  const [{ childId }, { assignment }] = await Promise.all([params, searchParams]);
+  const [{ childId }, { assignment, note }] = await Promise.all([params, searchParams]);
   const highlightAssignmentId = typeof assignment === "string" ? assignment : null;
-  return <FamilyChildPage childId={childId} highlightAssignmentId={highlightAssignmentId} />;
+  const highlightNoteId = typeof note === "string" ? note : null;
+  return (
+    <FamilyChildPage
+      childId={childId}
+      highlightAssignmentId={highlightAssignmentId}
+      highlightNoteId={highlightNoteId}
+    />
+  );
 }

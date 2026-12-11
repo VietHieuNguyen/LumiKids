@@ -46,7 +46,7 @@ export function createInitialState(content: GameContent): GameState {
     case "TIME_SEQUENCE":
       return { ...base, gameType: "TIME_SEQUENCE", solvedStageIds: [] };
     case "QUANTITY":
-      return {...base,gameType:"QUANTITY",placements:[]};
+      return { ...base, gameType: "QUANTITY", placements: [], solvedBasketIds: [] };
     case "PATTERN":
       return { ...base, gameType: "PATTERN", solvedSequenceIds: [] };
   }
@@ -120,7 +120,10 @@ export function getGameProgress(
         correct: state.gameType === "TIME_SEQUENCE" ? state.solvedStageIds.length : 0,
       };
     case "QUANTITY":
-      return { total:content.baskets.flatMap(b=>b.requirements).reduce((n,r)=>n+r.count,0),correct:state.gameType==="QUANTITY"?state.placements.length:0 };
+      return {
+        total: content.baskets.length,
+        correct: state.gameType === "QUANTITY" ? state.solvedBasketIds.length : 0,
+      };
     case "PATTERN":
       return {
         total: content.sequences.length,

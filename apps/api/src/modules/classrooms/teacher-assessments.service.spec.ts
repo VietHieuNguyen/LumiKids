@@ -3,6 +3,7 @@ import { NotFoundException } from '@nestjs/common';
 import type { Principal } from '../../common/security/principal.js';
 import type { ClassroomsRepository } from './classrooms.repository.js';
 import type { ClassroomsService } from './classrooms.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { TeacherAssessmentsRepository } from './teacher-assessments.repository.js';
 import { TeacherAssessmentsService } from './teacher-assessments.service.js';
 
@@ -23,6 +24,8 @@ function row(overrides: Partial<Record<string, unknown>> = {}) {
     childId: randomUUID(),
     classId: randomUUID(),
     authorId: teacher.userId,
+    scope: 'CRITERION',
+    skillCode: null,
     criterionCode: '43',
     periodStart: new Date('2026-11-01T00:00:00.000Z'),
     periodEnd: new Date('2026-11-30T00:00:00.000Z'),
@@ -56,12 +59,16 @@ function setup(options: { inClass?: boolean; enrolledIn?: string | null; note?: 
     publish: vi.fn(() => Promise.resolve(true)),
     deleteDraft: vi.fn(() => Promise.resolve(true)),
   };
+  const notifications = {
+    notifyTeacherAssessmentPublished: vi.fn(() => Promise.resolve(1)),
+  };
   const service = new TeacherAssessmentsService(
     repository as unknown as TeacherAssessmentsRepository,
     classrooms as unknown as ClassroomsService,
     enrollments as unknown as ClassroomsRepository,
+    notifications as unknown as NotificationsService,
   );
-  return { service, repository, classId, childId, current };
+  return { service, repository, notifications, classId, childId, current };
 }
 
 describe('TeacherAssessmentsService (FR-3.1)', () => {
@@ -115,11 +122,25 @@ describe('TeacherAssessmentsService (FR-3.1)', () => {
       .rejects.toMatchObject({ publicCode: 'ASSESSMENT_PERIOD_INVALID' });
   });
 
-  it('publishes only a draft, once', async () => {
-    const { service, repository, classId, childId, current } = setup({});
+  it('publishes only a draft, once, and notifies linked guardians', async () => {
+    const { service, repository, notifications, classId, childId, current } = setup({});
     repository.publish.mockResolvedValueOnce(false);
     await expect(service.publish(teacher, classId, childId, current!.assessmentId))
       .rejects.toMatchObject({ publicCode: 'ASSESSMENT_NOT_DRAFT' });
+    expect(notifications.notifyTeacherAssessmentPublished).not.toHaveBeenCalled();
+
+    const publishedRow = row({ ...current, status: 'PUBLISHED', publishedAt: new Date() });
+    repository.find.mockResolvedValueOnce(current).mockResolvedValueOnce(publishedRow);
+    const result = await service.publish(teacher, classId, childId, current!.assessmentId);
+    expect(result.status).toBe('PUBLISHED');
+    expect(notifications.notifyTeacherAssessmentPublished).toHaveBeenCalledWith(
+      expect.objectContaining({
+        assessmentId: publishedRow.assessmentId,
+        childId: publishedRow.childId,
+        classId: publishedRow.classId,
+        criterionCode: publishedRow.criterionCode,
+      }),
+    );
   });
 
   it('deletes drafts only; a published note stays', async () => {
@@ -135,6 +156,33 @@ describe('TeacherAssessmentsService (FR-3.1)', () => {
   it('returns 404 for a note that belongs to another child', async () => {
     const { service, classId, childId } = setup({ note: null });
     await expect(service.detail(teacher, classId, childId, randomUUID())).rejects.toThrow(NotFoundException);
+  });
+
+  it('creates SKILL and OVERALL notes cleanly without requiring criterionCode', async () => {
+    const { service, repository, classId, childId } = setup({});
+    const skillNote = await service.create(teacher, classId, childId, {
+      scope: 'SKILL',
+      skillCode: '15',
+      periodStart: '2026-11-01',
+      periodEnd: '2026-11-30',
+      content: 'Bé đạt chuẩn 15 tốt.',
+    });
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: 'SKILL', skillCode: '15', criterionCode: null }),
+    );
+    expect(skillNote.scope).toBe('SKILL');
+    expect(skillNote.skillCode).toBe('15');
+
+    const overallNote = await service.create(teacher, classId, childId, {
+      scope: 'OVERALL',
+      periodStart: '2026-11-01',
+      periodEnd: '2026-11-30',
+      content: 'Nhận xét tổng quan tháng 11.',
+    });
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: 'OVERALL', skillCode: null, criterionCode: null }),
+    );
+    expect(overallNote.scope).toBe('OVERALL');
   });
 
   it('shows a parent only published notes, never drafts', async () => {
