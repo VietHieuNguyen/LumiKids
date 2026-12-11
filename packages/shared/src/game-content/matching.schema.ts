@@ -196,6 +196,20 @@ export type MatchingPictureContent = z.infer<typeof matchingContentSchema>;
 export type MatchingColorContent = z.infer<typeof matchingColorContentSchema>;
 export type MatchingContent = MatchingPictureContent | MatchingColorContent;
 
+/** What a cover needs to draw a colour board: the balls, never the lines of the solution. */
+export const matchingColorCoverSchema = z.object({
+  gridSize: z.number().int().min(2).max(LARGEST_GRID),
+  balls: z.array(z.object({ color: matchingColorSchema, cell: cellSchema })),
+});
+export type MatchingColorCover = z.infer<typeof matchingColorCoverSchema>;
+/** The cover of a colour game; undefined for every other game (those show library pictures). */
+export function matchingColorCover(content: { gameType: string; schemaVersion: number }): MatchingColorCover | undefined {
+  const parsed = matchingColorContentSchema.safeParse(content);
+  if (!parsed.success) return undefined;
+  const { gridSize, sourceItems, targetItems } = parsed.data;
+  return { gridSize, balls: [...sourceItems, ...targetItems].map(({ color, cell }) => ({ color, cell })) };
+}
+
 /** The only age group a colour game is for; null for every other game. */
 export function matchingColorAgeGroupId(content: {
   gameType: string;

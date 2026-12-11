@@ -9,6 +9,7 @@ import {
   gameContentSchema,
   fixedDifficulty,
   matchingColorAgeGroupId,
+  matchingColorCover,
   versionLabel,
   withLegacyInstruction,
   getGameContentAssetIds,
@@ -96,6 +97,7 @@ export class GameLibraryService {
         ),
       ),
       coverAssetIds: getGameContentAssetIds(content).slice(0, 3),
+      coverBoard: matchingColorCover(content),
       content,
     };
   }

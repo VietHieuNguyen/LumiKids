@@ -28,6 +28,7 @@ Tỉ lệ này là thước đo độ khó (`easeOf`): mô phỏng nối từng 
 - Event `MATCH_DROP` có thêm `path`. `sourceId` là màu dây xuất phát, `targetId` là màu dây chạm tới. Máy chủ kiểm tra lại từng ô của dây.
 - Mỗi màu là một nhiệm vụ. Chỉ tính **sai** khi trẻ nhấc tay trên viên **khác màu**; dây bị chặn, kéo dở, hoặc bị gỡ do cắt nhau không bị trừ điểm. Vì vậy điểm đo việc nhận ra hai màu giống nhau (Chỉ số 51), không đo khả năng tính đường.
 - Trò chỉ lưu được đúng nhóm tuổi và đúng độ khó đã chọn khi tạo. Trò tạo trước khi có mức (không có `difficulty` trong nội dung) vẫn chơi được; nhãn độ khó của chúng không phản ánh bàn.
+- Ảnh bìa trong kho và trang phụ huynh vẽ từ `coverBoard` (bàn và các viên, không kèm lời giải) vì trò này không có học liệu.
 - Trẻ mù màu có thể không phân biệt được một số cặp; hiện chỉ có tên màu cho trình đọc màn hình.
 - Ảnh viên màu (`apps/web/public/child-clay/colors/`) tô lại từ `claymorphism/redraw/shape-sphere-lavender.png`.
 

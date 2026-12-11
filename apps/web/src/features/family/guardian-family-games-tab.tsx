@@ -9,6 +9,7 @@ import { useResource } from "../classrooms/use-resource";
 import type { GameGenerationApi } from "../game-creation/api";
 import { GameCreator } from "../game-creation/game-creator";
 import type { GameLibraryApi } from "../game-library/api";
+import { ColorBoardCover } from "../game-library/color-board-cover";
 import { difficultyLabels, gameTypeLabels } from "../game-library/labels";
 import { GameSymbol } from "../game-runtime/components/game-symbol";
 import type { FamilyApi } from "./api";
@@ -46,6 +47,7 @@ function FamilyGameCover({ game, library }: { game: SavedGame; library: GameLibr
     };
   }, [library, game.versionId, assetId]);
 
+  if (game.coverBoard) return <ColorBoardCover board={game.coverBoard} className="h-full p-2" />;
   if (url && !failed) {
     return (
       // eslint-disable-next-line @next/next/no-img-element

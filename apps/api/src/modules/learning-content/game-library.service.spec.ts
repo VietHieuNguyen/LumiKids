@@ -401,6 +401,27 @@ describe('Saved game library (offline)', () => {
     );
   });
 
+  it('gives a colour board a cover without its solution, and other games none', async () => {
+    const { service, repository } = fixture();
+    const content = composeMatchingColorGame(
+      { colorAgeGroupId: 'AGE_3_4', difficulty: 'EASY' },
+      seededRandom('cover'),
+    );
+    expect((await service.detail(user, versionId)).coverBoard).toBeUndefined();
+    repository.find.mockResolvedValue({
+      ...structuredClone(row),
+      gameType: 'MATCHING',
+      content,
+    });
+    const { coverBoard } = await service.detail(user, versionId);
+    expect(coverBoard?.gridSize).toBe(5);
+    expect(coverBoard?.balls).toHaveLength(10);
+    expect(coverBoard?.balls[0]).toEqual({
+      color: content.sourceItems[0].color,
+      cell: content.sourceItems[0].cell,
+    });
+  });
+
   it('refuses a game type with no activity in the catalog', async () => {
     const { service, repository } = fixture();
     repository.activityFor.mockResolvedValueOnce(null as never);

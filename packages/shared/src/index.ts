@@ -50,6 +50,8 @@ export {
   matchingColorContentSchema,
   matchingColorContentStructureSchema,
   matchingColorAgeGroupId,
+  matchingColorCover,
+  matchingColorCoverSchema,
 } from "./game-content/matching.schema.js";
 export type {
   MatchingPickOptions,
@@ -57,6 +59,7 @@ export type {
   MatchingContent,
   MatchingPictureContent,
   MatchingColorContent,
+  MatchingColorCover,
   MatchingColor,
   MatchingColorAgeGroupId,
   MatchingColorOptions,

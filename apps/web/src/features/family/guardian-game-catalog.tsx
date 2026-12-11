@@ -15,6 +15,7 @@ import { ErrorBanner } from "../classrooms/classroom-shell";
 import { formatDateTime } from "../classrooms/format";
 import { useResource } from "../classrooms/use-resource";
 import type { GameLibraryApi } from "../game-library/api";
+import { ColorBoardCover } from "../game-library/color-board-cover";
 import { GameSymbol } from "../game-runtime/components/game-symbol";
 import type { FamilyApi } from "./api";
 import {
@@ -60,6 +61,7 @@ function GameCover({ game, library }: { game: SavedGame; library: GameLibraryApi
     };
   }, [library, game.versionId, assetId]);
 
+  if (game.coverBoard) return <ColorBoardCover board={game.coverBoard} className="h-full p-2" />;
   if (url && !failed) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
