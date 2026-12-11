@@ -29,12 +29,12 @@ const event = () => ({ eventId: crypto.randomUUID(), timestamp: new Date().toISO
 function generated(attempts = 0) {
   return { gameType: "TIME_SEQUENCE", gameContent: content, generation: { requestId: crypto.randomUUID(), model: "deterministic", attempts, reviewRequired: true, warnings: [], validatedAt: new Date().toISOString(), preview: { token: crypto.randomUUID(), expiresAt: new Date(Date.now() + 3600000).toISOString() } } };
 }
-test("week train shows fixed seven wagons, ordered tray, empty slots and disabled confirmation", () => {
+test("week train shows fixed seven wagons, ordered tray, empty slots without manual confirmation button", () => {
   const html = renderGame();
   assert.match(html, /Màn 1\/2/);
   assert.equal((html.match(/aria-label="Toa /g) ?? []).length, 7);
   assert.ok(html.indexOf('data-time-card="FRIDAY"') < html.indexOf('data-time-card="WEDNESDAY"'));
-  assert.match(html, /aria-label="Xác nhận" disabled/);
+  assert.doesNotMatch(html, /aria-label="Xác nhận"/);
   assert.equal(timeSequenceConfirmation(train, {}), null);
   // Days are shown as numbers (children do not read words yet); the full name stays for screen readers.
   const numbers = [...html.matchAll(/class="time-day-number"[^>]*>([^<]+)</g)].map((match) => match[1]);

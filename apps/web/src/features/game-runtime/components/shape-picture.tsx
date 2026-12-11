@@ -19,17 +19,19 @@ export function ShapePicture(props: Props) {
 function ShapeImage({ url, revision, ...props }: Props & { url: string; revision: number }) {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [failed, setFailed] = useState(false);
-  const clipId = useId();
+  const clipId = `shape-clip-${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
   const bounds = props.assetBounds?.[props.assetId];
   function reportError() { setFailed(true); props.onAssetError?.(props.assetId, url, revision); }
   if (failed) return <span className="game-image-fallback">{props.label}</span>;
-  if (bounds && size) {
+  if (bounds && size && size.width > 0 && size.height > 0) {
     const box = shapeCropViewBox(size.width, size.height, bounds);
     const [x, y, width, height] = box.split(" ").map(Number);
-    return <svg viewBox={box} preserveAspectRatio="xMidYMid meet" className="shape-preserved-picture" role="img" aria-label={props.label}>
-      <defs><clipPath id={clipId}><rect x={x} y={y} width={width} height={height} /></clipPath></defs>
-      <image href={url} width={size.width} height={size.height} clipPath={`url(#${clipId})`} onError={reportError} />
-    </svg>;
+    if (width > 0 && height > 0) {
+      return <svg viewBox={box} preserveAspectRatio="xMidYMid meet" className="shape-preserved-picture" role="img" aria-label={props.label}>
+        <defs><clipPath id={clipId}><rect x={x} y={y} width={width} height={height} /></clipPath></defs>
+        <image href={url} width={size.width} height={size.height} clipPath={`url(#${clipId})`} onError={reportError} />
+      </svg>;
+    }
   }
   // Read intrinsic dimensions only to preserve aspect ratio, never to infer an answer.
   // eslint-disable-next-line @next/next/no-img-element

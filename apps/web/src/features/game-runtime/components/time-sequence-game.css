@@ -36,7 +36,8 @@
 .time-drag-ghost { position: fixed; z-index: 100; pointer-events: none; transform: translate(-50%, -50%) rotate(-4deg); display: grid; place-items: center; width: 112px; height: 96px; padding: 10px; border-radius: 18px; background: #fffdf7e6; border: 3px solid #379b78; box-shadow: 0 12px 24px #315a4944; font-size: 20px; font-weight: 800; }
 .time-drag-ghost img, .time-drag-ghost svg { width: 100%; height: 100%; object-fit: contain; }
 .time-celebration { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: #fcffe580; color: #b88717; font-size: clamp(48px, 10vw, 100px); animation: time-pop .6s ease both; }
-.time-board.is-incorrect { animation: time-shake .3s ease; }
+.time-board.is-incorrect { animation: time-shake .36s ease; }
+.time-board.is-incorrect .time-placed .time-card { border-color: #e06a5c; background: #fff0ed; }
 .time-finish { display: grid; place-content: center; justify-items: center; gap: 18px; min-height: var(--scene-height, 720px); font-size: 22px; font-weight: 800; color: #315c45; text-align: center; }
 .time-finish svg { width: 120px; height: 120px; color: #e6ac2c; }
 @keyframes time-shake { 25%, 75% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
