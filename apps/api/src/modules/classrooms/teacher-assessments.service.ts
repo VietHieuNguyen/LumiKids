@@ -83,9 +83,10 @@ export class TeacherAssessmentsService {
     if (!enrollment || enrollment.classId !== classId) throw new NotFoundException(NOT_FOUND);
   }
 
-  private async requireNote(childId: string, assessmentId: string) {
+  /** A note belongs to the class it was written in (BR-03): another class's teacher gets NOT_FOUND. */
+  private async requireNote(classId: string, childId: string, assessmentId: string) {
     const row = await this.repository.find(childId, assessmentId);
-    if (!row) throw new NotFoundException(NOT_FOUND);
+    if (!row || row.classId !== classId) throw new NotFoundException(NOT_FOUND);
     return row;
   }
 
@@ -101,7 +102,7 @@ export class TeacherAssessmentsService {
     assessmentId: string,
   ): Promise<TeacherAssessmentDetail> {
     await this.requireChildInClass(teacher, classId, childId);
-    const row = await this.requireNote(childId, assessmentId);
+    const row = await this.requireNote(classId, childId, assessmentId);
     const revisions = await this.repository.revisions(assessmentId);
     return {
       ...view(row),
@@ -157,7 +158,7 @@ export class TeacherAssessmentsService {
     input: UpdateTeacherAssessmentInput,
   ): Promise<TeacherAssessment> {
     await this.requireChildInClass(teacher, classId, childId);
-    const current = await this.requireNote(childId, assessmentId);
+    const current = await this.requireNote(classId, childId, assessmentId);
     const reason = input.reason ?? null;
     if (current.status === 'PUBLISHED' && !reason) throw new ApiProblem('ASSESSMENT_REASON_REQUIRED');
 
@@ -207,10 +208,10 @@ export class TeacherAssessmentsService {
     assessmentId: string,
   ): Promise<TeacherAssessment> {
     await this.requireChildInClass(teacher, classId, childId);
-    await this.requireNote(childId, assessmentId);
+    await this.requireNote(classId, childId, assessmentId);
     if (!(await this.repository.publish(assessmentId, new Date())))
       throw new ApiProblem('ASSESSMENT_NOT_DRAFT');
-    const published = await this.requireNote(childId, assessmentId);
+    const published = await this.requireNote(classId, childId, assessmentId);
     const publishedScope: TeacherAssessmentScope =
       published.scope ?? (published.criterionCode ? 'CRITERION' : published.skillCode ? 'SKILL' : 'OVERALL');
     await this.notifications?.notifyTeacherAssessmentPublished({
@@ -238,7 +239,7 @@ export class TeacherAssessmentsService {
   /** Only a draft is deleted. A published note stays in the record, so its history is kept. */
   async remove(teacher: Principal, classId: string, childId: string, assessmentId: string) {
     await this.requireChildInClass(teacher, classId, childId);
-    const row = await this.requireNote(childId, assessmentId);
+    const row = await this.requireNote(classId, childId, assessmentId);
     if (row.status !== 'DRAFT') throw new ApiProblem('ASSESSMENT_PUBLISHED_NOT_DELETABLE');
     if (!(await this.repository.deleteDraft(assessmentId)))
       throw new ApiProblem('ASSESSMENT_PUBLISHED_NOT_DELETABLE');

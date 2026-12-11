@@ -40,10 +40,11 @@ function row(overrides: Partial<Record<string, unknown>> = {}) {
   };
 }
 
-function setup(options: { inClass?: boolean; enrolledIn?: string | null; note?: ReturnType<typeof row> | null }) {
+function setup(options: { inClass?: boolean; enrolledIn?: string | null; note?: ReturnType<typeof row> | null; noteClass?: string }) {
   const classId = randomUUID();
   const childId = randomUUID();
-  const current = options.note === undefined ? row({ classId, childId }) : options.note;
+  // A supplied note is taken as the child's note in this class unless the test names another class (BR-03).
+  const current = options.note === undefined ? row({ classId, childId }) : options.note === null ? null : { ...options.note, childId, classId: options.noteClass ?? classId };
   const classrooms = { requireTeacherOf: vi.fn((): Promise<void> => (options.inClass === false ? Promise.reject(new NotFoundException()) : Promise.resolve())) };
   const enrollments = {
     findCurrentEnrollment: vi.fn(() =>
@@ -194,5 +195,22 @@ describe('TeacherAssessmentsService (FR-3.1)', () => {
     const visible = await service.listPublished(childId);
     expect(visible.map((note) => note.content)).toEqual(['đã phát hành']);
     expect(visible[0]).not.toHaveProperty('revisions');
+  });
+});
+
+describe('TeacherAssessmentsService — note class scope (BR-03)', () => {
+  it('refuses to edit, publish or delete a note written in a previous class of the same child', async () => {
+    const previousClass = randomUUID();
+    const { service, repository, classId, childId, current } = setup({
+      note: row({ status: 'DRAFT' }),
+      noteClass: previousClass,
+    });
+    const noteId = current!.assessmentId;
+    await expect(service.update(teacher, classId, childId, noteId, { content: 'x' })).rejects.toThrow(NotFoundException);
+    await expect(service.publish(teacher, classId, childId, noteId)).rejects.toThrow(NotFoundException);
+    await expect(service.remove(teacher, classId, childId, noteId)).rejects.toThrow(NotFoundException);
+    expect(repository.update).not.toHaveBeenCalled();
+    expect(repository.publish).not.toHaveBeenCalled();
+    expect(repository.deleteDraft).not.toHaveBeenCalled();
   });
 });
