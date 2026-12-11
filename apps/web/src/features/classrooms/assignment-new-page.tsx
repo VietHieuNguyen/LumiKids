@@ -14,6 +14,7 @@ import { ClassroomShell, ErrorBanner, Notice, Panel } from "./classroom-shell";
 import { addDays, formatDateOnly } from "./format";
 import { openingAgeBand } from "./classroom-workflow";
 import { ChildPicker } from "./groups-panel";
+import { OtherAgeGames } from "./other-age-games";
 import { useClassroomSession } from "./use-classroom-session";
 import { useResource } from "./use-resource";
 import { useNavigationMemory } from "./navigation-memory";
@@ -328,6 +329,11 @@ function GamePicker({ libraryApi, ageGroup, selected, onChange }: { libraryApi: 
     (signal) => libraryApi.list(new URLSearchParams({ page: String(page), pageSize: "12", search: query, status: "ACTIVE", ageGroupId: ageGroup.ageGroupId }), signal),
     `${query}:${page}`,
   );
+  // Without the age filter: games hidden from the list above are named below it, with the reason.
+  const everyAge = useResource(
+    (signal) => libraryApi.list(new URLSearchParams({ page: "1", pageSize: "48", search: query, status: "ACTIVE" }), signal),
+    `every-age:${query}`,
+  );
   const chosen = new Set(selected.map((game) => game.versionId));
   function toggle(game: SavedGame) {
     if (chosen.has(game.versionId)) onChange(selected.filter((item) => item.versionId !== game.versionId));
@@ -381,6 +387,7 @@ function GamePicker({ libraryApi, ageGroup, selected, onChange }: { libraryApi: 
         })}
       </ul>
       {results.data && <Pagination page={page} pages={results.data.pagination.totalPages} total={results.data.pagination.total} size={results.data.pagination.pageSize} sizeOptions={[results.data.pagination.pageSize]} onPage={setPage} />}
+      {everyAge.data && <OtherAgeGames key={`${query}:${results.data?.items.length === 0}`} items={everyAge.data.items} ageGroup={ageGroup} open={results.data?.items.length === 0} />}
     </Panel>
   );
 }
