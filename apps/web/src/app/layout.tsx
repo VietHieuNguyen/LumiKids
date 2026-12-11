@@ -5,6 +5,7 @@ import "@/features/game-runtime/components/correct-answer-mascot.css";
 import "@/features/game-runtime/components/game-completion.css";
 import "@/features/game-runtime/environment/forest-gameplay.css";
 import "@/features/game-runtime/components/choice-grid.css";
+import "@/features/game-runtime/components/color-matching.css";
 import { AuthProvider } from "@/components/auth-provider";
 import { SiteSettingsProvider } from "@/components/site-settings-provider";
 import { lumiFontVariables } from "@/lib/lumi-fonts";

@@ -3,6 +3,7 @@ import { z } from "zod";
 export const notificationTypeSchema = z.enum([
   "ACTIVITY_ASSIGNED",
   "TEACHER_ASSESSMENT_PUBLISHED",
+  "CLASS_TRANSFERRED",
 ]);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 

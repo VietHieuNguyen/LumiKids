@@ -5,7 +5,7 @@ export interface NotificationCreateRow {
   userId: string;
   childId: string;
   assignmentId: string | null;
-  type: 'ACTIVITY_ASSIGNED' | 'TEACHER_ASSESSMENT_PUBLISHED';
+  type: 'ACTIVITY_ASSIGNED' | 'TEACHER_ASSESSMENT_PUBLISHED' | 'CLASS_TRANSFERRED';
   title: string;
   body: string;
   targetUrl: string;
@@ -47,6 +47,14 @@ export class NotificationsRepository {
     return this.prisma.classroom
       .findUnique({ where: { classId }, select: { className: true } })
       .then((row) => row?.className ?? null);
+  }
+
+  /** A guardian's sharing consent is in force for the child's current class. */
+  async hasLiveConsent(childId: string): Promise<boolean> {
+    const count = await this.prisma.sharingConsent.count({
+      where: { childId, revokedAt: null, enrollment: { endedAt: null } },
+    });
+    return count > 0;
   }
 
   async createManyIgnoreDuplicates(rows: readonly NotificationCreateRow[]): Promise<number> {

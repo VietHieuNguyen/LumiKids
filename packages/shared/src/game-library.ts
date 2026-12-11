@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { gameContentSchema } from "./game-content/game-content.schema.js";
 import { gameTypeSchema } from "./game-content/common.js";
+import { matchingColorCoverSchema } from "./game-content/matching.schema.js";
 import { gameDifficultySchema } from "./game-content/authoring.js";
 
 export const activityScopeSchema = z.enum(["LIBRARY", "FAMILY"]);
@@ -80,6 +81,8 @@ export const savedGameSchema = z.object({
   createdAt: z.iso.datetime(),
   criterions: z.array(assessmentCriterionSchema),
   coverAssetIds: z.array(z.uuid()),
+  /** Colour matching has no library picture: its cover is drawn from the board. */
+  coverBoard: matchingColorCoverSchema.optional(),
 });
 export const savedGameDetailSchema = savedGameSchema.extend({
   content: gameContentSchema,

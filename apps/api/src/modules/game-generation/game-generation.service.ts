@@ -4,6 +4,7 @@ import {
   composeMatchingShadowGame,
   resolveShadowPairs,
 } from './matching-pick-composition.js';
+import { composeMatchingColorGame } from './matching-color-composition.js';
 import {
   COMPARISON_ASSET_CATEGORIES,
   comparisonAssetCategory,
@@ -497,12 +498,29 @@ export class GameGenerationService {
     input: GenerateGameInput,
     requestId: string,
   ) {
+    const seed = createHash('sha256').update(requestId).digest('hex');
+    // Two equal colours: drawn by the runtime, so there is no library picture to check.
+    if (input.matching && 'colorAgeGroupId' in input.matching)
+      return {
+        gameType: input.gameType,
+        gameContent: composeMatchingColorGame(
+          input.matching,
+          seededRandom(seed),
+        ),
+        generation: {
+          requestId,
+          model: 'deterministic',
+          attempts: 0,
+          reviewRequired: true,
+          warnings: [],
+          validatedAt: new Date().toISOString(),
+        },
+      };
     const rows = await this.assets.generationCategoryAssets(
       user,
       MATCHING_ASSET_CATEGORIES,
       300,
     );
-    const seed = createHash('sha256').update(requestId).digest('hex');
     const content = composeMatchingShadowGame(
       input.matching,
       rows,

@@ -20,6 +20,7 @@ function makeService() {
     findActiveGuardianLinks: vi.fn(),
     findAssignmentMeta: vi.fn(),
     findClassroomName: vi.fn(),
+    hasLiveConsent: vi.fn(),
     createManyIgnoreDuplicates: vi.fn(),
     listForUser: vi.fn(),
     markRead: vi.fn(),
@@ -166,6 +167,55 @@ describe('NotificationsService', () => {
     });
     const overallRows = repository.createManyIgnoreDuplicates.mock.calls[2][0];
     expect(overallRows[0].title).toBe('Nhận xét tổng quan mới');
+  });
+
+  describe('class transfer', () => {
+    const childId = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1';
+    const transfer = {
+      childId,
+      fromEnrollmentId: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+      fromClassId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1',
+      toClassId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2',
+    };
+    function transferService(consented: boolean) {
+      const made = makeService();
+      made.repository.findActiveGuardianLinks.mockResolvedValue([{ guardianId: guardian.userId, childId }]);
+      made.repository.findClassroomName.mockImplementation((id: string) =>
+        Promise.resolve(id === transfer.fromClassId ? 'Mầm 1' : 'Mầm 2'),
+      );
+      made.repository.hasLiveConsent.mockResolvedValue(consented);
+      made.repository.createManyIgnoreDuplicates.mockResolvedValue(1);
+      return made;
+    }
+
+    it('tells every guardian the old class, the new class and that the sharing consent continues', async () => {
+      const { service, repository } = transferService(true);
+      expect(await service.notifyClassTransferred(transfer)).toBe(1);
+      const [row] = repository.createManyIgnoreDuplicates.mock.calls[0][0];
+      expect(row).toMatchObject({
+        userId: guardian.userId,
+        childId,
+        assignmentId: null,
+        type: 'CLASS_TRANSFERRED',
+        title: 'Lớp mới: Mầm 2',
+        targetUrl: `/family/children/${childId}?tab=info`,
+        dedupeKey: `class-transfer:${transfer.fromEnrollmentId}:guardian:${guardian.userId}`,
+      });
+      expect(row.body).toContain('từ Mầm 1 sang Mầm 2');
+      expect(row.body).toContain('đã đồng ý chia sẻ');
+    });
+
+    it('does not mention sharing when no consent is in force', async () => {
+      const { service, repository } = transferService(false);
+      await service.notifyClassTransferred(transfer);
+      expect(repository.createManyIgnoreDuplicates.mock.calls[0][0][0].body).not.toContain('chia sẻ');
+    });
+
+    it('never fails the transfer when the notification cannot be stored', async () => {
+      const { service, repository } = transferService(true);
+      repository.createManyIgnoreDuplicates.mockRejectedValue(new Error('DB transient error'));
+      expect(await service.notifyClassTransferred(transfer)).toBe(0);
+    });
   });
 
   it('lists notifications with unsealed childName and unread count for the signed-in guardian', async () => {

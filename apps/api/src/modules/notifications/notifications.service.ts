@@ -33,6 +33,14 @@ export interface NotifyTeacherAssessmentPublishedInput {
   content: string;
 }
 
+export interface NotifyClassTransferredInput {
+  childId: string;
+  /** The period the transfer closed; it closes once, so it identifies this transfer. */
+  fromEnrollmentId: string;
+  fromClassId: string;
+  toClassId: string;
+}
+
 function formatAssessmentTitle(input: {
   scope?: TeacherAssessmentScope;
   skillCode?: string | null;
@@ -192,6 +200,48 @@ export class NotificationsService {
     } catch (error) {
       this.logger.warn(
         `Failed to record assessment notifications for assessment ${input.assessmentId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return 0;
+    }
+  }
+
+  /** Tells every linked guardian that the school moved the child. Never fails the transfer itself. */
+  async notifyClassTransferred(input: NotifyClassTransferredInput): Promise<number> {
+    try {
+      const [links, fromName, toName, consented] = await Promise.all([
+        this.repository.findActiveGuardianLinks([input.childId]),
+        this.repository.findClassroomName(input.fromClassId),
+        this.repository.findClassroomName(input.toClassId),
+        this.repository.hasLiveConsent(input.childId),
+      ]);
+      if (!links.length) return 0;
+
+      const deliveredAt = this.now();
+      const moved = `Nhà trường chuyển con từ ${fromName ?? 'lớp cũ'} sang ${toName ?? 'lớp mới'}.`;
+      const sharing = consented
+        ? ' Lớp mới xem được dữ liệu gia đình đã đồng ý chia sẻ.'
+        : '';
+
+      const rows: NotificationCreateRow[] = links.map(({ guardianId, childId }) => ({
+        userId: guardianId,
+        childId,
+        assignmentId: null,
+        type: 'CLASS_TRANSFERRED',
+        title: `Lớp mới: ${toName ?? 'đã cập nhật'}`.slice(0, 200),
+        body: `${moved}${sharing}`.slice(0, 500),
+        targetUrl: `/family/children/${childId}?tab=info`,
+        dedupeKey: `class-transfer:${input.fromEnrollmentId}:guardian:${guardianId}`,
+        deliveryStatus: 'DELIVERED',
+        attempts: 1,
+        deliveredAt,
+      }));
+
+      return await this.repository.createManyIgnoreDuplicates(rows);
+    } catch (error) {
+      this.logger.warn(
+        `Failed to record class transfer notifications for enrollment ${input.fromEnrollmentId}: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );

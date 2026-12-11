@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { matchingColorAgeGroupId } from "@lumikids/shared";
 import type { AgeGroup, SavedGameDetail } from "@lumikids/shared";
 import { StaffPage } from "@/components/staff-shell";
 import { Notice } from "../classrooms/classroom-shell";
@@ -301,6 +302,8 @@ function AgeGroupField({
     }
   }
   if (!canEdit && game.ageGroup) return null;
+  if (game.ageGroup && matchingColorAgeGroupId(game.content))
+    return <p className="mt-4 rounded-2xl border border-line bg-white px-4 py-3 text-sm text-ink-soft">Số màu của trò này dành riêng cho {game.ageGroup.name}. Muốn giao cho nhóm tuổi khác, hãy tạo trò mới.</p>;
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3">
       <span className="text-xs font-bold uppercase tracking-wide text-ink-soft">Nhóm tuổi</span>

@@ -7,6 +7,9 @@ import {
 } from '@nestjs/common';
 import {
   gameContentSchema,
+  fixedDifficulty,
+  matchingColorAgeGroupId,
+  matchingColorCover,
   versionLabel,
   withLegacyInstruction,
   getGameContentAssetIds,
@@ -14,6 +17,7 @@ import {
 } from '@lumikids/shared';
 import type {
   AssessmentCriterion,
+  GameContent,
   GameLibraryQuery,
   SaveGameInput,
   SavedGameDetail,
@@ -93,6 +97,7 @@ export class GameLibraryService {
         ),
       ),
       coverAssetIds: getGameContentAssetIds(content).slice(0, 3),
+      coverBoard: matchingColorCover(content),
       content,
     };
   }
@@ -127,13 +132,13 @@ export class GameLibraryService {
       throw new ForbiddenException(
         'Trò chơi gia đình không sử dụng AI.',
       );
-    if (input.content.gameType === 'NON_STANDARD_MEASUREMENT') {
-      // The measured amounts were drawn for this difficulty; the version must say the same.
-      if (input.content.difficulty !== input.difficulty)
-        throw new BadRequestException(
-          'Độ khó của trò đo lường phải trùng với độ khó đã chọn khi tạo.',
-        );
-    }
+    // The measured amounts or the colour board were drawn for this difficulty; the version must say the same.
+    const built = fixedDifficulty(input.content);
+    if (built && built !== input.difficulty)
+      throw new BadRequestException(
+        'Độ khó của trò phải trùng với độ khó đã chọn khi tạo.',
+      );
+    this.requireColorAgeGroup(input.content, input.ageGroupId);
     // Each game type belongs to one built-in activity, which fixes the single assessed criterion.
     const activity = await this.repository.activityFor(input.content.gameType);
     if (!activity) throw new ApiProblem('GAME_TYPE_UNSUPPORTED');
@@ -217,6 +222,14 @@ export class GameLibraryService {
       throw new ForbiddenException('Ảnh không thuộc trò chơi đã lưu.');
     return this.assets.savedGameReadUrl(user, assetId);
   }
+  /** A colour matching game has the number of colours of one age group and stays on it. */
+  private requireColorAgeGroup(content: GameContent, ageGroupId: string) {
+    const expected = matchingColorAgeGroupId(content);
+    if (expected && expected !== ageGroupId)
+      throw new BadRequestException(
+        'Số màu của trò nối cùng màu đã theo nhóm tuổi. Hãy tạo trò mới cho nhóm tuổi khác.',
+      );
+  }
   /** Who may archive a game may also set its age group (metadata: the versioned content is untouched). */
   private requireManager(user: Principal, row: LibraryVersion) {
     if (this.canManageAll(user)) return;
@@ -232,6 +245,10 @@ export class GameLibraryService {
     this.requireManager(user, row);
     if (!(await this.repository.ageGroupExists(ageGroupId)))
       throw new ApiProblem('AGE_GROUP_INVALID');
+    this.requireColorAgeGroup(
+      gameContentSchema.parse(withLegacyInstruction(row.content)),
+      ageGroupId,
+    );
     await this.repository.setAgeGroup(row.versionId, ageGroupId);
     return this.detail(user, versionId);
   }

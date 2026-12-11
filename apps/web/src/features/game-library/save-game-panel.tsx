@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { catalogActivity } from "@lumikids/shared";
+import { catalogActivity, matchingColorAgeGroupId } from "@lumikids/shared";
 import type { AgeGroup, GameDifficulty, SavedGameDetail, Skill } from "@lumikids/shared";
 import type { GeneratedGame } from "../game-creation/types";
 import { GameLibraryApi, libraryError } from "./api";
@@ -31,6 +31,8 @@ export function SaveGamePanel({
 }) {
   const isFamily = scope === "FAMILY";
   const activity = catalogActivity(game.gameType);
+  // The number of colours was chosen for one age group: only that group can be saved.
+  const colorAgeGroupId = matchingColorAgeGroupId(game.gameContent);
   const [description, setDescription] = useState("");
   const [skills, setSkills] = useState<Skill[]>([]);
   const [ageGroups, setAgeGroups] = useState<AgeGroup[]>([]);
@@ -183,7 +185,7 @@ export function SaveGamePanel({
                   </p>
                 )}
                 <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-labelledby="save-age-heading">
-                  {ageGroups.map((group) => (
+                  {ageGroups.filter((group) => !colorAgeGroupId || group.ageGroupId === colorAgeGroupId).map((group) => (
                     <label
                       key={group.ageGroupId}
                       className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-4 text-sm font-semibold ${ageGroupId === group.ageGroupId ? "border-leaf bg-leaf-soft text-ink" : "border-line text-ink-soft hover:bg-cream"}`}

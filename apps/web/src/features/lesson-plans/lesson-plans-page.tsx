@@ -14,6 +14,7 @@ import { useClassroomSession } from "../classrooms/use-classroom-session";
 import { useResource } from "../classrooms/use-resource";
 import type { GameLibraryApi } from "../game-library/api";
 import { LessonPlanApi, lessonStatusLabels, lessonStatusTones } from "./api";
+import { AiMark, AiPlanDialog } from "./lesson-ai";
 
 export function LessonPlansPage() {
   const { session, loading, api, libraryApi, allowed } = useClassroomSession("MANAGE_LESSON_PLANS");
@@ -46,6 +47,7 @@ function Plans({ api, library }: { api: ClassroomApi; library: GameLibraryApi })
   const skills = useResource((signal) => library.curriculum(signal), "curriculum");
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [drafting, setDrafting] = useState(false);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
 
@@ -83,8 +85,11 @@ function Plans({ api, library }: { api: ClassroomApi; library: GameLibraryApi })
       title="Giáo án"
       actions={
         <div className="flex flex-wrap gap-2">
-          <a className="asset-button-secondary" href="/templates/khung-giao-an-ctgdmn.md" download>Tải khung mẫu</a>
           <button type="button" className="asset-button-secondary" onClick={() => setImporting(true)}>Nhập từ văn bản</button>
+          <button type="button" className="asset-button-secondary" onClick={() => setDrafting(true)}>
+            <AiMark />
+            Soạn với AI
+          </button>
           <button type="button" className="lumi-button-sun" onClick={() => setCreating(true)}>
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
             Giáo án mới
@@ -147,7 +152,15 @@ function Plans({ api, library }: { api: ClassroomApi; library: GameLibraryApi })
       {list.data?.length === 0 && (
         <section className="rounded-2xl border border-line bg-paper p-8 text-center">
           <p className="font-display text-lg font-bold">{filtered ? "Không có giáo án phù hợp" : "Chưa có giáo án nào"}</p>
-          {!filtered && <button type="button" className="lumi-button-sun mt-4" onClick={() => setCreating(true)}>+ Tạo giáo án</button>}
+          {!filtered && (
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
+              <button type="button" className="asset-button-secondary" onClick={() => setDrafting(true)}>
+                <AiMark />
+                Soạn với AI
+              </button>
+              <button type="button" className="lumi-button-sun" onClick={() => setCreating(true)}>+ Tạo giáo án</button>
+            </div>
+          )}
         </section>
       )}
       {list.data && list.data.length > 0 && (
@@ -180,6 +193,20 @@ function Plans({ api, library }: { api: ClassroomApi; library: GameLibraryApi })
           plans={plans}
           groups={groups.data ?? []}
           onClose={() => setImporting(false)}
+          onCreated={(lessonPlanId) => router.push(`/teacher/lesson-plans/${lessonPlanId}`)}
+        />
+      )}
+      {drafting && (
+        <AiPlanDialog
+          plans={plans}
+          library={library}
+          groups={groups.data ?? []}
+          skills={skills.data ?? []}
+          onClose={() => setDrafting(false)}
+          onManual={() => {
+            setDrafting(false);
+            setCreating(true);
+          }}
           onCreated={(lessonPlanId) => router.push(`/teacher/lesson-plans/${lessonPlanId}`)}
         />
       )}
@@ -312,7 +339,6 @@ function ImportPlanDialog({ plans, groups, onClose, onCreated }: { plans: Lesson
           <a className="asset-text-button" href="/templates/khung-giao-an-ctgdmn.md" download>Tải khung giáo án mẫu (.md)</a>
           <label className="asset-button-secondary cursor-pointer">
             {reading ? "Đang đọc file…" : "Chọn file"}
-<a className="asset-text-button mb-2 inline-block" href="/templates/khung-giao-an-ctgdmn.md" download>Tải khung giáo án mẫu (.md)</a>
             <input type="file" accept=".pdf,.docx,.md,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/markdown,text/plain" className="sr-only" disabled={reading} onChange={(event) => { void pickFile(event.target.files?.[0]); event.target.value = ""; }} />
           </label>
           <span className="text-xs text-ink-soft">

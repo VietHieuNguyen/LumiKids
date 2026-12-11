@@ -10,7 +10,7 @@ import { ClassroomShell, Dialog, ErrorBanner, Notice, Panel, StatusPill, TabLink
 import type { ClassroomApi } from "../classrooms/api";
 import { useClassroomSession } from "../classrooms/use-classroom-session";
 import { useResource } from "../classrooms/use-resource";
-import { gameTypeLabels } from "../game-library/labels";
+import { aiTaskLabel as taskName } from "./labels";
 import { formatCost } from "./usage-analytics";
 
 type Log = AiHistoryPage["items"][number];
@@ -18,7 +18,6 @@ const initial = { model: "", outcome: "", task: "", search: "", keyword: "" };
 const pageSizes = [10, 20, 50, 100];
 const dateTime = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "medium" });
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
-const taskName = (key: string) => (gameTypeLabels as Readonly<Record<string, string>>)[key] ?? key;
 const statusText = (code: string) => Object.hasOwn(aiHistoryStatusText, code) ? aiHistoryStatusText[code] : "Lỗi chưa phân loại";
 const modelName = (model: string | null) => model ?? "Không có thông tin model";
 

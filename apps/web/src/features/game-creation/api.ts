@@ -1,7 +1,7 @@
-import { classificationPickOptionsSchema, comparisonPickOptionsSchema, matchingPickOptionsSchema, shapePickOptionsSchema, spatialOptionsSchema } from "@lumikids/shared";
+import { classificationPickOptionsSchema, comparisonPickOptionsSchema, matchingOptionsSchema, shapePickOptionsSchema, spatialOptionsSchema } from "@lumikids/shared";
 import { parseComparisonAssetChoices } from "./comparison-assets";
 import type { ComparisonAssetChoice } from "./comparison-assets";
-import { parseMatchingAssetChoices } from "./matching-assets";
+import { matchingPrompt, parseMatchingAssetChoices } from "./matching-assets";
 import type { MatchingAssetChoice } from "./matching-assets";
 import { parseShapeAssetChoices } from "./shape-assets";
 import type { ShapeAssetChoice } from "./shape-assets";
@@ -196,14 +196,14 @@ export function validateGameRequest(
     return { gameType: value.gameType, prompt: "Nhận biết hình", shapeRecognition: options.data };
   }
   if (value.gameType === "MATCHING") {
-    const options = matchingPickOptionsSchema.safeParse(value.matching);
+    const options = matchingOptionsSchema.safeParse(value.matching);
     if (!options.success)
       throw new GameGenerationApiError(
         "Chọn từ 2 đến 10 học liệu có bóng khác nhau để ghép cặp.",
         400,
         "INVALID_INPUT",
       );
-    return { gameType: value.gameType, prompt: "Ghép cặp bóng", matching: options.data };
+    return { gameType: value.gameType, prompt: matchingPrompt(options.data), matching: options.data };
   }
   if (value.gameType === "QUANTITY") {
     const parsed=quantityOptionsSchema.safeParse(value.quantity);

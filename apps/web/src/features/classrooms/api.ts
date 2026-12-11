@@ -146,7 +146,7 @@ export class ClassroomApi {
     return envelope.data;
   }
   /** For feature clients built on the same session (AssignmentApi). */
-  raw(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal } = {}) {
+  raw(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal; timeoutMs?: number } = {}) {
     return this.request(path, options);
   }
   private send(path: string, method: string, body?: unknown) {

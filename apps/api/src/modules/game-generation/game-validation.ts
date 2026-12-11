@@ -67,6 +67,8 @@ export function validateGeneratedContent(
     // Built by shape-composition from the model's reading of the request, never a model GameContent.
     content.gameType === 'SHAPE_RECOGNITION' ||
     content.gameType === 'SPATIAL_POSITION' ||
+    // Colour matching is built by matching-color-composition.
+    (content.gameType === 'MATCHING' && content.schemaVersion === 2) ||
     content.gameType === 'CLOCK_TIME' ||
     // Built by time-sequence-composition from the model's reading of the request.
     content.gameType === 'TIME_SEQUENCE'

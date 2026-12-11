@@ -1,7 +1,10 @@
-import type { MatchingContent } from "@lumikids/shared";
+import type { MatchingPair } from "@lumikids/shared";
 
 // Presentation only: never reorder or change the answer key in GameContent.
-export function arrangeMatchingTargets(content: MatchingContent, seed: string) {
+export function arrangeMatchingTargets<Target extends { id: string }>(
+  content: { sourceItems: readonly { id: string }[]; targetItems: readonly Target[]; pairs: readonly MatchingPair[] },
+  seed: string,
+): Target[] {
   let value = 2166136261;
   for (const character of seed) {
     value = Math.imul(value ^ character.charCodeAt(0), 16777619);

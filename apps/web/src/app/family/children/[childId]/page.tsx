@@ -5,9 +5,9 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ childId: string }>;
-  searchParams: Promise<{ assignment?: string | string[]; note?: string | string[] }>;
+  searchParams: Promise<{ assignment?: string | string[]; note?: string | string[]; tab?: string | string[] }>;
 }) {
-  const [{ childId }, { assignment, note }] = await Promise.all([params, searchParams]);
+  const [{ childId }, { assignment, note, tab }] = await Promise.all([params, searchParams]);
   const highlightAssignmentId = typeof assignment === "string" ? assignment : null;
   const highlightNoteId = typeof note === "string" ? note : null;
   return (
@@ -15,6 +15,7 @@ export default async function Page({
       childId={childId}
       highlightAssignmentId={highlightAssignmentId}
       highlightNoteId={highlightNoteId}
+      initialTab={typeof tab === "string" ? tab : null}
     />
   );
 }

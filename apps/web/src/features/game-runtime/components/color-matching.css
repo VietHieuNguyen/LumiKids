@@ -1,0 +1,88 @@
+/* "Nối cùng màu": a clay tray of soft hollows with narrow gaps; ropes run through them from ball to ball. */
+.game-picture-only:has(.color-board) .scene-play-area {
+  position: relative;
+  inset: auto;
+  display: grid;
+  place-items: center;
+  min-height: inherit;
+  padding: 12px clamp(6px, 2vw, 32px) 60px;
+}
+.color-board {
+  width: min(100%, 680px, max(300px, calc(100dvh - 230px)));
+  border-radius: 32px;
+  padding: 10px 10px 16px;
+  background: #fff3e2;
+  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.95), inset 0 -8px 0 rgba(74, 52, 36, 0.1), 0 22px 30px -18px rgba(74, 52, 36, 0.6);
+}
+.color-board [data-color="RED"] { --rope: #e8474c; }
+.color-board [data-color="YELLOW"] { --rope: #ffcb3d; }
+.color-board [data-color="BLUE"] { --rope: #3c8ce4; }
+.color-board [data-color="GREEN"] { --rope: #45ae62; }
+.color-board [data-color="ORANGE"] { --rope: #f98a2e; }
+.color-board [data-color="PURPLE"] { --rope: #8a5fd6; }
+.color-board [data-color="PINK"] { --rope: #fb93be; }
+.color-board [data-color="BROWN"] { --rope: #8b5a3a; }
+.color-board [data-color="BLACK"] { --rope: #3d3944; }
+.color-grid {
+  position: relative;
+  display: grid;
+  grid-template: repeat(5, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr));
+  aspect-ratio: 1;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.color-board[data-grid-size="6"] .color-grid { grid-template: repeat(6, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr)); }
+.color-board[data-grid-size="7"] .color-grid { grid-template: repeat(7, minmax(0, 1fr)) / repeat(7, minmax(0, 1fr)); }
+.color-cell {
+  margin: 2%;
+  border-radius: 24%;
+  background: #f6e3c9;
+  box-shadow: inset 0 4px 6px rgba(74, 52, 36, 0.16), inset 0 -3px 0 rgba(255, 255, 255, 0.75);
+  transition: background-color 140ms ease-out;
+}
+.color-cell[data-color] { background: color-mix(in srgb, var(--rope) 34%, #fff3e2); }
+.color-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.color-lines polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.color-lines g { filter: drop-shadow(0 0.05px 0.04px rgba(74, 52, 36, 0.45)); transition: opacity 140ms ease-out; }
+.color-rope { stroke: var(--rope); stroke-width: 0.32; }
+.color-rope-shine { stroke: #fff; stroke-width: 0.07; opacity: 0.38; transform: translate(-0.04px, -0.07px); }
+.color-lines .is-replaced { opacity: 0.22; }
+.color-tip { fill: var(--rope); stroke: #fff; stroke-width: 0.06; }
+/* Shown until the first touch: a hand pulls a short rope out of a ball. */
+.color-lines .color-demo-rope { stroke: var(--rope); stroke-width: 0.32; stroke-dasharray: 1; animation: color-demo-rope 2.6s ease-in-out infinite; }
+.color-demo-hand { offset-rotate: 0deg; fill: #fff; stroke: #4a3424; stroke-width: 0.035; stroke-linejoin: round; animation: color-demo-hand 2.6s ease-in-out infinite; }
+.color-hint { stroke: var(--rope); stroke-width: 0.12; stroke-dasharray: 0.01 0.25; }
+.color-ball {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+.color-ball img {
+  width: 78%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 7px 9px -4px rgba(74, 52, 36, 0.55);
+  pointer-events: none;
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.color-ball.is-held img { transform: scale(1.1); }
+.color-ball.is-joined img { animation: color-join 380ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.color-ball.is-hinted img { animation: color-hint 900ms ease-in-out 3; }
+.color-ball img.is-wrong { animation: color-wrong 360ms ease-in-out; }
+.color-ball:focus-visible { outline: 4px solid #4a3424; outline-offset: -4px; border-radius: 26%; }
+@keyframes color-demo-rope { 0%, 15% { stroke-dashoffset: 1; opacity: 1; } 70%, 85% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes color-demo-hand { 0% { offset-distance: 0%; opacity: 0; } 12%, 15% { offset-distance: 0%; opacity: 1; } 70%, 85% { offset-distance: 100%; opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
+@keyframes color-join { 40% { transform: scale(1.16); } }
+@keyframes color-hint { 50% { transform: scale(1.14); } }
+@keyframes color-wrong { 25%, 75% { transform: translateX(-7px); } 50% { transform: translateX(7px); } }
+@media (prefers-reduced-motion: reduce) {
+  .color-cell, .color-lines g, .color-ball img { transition: none; animation: none !important; }
+  .color-lines .color-demo-rope { animation: none; }
+  .color-demo-hand { animation: none; offset-distance: 100%; }
+}

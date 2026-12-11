@@ -8,6 +8,7 @@ import { Notice } from "../classrooms/classroom-shell";
 import { Pagination } from "../admin/data-table";
 import { LibraryIcon as Icon } from "./library-icon";
 import { GameLibraryApi, libraryError } from "./api";
+import { ColorBoardCover } from "./color-board-cover";
 import { useLibrarySession } from "./use-library-session";
 import { difficultyLabels, gameTypeLabels } from "./labels";
 export { difficultyLabels, gameTypeLabels };
@@ -62,7 +63,9 @@ function Cover({ api, game }: { api: GameLibraryApi; game: SavedGame }) {
       className="relative flex h-32 items-center justify-center gap-2 overflow-hidden border-b border-line/70 bg-[#f6f8f3] px-4"
       aria-hidden="true"
     >
-      {images.length ? (
+      {game.coverBoard ? (
+        <ColorBoardCover board={game.coverBoard} className="h-28 transition duration-200 group-hover:scale-105" />
+      ) : images.length ? (
         images.map((image) => (
           <div
             className="flex h-20 min-w-0 max-w-24 flex-1 items-center justify-center rounded-xl border border-line/60 bg-white p-1.5"

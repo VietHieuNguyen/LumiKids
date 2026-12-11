@@ -18,6 +18,8 @@ import type {
 import type { CurriculumService } from '../curriculum/curriculum.service.js';
 import type { GameAssetService } from '../game-assets/game-asset.service.js';
 import type { GamePreviewAccessService } from '../game-generation/game-preview-access.service.js';
+import { composeMatchingColorGame } from '../game-generation/matching-color-composition.js';
+import { seededRandom } from '../game-generation/measurement-composition.js';
 import { contentDigest } from '../game-generation/content-digest.js';
 import { adminFixture } from '../../../test/game-asset.fixtures.js';
 
@@ -366,6 +368,58 @@ describe('Saved game library (offline)', () => {
       activityOf('CLOCK_TIME'),
       activityOf('TIME_SEQUENCE'),
     ]);
+  });
+
+  it('keeps a colour matching game on the age group its number of colours is for', async () => {
+    const { service, repository } = fixture();
+    const content = composeMatchingColorGame(
+      { colorAgeGroupId: 'AGE_3_4', difficulty: 'EASY' },
+      seededRandom('library'),
+    );
+    const game: SaveGameInput = {
+      ...input,
+      content,
+      ageGroupId: 'AGE_3_4',
+      difficulty: 'EASY',
+    };
+    await expect(
+      service.save(user, { ...game, ageGroupId: 'AGE_5_6' }),
+    ).rejects.toThrow('nhóm tuổi');
+    await expect(
+      service.save(user, { ...game, difficulty: 'HARD' }),
+    ).rejects.toThrow('Độ khó');
+    expect(repository.create).not.toHaveBeenCalled();
+    repository.find.mockResolvedValue({
+      ...structuredClone(row),
+      gameType: 'MATCHING',
+      content,
+    });
+    await service.save(user, game);
+    expect(repository.create).toHaveBeenCalledOnce();
+    await expect(service.ageGroup(user, versionId, 'AGE_4_5')).rejects.toThrow(
+      'nhóm tuổi',
+    );
+  });
+
+  it('gives a colour board a cover without its solution, and other games none', async () => {
+    const { service, repository } = fixture();
+    const content = composeMatchingColorGame(
+      { colorAgeGroupId: 'AGE_3_4', difficulty: 'EASY' },
+      seededRandom('cover'),
+    );
+    expect((await service.detail(user, versionId)).coverBoard).toBeUndefined();
+    repository.find.mockResolvedValue({
+      ...structuredClone(row),
+      gameType: 'MATCHING',
+      content,
+    });
+    const { coverBoard } = await service.detail(user, versionId);
+    expect(coverBoard?.gridSize).toBe(5);
+    expect(coverBoard?.balls).toHaveLength(10);
+    expect(coverBoard?.balls[0]).toEqual({
+      color: content.sourceItems[0].color,
+      cell: content.sourceItems[0].cell,
+    });
   });
 
   it('refuses a game type with no activity in the catalog', async () => {

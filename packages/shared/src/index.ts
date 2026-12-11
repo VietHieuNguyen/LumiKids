@@ -39,11 +39,31 @@ export {
   matchingPairSchema,
   matchingContentSchema,
   matchingContentStructureSchema,
+  MATCHING_COLORS,
+  MATCHING_COLOR_COUNT_BY_AGE,
+  matchingColorSchema,
+  MATCHING_COLOR_GRID_BY_AGE,
+  areNeighbourCells,
+  isMatchingPath,
+  matchingColorOptionsSchema,
+  matchingOptionsSchema,
+  matchingColorContentSchema,
+  matchingColorContentStructureSchema,
+  matchingColorAgeGroupId,
+  matchingColorCover,
+  matchingColorCoverSchema,
 } from "./game-content/matching.schema.js";
 export type {
   MatchingPickOptions,
   MatchingPair,
   MatchingContent,
+  MatchingPictureContent,
+  MatchingColorContent,
+  MatchingColorCover,
+  MatchingColor,
+  MatchingColorAgeGroupId,
+  MatchingColorOptions,
+  MatchingOptions,
 } from "./game-content/matching.schema.js";
 export {
   classificationItemSchema,
@@ -70,6 +90,7 @@ export {
   gameContentV2Schema,
   gameContentSchema,
   gameContentStructureSchema,
+  fixedDifficulty,
 } from "./game-content/game-content.schema.js";
 export type {
   GameContent,
@@ -189,6 +210,7 @@ export * from './family.js';
 export * from './game-content/voice-instruction.js';
 export * from './lesson-plan.js';
 export * from './lesson-plan-import.js';
+export * from './lesson-plan-ai.js';
 
 export * from "./game-content/quantity.schema.js";
 export type { QuantityState } from "./game-runtime/types.js";

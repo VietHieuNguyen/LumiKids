@@ -1,7 +1,8 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import appConfig from '../../common/config/app.config.js';
 import { AuditService } from '../audit/audit.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { criterionScore } from '../gameplay/domain/criterion-evaluation.js';
 import { ADMIN_CHILD_ID_LIMIT, sessionPerformanceSchema, versionLabel } from '@lumikids/shared';
 import type { CriterionEvaluationView } from '@lumikids/shared';
@@ -155,6 +156,7 @@ export class ClassroomsService {
     private readonly childAuth: ChildAuthService,
     private readonly audit: AuditService,
     @Inject(appConfig.KEY) private readonly config: ConfigType<typeof appConfig>,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   // ---------- Admin: catalogues ----------
@@ -459,6 +461,7 @@ export class ClassroomsService {
           result.skipped.push({ id, reason: 'SAME_CLASS' });
         } else if (await this.repository.transfer(current, id, classId, now)) {
           result.completedIds.push(id);
+          await this.notifyTransferred(current, id, classId);
         } else {
           result.skipped.push({ id, reason: 'NOT_ELIGIBLE' });
         }
@@ -523,7 +526,20 @@ export class ClassroomsService {
       throw error;
     }
     if (!moved) throw new ApiProblem('ENROLLMENT_CHANGED');
+    await this.notifyTransferred(current, childId, classId);
     return this.classroom(classId);
+  }
+  private async notifyTransferred(
+    from: { enrollmentId: string; classId: string },
+    childId: string,
+    toClassId: string,
+  ): Promise<void> {
+    await this.notifications?.notifyClassTransferred({
+      childId,
+      fromEnrollmentId: from.enrollmentId,
+      fromClassId: from.classId,
+      toClassId,
+    });
   }
 
   // ---------- Teacher ----------

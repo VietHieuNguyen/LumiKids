@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { LessonBlock, LessonPlan, LessonPlanStatus, SavedGame } from "@lumikids/shared";
+import type { LessonAiRewriteRequestInput, LessonAiSection, LessonBlock, LessonPlan, LessonPlanStatus, SavedGame } from "@lumikids/shared";
 import { MAX_LESSON_BLOCKS } from "@lumikids/shared";
 import { ClassroomApiError, classroomError } from "../classrooms/api";
 import type { ClassroomApi } from "../classrooms/api";
@@ -12,6 +12,7 @@ import { useResource } from "../classrooms/use-resource";
 import type { GameLibraryApi } from "../game-library/api";
 import { difficultyLabels, gameTypeLabels } from "../game-library/library-page";
 import { LessonPlanApi, lessonStatusLabels, lessonStatusTones } from "./api";
+import { AiRewrite } from "./lesson-ai";
 
 export function LessonPlanEditorPage({ lessonPlanId }: { lessonPlanId: string }) {
   const { session, loading, api, libraryApi, allowed } = useClassroomSession("MANAGE_LESSON_PLANS");
@@ -152,6 +153,16 @@ function Editor({ plans, library, initial, onReload, onSaved }: { plans: LessonP
     if (draft.blocks.length >= MAX_LESSON_BLOCKS) return;
     set("blocks", [...draft.blocks, { key: newKey(), title: "", instruction: "", durationMinutes: "", game: null }]);
   }
+
+  /** Sends the text as it is in the editor, saved or not. */
+  const rewrite = (section: LessonAiSection, text: string, activityTitle = "") => async (instruction: string, signal: AbortSignal) => {
+    const skillCode = (["15", "16", "17"] as const).find((code) => code === draft.skillCode) ?? null;
+    const input: LessonAiRewriteRequestInput = {
+      section, text, instruction, activityTitle, skillCode,
+      title: draft.title, topic: draft.topic, ageGroupId: draft.ageGroupId || null,
+    };
+    return (await plans.aiRewrite(saved.lessonPlanId, input, signal)).text;
+  };
 
   async function save(status: LessonPlanStatus) {
     if (busy) return;
@@ -304,8 +315,8 @@ function Editor({ plans, library, initial, onReload, onSaved }: { plans: LessonP
           </nav>
         </aside>
         <div className="min-w-0 space-y-6">
-          <SectionText id="plan-objectives" title="1. Mục tiêu" hint="Trẻ biết, làm được gì sau hoạt động (kiến thức, kĩ năng, thái độ)." value={draft.objectives} onChange={(value) => set("objectives", value)} />
-          <SectionText id="plan-preparation" title="2. Chuẩn bị" hint="Đồ dùng của cô và trẻ, không gian, học liệu, trò chơi cần mở trước." value={draft.preparation} onChange={(value) => set("preparation", value)} />
+          <SectionText id="plan-objectives" title="1. Mục tiêu" hint="Trẻ biết, làm được gì sau hoạt động (kiến thức, kĩ năng, thái độ)." value={draft.objectives} onChange={(value) => set("objectives", value)} rewrite={rewrite("objectives", draft.objectives)} />
+          <SectionText id="plan-preparation" title="2. Chuẩn bị" hint="Đồ dùng của cô và trẻ, không gian, học liệu, trò chơi cần mở trước." value={draft.preparation} onChange={(value) => set("preparation", value)} rewrite={rewrite("preparation", draft.preparation)} />
           <section id="plan-activities" className="scroll-mt-6 rounded-3xl border border-line bg-paper p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
@@ -369,6 +380,12 @@ function Editor({ plans, library, initial, onReload, onSaved }: { plans: LessonP
                         Cách tổ chức
                         <textarea className="asset-input mt-1" rows={3} maxLength={4000} placeholder="Cô làm gì, trẻ làm gì, câu hỏi gợi mở…" value={block.instruction} onChange={(event) => setBlock(block.key, { instruction: event.target.value })} />
                       </label>
+                      <AiRewrite
+                        label={`Cách tổ chức hoạt động ${index + 1}`}
+                        value={block.instruction}
+                        request={rewrite("activity", block.instruction, block.title)}
+                        onApply={(instruction) => setBlock(block.key, { instruction })}
+                      />
                       {block.game ? (
                         <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 text-sm ${block.game.available ? "bg-leaf-soft" : "bg-sun-soft text-[#805b13]"}`}>
                           <span className="min-w-0">
@@ -408,7 +425,7 @@ function Editor({ plans, library, initial, onReload, onSaved }: { plans: LessonP
               + Thêm hoạt động
             </button>
           </section>
-          <SectionText id="plan-evaluation" title="4. Đánh giá" hint="Quan sát gì ở trẻ, tiêu chí đánh giá, điều chỉnh cho lần sau." value={draft.evaluation} onChange={(value) => set("evaluation", value)} />
+          <SectionText id="plan-evaluation" title="4. Đánh giá" hint="Quan sát gì ở trẻ, tiêu chí đánh giá, điều chỉnh cho lần sau." value={draft.evaluation} onChange={(value) => set("evaluation", value)} rewrite={rewrite("evaluation", draft.evaluation)} />
         </div>
       </div>
       {pickingBlock && (
@@ -426,13 +443,21 @@ function Editor({ plans, library, initial, onReload, onSaved }: { plans: LessonP
   );
 }
 
-function SectionText({ id, title, hint, value, onChange }: { id: string; title: string; hint: string; value: string; onChange: (value: string) => void }) {
+function SectionText({ id, title, hint, value, onChange, rewrite }: {
+  id: string;
+  title: string;
+  hint: string;
+  value: string;
+  onChange: (value: string) => void;
+  rewrite: (instruction: string, signal: AbortSignal) => Promise<string>;
+}) {
   return (
     <section id={id} className="scroll-mt-6 rounded-2xl border border-line bg-paper p-5 shadow-sm">
       <label className="block">
         <span className="font-display text-lg font-bold">{title}</span>
         <textarea className="asset-input mt-2.5" rows={4} maxLength={4000} placeholder={hint} value={value} onChange={(event) => onChange(event.target.value)} />
       </label>
+      <AiRewrite label={title.replace(/^\d+\. /, "")} value={value} request={rewrite} onApply={onChange} />
     </section>
   );
 }

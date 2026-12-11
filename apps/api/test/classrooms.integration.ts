@@ -3,6 +3,9 @@ import { adminChildQuerySchema } from '@lumikids/shared';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { ClassroomsRepository } from '../src/modules/classrooms/classrooms.repository.js';
+import { FamilyRepository } from '../src/modules/family/family.repository.js';
+import { NotificationsRepository } from '../src/modules/notifications/notifications.repository.js';
+import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import { ChildAuthRepository } from '../src/modules/auth/child-auth.repository.js';
 import { newRefreshToken } from '../src/modules/auth/refresh-token.js';
 
@@ -117,6 +120,104 @@ describe.skipIf(!testUrl)(
       expect(inA).toHaveLength(1);
       expect(inA[0].endedAt).not.toBeNull();
       expect(inB).toEqual([{ startedAt: inA[0].endedAt, endedAt: null }]);
+    });
+
+    /** A child who joined class A through a guardian's approved request, with a live consent. */
+    async function joinedThroughGuardian() {
+      const { childId } = await prisma.child.create({ data: { ...profile, origin: 'FAMILY' } });
+      const guardian = await prisma.user.create({
+        data: {
+          fullName: 'Guardian', email: `${randomUUID()}@example.test`, address: '', passwordHash: 'fixture', phone: '', status: 'ACTIVE',
+          guardianProfile: { create: { relationship: 'MOTHER', children: { create: { childId } } } },
+        },
+      });
+      const guardianId = guardian.userId;
+      const joinedAt = new Date('2026-09-05T00:00:00.000Z');
+      const scope = ['ASSESSMENT', 'PLAY_RESULTS'];
+      const { inviteId } = await prisma.classInvite.create({
+        data: {
+          classId: classA, createdBy: guardianId, maxUses: 1,
+          codeDigest: randomUUID().replaceAll('-', '').repeat(2),
+          expiresAt: new Date('2026-12-01T00:00:00.000Z'),
+        },
+      });
+      const { requestId } = await prisma.classJoinRequest.create({
+        data: {
+          classId: classA, childId, guardianId, inviteId, status: 'APPROVED',
+          consentVersion: 'consent-v1', consentScope: scope, consentedAt: joinedAt,
+          decidedBy: guardianId, decidedAt: joinedAt,
+        },
+      });
+      const { enrollmentId } = await prisma.classroomEnrollment.create({
+        data: { classId: classA, childId, startedAt: joinedAt },
+      });
+      await prisma.sharingConsent.create({
+        data: {
+          classId: classA, childId, guardianId, requestId, enrollmentId,
+          version: 'consent-v1', scope, grantedAt: joinedAt,
+        },
+      });
+      fixtures.push(async () => {
+        await prisma.sharingConsent.deleteMany({ where: { childId } });
+        await prisma.classJoinRequest.deleteMany({ where: { childId } });
+        await prisma.classInvite.delete({ where: { inviteId } });
+        await prisma.classroomEnrollment.deleteMany({ where: { childId } });
+        await prisma.child.delete({ where: { childId } });
+        await prisma.user.delete({ where: { userId: guardianId } });
+      });
+      return { childId, guardianId };
+    }
+    async function moveToClassB(childId: string) {
+      const current = await classrooms.findCurrentEnrollment(childId);
+      if (!current) throw new Error('The fixture child has no class.');
+      const now = new Date('2026-10-01T00:00:00.000Z');
+      expect(await classrooms.transfer(current, childId, classB, now)).toBe(true);
+    }
+
+    it('carries the live sharing consent to the new class on transfer', async () => {
+      const { childId } = await joinedThroughGuardian();
+      await moveToClassB(childId);
+      expect(await classrooms.sharesPlayResults(classB, childId)).toBe(true);
+      expect(await classrooms.sharesPlayResults(classA, childId)).toBe(false);
+      const consents = await prisma.sharingConsent.findMany({ where: { childId } });
+      expect(consents).toHaveLength(1);
+      expect(consents[0]).toMatchObject({ classId: classB, revokedAt: null });
+    });
+
+    it('lets the guardian leave the new class after a transfer', async () => {
+      const { childId, guardianId } = await joinedThroughGuardian();
+      await moveToClassB(childId);
+      const left = await new FamilyRepository(prisma).leaveClass(
+        guardianId, childId, new Date('2026-11-01T00:00:00.000Z'),
+      );
+      expect(left).toBe(true);
+      expect(await classrooms.findCurrentEnrollment(childId)).toBeNull();
+    });
+
+    it('stores one class transfer notification per guardian, even when sent twice', async () => {
+      const { childId, guardianId } = await joinedThroughGuardian();
+      const from = await classrooms.findCurrentEnrollment(childId);
+      if (!from) throw new Error('The fixture child has no class.');
+      await moveToClassB(childId);
+      const notifications = new NotificationsService(new NotificationsRepository(prisma));
+      const transfer = { childId, fromEnrollmentId: from.enrollmentId, fromClassId: classA, toClassId: classB };
+      expect(await notifications.notifyClassTransferred(transfer)).toBe(1);
+      expect(await notifications.notifyClassTransferred(transfer)).toBe(0);
+      const rows = await prisma.notification.findMany({ where: { userId: guardianId } });
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ type: 'CLASS_TRANSFERRED', title: 'Lớp mới: B' });
+      expect(rows[0].body).toContain('đã đồng ý chia sẻ');
+    });
+
+    it('hides the earlier class period too once the guardian revokes a carried consent', async () => {
+      const { childId } = await joinedThroughGuardian();
+      await moveToClassB(childId);
+      expect(await classrooms.listPeriods(classA, childId)).toHaveLength(1);
+      await prisma.sharingConsent.updateMany({
+        where: { childId },
+        data: { revokedAt: new Date('2026-11-01T00:00:00.000Z') },
+      });
+      expect(await classrooms.listPeriods(classA, childId)).toEqual([]);
     });
 
     it('lists only the school play sessions started inside the given periods', async () => {

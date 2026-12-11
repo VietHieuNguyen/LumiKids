@@ -244,6 +244,21 @@ test("GuardianNotificationPanel renders unread activity notifications and relati
           readAt: null,
           createdAt: "2026-12-03T08:28:00.000Z",
         },
+        {
+          notificationId: "dddddddd-dddd-4ddd-8ddd-dddddddddddf",
+          type: "CLASS_TRANSFERRED",
+          childId: "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+          childName: "Bé Minh An",
+          assignmentId: null,
+          title: "Lớp mới: Mầm 2",
+          body: "Nhà trường chuyển con từ Mầm 1 sang Mầm 2.",
+          targetUrl: "/family/children/cccccccc-cccc-4ccc-8ccc-ccccccccccc1?tab=info",
+          deliveryStatus: "DELIVERED",
+          attempts: 1,
+          deliveredAt: "2026-12-03T08:29:00.000Z",
+          readAt: null,
+          createdAt: "2026-12-03T08:29:00.000Z",
+        },
       ],
       unreadCount: 2,
       loading: false,
@@ -261,6 +276,8 @@ test("GuardianNotificationPanel renders unread activity notifications and relati
   assert.match(html, /Nhận xét mới: Chỉ số 47/);
   assert.match(html, /Giáo viên Cô Minh/);
   assert.match(html, /Lê Thị Nguyệt/);
+  assert.match(html, />Lớp học</);
+  assert.match(html, /Lớp mới: Mầm 2/);
 });
 
 test("GuardianTeacherNotesSection orders notes Overall → Skill → Criterion, collapses criterion details when high-level notes exist, and hides internal draft disclaimers", () => {

@@ -1,0 +1,7 @@
+{
+  "images": [
+    { "id": "ae4a2fc4-1749-48aa-a8c9-f98ac2c889d9", "objectType": "ENVIRONMENT_FOREST", "file": "forest.webp", "mimeType": "image/webp" },
+    { "id": "47a2e358-ff81-4276-98cd-a779d716f932", "objectType": "ENVIRONMENT_SEA", "file": "sea.webp", "mimeType": "image/webp" },
+    { "id": "3b40dd79-75c9-4dae-9819-71a9953ff5f3", "objectType": "ENVIRONMENT_SAVANNA", "file": "savanna.webp", "mimeType": "image/webp" }
+  ]
+}

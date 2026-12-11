@@ -16,6 +16,8 @@ import { ClockOptionsForm, clockTimesFromText } from "./clock-options";
 import { ShapePickOptionsForm, ShapeGenerationWarnings, shapePickIssue } from "./shape-options";
 import { useShapeAssets } from "./use-shape-assets";
 import { MatchingPickOptionsForm, matchingPickIssue } from "./matching-options";
+import { matchingPrompt } from "./matching-assets";
+import { MatchingKindPicker } from "./color-matching-options";
 import { useMatchingAssets } from "./use-matching-assets";
 
 import Link from "next/link";
@@ -28,8 +30,8 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { FormEvent } from "react";
-import { getClassificationCorrectGroupIds } from "@lumikids/shared";
-import type { GameDifficulty, GameType, MatchingPickOptions, PatternRule, SavedGameDetail, ShapePickOptions } from "@lumikids/shared";
+import { fixedDifficulty, getClassificationCorrectGroupIds, matchingColorAgeGroupId } from "@lumikids/shared";
+import type { GameDifficulty, GameType, MatchingOptions, PatternRule, SavedGameDetail, ShapePickOptions } from "@lumikids/shared";
 import { GamePreview } from "../game-preview/game-preview";
 import { GameGenerationApi } from "./api";
 import { createGameCreationController } from "./controller";
@@ -79,7 +81,7 @@ export const gameCreationOptions: {
   {
     type: "MATCHING",
     label: "Ghép cặp",
-    description: "Chọn 2–10 con vật có sẵn bóng trong kho; đáp án bóng tự động ghép. Không dùng AI.",
+    description: "Chỉ số 51: ghép con vật với bóng, hoặc nối dây hai màu giống nhau. Không dùng AI.",
     example: "Ghép cặp bóng",
   },
   {
@@ -130,14 +132,14 @@ export function GameCreator({
   const referenceAssets = useReferenceAssets(api, gameType === "CLASSIFICATION");
   const comparisonAssets = useComparisonAssets(api, gameType === "QUANTITY_COMPARISON_CHANGE");
   const shapeAssets = useShapeAssets(api, gameType === "SHAPE_RECOGNITION");
-  const matchingAssets = useMatchingAssets(api, gameType === "MATCHING");
+  const [matching, setMatching] = useState<MatchingOptions>({ sourceAssetIds: [] });
+  const matchingAssets = useMatchingAssets(api, gameType === "MATCHING" && "sourceAssetIds" in matching);
   const timeSequenceAssets = useTimeSequenceAssets(api, gameType === "TIME_SEQUENCE");
   const [classificationRows, setClassificationRows] = useState<ClassificationPickDraft[]>([{ id: "p1", animalAssetId: "", environmentAssetIds: [] }, { id: "p2", animalAssetId: "", environmentAssetIds: [] }]);
   const classification = useMemo(() => classificationPickOptions(classificationRows), [classificationRows]);
   const [comparisonRows, setComparisonRows] = useState<ComparisonQuestionDraft[]>(INITIAL_COMPARISON_QUESTIONS);
   const comparisonChange = useMemo(() => comparisonPickOptions(comparisonRows), [comparisonRows]);
   const [shapeRecognition, setShapeRecognition] = useState<ShapePickOptions>({ mode: "FLAT_SHAPE", objectAssetIds: [] });
-  const [matching, setMatching] = useState<MatchingPickOptions>({ sourceAssetIds: [] });
   const [timeSequenceDrafts, setTimeSequenceDrafts] = useState<TimeSequenceStageDraft[]>(INITIAL_TIME_SEQUENCE_STAGES);
   const timeSequence = useMemo(() => ({ stages: timeSequenceStageSpecs(timeSequenceDrafts) }), [timeSequenceDrafts]);
   const [quantity,setQuantity] = useState<QuantityOptions>({mode:"MERGE",fruits:[{name:"táo",available:2,required:1},{name:"dâu tây",available:1,required:1},{name:"cam",available:4,required:3}],splitCounts:[2,3]});
@@ -190,7 +192,7 @@ export function GameCreator({
         : gameType === "SHAPE_RECOGNITION"
           ? shapeAssets.loading || Boolean(shapeAssets.error) || Boolean(shapePickIssue(shapeRecognition, shapeAssets.data))
           : gameType === "MATCHING"
-            ? matchingAssets.loading || Boolean(matchingAssets.error) || Boolean(matchingPickIssue(matching, matchingAssets.data))
+            ? "sourceAssetIds" in matching && (matchingAssets.loading || Boolean(matchingAssets.error) || Boolean(matchingPickIssue(matching, matchingAssets.data)))
             : gameType === "TIME_SEQUENCE"
               ? (timeSequenceDrafts.some((stage) => stage.mode === "DAILY_TIMELINE") && (timeSequenceAssets.loading || Boolean(timeSequenceAssets.error))) || Boolean(timeSequenceStagesIssue(timeSequenceDrafts, timeSequenceAssets.data))
               : gameType === "SPATIAL_POSITION"
@@ -226,7 +228,7 @@ export function GameCreator({
   const changed =
     draft &&
     (draft.source.gameType !== gameType ||
-      (!(gameType === "TIME_SEQUENCE" && draft.source.timeSequence) && draft.source.prompt !== (gameType === "CLASSIFICATION" ? "Phân loại" : gameType === "QUANTITY_COMPARISON_CHANGE" ? "So sánh, thêm, bớt" : gameType === "SHAPE_RECOGNITION" ? "Nhận biết hình" : gameType === "MATCHING" ? "Ghép cặp bóng" : gameType === "TIME_SEQUENCE" ? "Thứ tự thời gian" : gameType === "SPATIAL_POSITION" ? "Vị trí trong không gian" : gameType === "NON_STANDARD_MEASUREMENT" ? "Đo lường" : gameType === "CLOCK_TIME" ? "Xem giờ" : gameType === "QUANTITY" ? prompt.trim() || "Quantity baskets" : prompt.trim())) ||
+      (!(gameType === "TIME_SEQUENCE" && draft.source.timeSequence) && draft.source.prompt !== (gameType === "CLASSIFICATION" ? "Phân loại" : gameType === "QUANTITY_COMPARISON_CHANGE" ? "So sánh, thêm, bớt" : gameType === "SHAPE_RECOGNITION" ? "Nhận biết hình" : gameType === "MATCHING" ? matchingPrompt(matching) : gameType === "TIME_SEQUENCE" ? "Thứ tự thời gian" : gameType === "SPATIAL_POSITION" ? "Vị trí trong không gian" : gameType === "NON_STANDARD_MEASUREMENT" ? "Đo lường" : gameType === "CLOCK_TIME" ? "Xem giờ" : gameType === "QUANTITY" ? prompt.trim() || "Quantity baskets" : prompt.trim())) ||
       (gameType === "NON_STANDARD_MEASUREMENT" && JSON.stringify(draft.source.measurement) !== JSON.stringify(measurement)) ||
       (gameType === "QUANTITY" && JSON.stringify(draft.source.quantity) !== JSON.stringify(quantity)) ||
       (gameType === "CLOCK_TIME" && JSON.stringify(draft.source.clock) !== JSON.stringify(clock)) ||
@@ -249,7 +251,7 @@ export function GameCreator({
               : gameType === "SHAPE_RECOGNITION"
                 ? { gameType, prompt: "Nhận biết hình", shapeRecognition }
                 : gameType === "MATCHING"
-                  ? { gameType, prompt: "Ghép cặp bóng", matching }
+                  ? { gameType, prompt: matchingPrompt(matching), matching }
                   : gameType === "TIME_SEQUENCE"
                     ? { gameType, prompt: "Thứ tự thời gian", timeSequence }
                     : gameType === "SPATIAL_POSITION"
@@ -445,9 +447,12 @@ export function GameCreator({
                   </button>
                   </>}
                   {gameType === "MATCHING" && <>
-                    {matchingAssets.loading && <p role="status" className="mt-4">Đang tải danh sách học liệu có bóng…</p>}
-                    {matchingAssets.error && <p role="alert" className="mt-4">{matchingAssets.error} <button type="button" className="asset-text-button" onClick={matchingAssets.reload}>Thử lại</button></p>}
-                    <MatchingPickOptionsForm assets={matchingAssets.data} value={matching} onChange={setMatching} showErrors={touched} />
+                    <MatchingKindPicker value={matching} onChange={setMatching} fixedAgeGroupId={familyMode ? defaultAgeGroupId : undefined} />
+                    {"sourceAssetIds" in matching && <>
+                      {matchingAssets.loading && <p role="status" className="mt-4">Đang tải danh sách học liệu có bóng…</p>}
+                      {matchingAssets.error && <p role="alert" className="mt-4">{matchingAssets.error} <button type="button" className="asset-text-button" onClick={matchingAssets.reload}>Thử lại</button></p>}
+                      <MatchingPickOptionsForm assets={matchingAssets.data} value={matching} onChange={setMatching} showErrors={touched} />
+                    </>}
                   </>}
                   {gameType === "TIME_SEQUENCE" && <>
                     {timeSequenceAssets.loading && <p role="status" className="mt-4">Đang tải danh sách tranh hoạt động…</p>}
@@ -584,17 +589,20 @@ export function GameCreator({
                 />
                 {!familyMode && (
                   <div className="rounded-xl border border-sun-edge/30 bg-sun-soft px-4 py-3 text-sm leading-6 text-[#805b13]">
-                    {draft.game.gameType === "SPATIAL_POSITION" ? "Trò vị trí được tạo từ học liệu và cấu hình bạn chọn. Hãy kiểm tra trước khi lưu." : draft.game.gameType === "NON_STANDARD_MEASUREMENT" ? "Trò đo lường được tạo từ học liệu có sẵn. Hãy kiểm tra hình ảnh, hướng dẫn và đáp án trước khi sử dụng với trẻ." : "Đây là nội dung do AI tạo. Hãy kiểm tra hình ảnh, hướng dẫn và đáp án trước khi sử dụng với trẻ."}
+                    {draft.game.gameType === "SPATIAL_POSITION" ? "Trò vị trí được tạo từ học liệu và cấu hình bạn chọn. Hãy kiểm tra trước khi lưu." : draft.game.gameType === "NON_STANDARD_MEASUREMENT" ? "Trò đo lường được tạo từ học liệu có sẵn. Hãy kiểm tra hình ảnh, hướng dẫn và đáp án trước khi sử dụng với trẻ." : draft.game.gameType === "MATCHING" ? "Trò ghép cặp được tạo từ lựa chọn của bạn. Hãy chơi thử trước khi lưu." : "Đây là nội dung do AI tạo. Hãy kiểm tra hình ảnh, hướng dẫn và đáp án trước khi sử dụng với trẻ."}
                   </div>
                 )}
                 {draft.game.gameContent.gameType === "TIME_SEQUENCE" && <TimeSequenceEditor content={draft.game.gameContent} api={api} busy={busy} onGenerate={controller.generate} onUnauthorized={onUnauthorized} />}
                 <fieldset
-                  disabled={busy || draft.game.gameType === "NON_STANDARD_MEASUREMENT"}
+                  disabled={busy || fixedDifficulty(draft.game.gameContent) !== null}
                   className="rounded-2xl border border-line bg-paper p-4 sm:p-5"
                 >
                   <legend className="px-2 font-display text-xl font-bold text-ink">
-                    Chọn độ khó phù hợp với bé
+                    {fixedDifficulty(draft.game.gameContent) ? "Độ khó đã chọn" : "Chọn độ khó phù hợp với bé"}
                   </legend>
+                  {fixedDifficulty(draft.game.gameContent) && (
+                    <p className="mb-3 text-sm text-ink-soft">Trò được dựng theo độ khó này. Muốn đổi, hãy chọn độ khó khác rồi tạo lại.</p>
+                  )}
                   <div className="grid grid-cols-3 gap-2">
                     {(
                       [
@@ -629,7 +637,7 @@ export function GameCreator({
                     libraryHref={libraryHref}
                     disabled={busy}
                     scope={familyMode ? "FAMILY" : "LIBRARY"}
-                    defaultAgeGroupId={defaultAgeGroupId}
+                    defaultAgeGroupId={matchingColorAgeGroupId(draft.game.gameContent) ?? defaultAgeGroupId}
                     onSaved={onSaved}
                   />
                 )}

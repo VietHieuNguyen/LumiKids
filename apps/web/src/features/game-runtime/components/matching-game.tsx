@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from "react";
 
-import type { MatchingContent } from "@lumikids/shared";
+import type { MatchingContent, MatchingPictureContent } from "@lumikids/shared";
 import type { MatchingState } from "@lumikids/shared";
 import type { RendererCommonProps } from "./types";
 import { GamePicture } from "./game-picture";
@@ -10,10 +10,16 @@ import { usePointerPairing } from "./use-pointer-pairing";
 import { DragGhost, PairingHint, PairingSource } from "./pairing-parts";
 import { PlayBoard, PlayStep } from "./play-board";
 import { readableGameText } from "./display-text";
+import { ColorMatchingGame } from "./color-matching-game";
 import { MatchingCardRail } from "./matching-card-rail";
 import { arrangeMatchingTargets } from "../model/matching-layout";
 
-export function MatchingGame({
+/** Pictures (an animal and its shadow) or plain colours: same rules, two boards. */
+export function MatchingGame({ content, ...props }: RendererCommonProps & { content: MatchingContent; state: MatchingState }) {
+  return content.schemaVersion === 2 ? <ColorMatchingGame {...props} content={content} /> : <PictureMatchingGame {...props} content={content} />;
+}
+
+function PictureMatchingGame({
   content,
   state,
   assetUrls,
@@ -22,7 +28,7 @@ export function MatchingGame({
   onAssetError,
   hint,
   presentationSeed = "matching",
-}: RendererCommonProps & { content: MatchingContent; state: MatchingState }) {
+}: RendererCommonProps & { content: MatchingPictureContent; state: MatchingState }) {
   const scope = useRef<HTMLDivElement>(null);
   const targetItems = useMemo(
     () => arrangeMatchingTargets(content, presentationSeed),
@@ -37,12 +43,12 @@ export function MatchingGame({
   const selected = content.sourceItems.find(
     (item) => item.id === pairing.selectedId,
   );
-  const sourceLabel = (item: MatchingContent["sourceItems"][number]) =>
+  const sourceLabel = (item: MatchingPictureContent["sourceItems"][number]) =>
     readableGameText(
       item.label ??
         `Hình ${content.sourceItems.findIndex((entry) => entry.id === item.id) + 1}`,
     );
-  const targetLabel = (item: MatchingContent["targetItems"][number]) =>
+  const targetLabel = (item: MatchingPictureContent["targetItems"][number]) =>
     readableGameText(
       item.label ??
         `Hình đích ${content.targetItems.findIndex((entry) => entry.id === item.id) + 1}`,

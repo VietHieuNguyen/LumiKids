@@ -54,6 +54,8 @@ function getAssetLabels(content: GameContent): Map<string, string> {
     }
     return labels;
   }
+  // Colours are drawn by the runtime: no picture to label.
+  if (content.gameType === "MATCHING" && content.schemaVersion === 2) return new Map();
   const items =
     content.gameType === "MATCHING"
       ? [...content.sourceItems, ...content.targetItems]

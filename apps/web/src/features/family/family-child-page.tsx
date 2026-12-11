@@ -37,10 +37,13 @@ export function FamilyChildPage({
   childId,
   highlightAssignmentId = null,
   highlightNoteId = null,
+  initialTab = null,
 }: {
   childId: string;
   highlightAssignmentId?: string | null;
   highlightNoteId?: string | null;
+  /** Tab named by a link (for example a class notification); an unknown name opens the default tab. */
+  initialTab?: string | null;
 }) {
   const { session, loading, api, libraryApi, unauthorized, allowed } = useClassroomSession("MANAGE_FAMILY");
   const accessToken = session?.accessToken;
@@ -52,7 +55,7 @@ export function FamilyChildPage({
   if (!allowed) return <Notice>Khu vực này dành cho phụ huynh.</Notice>;
   return (
     <ChildDetail
-      key={`${session.user.userId}:${childId}:${highlightAssignmentId ?? ""}:${highlightNoteId ?? ""}`}
+      key={`${session.user.userId}:${childId}:${highlightAssignmentId ?? ""}:${highlightNoteId ?? ""}:${initialTab ?? ""}`}
       api={api}
       library={libraryApi}
       generationApi={generationApi}
@@ -60,6 +63,7 @@ export function FamilyChildPage({
       childId={childId}
       highlightAssignmentId={highlightAssignmentId}
       highlightNoteId={highlightNoteId}
+      initialTab={initialTab}
     />
   );
 }
@@ -72,6 +76,7 @@ function ChildDetail({
   childId,
   highlightAssignmentId,
   highlightNoteId,
+  initialTab,
 }: {
   api: ClassroomApi;
   library: GameLibraryApi;
@@ -80,13 +85,16 @@ function ChildDetail({
   childId: string;
   highlightAssignmentId: string | null;
   highlightNoteId: string | null;
+  initialTab: string | null;
 }) {
   const family = useMemo(() => new FamilyApi(api), [api]);
   const children = useResource((signal) => family.children(signal), "family-children");
   const child = children.data?.find((entry) => entry.childId === childId) ?? null;
   const atHome = Boolean(child && !child.currentClass);
 
-  const [tab, setTab] = useState<GuardianTabId>(highlightAssignmentId ? "catalog" : "results");
+  const [tab, setTab] = useState<GuardianTabId>(
+    GUARDIAN_TABS.find((item) => item.id === initialTab)?.id ?? (highlightAssignmentId ? "catalog" : "results"),
+  );
   const [page, setPage] = useState(1);
   const [historyFilters, setHistoryFilters] = useState<PlayHistoryFilters>({});
   const historyFilterKey = playHistoryFilterKey(historyFilters);
