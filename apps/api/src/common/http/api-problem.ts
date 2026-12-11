@@ -310,6 +310,8 @@ const problems = {
     422,
     'Giáo án hoàn chỉnh cần đủ tên, mục tiêu, chuẩn bị, ít nhất một hoạt động và phần đánh giá.',
   ],
+  LESSON_AI_BUSY: [429, 'AI đang xử lý một yêu cầu khác của bạn. Hãy đợi xong rồi thử lại.'],
+  LESSON_AI_OUTPUT_INVALID: [502, 'AI chưa trả về nội dung dùng được. Hãy thử lại hoặc soạn thủ công.'],
   LESSON_PLAN_GAME_INVALID: [
     422,
     'Có trò chơi gắn vào hoạt động không còn trong kho. Hãy chọn lại.',
