@@ -6,6 +6,7 @@ import type {
   ClassificationInteraction,
   PatternInteraction,
   QuantityInteraction,
+  ConfirmQuantityBasketInteraction,
   CompareQuantitiesInteraction, ConfirmQuantityChangeInteraction,
   ConfirmMeasurementInteraction,
   SelectShapeInteraction,
@@ -28,6 +29,7 @@ export type GameAction =
   | Pick<MatchingInteraction, "actionType" | "sourceId" | "targetId">
   | Pick<ClassificationInteraction, "actionType" | "sourceId" | "targetId">
   | Pick<QuantityInteraction, "actionType" | "sourceId" | "targetId">
+  | Pick<ConfirmQuantityBasketInteraction, "actionType" | "sourceId" | "itemIds">
   | Pick<PatternInteraction, "actionType" | "sourceId" | "targetId">
   | Pick<HintInteraction, "actionType" | "sourceId">;
 
@@ -55,7 +57,11 @@ export interface PatternState extends BaseState {
   gameType: "PATTERN";
   solvedSequenceIds: readonly string[];
 }
-export interface QuantityState extends BaseState { gameType: "QUANTITY"; placements: readonly {itemId:string; basketId:string}[] }
+export interface QuantityState extends BaseState {
+  gameType: "QUANTITY";
+  placements: readonly { itemId: string; basketId: string }[];
+  solvedBasketIds: readonly string[];
+}
 export interface ComparisonChangeState extends BaseState { gameType:"QUANTITY_COMPARISON_CHANGE"; solvedQuestionIds:readonly string[] }
 /** Stages solved so far; the board itself (blocks, water) is local UI state until confirmed. */
 export interface MeasurementState extends BaseState { gameType: "NON_STANDARD_MEASUREMENT"; solvedStageIds: readonly string[] }

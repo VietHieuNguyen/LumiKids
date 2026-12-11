@@ -162,7 +162,9 @@ test("orca stays anchored at the bottom left; one recognizable penguin occupies 
 
 test("partition layout removes the empty source tray when all objects are in baskets",()=>{
   const partition=gameContentSchema.parse({schemaVersion:1,gameType:"QUANTITY",mode:"SPLIT",instruction:"Tách quả",items:[{id:"a",assetId},{id:"b",assetId}],basketAssetId,baskets:[{id:"left",label:"Giỏ trái",requirements:[{assetId,count:1}]},{id:"right",label:"Giỏ phải",requirements:[{assetId,count:1}]}],completionRule:"ALL_BASKETS_FILLED"});
-  const state={...createInitialState(partition),completed:true,placements:[{itemId:"a",basketId:"left"},{itemId:"b",basketId:"right"}]};
+  const initialMarkup=renderToStaticMarkup(React.createElement(QuantityGame,{content:partition,state:createInitialState(partition),assetUrls,onAction:()=>{}}));
+  assert.match(initialMarkup,/aria-label="Xác nhận"/);
+  const state={...createInitialState(partition),completed:true,solvedBasketIds:["left","right"],placements:[{itemId:"a",basketId:"left"},{itemId:"b",basketId:"right"}]};
   const markup=renderToStaticMarkup(React.createElement(QuantityGame,{content:partition,state,assetUrls,onAction:()=>{}}));
   assert.doesNotMatch(markup,/class="quantity-source"/);
   assert.match(markup,/quantity-basket-front/);assert.match(markup,/quantity-nest-fruit/);

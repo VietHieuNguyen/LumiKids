@@ -385,7 +385,7 @@ function GameRun({
           disabled={paused || !started}
           aria-label="Thao tác trò chơi"
           className="min-w-0 px-5 py-6 sm:px-8 disabled:opacity-60"
-          key={content.gameType === "QUANTITY_COMPARISON_CHANGE" || content.gameType === "NON_STANDARD_MEASUREMENT" || content.gameType === "CLOCK_TIME" || content.gameType === "SPATIAL_POSITION" || content.gameType === "TIME_SEQUENCE" ? round : `${round}:${paused}`}
+          key={content.gameType === "QUANTITY" || content.gameType === "QUANTITY_COMPARISON_CHANGE" || content.gameType === "NON_STANDARD_MEASUREMENT" || content.gameType === "CLOCK_TIME" || content.gameType === "SPATIAL_POSITION" || content.gameType === "TIME_SEQUENCE" ? round : `${round}:${paused}`}
         >
           {registration.render({
             presentationSeed,

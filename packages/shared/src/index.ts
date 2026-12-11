@@ -105,6 +105,8 @@ export {
   matchingInteractionSchema,
   classificationInteractionSchema,
   patternInteractionSchema,
+  quantityInteractionSchema,
+  confirmQuantityBasketInteractionSchema,
   hintInteractionSchema,
   gameInteractionSchema,
   isAnswerInteraction,
@@ -141,6 +143,8 @@ export type {
   MatchingInteraction,
   ClassificationInteraction,
   PatternInteraction,
+  QuantityInteraction,
+  ConfirmQuantityBasketInteraction,
   HintInteraction,
   AnswerInteraction,
   GameInteraction,
@@ -153,6 +157,7 @@ export {
 } from "./game-runtime/engine.js";
 export { canRequestHint, getHintTargets, nextHintTarget } from "./game-runtime/hint.js";
 export { currentPatternSequence, patternHintCellIds } from "./game-runtime/pattern.js";
+export { isQuantityBasketMatch } from "./game-runtime/quantity.js";
 export type { HintTarget } from "./game-runtime/hint.js";
 export type {
   GameAction,

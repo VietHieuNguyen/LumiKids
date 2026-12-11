@@ -34,14 +34,8 @@ export function scoredItemIds(content: GameContent): string[] {
     case 'CLASSIFICATION':
       return content.items.map((item) => item.id);
     case 'QUANTITY':
-      return content.baskets.flatMap((b) =>
-        b.requirements.flatMap((r) =>
-          Array.from(
-            { length: r.count },
-            (_, index) => `${b.id}:${r.assetId}:${index + 1}`,
-          ),
-        ),
-      );
+      // One scored item per basket; dragging fruit before clicking Confirm is local UI state.
+      return content.baskets.map((b) => b.id);
     case 'QUANTITY_COMPARISON_CHANGE':
       return content.questions.map((q) => q.id);
     case 'NON_STANDARD_MEASUREMENT':
@@ -192,7 +186,18 @@ function measurementStages(
 export function computeSessionPerformance(
   input: PerformanceInput,
 ): SessionPerformance {
-  const items = scoredItemIds(input.content);
+  const items =
+    input.content.gameType === 'QUANTITY' &&
+    input.events.some((event) => event.actionType === 'QUANTITY_DROP')
+      ? input.content.baskets.flatMap((b) =>
+          b.requirements.flatMap((r) =>
+            Array.from(
+              { length: r.count },
+              (_, index) => `${b.id}:${r.assetId}:${index + 1}`,
+            ),
+          ),
+        )
+      : scoredItemIds(input.content);
   const known = new Set(items);
   const steps = new Map<string, Step[]>(items.map((id) => [id, []]));
   const ordered = [...input.events].sort(

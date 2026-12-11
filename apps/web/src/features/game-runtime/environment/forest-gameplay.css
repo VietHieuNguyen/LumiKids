@@ -269,12 +269,24 @@
 .quantity-source-fruit { width: var(--apple); height: var(--apple); padding: 4px; display: grid; place-items: center; }
 .quantity-source-fruit > * { width: 100%; height: 100%; object-fit: contain; }
 /* Three baskets always sit side by side, sized to the screen width so they never drop below the fold. */
-.quantity-baskets { flex-wrap: nowrap; gap: clamp(8px, 2vw, 20px); margin-top: clamp(40px, 18vh, 200px); }
-.quantity-basket { width: calc((100% - 2 * clamp(8px, 2vw, 20px)) / 3); min-width: 0; max-width: 300px; padding: 8px 6px; }
+.quantity-baskets { flex-wrap: nowrap; gap: clamp(8px, 2vw, 20px); margin-top: clamp(24px, 10vh, 110px); }
+.quantity-basket { position: relative; width: calc((100% - 2 * clamp(8px, 2vw, 20px)) / 3); min-width: 0; max-width: 300px; padding: 8px 6px; cursor: pointer; transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease; }
+.quantity-basket[data-solved] { border-color: #3a9c6e; background: #e8faefcc; cursor: default; }
+.quantity-basket[data-wrong] { border-color: #e26254; background: #ffeceacc; animation: quantity-shake .38s ease; }
+.quantity-basket-badge { position: absolute; top: -10px; right: -10px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 999px; background: #2c8f62; color: #fff; border: 3px solid #fff; font-size: 20px; font-weight: 900; box-shadow: 0 3px 0 #1c6644; z-index: 20; }
 .quantity-basket-body { height: clamp(80px, 15vh, 180px); margin-top: 14px; }
 .quantity-basket-art { width: 100%; height: 100%; }
 img.quantity-basket-art { content: url("/child-clay/basket.png"); object-fit: contain; }
 .quantity-nest-fruit { width: clamp(40px, 6vw, 60px); height: clamp(40px, 6vw, 60px); }
+.quantity-nest-removable { border: 0; background: transparent; padding: 0; cursor: pointer; pointer-events: auto; }
+.quantity-nest-removable:hover { filter: brightness(1.08); }
+.quantity-actions { display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 18px; }
+.quantity-reset-btn, .quantity-confirm-btn { display: grid; place-items: center; height: 60px; border-radius: 20px; border: 3px solid #fff; cursor: pointer; transition: transform .15s ease, opacity .15s ease, box-shadow .15s ease; }
+.quantity-reset-btn { width: 60px; background: #fffdf7eb; color: #345841; box-shadow: 0 4px 0 #b8c2b2; }
+.quantity-confirm-btn { width: 80px; background: #285e50; color: #fff; box-shadow: 0 4px 0 #184c40; }
+.quantity-reset-btn:not(:disabled):hover, .quantity-confirm-btn:not(:disabled):hover { transform: translateY(-2px); }
+.quantity-reset-btn:disabled, .quantity-confirm-btn:disabled { opacity: .45; cursor: not-allowed; }
+@keyframes quantity-shake { 25%, 75% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
 /* Full screen: the game fills the screen; baskets sit low and the hint is pinned to the bottom edge. */
 .game-picture-only:fullscreen { display: flex; flex-direction: column; height: 100dvh; }
 .game-picture-only:fullscreen .game-forest-scene,

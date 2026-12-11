@@ -48,6 +48,13 @@ export const hintInteractionSchema = z.strictObject({
 });
 export const quantityInteractionSchema = z.strictObject({...eventShape,actionType:z.literal("QUANTITY_DROP"),targetId:gameElementIdSchema});
 export type QuantityInteraction = z.infer<typeof quantityInteractionSchema>;
+/** QUANTITY (CS 42): sent when the child confirms a basket (sourceId = basket id) with the item IDs placed in it. */
+export const confirmQuantityBasketInteractionSchema = z.strictObject({
+  ...eventShape,
+  actionType: z.literal("CONFIRM_QUANTITY_BASKET"),
+  itemIds: z.array(gameElementIdSchema).max(10),
+});
+export type ConfirmQuantityBasketInteraction = z.infer<typeof confirmQuantityBasketInteractionSchema>;
 /**
  * CLOCK_TIME: sent only when the child confirms a question (sourceId = question id), with where the
  * hands were left. Turning the hands before confirming is local UI state and never an event.
@@ -126,6 +133,7 @@ export const gameInteractionSchema = z.discriminatedUnion("actionType", [
   classificationInteractionSchema,
   patternInteractionSchema,
   quantityInteractionSchema,
+  confirmQuantityBasketInteractionSchema,
   compareQuantitiesInteractionSchema,
   confirmQuantityChangeInteractionSchema,
   confirmMeasurementInteractionSchema,
