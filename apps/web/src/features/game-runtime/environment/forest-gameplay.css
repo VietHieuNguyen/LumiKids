@@ -55,6 +55,7 @@
 }
 /* Interactive full-board games render their own controls and mascot feedback; hide the stray bottom pill. */
 :is(
+  .game-runtime-classification,
   .game-runtime-non_standard_measurement,
   .game-runtime-clock_time,
   .game-runtime-shape_recognition,
@@ -62,6 +63,9 @@
   .game-runtime-spatial_position
 ) > [data-feedback] {
   display: none;
+}
+.game-runtime-classification.is-expanded > .game-forest-scene {
+  overflow-y: auto;
 }
 .game-picture-only:has(> .game-forest-scene) > header {
   flex-shrink: 0;
