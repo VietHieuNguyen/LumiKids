@@ -507,17 +507,20 @@ export class ClassroomsRepository {
         data: { endedAt },
       });
       if (closed.count !== 1) return false;
-      await tx.classroomEnrollment.create({
+      const opened = await tx.classroomEnrollment.create({
         data: { classId, childId, startedAt: endedAt },
+        select: { enrollmentId: true },
+      });
+      // Joining the school covers moves inside it: the guardian's live consent follows the child, so the
+      // new class sees what was shared and the guardian can still leave. The join request keeps the
+      // original class, version and time of the confirmation.
+      await tx.sharingConsent.updateMany({
+        where: { enrollmentId: current.enrollmentId, revokedAt: null },
+        data: { enrollmentId: opened.enrollmentId, classId },
       });
       return true;
     });
   }
-  /** Every period the child spent in this class, oldest first. */
-  /**
-   * The child's periods in a class. A period opened through a guardian's consent that was later revoked
-   * is left out: the class no longer sees that child's data (BR-16).
-   */
   /** The child's current enrollment in this class carries a live consent to share play results. */
   async sharesPlayResults(classId: string, childId: string): Promise<boolean> {
     const enrollment = await this.prisma.classroomEnrollment.findFirst({
@@ -560,16 +563,34 @@ export class ClassroomsRepository {
     });
   }
 
-  listPeriods(classId: string, childId: string): Promise<Period[]> {
-    return this.prisma.classroomEnrollment.findMany({
-      where: {
-        classId,
-        childId,
-        OR: [{ consent: null }, { consent: { revokedAt: null } }],
-      },
-      orderBy: { startedAt: 'asc' },
-      select: { startedAt: true, endedAt: true },
-    });
+  /**
+   * The child's periods in this class, oldest first. A period under a guardian's consent that was later
+   * revoked is left out: the class no longer sees that child's data (BR-16). A transfer carries the
+   * consent to the next class, so earlier periods are matched by the time the consent was in force.
+   */
+  async listPeriods(classId: string, childId: string): Promise<Period[]> {
+    const [periods, revoked] = await Promise.all([
+      this.prisma.classroomEnrollment.findMany({
+        where: {
+          classId,
+          childId,
+          OR: [{ consent: null }, { consent: { revokedAt: null } }],
+        },
+        orderBy: { startedAt: 'asc' },
+        select: { startedAt: true, endedAt: true },
+      }),
+      this.prisma.sharingConsent.findMany({
+        where: { childId, revokedAt: { not: null } },
+        select: { grantedAt: true, revokedAt: true },
+      }),
+    ]);
+    return periods.filter(
+      ({ startedAt, endedAt }) =>
+        !revoked.some(
+          ({ grantedAt, revokedAt }) =>
+            endedAt !== null && revokedAt !== null && grantedAt <= startedAt && endedAt <= revokedAt,
+        ),
+    );
   }
 
   // ---------- For other modules (assignments) ----------

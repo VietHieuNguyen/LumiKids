@@ -1,3 +1,4 @@
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { AuditService } from '../audit/audit.service.js';
 import { NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -122,15 +123,18 @@ function setup() {
       }),
     ),
   };
+  const notifications = { notifyClassTransferred: vi.fn(() => Promise.resolve(1)) };
   const service = new ClassroomsService(
     repository as unknown as ClassroomsRepository,
     childAuth as unknown as ChildAuthService,
     { record: vi.fn(() => Promise.resolve()) } as unknown as AuditService,
     { devMode: false } as never,
+    notifications as unknown as NotificationsService,
   );
   return {
     service,
     repository,
+    notifications,
     childAuth,
     classA,
     classB,
@@ -400,6 +404,27 @@ describe('ClassroomsService — administration', () => {
     await expect(service.transferChild(childId, classB)).rejects.toEqual(
       problem('ENROLLMENT_CHANGED'),
     );
+  });
+
+  it('notifies guardians once per completed transfer, single or bulk', async () => {
+    const { service, repository, notifications, classA, classB, childId } = setup();
+    const enrollmentId = randomUUID();
+    repository.findCurrentEnrollment.mockResolvedValue({
+      enrollmentId, classId: classA, startedAt: new Date('2026-09-05T00:00:00.000Z'),
+    });
+    const expected = { childId, fromEnrollmentId: enrollmentId, fromClassId: classA, toClassId: classB };
+
+    await service.transferChild(childId, classB);
+    expect(notifications.notifyClassTransferred.mock.calls).toEqual([[expected]]);
+
+    notifications.notifyClassTransferred.mockClear();
+    await service.enrollSchoolChildren(classB, [childId]);
+    expect(notifications.notifyClassTransferred.mock.calls).toEqual([[expected]]);
+
+    notifications.notifyClassTransferred.mockClear();
+    repository.transfer.mockResolvedValueOnce(false);
+    await service.enrollSchoolChildren(classB, [childId]);
+    expect(notifications.notifyClassTransferred).not.toHaveBeenCalled();
   });
 
   it('places a child without a class instead of transferring', async () => {
