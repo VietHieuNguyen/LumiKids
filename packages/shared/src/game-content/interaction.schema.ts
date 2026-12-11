@@ -1,6 +1,7 @@
 import { spatialZoneSchema } from "./spatial-position.schema.js";
 import { z } from "zod";
 import { gameElementIdSchema } from "./common.js";
+import { matchingPathSchema } from "./matching.schema.js";
 
 export const GAME_INTERACTION_SCHEMA_VERSION = 1 as const;
 export const interactionResultSchema = z.enum(["CORRECT", "INCORRECT"]);
@@ -25,6 +26,11 @@ export const matchingInteractionSchema = z.strictObject({
   ...eventShape,
   actionType: z.literal("MATCH_DROP"),
   targetId: gameElementIdSchema,
+  /**
+   * Colour board only: the cells of the line, ball to ball. The child may start on either ball of a
+   * colour: sourceId always names the colour the line left, targetId the colour it reached.
+   */
+  path: matchingPathSchema.optional(),
 });
 export const classificationInteractionSchema = z.strictObject({
   ...eventShape,

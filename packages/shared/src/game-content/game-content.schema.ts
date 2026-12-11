@@ -15,6 +15,8 @@ import {
 import {
   matchingContentSchema,
   matchingContentStructureSchema,
+  matchingColorContentSchema,
+  matchingColorContentStructureSchema,
 } from "./matching.schema.js";
 import {
   classificationContentSchema,
@@ -61,10 +63,12 @@ export const gameContentStructureSchema = z.union([
   gameContentV1StructureSchema,
   classificationContentV2StructureSchema,
   countingContentV2StructureSchema,
+  matchingColorContentStructureSchema,
 ]);
 export const gameContentV2Schema = z.discriminatedUnion("gameType", [
   countingContentV2Schema,
   classificationContentV2Schema,
+  matchingColorContentSchema,
 ]);
 export const gameContentSchema = z.union([
   gameContentV1Schema,

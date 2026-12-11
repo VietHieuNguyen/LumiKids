@@ -26,7 +26,7 @@ export type GameAction =
   | Pick<CompareQuantitiesInteraction,"actionType"|"sourceId"|"targetId">
   | Pick<ConfirmQuantityChangeInteraction,"actionType"|"sourceId"|"count">
   | Pick<CountingInteraction, "actionType" | "sourceId">
-  | Pick<MatchingInteraction, "actionType" | "sourceId" | "targetId">
+  | Pick<MatchingInteraction, "actionType" | "sourceId" | "targetId" | "path">
   | Pick<ClassificationInteraction, "actionType" | "sourceId" | "targetId">
   | Pick<QuantityInteraction, "actionType" | "sourceId" | "targetId">
   | Pick<ConfirmQuantityBasketInteraction, "actionType" | "sourceId" | "itemIds">
@@ -47,7 +47,8 @@ export interface CountingState extends BaseState {
 }
 export interface MatchingState extends BaseState {
   gameType: "MATCHING";
-  matches: readonly MatchingPair[];
+  /** `path` is set on the colour board only. */
+  matches: readonly (MatchingPair & { path?: readonly number[] })[];
 }
 export interface ClassificationState extends BaseState {
   gameType: "CLASSIFICATION";

@@ -15,6 +15,8 @@ export function getGameContentAssetIds(content: GameContent): string[] {
     case "COUNTING":
       return [...new Set(content.items.map((item) => item.assetId))];
     case "MATCHING":
+      // Colours are drawn by the runtime: no picture.
+      if (content.schemaVersion === 2) return [];
       return [
         ...new Set(
           [...content.sourceItems, ...content.targetItems].map(

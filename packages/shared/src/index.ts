@@ -39,11 +39,28 @@ export {
   matchingPairSchema,
   matchingContentSchema,
   matchingContentStructureSchema,
+  MATCHING_COLORS,
+  MATCHING_COLOR_COUNT_BY_AGE,
+  matchingColorSchema,
+  MATCHING_COLOR_GRID_BY_AGE,
+  areNeighbourCells,
+  isMatchingPath,
+  matchingColorOptionsSchema,
+  matchingOptionsSchema,
+  matchingColorContentSchema,
+  matchingColorContentStructureSchema,
+  matchingColorAgeGroupId,
 } from "./game-content/matching.schema.js";
 export type {
   MatchingPickOptions,
   MatchingPair,
   MatchingContent,
+  MatchingPictureContent,
+  MatchingColorContent,
+  MatchingColor,
+  MatchingColorAgeGroupId,
+  MatchingColorOptions,
+  MatchingOptions,
 } from "./game-content/matching.schema.js";
 export {
   classificationItemSchema,
