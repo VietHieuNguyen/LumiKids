@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  MATCHING_COLORS, MATCHING_COLOR_COUNT_BY_AGE, MATCHING_COLOR_GRID_BY_AGE, applyGameAction, createInitialState,
+  MATCHING_COLORS, MATCHING_COLOR_COUNT_BY_AGE, MATCHING_COLOR_GRID_BY_AGE, applyGameAction, createInitialState, fixedDifficulty,
   gameContentSchema, gameContentStructureSchema, getGameContentAssetIds, getHintTargets, matchingColorAgeGroupId,
   matchingColorOptionsSchema,
 } from "../dist/index.js";
@@ -30,7 +30,11 @@ test("each age group has its own number of colours and its own board", () => {
   assert.ok(gameContentStructureSchema.safeParse(game).success);
   assert.equal(matchingColorAgeGroupId(game), "AGE_3_4");
   assert.deepEqual(getGameContentAssetIds(game), []);
-  assert.equal(matchingColorOptionsSchema.safeParse({ colorAgeGroupId: "AGE_2_3" }).success, false);
+  assert.equal(matchingColorOptionsSchema.safeParse({ colorAgeGroupId: "AGE_2_3", difficulty: "EASY" }).success, false);
+  assert.equal(matchingColorOptionsSchema.safeParse({ colorAgeGroupId: "AGE_3_4" }).success, false);
+  assert.equal(matchingColorOptionsSchema.safeParse({ colorAgeGroupId: "AGE_3_4", difficulty: "HARD" }).success, true);
+  assert.equal(fixedDifficulty(game), null);
+  assert.equal(fixedDifficulty(gameContentSchema.parse({ ...content(), difficulty: "HARD" })), "HARD");
 });
 
 test("a board that breaks the colour rules or cannot be solved is refused", () => {

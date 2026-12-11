@@ -77,12 +77,14 @@ test("an unfinished line never takes away a joined one", () => {
 });
 
 test("the adult chooses the kind of matching, then only the age group", () => {
-  const html = renderToStaticMarkup(createElement(MatchingKindPicker, { value: { colorAgeGroupId: "AGE_4_5" }, onChange() {} }));
+  const html = renderToStaticMarkup(createElement(MatchingKindPicker, { value: { colorAgeGroupId: "AGE_4_5", difficulty: "HARD" }, onChange() {} }));
   for (const text of ["Con vật với bóng", "Nối dây cùng màu", "3–4 tuổi", "5 màu · bàn 5×5", "7 màu · bàn 6×6", "9 màu · bàn 7×7"]) assert.match(html, new RegExp(text));
-  const oneChild = renderToStaticMarkup(createElement(MatchingKindPicker, { value: { colorAgeGroupId: "AGE_4_5" }, onChange() {}, fixedAgeGroupId: "AGE_4_5" }));
+  for (const text of ["Dễ", "Trung bình", "Khó"]) assert.match(html, new RegExp(text));
+  assert.equal(html.match(/checked=""/g).length, 3);
+  const oneChild = renderToStaticMarkup(createElement(MatchingKindPicker, { value: { colorAgeGroupId: "AGE_4_5", difficulty: "HARD" }, onChange() {}, fixedAgeGroupId: "AGE_4_5" }));
   assert.doesNotMatch(oneChild, /5 màu|9 màu/);
   assert.deepEqual(
-    validateGameRequest({ gameType: "MATCHING", prompt: "x", matching: { colorAgeGroupId: "AGE_4_5" } }),
-    { gameType: "MATCHING", prompt: "Nối cùng màu", matching: { colorAgeGroupId: "AGE_4_5" } },
+    validateGameRequest({ gameType: "MATCHING", prompt: "x", matching: { colorAgeGroupId: "AGE_4_5", difficulty: "HARD" } }),
+    { gameType: "MATCHING", prompt: "Nối cùng màu", matching: { colorAgeGroupId: "AGE_4_5", difficulty: "HARD" } },
   );
 });

@@ -90,7 +90,7 @@ export function easeOf(
   lines: readonly (readonly number[])[],
   size: number,
   random: () => number,
-  tries = 40,
+  tries = 100,
 ): number {
   let solved = 0;
   for (let attempt = 0; attempt < tries; attempt++) {
@@ -122,13 +122,15 @@ export interface BoardRule {
 export function drawBoard(rule: BoardRule, random: () => number): number[][] {
   const [low, high] = rule.ease;
   let best: { lines: number[][]; miss: number } | null = null;
-  for (let attempt = 0; attempt < 400; attempt++) {
+  for (let attempt = 0; attempt < 3000; attempt++) {
     const lines = drawLines(rule.size, rule.count, rule.freeCells, random);
     // Two balls side by side would be joined without drawing anything.
     if (lines.some((l) => areNeighbourCells(l[0], l[l.length - 1], rule.size)))
       continue;
-    const ease = easeOf(lines, rule.size, random);
-    const miss = Math.max(low - ease, ease - high, 0);
+    const missOf = (ease: number) => Math.max(low - ease, ease - high, 0);
+    let miss = missOf(easeOf(lines, rule.size, random));
+    // Measured again before accepting: easy boards are so common that some look harder by chance.
+    if (miss === 0) miss = missOf(easeOf(lines, rule.size, random, 400));
     if (!best || miss < best.miss) best = { lines, miss };
     if (miss === 0) break;
   }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { gameDifficultySchema } from "./authoring.js";
 import {
   assetItemSchema,
   baseContentShape,
@@ -111,6 +112,8 @@ const COLOR_AGE_GROUPS = Object.keys(MATCHING_COLOR_COUNT_BY_AGE) as MatchingCol
 /** MATCHING by colour: no library picture, the server builds the pairs from the age group. */
 export const matchingColorOptionsSchema = z.strictObject({
   colorAgeGroupId: z.enum(COLOR_AGE_GROUPS),
+  /** How much planning the board needs; the colours and the board size follow the age group alone. */
+  difficulty: gameDifficultySchema,
 });
 export type MatchingColorOptions = z.infer<typeof matchingColorOptionsSchema>;
 export const matchingOptionsSchema = z.union([matchingPickOptionsSchema, matchingColorOptionsSchema]);
@@ -150,6 +153,8 @@ export const matchingColorContentStructureSchema = z.strictObject({
   schemaVersion: z.literal(2),
   gameType: z.literal("MATCHING"),
   relation: z.literal("COLOR"),
+  /** The level the board was drawn for; saving requires the same one. Absent on boards made before levels. */
+  difficulty: gameDifficultySchema.optional(),
   gridSize: z.number().int().min(2).max(LARGEST_GRID),
   sourceItems: z.array(colorItemSchema).min(1).max(MATCHING_COLORS.length),
   targetItems: z.array(colorItemSchema).min(1).max(MATCHING_COLORS.length),

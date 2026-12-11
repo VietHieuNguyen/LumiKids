@@ -1,3 +1,4 @@
+import type { GameDifficulty } from "./authoring.js";
 import { spatialPositionSchema, spatialPositionStructureSchema } from "./spatial-position.schema.js";
 import {comparisonChangeSchema,comparisonChangeStructureSchema} from "./comparison-change.schema.js";
 import { quantityContentSchema, quantityContentStructureSchema } from "./quantity.schema.js";
@@ -76,3 +77,10 @@ export const gameContentSchema = z.union([
 ]);
 export type GameContentV1 = z.infer<typeof gameContentV1Schema>;
 export type GameContent = z.infer<typeof gameContentSchema>;
+
+/** The level a game was built for before it was made (saving requires the same); null when the adult picks it after the preview. */
+export function fixedDifficulty(content: GameContent): GameDifficulty | null {
+  if (content.gameType === "NON_STANDARD_MEASUREMENT") return content.difficulty;
+  if (content.gameType === "MATCHING" && content.schemaVersion === 2) return content.difficulty ?? null;
+  return null;
+}

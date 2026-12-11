@@ -1,5 +1,5 @@
 import { GameGenerationApiError, validateGameRequest } from "./api";
-import { gameDifficultySchema } from "@lumikids/shared";
+import { fixedDifficulty, gameDifficultySchema } from "@lumikids/shared";
 import type { GameDifficulty } from "@lumikids/shared";
 import type {
   GeneratedGame,
@@ -54,7 +54,7 @@ export function createGameCreationController(
       )
         return;
       // Built for the difficulty chosen before creating; saving requires the same one.
-      if (snapshot.draft.game.gameContent.gameType === "NON_STANDARD_MEASUREMENT") return;
+      if (fixedDifficulty(snapshot.draft.game.gameContent)) return;
       publish({ ...snapshot, draft: { ...snapshot.draft, difficulty } });
     },
     cancel: () => {
@@ -91,7 +91,7 @@ export function createGameCreationController(
         revision++;
         publish({
           status: "ready",
-          draft: { game, source: input, revision, difficulty: game.gameContent.gameType === "NON_STANDARD_MEASUREMENT" ? game.gameContent.difficulty : null },
+          draft: { game, source: input, revision, difficulty: fixedDifficulty(game.gameContent) },
           error: null,
         });
         return true;

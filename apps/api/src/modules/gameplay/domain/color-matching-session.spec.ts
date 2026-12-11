@@ -12,7 +12,7 @@ import { appendInteractions } from './session-replay.js';
 import { computeSessionPerformance } from './session-performance.js';
 
 const content = composeMatchingColorGame(
-  { colorAgeGroupId: 'AGE_3_4' },
+  { colorAgeGroupId: 'AGE_3_4', difficulty: 'EASY' },
   seededRandom('session'),
 );
 

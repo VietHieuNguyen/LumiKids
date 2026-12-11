@@ -30,7 +30,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { FormEvent } from "react";
-import { getClassificationCorrectGroupIds, matchingColorAgeGroupId } from "@lumikids/shared";
+import { fixedDifficulty, getClassificationCorrectGroupIds, matchingColorAgeGroupId } from "@lumikids/shared";
 import type { GameDifficulty, GameType, MatchingOptions, PatternRule, SavedGameDetail, ShapePickOptions } from "@lumikids/shared";
 import { GamePreview } from "../game-preview/game-preview";
 import { GameGenerationApi } from "./api";
@@ -594,12 +594,15 @@ export function GameCreator({
                 )}
                 {draft.game.gameContent.gameType === "TIME_SEQUENCE" && <TimeSequenceEditor content={draft.game.gameContent} api={api} busy={busy} onGenerate={controller.generate} onUnauthorized={onUnauthorized} />}
                 <fieldset
-                  disabled={busy || draft.game.gameType === "NON_STANDARD_MEASUREMENT"}
+                  disabled={busy || fixedDifficulty(draft.game.gameContent) !== null}
                   className="rounded-2xl border border-line bg-paper p-4 sm:p-5"
                 >
                   <legend className="px-2 font-display text-xl font-bold text-ink">
-                    Chọn độ khó phù hợp với bé
+                    {fixedDifficulty(draft.game.gameContent) ? "Độ khó đã chọn" : "Chọn độ khó phù hợp với bé"}
                   </legend>
+                  {fixedDifficulty(draft.game.gameContent) && (
+                    <p className="mb-3 text-sm text-ink-soft">Trò được dựng theo độ khó này. Muốn đổi, hãy chọn độ khó khác rồi tạo lại.</p>
+                  )}
                   <div className="grid grid-cols-3 gap-2">
                     {(
                       [

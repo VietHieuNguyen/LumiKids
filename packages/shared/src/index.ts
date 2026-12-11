@@ -87,6 +87,7 @@ export {
   gameContentV2Schema,
   gameContentSchema,
   gameContentStructureSchema,
+  fixedDifficulty,
 } from "./game-content/game-content.schema.js";
 export type {
   GameContent,

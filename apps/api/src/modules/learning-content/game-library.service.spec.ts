@@ -373,13 +373,21 @@ describe('Saved game library (offline)', () => {
   it('keeps a colour matching game on the age group its number of colours is for', async () => {
     const { service, repository } = fixture();
     const content = composeMatchingColorGame(
-      { colorAgeGroupId: 'AGE_3_4' },
+      { colorAgeGroupId: 'AGE_3_4', difficulty: 'EASY' },
       seededRandom('library'),
     );
-    const game: SaveGameInput = { ...input, content, ageGroupId: 'AGE_3_4' };
+    const game: SaveGameInput = {
+      ...input,
+      content,
+      ageGroupId: 'AGE_3_4',
+      difficulty: 'EASY',
+    };
     await expect(
       service.save(user, { ...game, ageGroupId: 'AGE_5_6' }),
     ).rejects.toThrow('nhóm tuổi');
+    await expect(
+      service.save(user, { ...game, difficulty: 'HARD' }),
+    ).rejects.toThrow('Độ khó');
     expect(repository.create).not.toHaveBeenCalled();
     repository.find.mockResolvedValue({
       ...structuredClone(row),
