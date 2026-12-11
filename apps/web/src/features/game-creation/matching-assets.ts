@@ -1,3 +1,4 @@
+import type { MatchingOptions } from "@lumikids/shared";
 import { gameAssetIdSchema } from "@lumikids/shared";
 import { parseAssetReadUrl } from "../game-assets/api";
 import type { AssetReadUrl } from "../game-assets/types";
@@ -96,3 +97,8 @@ export function filterMatchingAssets(
   );
 }
 
+
+/** The label sent with a matching request; the options alone decide the game. */
+export function matchingPrompt(options: MatchingOptions): string {
+  return "colorAgeGroupId" in options ? "Nối cùng màu" : "Ghép cặp bóng";
+}

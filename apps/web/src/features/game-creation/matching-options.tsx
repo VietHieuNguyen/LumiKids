@@ -66,7 +66,7 @@ export function MatchingPickOptionsForm({
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-base font-semibold">
-            2. Chọn con vật có bóng ({value.sourceAssetIds.length}/{MATCHING_MAX_PAIRS} cặp)
+            3. Chọn con vật có bóng ({value.sourceAssetIds.length}/{MATCHING_MAX_PAIRS} cặp)
           </p>
           <div className="flex flex-wrap items-center gap-3">
             {assets.length >= 4 && (

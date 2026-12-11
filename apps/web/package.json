@@ -12,7 +12,7 @@
     "test:admin-ui": "node --import ./tests/register-tsx.mjs --test tests/admin-pagination-curriculum.test.mjs tests/ai-usage-analytics.test.mjs",
     "test:classrooms": "node --experimental-default-type=module --experimental-strip-types --test tests/classrooms.test.mjs && node --import ./tests/register-tsx.mjs --test tests/lesson-ai.test.mjs tests/guardian-child-view.test.mjs",
     "test:gameplay": "node --experimental-default-type=module --experimental-strip-types --test tests/gameplay.test.mjs tests/presence.test.mjs",
-    "test:game-creation": "pnpm --filter @lumikids/shared build && node --import ./tests/register-tsx.mjs --test tests/game-creation.test.mjs tests/reference-assets.test.mjs tests/classification-pick.test.mjs",
+    "test:game-creation": "pnpm --filter @lumikids/shared build && node --import ./tests/register-tsx.mjs --test tests/game-creation.test.mjs tests/reference-assets.test.mjs tests/classification-pick.test.mjs tests/color-matching.test.mjs",
     "test:game-preview": "pnpm --filter @lumikids/shared build && node --import ./tests/register-tsx.mjs --test tests/game-preview.test.mjs",
     "test:game-assets": "node --experimental-default-type=module --experimental-strip-types --test tests/game-assets.test.mjs",
     "test:landing": "pnpm --filter @lumikids/shared build && node --import ./tests/register-tsx.mjs --test tests/landing-scenes.test.mjs",
