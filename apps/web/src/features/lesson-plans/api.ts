@@ -1,7 +1,9 @@
-import { lessonImportResultSchema, lessonPlanListSchema, lessonPlanSchema } from "@lumikids/shared";
-import type { CreateLessonPlanInput, SaveLessonPlanInput } from "@lumikids/shared";
+import { lessonAiDraftSchema, lessonAiRewriteSchema, lessonImportResultSchema, lessonPlanListSchema, lessonPlanSchema } from "@lumikids/shared";
+import type { CreateLessonPlanInput, LessonAiDraftRequestInput, LessonAiRewriteRequestInput, SaveLessonPlanInput } from "@lumikids/shared";
 import type { ClassroomApi } from "../classrooms/api";
 
+/** A little over the API's own 30-second limit, so its answer arrives before the browser gives up. */
+const AI_TIMEOUT_MS = 35000;
 const id = (value: string) => encodeURIComponent(value);
 
 /** The teacher's own lesson plans (`/teacher/lesson-plans`). */
@@ -18,6 +20,18 @@ export class LessonPlanApi {
     const body = new FormData();
     body.append("file", file);
     return lessonImportResultSchema.parse(await this.api.raw("/teacher/lesson-plans/import", { method: "POST", body }));
+  }
+  /** UC-AI-01: returns a draft to review; nothing is saved. */
+  async aiDraft(input: LessonAiDraftRequestInput, signal?: AbortSignal) {
+    return lessonAiDraftSchema.parse(
+      await this.api.raw("/teacher/lesson-plans/ai-draft", { method: "POST", body: input, signal, timeoutMs: AI_TIMEOUT_MS }),
+    );
+  }
+  /** UC-AI-02: returns a new text for one part; the plan is not changed. */
+  async aiRewrite(lessonPlanId: string, input: LessonAiRewriteRequestInput, signal?: AbortSignal) {
+    return lessonAiRewriteSchema.parse(
+      await this.api.raw(`/teacher/lesson-plans/${id(lessonPlanId)}/ai-rewrite`, { method: "POST", body: input, signal, timeoutMs: AI_TIMEOUT_MS }),
+    );
   }
   async create(input: CreateLessonPlanInput) {
     return lessonPlanSchema.parse(await this.api.raw("/teacher/lesson-plans", { method: "POST", body: input }));

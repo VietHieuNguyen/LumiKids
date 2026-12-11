@@ -12,7 +12,7 @@ import {
   StatusPill,
   TabLinks,
 } from "@/features/classrooms/classroom-shell";
-import { gameTypeLabels } from "@/features/game-library/labels";
+import { aiTaskLabel } from "./labels";
 import { useClassroomSession } from "@/features/classrooms/use-classroom-session";
 import { useResource } from "@/features/classrooms/use-resource";
 import type { ClassroomApi } from "@/features/classrooms/api";
@@ -389,7 +389,7 @@ function Usage({ api, admin }: { api: ClassroomApi; admin: boolean }) {
                         </td>
                         {admin && <td className="p-2">{i.user.fullName}</td>}
                         <td className="p-2">
-                          {(gameTypeLabels as Record<string, string>)[i.gameType] ?? i.gameType}
+                          {aiTaskLabel(i.gameType)}
                           <p className="text-xs text-ink-soft">
                             {i.model ?? "—"}
                           </p>
