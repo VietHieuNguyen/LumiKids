@@ -96,6 +96,12 @@ function toAction(event: GameInteraction): GameAction {
         targetId: event.targetId,
       };
     case 'MATCH_DROP':
+      return {
+        actionType: event.actionType,
+        sourceId: event.sourceId,
+        targetId: event.targetId,
+        ...(event.path ? { path: event.path } : {}),
+      };
     case 'CLASSIFY_DROP':
     case 'QUANTITY_DROP':
     case 'FILL_PATTERN':
@@ -129,7 +135,9 @@ const measurementOf = (event: GameInteraction) =>
         ? JSON.stringify(event.placements.map((p) => [p.slotId, p.cardId]))
         : event.actionType === 'CONFIRM_QUANTITY_BASKET'
           ? JSON.stringify(event.itemIds)
-          : '';
+          : event.actionType === 'MATCH_DROP'
+            ? JSON.stringify(event.path ?? null)
+            : '';
 
 function samePayload(a: GameInteraction, b: GameInteraction): boolean {
   return (

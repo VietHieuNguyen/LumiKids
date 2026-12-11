@@ -93,6 +93,7 @@ export function toInteraction(row: EventRow): GameInteraction {
     placements?: unknown;
     itemIds?: unknown;
     zoneId?: unknown;
+    path?: unknown;
   };
   const measurement =
     row.eventType === 'CONFIRM_MEASUREMENT'
@@ -119,6 +120,7 @@ export function toInteraction(row: EventRow): GameInteraction {
     ...(row.eventType === 'CONFIRM_SPATIAL_POSITION'
       ? { zoneId: action.zoneId }
       : {}),
+    ...(action.path === undefined ? {} : { path: action.path }),
     ...measurement,
     ...(row.result === null ? {} : { result: row.result }),
     timestamp: row.clientTimestamp.toISOString(),
@@ -158,7 +160,13 @@ export function toEventData(
               : 'count' in event
                 ? { sourceId: event.sourceId, count: event.count }
                 : 'targetId' in event
-                  ? { sourceId: event.sourceId, targetId: event.targetId }
+                  ? {
+                      sourceId: event.sourceId,
+                      targetId: event.targetId,
+                      ...('path' in event && event.path
+                        ? { path: event.path }
+                        : {}),
+                    }
                   : { sourceId: event.sourceId },
     result: 'result' in event ? event.result : null,
     attemptIndex: event.attemptIndex,
