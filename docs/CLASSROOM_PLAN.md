@@ -356,3 +356,14 @@ PGlite fixture check: independent counts and unchanged snapshot rows passed.
 - **API (cổng 4000, bản build mới):** không token → 401 cho route admin, family, gameplay; admin đọc hồ sơ → 200 với `childId, contexts, profiles, ruleVersions, scopeVersion`; admin gọi route family → 403; childId sai → 400; giáo viên xem trẻ trong lớp → 200; giáo viên xem trẻ không thuộc lớp → 404; giáo viên gọi route family → 403; phụ huynh xem con mình → 200; phụ huynh xem trẻ không phải con → 404; phụ huynh gọi route admin → 403.
 - **Trình duyệt:** admin, giáo viên, phụ huynh đều thấy mục "Hồ sơ đánh giá Nhận thức" với LEVEL_0 và "Chưa đủ dữ liệu"; ghi chú Chuẩn 18 hiển thị; phụ huynh thấy cả "Ở lớp" và "Ở nhà"; ở 390px không cuộn ngang (scrollWidth = innerWidth). Giáo viên thấy mục "Đã khóa" của trẻ có sẵn trong trang lớp, không liên quan đến hồ sơ.
 - **Chưa kiểm tra (UNVERIFIED):** trẻ đăng nhập bằng mã xem hồ sơ của chính mình (cần mã cấp bởi giáo viên); hết hạn cửa sổ 30 ngày và hiển thị có dữ liệu (dev chưa có snapshot nào); khác biệt hiển thị giữa phạm vi trường và nhà khi có dữ liệu thật.
+
+### 11/12/2026 · Chuyển lớp mang theo đồng ý chia sẻ (BR-15, BR-16)
+
+- **Lỗi:** Admin chuyển lớp cho trẻ có phụ huynh thì `SharingConsent` vẫn gắn với kỳ học cũ. Phụ huynh không rời lớp được (`NOT_FAMILY_ENROLLMENT`), không đồng ý lại được (`CHILD_HAS_CLASS`); lớp mới không thấy dữ liệu đã chia sẻ.
+- **Quyết định của người dùng:** đồng ý đi theo trẻ khi chuyển lớp trong trường.
+- **Sửa:** `ClassroomsRepository.transfer` chuyển bản đồng ý còn hiệu lực sang kỳ học mới trong cùng giao dịch. `ClassJoinRequest` giữ lớp, phiên bản và thời điểm đồng ý ban đầu. `listPeriods` ẩn cả các kỳ ở lớp cũ mà bản đồng ý đã thu hồi từng bao phủ. Không đổi schema.
+- **VERIFIED/RUN:** 10/10 test `classrooms.integration.ts` trên PGlite trong bộ nhớ; API unit 701/701; shared 96/96; `guardian-child-view.test.mjs` 7/7; typecheck API và Web, lint API đạt. Lint Web không chạy được (máy thiếu `eslint-plugin-import`). 11 test integration khác đỏ trên PGlite cả trước và sau khi sửa.
+- **Thông báo cho phụ huynh:** loại mới `CLASS_TRANSFERRED`, gửi cho mọi phụ huynh đang hoạt động của trẻ khi chuyển đơn lẻ và chuyển hàng loạt (chuyển hàng loạt cũng dùng `transfer`, có chuyển trẻ có phụ huynh đang ở lớp khác). Chống trùng theo kỳ học vừa đóng; lỗi ghi thông báo không làm hỏng việc chuyển lớp. Bấm vào mở `/family/children/:childId?tab=info`.
+- **Migration `20261211000001_class_transfer_notifications` (thêm một giá trị enum): đã chạy trên `lumikids_db` local ngày 11/12/2026.** DB khác chưa chạy thì chuyển lớp vẫn hoạt động nhưng thông báo không được lưu.
+- **Giao diện:** nhãn "Lớp học" theo mẫu badge có sẵn; cả ba loại thông báo tăng nhãn lên 11px và đổi tên trẻ sang màu `ink` để đủ tương phản (quét bằng `impeccable detect`).
+- **Chưa làm:** dữ liệu đã chuyển lớp trước bản sửa (đồng ý còn nằm ở kỳ học cũ).

@@ -27,6 +27,10 @@ const NOTIFICATION_TYPE_BADGE = {
     label: "Nhận xét",
     className: "bg-sky text-[#1d5a73]",
   },
+  CLASS_TRANSFERRED: {
+    label: "Lớp học",
+    className: "bg-leaf-soft text-ink",
+  },
 } as const;
 
 export function GuardianNotificationPanel({
@@ -114,10 +118,10 @@ export function GuardianNotificationPanel({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-1.5">
-                        <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${badge.className}`}>
+                        <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${badge.className}`}>
                           {badge.label}
                         </span>
-                        <span className="truncate text-[11px] font-bold text-leaf">
+                        <span className="truncate text-[11px] font-bold text-ink">
                           {item.childName}
                         </span>
                       </div>
