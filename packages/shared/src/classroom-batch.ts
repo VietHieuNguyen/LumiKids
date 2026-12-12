@@ -9,11 +9,11 @@ export const childBatchSchema = z.object({ childIds: ids }).strict();
 export const joinRequestBatchSchema = z.object({ requestIds: ids }).strict();
 /** Places children without a class and moves children from another class (school profiles only when unplaced). */
 export const enrollmentBatchSchema = childBatchSchema.extend({ classId: z.uuid() });
-export const childStatusBatchSchema = childBatchSchema.extend({ status: z.enum(["ACTIVE", "DISABLED"]) });
+export const childStatusBatchSchema = childBatchSchema.extend({ reason: z.string().trim().min(3).max(500), status: z.enum(["ACTIVE", "DISABLED"]) });
 
 const skippedItem = z.object({
   id: z.uuid(),
-  reason: z.enum(["NOT_ELIGIBLE", "FAMILY_PROFILE", "HAS_CLASS", "SAME_CLASS", "UNCHANGED", "ALREADY_DECIDED", "AGE_REVIEW", "FAILED"]),
+  reason: z.enum(["CONSENT_REQUIRED", "NOT_ELIGIBLE", "FAMILY_PROFILE", "HAS_CLASS", "SAME_CLASS", "UNCHANGED", "ALREADY_DECIDED", "AGE_REVIEW", "FAILED"]),
 });
 
 export const classroomBatchResultSchema = z.object({

@@ -72,7 +72,6 @@ export const updateChildSchema = z
     fullName: childProfileShape.fullName.optional(),
     dob: childProfileShape.dob.optional(),
     gender: genderSchema.optional(),
-    status: childStatusSchema.optional(),
   })
   .strict();
 export const transferChildSchema = z.object({ classId: z.uuid() }).strict();

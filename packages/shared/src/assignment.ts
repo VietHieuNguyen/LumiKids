@@ -34,8 +34,14 @@ export const assignmentTargetSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("GROUP"), groupId: z.uuid() }).strict(),
   z.object({ type: z.literal("CHILDREN"), childIds: childIdsSchema.min(1) }).strict(),
 ]);
+const assignmentReview = {
+  requestKey: z.uuid().optional(),
+  expectedChildIds: z.array(z.uuid()).min(1).optional(),
+  lesson: z.object({ lessonPlanId: z.uuid(), revision: z.number().int().positive() }).strict().optional(),
+};
 export const createAssignmentSchema = z
   .object({
+    ...assignmentReview,
     title: z.string().trim().min(1).max(200),
     note: z.string().trim().max(1000).default(""),
     /** Defaults to now. */
@@ -80,6 +86,10 @@ export const adaptiveAssignmentPreviewSchema = z
   .strict();
 export const createAdaptiveAssignmentSchema = z
   .object({
+    ...assignmentReview,
+    expectedRows: z.array(z.object({
+      childId: z.uuid(), activityId: z.uuid(), versionId: z.uuid().nullable(), targetDifficulty: gameDifficultySchema,
+    })).optional(),
     title: z.string().trim().min(1).max(200),
     note: z.string().trim().max(1000).default(""),
     opensAt: z.iso.datetime().optional(),
@@ -191,6 +201,12 @@ export const assignmentRecipientSchema = z.object({
   pendingReplay: z.object({ requestId: z.uuid(), requestedAt: z.iso.datetime() }).nullable(),
 });
 export const assignmentDetailSchema = assignmentSummarySchema.extend({
+  lessonSnapshot: z.object({
+    lessonPlanId: z.uuid(), revision: z.number(), title: z.string(), objectives: z.string(), durationMinutes: z.number().nullable(),
+    blocks: z.array(z.object({
+      position: z.number(), title: z.string(), instruction: z.string(), durationMinutes: z.number().nullable(), versionId: z.uuid().nullable(),
+    })),
+  }).nullish(),
   games: z.array(assignmentGameSchema),
   recipients: z.array(assignmentRecipientSchema),
   /** ADAPTIVE only: the snapshot taken when the assignment was created; empty for FIXED. */

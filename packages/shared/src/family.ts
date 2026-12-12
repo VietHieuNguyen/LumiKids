@@ -56,6 +56,8 @@ export const familyChildClassSchema = z.object({
   ageGroupName: z.string(),
   /** True when the child joined through the guardian's request: the guardian may leave the class. */
   viaGuardianConsent: z.boolean(),
+  /** Only the consenting guardian can renew the agreement for this enrollment. */
+  sharing: z.object({ enrollmentId: z.uuid(), version: z.string() }).optional(),
   since: z.iso.datetime(),
 });
 export const familyJoinRequestSchema = z.object({
@@ -111,7 +113,12 @@ export const familyActivityListSchema = z.array(familyActivitySchema);
 // ---------- Class invitations (FR-1.8) and consent (BR-15) ----------
 
 /** Current consent text version; bump it when the wording or scope below changes. */
-export const SHARING_CONSENT_VERSION = "consent-v1";
+export const SHARING_CONSENT_VERSION = "consent-v2";
+export const renewSharingConsentSchema = z.object({
+  enrollmentId: z.uuid(),
+  consentVersion: z.literal(SHARING_CONSENT_VERSION),
+  consentAccepted: z.literal(true),
+}).strict();
 export const sharingConsentScopeSchema = z.enum(["PLAY_RESULTS", "ASSESSMENT", "PROFILE"]);
 export const SHARING_CONSENT_SCOPE = ["PROFILE", "PLAY_RESULTS", "ASSESSMENT"] as const;
 
@@ -154,23 +161,33 @@ export const createJoinRequestSchema = z
     consentAccepted: z.literal(true),
   })
   .strict();
-export const classJoinRequestSchema = z.object({
+const requestHistory = z.object({
   requestId: z.uuid(),
-  childId: z.uuid(),
-  childName: z.string(),
-  dob: dateOnly,
-  gender: genderSchema,
-  guardianName: z.string(),
-  guardianEmail: z.string(),
-  relationship: guardianRelationshipSchema,
-  status: joinRequestStatusSchema,
-  consentVersion: z.string(),
   requestedAt: z.iso.datetime(),
   decidedAt: z.iso.datetime().nullable(),
-  /** False when the child is outside the class age group today (the teacher may still approve). */
-  ageMatches: z.boolean(),
 });
-export const classJoinRequestListSchema = z.array(classJoinRequestSchema);
+export const classJoinRequestSchema = z.discriminatedUnion("status", [
+  requestHistory.extend({
+    status: z.literal("PENDING"),
+    childId: z.uuid(),
+    childName: z.string(),
+    dob: dateOnly,
+    gender: genderSchema,
+    guardianName: z.string(),
+    relationship: guardianRelationshipSchema,
+    consentVersion: z.string(),
+    ageMatches: z.boolean(),
+  }),
+  requestHistory.extend({ status: z.enum(["APPROVED", "REJECTED"]) }),
+]);
+export const joinRequestPageQuerySchema = z.object({ page: z.coerce.number().int().min(1).max(1_000_000).default(1) });
+export const classJoinRequestListSchema = z.object({
+  items: z.array(classJoinRequestSchema),
+  total: z.number().int().nonnegative(),
+  pending: z.number().int().nonnegative(),
+  page: z.number().int().positive(),
+  pageSize: z.number().int().positive(),
+});
 export const decideJoinRequestSchema = z.object({ approve: z.boolean() }).strict();
 
 export type GuardianRelationship = z.infer<typeof guardianRelationshipSchema>;
