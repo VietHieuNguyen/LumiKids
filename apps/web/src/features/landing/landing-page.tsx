@@ -828,7 +828,7 @@ export function LandingPage() {
               </p>
             ) : null}
             {canSound ? (
-              <button type="button" className="lk-sound" aria-pressed={soundOn} aria-label={soundOn ? LANDING_COPY.sound.off : LANDING_COPY.sound.on} onClick={toggleSound}>
+              <button type="button" className="lk-sound" data-dev={process.env.NODE_ENV === "development"} aria-pressed={soundOn} aria-label={soundOn ? LANDING_COPY.sound.off : LANDING_COPY.sound.on} onClick={toggleSound}>
                 <SoundIcon on={soundOn} />
                 <span>{LANDING_COPY.sound.label}</span>
               </button>
