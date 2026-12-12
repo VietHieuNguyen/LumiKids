@@ -57,8 +57,8 @@ function MeasurementStageBoard({ stage, ...props }: Props & { stage: Measurement
     return () => { image.onload = null; };
   }, [objectUrl]);
   const aspect = visibleAspect(natural && natural.url === objectUrl ? natural : null, objectId ? props.assetBounds?.[objectId] : null);
-  const geometry = measurementBoardGeometry(size.width, size.height, stage.kind === "CAPACITY" ? 1 : stage.units, vertical, aspect);
-  const { unit, origin } = geometry;
+  const geometry = measurementBoardGeometry(size.width, size.height, stage.kind === "CAPACITY" ? 1 : stage.units, vertical, aspect, Math.max(0, ...draft.blocks.map((block) => block.along + 1)));
+  const { unit, origin, slots } = geometry;
   useEffect(() => { onDisplayedQuestion?.(stage.id); }, [stage.id, onDisplayedQuestion]);
   useEffect(() => {
     const element = board.current;
@@ -112,14 +112,15 @@ function MeasurementStageBoard({ stage, ...props }: Props & { stage: Measurement
     if (!element || !inside(element, event.clientX, event.clientY)) return;
     const rect = element.getBoundingClientRect();
     const block = pixelToBlock(event.clientX + active.offsetX - rect.left - element.clientLeft, event.clientY + active.offsetY - rect.top - element.clientTop, origin, unit, vertical);
-    setDraft((value) => adjustBlocks(value, active.index, snapMeasurementBlock(block, value.blocks, active.index)));
+    setDraft((value) => adjustBlocks(value, active.index, snapMeasurementBlock(block, value.blocks, active.index, slots)));
   }
   function clickAction(action: () => void) {
     if (suppressClick.current) { suppressClick.current = false; return; }
     action();
   }
   function addBlock() {
-    setDraft((value) => adjustBlocks(value, null, nextMeasurementBlock(value.blocks)));
+    setSelected(null);
+    setDraft((value) => value.blocks.length >= slots ? value : adjustBlocks(value, null, nextMeasurementBlock(value.blocks)));
   }
   function removeBlock(index: number | null = selected) {
     setDraft((value) => adjustBlocks(value, index ?? value.blocks.length - 1, null));
@@ -131,7 +132,7 @@ function MeasurementStageBoard({ stage, ...props }: Props & { stage: Measurement
     if (!direction) return;
     setDraft((value) => {
       const block = value.blocks[index];
-      const next = snapMeasurementBlock({ along: block.along + direction, across: 0 }, value.blocks, index);
+      const next = snapMeasurementBlock({ along: block.along + direction, across: 0 }, value.blocks, index, slots);
       return next.along === block.along ? value : adjustBlocks(value, index, next);
     });
   }
@@ -175,8 +176,8 @@ function MeasurementStageBoard({ stage, ...props }: Props & { stage: Measurement
           <button type="button" className="measurement-tool" aria-label="Rót một cốc" onClick={() => setPouring((value) => pourCup(value))}><MeasurementIcon name="pour" /></button>
           <button type="button" className="measurement-tool" aria-label="Đổ hết nước" onClick={() => setPouring((value) => resetPours(value))}><MeasurementIcon name="reset" /></button>
         </> : <>
-          <button type="button" aria-label="Lấy một khối: kéo vào bảng hoặc chạm để thêm" className="measurement-depot measurement-tool" disabled={draft.blocks.length >= 15} onPointerDown={(event) => startDrag(event, null)} {...pointerProps} onClick={() => clickAction(addBlock)}>{picture(content.unitAssetId, "Khối vuông")}</button>
-          <button type="button" className="measurement-tool" aria-label="Thêm một khối" disabled={draft.blocks.length >= 15} onClick={addBlock}><MeasurementIcon name="add" /></button>
+          <button type="button" aria-label="Lấy một khối: kéo vào bảng hoặc chạm để thêm" className="measurement-depot measurement-tool" disabled={draft.blocks.length >= slots} onPointerDown={(event) => startDrag(event, null)} {...pointerProps} onClick={() => clickAction(addBlock)}>{picture(content.unitAssetId, "Khối vuông")}</button>
+          <button type="button" className="measurement-tool" aria-label="Thêm một khối" disabled={draft.blocks.length >= slots} onClick={addBlock}><MeasurementIcon name="add" /></button>
         </>}
       </div>
       <div className={`measurement-answer-bar ${needsAnswer ? "needs-answer" : ""}`}>

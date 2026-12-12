@@ -20,10 +20,10 @@ export function adjustBlocks(draft: BlockDraft, index: number | null, block: Mea
 }
 
 /** Align a single user-placed block to the measuring axis, without reading the answer. */
-export function snapMeasurementBlock(block: MeasurementBlock, blocks: readonly MeasurementBlock[], movingIndex: number | null = null): MeasurementBlock {
+export function snapMeasurementBlock(block: MeasurementBlock, blocks: readonly MeasurementBlock[], movingIndex: number | null = null, slotsAvailable = 15): MeasurementBlock {
   const occupied = new Set(blocks.flatMap((entry, index) => index === movingIndex ? [] : [Math.round(entry.along)]));
-  const preferred = Math.max(0, Math.min(14, Math.round(block.along)));
-  const slots = Array.from({ length: 15 }, (_, index) => index)
+  const preferred = Math.max(0, Math.min(slotsAvailable - 1, Math.round(block.along)));
+  const slots = Array.from({ length: slotsAvailable }, (_, index) => index)
     .filter((slot) => !occupied.has(slot))
     .sort((a, b) => Math.abs(a - preferred) - Math.abs(b - preferred) || a - b);
   return { along: slots[0] ?? preferred, across: 0 };
@@ -35,6 +35,7 @@ export function nextMeasurementBlock(blocks: readonly MeasurementBlock[]): Measu
 
 export interface MeasurementBoardGeometry {
   unit: number;
+  slots: number;
   origin: { x: number; y: number };
   object: { left: number; top: number; width: number; height: number };
 }
@@ -68,23 +69,27 @@ export function measurementBoardGeometry(
   units: number,
   vertical: boolean,
   aspect: number | null = null,
+  occupiedExtent = 0,
 ): MeasurementBoardGeometry {
-  const padding = width < 500 ? 20 : 48;
+  const padding = Math.min(width < 500 ? 20 : 36, height * 0.09);
+  // Keep existing placements visible on rotation, even after a drop near the far edge.
+  const span = Math.max(units + 1, occupiedExtent);
+  const slotCount = (length: number, unit: number) => Math.min(15, Math.floor(length / unit + 1e-6));
   const ratio = Math.min(10, Math.max(0.1, aspect ?? (vertical ? FALLBACK_ASPECT.vertical : FALLBACK_ASPECT.horizontal)));
   if (vertical) {
     // Side by side: the object, a small gap, then the column of blocks (one block wide).
-    const unit = Math.max(8, Math.min(88, (height - padding * 2) / Math.max(6, units + 1), (width - padding * 2) / (units * ratio + 1.05)));
+    const unit = Math.max(8, Math.min(88, (height - padding * 2) / Math.max(5, span), (width - padding * 2) / (units * ratio + 1.05)));
     const objectWidth = units * unit * ratio;
     const left = Math.max(padding, (width - (objectWidth + 1.05 * unit)) / 2);
     const origin = { x: left + objectWidth + 0.55 * unit, y: height - padding };
-    return { unit, origin, object: { left, top: origin.y - units * unit, width: objectWidth, height: units * unit } };
+    return { unit, slots: slotCount(origin.y - padding, unit), origin, object: { left, top: origin.y - units * unit, width: objectWidth, height: units * unit } };
   }
   // Stacked: the object, a small gap, then the row of blocks (one block tall), with one spare slot.
-  const unit = Math.max(8, Math.min(104, (width - padding * 2) / Math.max(4, units + 1), (height - padding * 2) / (units / ratio + 1.15)));
+  const unit = Math.max(8, Math.min(104, (width - padding * 2) / Math.max(4, span), (height - padding * 2) / (units / ratio + 1.15)));
   const objectHeight = (units * unit) / ratio;
   const top = Math.max(padding, (height - (objectHeight + 1.15 * unit)) / 2);
-  const origin = { x: Math.max(padding, (width - (units + 1) * unit) / 2), y: top + objectHeight + 0.65 * unit };
-  return { unit, origin, object: { left: origin.x, top, width: units * unit, height: objectHeight } };
+  const origin = { x: Math.max(padding, (width - span * unit) / 2), y: top + objectHeight + 0.65 * unit };
+  return { unit, slots: slotCount(width - padding - origin.x, unit), origin, object: { left: origin.x, top, width: units * unit, height: objectHeight } };
 }
 export function blockConfirmation(sourceId: string, selectedAnswer: number, draft: BlockDraft): GameAction {
   return { actionType: "CONFIRM_MEASUREMENT", sourceId, selectedAnswer, blocks: draft.blocks.map((block) => ({ ...block })), adjustmentCount: draft.adjustmentCount };
