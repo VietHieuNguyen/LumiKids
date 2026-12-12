@@ -193,7 +193,7 @@ function ScenePanel({ admin, settings, onSaved }: { admin: AdminApi; settings: S
             <label key={key} className="relative cursor-pointer overflow-hidden has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-leaf rounded-lg border border-line bg-paper has-[:checked]:border-leaf has-[:checked]:ring-2 has-[:checked]:ring-leaf/25">
               <input type="radio" name="landing-scene" className="absolute top-3 left-3 size-5 accent-leaf" checked={draft === key} onChange={() => { setDraft(key); setDone(false); setError(""); }} />
               {/* eslint-disable-next-line @next/next/no-img-element -- static poster of the scene */}
-              <img src={scene.poster} alt="" className="aspect-video max-h-60 w-full object-cover object-right" />
+              <img src={scene.poster} alt="" className="aspect-video w-full object-contain" />
               <span className="block px-3 py-2.5">
                 <span className="flex items-center justify-between gap-2 text-sm font-semibold">
                   {scene.label}
