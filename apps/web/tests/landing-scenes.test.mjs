@@ -86,7 +86,7 @@ test("arctic path: only the underwater beat dives below the surface, and the pat
       if (!diving) assert.ok(dist(view.position, center) > radius * 1.08, `inside globe at p=${p}`);
       assert.ok(dist(view.position, previous.position) < radius * 0.12, `camera jump at p=${p}`);
       const same = Math.abs(view.globe.reduce((sum, x, k) => sum + x * previous.globe[k], 0));
-      assert.ok((2 * Math.acos(Math.min(1, same)) * 180) / Math.PI < 5, `globe spins too fast at p=${p}`);
+      assert.ok((2 * Math.acos(Math.min(1, same)) * 180) / Math.PI < 3, `globe spins too fast at p=${p}`);
       previous = view;
     }
   }
@@ -272,7 +272,6 @@ test("arctic sea: goldfish, tuna, dolphins and manta rays spread over the underw
   const view = arcticShotAt((STORY.summitHold[0] + STORY.summitHold[1]) / 2);
   const look = unitOf(view.target.map((t, i) => t - view.position[i]));
   const toScreen = (point) => unitOf(point.map((c, i) => c - view.position[i]));
-  // The dolphins swim in the middle of the picture; the other groups spread round it, not in one corner.
   // The dolphins swim right in the middle of the globe as the page opens (the hero camera's side of the globe).
   const hero = arcticShotAt(0);
   const heroSide = unitOf(hero.position.map((c, i) => c - hero.target[i]));
@@ -300,7 +299,40 @@ test("arctic sea: goldfish, tuna, dolphins and manta rays spread over the underw
       }
     }
     const toCentre = unitOf(spec.center.map((c, i) => c - view.position[i]));
-    assert.ok(dot(toCentre, look) > Math.cos((24 * Math.PI) / 180), `${kind} in the underwater view`);
+    if (kind === "mantas") {
+      // The rays occupy the right of the wide shot, beyond the orca's nose.
+      const x = dot(toCentre, screenRight) / dot(toCentre, look);
+      assert.ok(x > 0.52 && x < 0.66, "rays have their own lane on the right");
+    } else {
+      assert.ok(dot(toCentre, look) > Math.cos((24 * Math.PI) / 180), `${kind} in the underwater view`);
+    }
+  }
+});
+
+test("arctic dive keeps the orca silhouette clear across a full swim cycle", async () => {
+  const { makeSchool, swimPose, ARCTIC_SEA, SEAL_DEPTH_POSITION } = await import("../src/features/landing/arctic-fish.ts");
+  const { Vector3 } = await import("three");
+  const view = arcticShotAt(STORY.summitHold[0]);
+  const eye = new Vector3(...view.position);
+  const forward = new Vector3(...view.target).sub(eye).normalize();
+  const right = forward.clone().cross(new Vector3(...view.up)).normalize();
+  const up = right.clone().cross(forward);
+  function check(point, kind, t) {
+    const delta = new Vector3(...point).sub(eye);
+    const depth = delta.dot(forward);
+    const x = delta.dot(right) / depth;
+    const y = delta.dot(up) / depth;
+    // Perspective slopes cover the body and the taller dorsal fin separately.
+    assert.ok(Math.abs(x) > 0.41 || y > 0.15 || y < -0.17, `${kind} crosses the body at ${t}s`);
+    assert.ok(Math.abs(x) > 0.095 || y > 0.245 || y < -0.17, `${kind} crosses the dorsal fin at ${t}s`);
+  }
+  check(SEAL_DEPTH_POSITION, "seal", 0);
+  for (const [kind, seed] of [["goldfish", 11], ["tuna", 21], ["dolphins", 5], ["mantas", 9]]) {
+    const spec = ARCTIC_SEA[kind];
+    const count = kind === "goldfish" ? 9 + spec.count : spec.count;
+    for (const fish of makeSchool(spec.center, count, seed, spec.shape)) {
+      for (let t = 0; t <= 80; t += 0.25) check(swimPose(fish, t).position, kind, t);
+    }
   }
 });
 
@@ -370,4 +402,78 @@ test("arctic sound: wind and waves above, muffled water once the camera dives", 
     const levels = arcticSoundLevels(i / 100);
     for (const value of Object.values(levels)) assert.ok(value >= 0 && value <= 1, `level in 0..1 at ${i / 100}`);
   }
+});
+
+test("arctic portrait: globe fills the phone below the copy and the camp clears the teacher card", () => {
+  for (const p of [0, 1]) {
+    const view = arcticShotAt(p, true);
+    const halfAngle = Math.asin(ARCTIC_GLOBE.radius / Math.hypot(...view.position));
+    const diameter = Math.tan(halfAngle) / Math.tan(78 * Math.PI / 360);
+    assert.ok(diameter * 844 / 390 > .65, "globe fills at least 65% of a phone");
+    assert.ok(view.shiftY - diameter / 2 > -.04, "leave room for the heading");
+    assert.ok(view.shiftY + diameter / 2 < .4, "leave room for scrolling");
+  }
+  assert.ok(arcticShotAt(STORY.cabinHold[0], true).shiftY >= .27);
+});
+
+test("arctic detail includes quadruped polar bears and preserves the original orca", async () => {
+  const { readFileSync } = await import("node:fs");
+  const bytes = readFileSync(new URL("../public/models/landing/arctic-detail.glb", import.meta.url));
+  const gltf = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString());
+  assert.deepEqual(gltf.nodes.map(n => n.name).sort(), ["GardenLeft", "GardenRight", "PolarCub", "PolarMother", "SnowPeak", "SwimmingSeal"]);
+  for (const name of ["PolarMother", "PolarCub"]) {
+    const bear = gltf.nodes.find(n => n.name === name);
+    const primitive = gltf.meshes[bear.mesh].primitives[0];
+    const { min, max } = gltf.accessors[primitive.attributes.POSITION];
+    assert.ok(max[0] - min[0] > 1.35 * (max[1] - min[1]), name + " has a horizontal body");
+    assert.ok(Math.abs(min[1]) < 0.03, name + " is anchored at the paws");
+  }
+  const seal = gltf.nodes.find(n => n.name === "SwimmingSeal");
+  assert.deepEqual(gltf.meshes[seal.mesh].extras.targetNames, ["Tail_Up", "Tail_Down"]);
+});
+
+test("arctic mountains frame the ice without appearing behind the globe or in the dive", async () => {
+  const THREE = await import("three");
+  const { snowRidge, frameRidge } = await import("../src/features/landing/arctic-surface.ts");
+  const peak = new THREE.Mesh(new THREE.BufferGeometry());
+  const ridge = snowRidge(peak);
+  assert.equal(ridge.geometry, peak.geometry);
+  for (const aspect of [390 / 844, 16 / 9]) {
+    const camera = new THREE.PerspectiveCamera(40, aspect);
+    for (const hold of Object.values(ARCTIC_HOLDS)) {
+      const expected = [STORY.pondHold, STORY.charactersHold, STORY.cabinHold].includes(hold);
+      frameRidge(ridge, camera, (hold[0] + hold[1]) / 2);
+      assert.equal(ridge.visible, expected);
+    }
+  }
+});
+
+test("arctic seabird stays above the ice and faces its direction of travel", async () => {
+  const THREE = await import("three");
+  const { flyingBird } = await import("../src/features/landing/arctic-surface.ts");
+  const bird = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial());
+  bird.position.set(-4.8, 2.52, 2.72);
+  const fly = flyingBird(bird, 0);
+  for (let t = 0; t < 14; t += 0.1) {
+    fly(t);
+    const here = bird.position.clone();
+    assert.ok(here.length() > ARCTIC_GLOBE.radius + 0.7);
+    const nose = new THREE.Vector3(1, 0, 0).applyQuaternion(bird.quaternion);
+    fly(t + 0.01);
+    assert.ok(bird.position.clone().sub(here).normalize().dot(nose) > 0.9);
+  }
+});
+
+test("arctic globe spins independently at the opening and farewell, with locked close-ups", async () => {
+  const { ArcticSpin } = await import("../src/features/landing/arctic-path.ts");
+  const spin = new ArcticSpin();
+  assert.ok(spin.step(0, 0.1) > 0);
+  assert.equal(spin.step(0.4, 0.1), 0);
+  assert.equal(spin.step(0.81, 0.1), 0);
+  assert.equal(spin.step(0.98, 0), 0);
+  const angle = spin.step(0.98, 0.1);
+  assert.ok(angle > 0);
+  assert.ok(spin.step(1, 0.1) > angle);
+  assert.equal(spin.step(0.81, 0.1), 0);
+  assert.equal(spin.step(1, 0), 0);
 });
