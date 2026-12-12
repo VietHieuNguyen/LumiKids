@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AssessmentDraftsService } from './assessment-drafts.service.js';
 
 const teacher = { userId: '11111111-1111-4111-8111-111111111111' } as never;
@@ -33,7 +33,9 @@ function savedContent(call: unknown[] | undefined): string {
 }
 
 function setup(criteria: unknown[], existing: unknown[] = []) {
-  const profiles = { read: vi.fn().mockResolvedValue({ profiles: [{ ageGroup: '5-6', criteria }] }) };
+  const current = { ageGroup: '5-6', criteria, skills: [], sessions: [], periodStart: '2026-11-10', periodEnd: '2026-12-09' };
+  const previous = { ...current, criteria: [], periodStart: '2026-10-11', periodEnd: '2026-11-09' };
+  const profiles = { readDraftWindows: vi.fn().mockResolvedValue({ current, previous, contexts: ['SCHOOL'] }) };
   const notes = {
     list: vi.fn().mockResolvedValue(existing),
     create: vi.fn(
@@ -56,12 +58,15 @@ function setup(criteria: unknown[], existing: unknown[] = []) {
 }
 
 describe('AssessmentDraftsService', () => {
-  it('creates one draft per criterion with evidence, over the shared 30-day period ending today', async () => {
+  beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-09T05:00:00Z'));
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('creates one draft per criterion with evidence, over the shared 30-day period ending today', async () => {
     const { service, notes } = setup([criterion('42')]);
     const result = await service.createDrafts(teacher, classId, childId, '5-6');
-    vi.useRealTimers();
     expect(result.created).toHaveLength(1);
     expect(notes.create).toHaveBeenCalledWith(
       teacher,
@@ -83,11 +88,40 @@ describe('AssessmentDraftsService', () => {
   });
 
   it('does not duplicate a note already written for the same criterion and period', async () => {
-    const existing = [{ criterionCode: '42', periodStart: '2026-11-10', periodEnd: '2026-12-09', status: 'DRAFT' }];
+    const existing = [{ classId, criterionCode: '42', periodStart: '2026-11-10', periodEnd: '2026-12-09', status: 'DRAFT' }];
     const { service, notes } = setup([criterion('42')], existing);
     const result = await service.createDrafts(teacher, classId, childId);
     expect(notes.create).not.toHaveBeenCalled();
     expect(result.skipped[0]?.reason).toBe('Đã có nhận xét gần đúng cho kỳ này.');
+  });
+
+  it('allows a draft when a previous class published a note for the same period', async () => {
+    const { service } = setup([criterion('42')], [{
+      classId: 'previous', criterionCode: '42', periodStart: '2026-11-10', periodEnd: '2026-12-09', status: 'PUBLISHED',
+    }]);
+    const result = await service.createDrafts(teacher, classId, childId);
+    expect(result.created).toHaveLength(1);
+  });
+
+  it('compares sufficient scores only under matching rules and ignores duplicates for another age', async () => {
+    const { service, writer, profiles } = setup([], [{
+      classId, draftAgeGroup: '4-5', criterionCode: '42', periodStart: '2026-11-10', periodEnd: '2026-12-09',
+    }]);
+    profiles.readDraftWindows.mockResolvedValue({
+      contexts: ['SCHOOL'],
+      current: { ageGroup: '5-6', criteria: [criterion('42'), criterion('43')], skills: [], sessions: [],
+        periodStart: '2026-11-10', periodEnd: '2026-12-09' },
+      previous: { ageGroup: '5-6', skills: [], sessions: [], periodStart: '2026-10-11', periodEnd: '2026-11-09',
+        criteria: [criterion('42', { scoreCS: 40 }), criterion('43', { scoreCS: 70, ruleVersion: 'old' })] },
+    });
+    await service.createDrafts(teacher, classId, childId);
+    expect(writer.write).toHaveBeenCalledTimes(2);
+    expect(writer.write).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      trend: { direction: 'UP', previousScoreCS: 40 },
+    }));
+    expect(writer.write).toHaveBeenNthCalledWith(2, expect.objectContaining({
+      trend: { direction: 'UNKNOWN', previousScoreCS: null },
+    }));
   });
 
   it('uses the writer text when it passes the checks', async () => {
@@ -115,7 +149,7 @@ describe('AssessmentDraftsService', () => {
   });
 
   it('creates 1 OVERALL + 3 SKILL drafts in SUMMARY mode and explicitly notes missing criteria', async () => {
-    const { service, notes } = setup([
+    const { service, notes, writer } = setup([
       criterion('42', { level: 'LEVEL_4', scoreCS: 95 }),
       criterion('43', { level: 'LEVEL_3', scoreCS: 75 }),
       criterion('44', { level: 'LEVEL_0', scoreCS: null, evidenceSessionCount: 0 }),
@@ -123,6 +157,10 @@ describe('AssessmentDraftsService', () => {
     ]);
     const result = await service.createDrafts(teacher, classId, childId, '5-6', 'SUMMARY');
     expect(result.created).toHaveLength(4);
+    expect(writer.write).not.toHaveBeenCalled();
+    expect(notes.create.mock.calls[1][3]).toMatchObject({
+      evidence: { ageGroup: '5-6', scope: 'SKILL', code: '15', current: { level: 'LEVEL_0', score: null } },
+    });
     const scopes = notes.create.mock.calls.map((c) => {
       const input = c[3];
       return input.skillCode ? `${input.scope}:${input.skillCode}` : input.scope;

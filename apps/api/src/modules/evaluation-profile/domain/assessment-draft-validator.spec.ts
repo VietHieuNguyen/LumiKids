@@ -20,6 +20,10 @@ describe('checkAiDraftFields', () => {
     expect(checkAiDraftFields({ opener: 'Bé đã tham gia hoạt động.', hint: 'Cho bé chơi lại ở mức dễ.' }, low)).toEqual({ ok: true });
   });
 
+  it.each(['Bé hào hứng cùng các bạn.', 'Bé đã tiến bộ.'])('rejects unsupported opener %s', (opener) => {
+    expect(checkAiDraftFields({ opener, hint: 'Cho bé chơi lại.' }, low).ok).toBe(false);
+  });
+
   it('rejects strong praise at LEVEL_1 or LEVEL_2', () => {
     const result = checkAiDraftFields({ opener: 'Bé rất giỏi!', hint: 'Tiếp tục nhé.' }, low);
     expect(result.ok).toBe(false);

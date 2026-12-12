@@ -12,7 +12,7 @@ const base = {
   scopeVersion: 'cognitive-games-v3',
 };
 // Oldest evidence ends 28/11 (Vietnam), so the stored snapshot holds through 28/12.
-const windowEnd = new Date('2026-12-28');
+const windowEnd = new Date('2026-12-27');
 const dates = [new Date(+asOf - 86_400_000), asOf, asOf];
 const evaluations = [100, 75, 50];
 const evidence = dates.map((endedAt, index) => ({

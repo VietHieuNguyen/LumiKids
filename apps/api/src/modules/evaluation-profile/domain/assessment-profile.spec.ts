@@ -111,8 +111,8 @@ describe('calculateCriterionState', () => {
       evidenceContentSetCount: 2,
       evidenceTaskCount: 18,
       sessionIds: ['session-1', 'session-2', 'session-3'],
-      // The oldest session ends 23:59 on 27/11 (Vietnam), so the snapshot holds through 27/12.
-      windowEnd: '2026-12-27',
+      // The oldest session ends 23:59 on 27/11 (Vietnam), so the snapshot holds through 26/12.
+      windowEnd: '2026-12-26',
       insufficientEvidenceReasons: [],
     });
   });
@@ -128,7 +128,7 @@ describe('calculateCriterionState', () => {
       { ...criterionTarget, computedAt: at(25) },
       sessions,
     );
-    expect(onDay25).toMatchObject({ level: 'LEVEL_3', windowEnd: '2026-10-31' });
+    expect(onDay25).toMatchObject({ level: 'LEVEL_3', windowEnd: '2026-10-30' });
     // Day 33: only the day-25 session is left, so the result is LEVEL_0 again.
     expect(
       calculateCriterionState(
@@ -138,7 +138,7 @@ describe('calculateCriterionState', () => {
     ).toMatchObject({
       level: 'LEVEL_0',
       evidenceSessionCount: 1,
-      windowEnd: '2026-11-24',
+      windowEnd: '2026-11-23',
     });
   });
 
@@ -184,9 +184,9 @@ describe('calculateCriterionState', () => {
     const result = calculateCriterionState(criterionTarget, [
       ...evidence,
       evaluation('boundary', {
-        completedAt: new Date('2026-10-30T08:00:00.000Z'),
+        completedAt: new Date('2026-10-30T17:00:00.000Z'),
       }),
-      evaluation('old', { completedAt: new Date('2026-10-30T07:59:59.999Z') }),
+      evaluation('old', { completedAt: new Date('2026-10-30T16:59:59.999Z') }),
       evaluation('future', {
         completedAt: new Date('2026-11-29T08:00:00.001Z'),
       }),
@@ -329,13 +329,13 @@ describe('calculateCriterionState', () => {
   });
 
   it('returns LEVEL_0 for expired evidence and retains its last local expiry date', () => {
-    const computedAt = new Date('2026-12-28T17:00:00Z');
+    const computedAt = new Date('2026-12-27T17:00:00Z');
     expect(
       calculateCriterionState({ ...criterionTarget, computedAt }, evidence),
     ).toMatchObject({
       scoreCS: null,
       level: 'LEVEL_0',
-      windowEnd: '2026-12-28',
+      windowEnd: '2026-12-27',
       evidenceSessionCount: 0,
       insufficientEvidenceReasons: ['hết cửa sổ bằng chứng'],
     });

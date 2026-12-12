@@ -64,6 +64,8 @@ def test_schema_allows_only_opener_and_hint() -> None:
 def test_digits_in_model_text_are_rejected() -> None:
     with pytest.raises(AiFailure):
         check_draft_text({'opener': 'Bé làm 5 lượt.', 'hint': 'Chơi lại.'})
+    with pytest.raises(AiFailure):
+        check_draft_text({'opener': 'Bé hào hứng cùng các bạn.', 'hint': 'Chơi lại.'})
     check_draft_text({'opener': 'Bé đã tham gia.', 'hint': 'Chơi lại ở mức dễ.'})
 
 
@@ -71,7 +73,7 @@ def test_generate_draft_returns_checked_fields() -> None:
     body = json.dumps({'opener': 'Bé đã tham gia hoạt động.', 'hint': 'Cho bé chơi lại ở mức dễ.'})
     with patch('app.assessment_draft.genai.Client', return_value=fake_client(body)):
         result = asyncio.run(generate_draft(request(), settings()))
-    assert result == {'opener': 'Bé đã tham gia hoạt động.', 'hint': 'Cho bé chơi lại ở mức dễ.', 'promptVersion': 'assessment-draft-v1'}
+    assert result == {'opener': 'Bé đã tham gia hoạt động.', 'hint': 'Cho bé chơi lại ở mức dễ.', 'promptVersion': 'assessment-draft-v2'}
 
 
 def test_generate_draft_rejects_extra_fields_from_model() -> None:
