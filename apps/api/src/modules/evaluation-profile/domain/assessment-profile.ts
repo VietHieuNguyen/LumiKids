@@ -103,10 +103,14 @@ export function evidenceWindowExpired(
   return windowEnd !== null && windowEnd < localDate.format(at);
 }
 
-/** Local date `windowDays` after the completion: the last day that session may still count. */
+export function evidenceWindowStart(at: Date): number {
+  return Date.parse(`${localDay(at)}T00:00:00+07:00`) - (rules.evidence.windowDays - 1) * MILLISECONDS_PER_DAY;
+}
+
+/** Last inclusive calendar day on which the play counts. */
 function evidenceExpiration(completion: number): string {
   const day = new Date(`${localDate.format(completion)}T00:00:00.000Z`);
-  day.setUTCDate(day.getUTCDate() + rules.evidence.windowDays);
+  day.setUTCDate(day.getUTCDate() + rules.evidence.windowDays - 1);
   return day.toISOString().slice(0, 10);
 }
 
@@ -166,7 +170,7 @@ export function calculateCriterionState(
 
   const thresholds = rules.evidence;
   const computedAt = target.computedAt.getTime();
-  const cutoff = computedAt - thresholds.windowDays * MILLISECONDS_PER_DAY;
+  const cutoff = evidenceWindowStart(target.computedAt);
   const sessionIds = new Set<string>();
   const days = new Set<string>();
   const contentSets = new Set<string>();

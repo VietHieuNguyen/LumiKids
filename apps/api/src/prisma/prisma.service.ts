@@ -39,6 +39,9 @@ export class PrismaService
     super({
       adapter: new PrismaPg({
         connectionString: config.url,
+        // Store instants consistently even when PostgreSQL inherits a local server timezone.
+        // Calendar projections (school days, usage) explicitly select Asia/Ho_Chi_Minh.
+        options: '-c timezone=UTC',
         connectionTimeoutMillis: 5000,
       }),
       errorFormat: 'minimal',

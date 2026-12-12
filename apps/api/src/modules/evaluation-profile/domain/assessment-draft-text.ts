@@ -78,7 +78,7 @@ const STRONG_PRAISE = ['xuất sắc', 'rất giỏi', 'tuyệt vời', 'hoàn h
 export const OPENER: Record<DraftEvidence['level'], string> = {
   LEVEL_0: 'Bé đã bắt đầu làm quen với hoạt động này.',
   LEVEL_1: 'Bé đã tham gia các hoạt động trong kỳ này.',
-  LEVEL_2: 'Bé đã tham gia các hoạt động trong kỳ này và đang tiến bộ dần.',
+  LEVEL_2: 'Bé đã tham gia các hoạt động trong kỳ này.',
   LEVEL_3: 'Bé làm khá tốt hoạt động này.',
   LEVEL_4: 'Bé làm tốt hoạt động này.',
 };
@@ -190,9 +190,9 @@ const SKILL_OPENER: Record<DraftEvidence['level'], string> = {
 const OVERALL_OPENER: Record<DraftEvidence['level'], string> = {
   LEVEL_0: 'Hồ sơ nhận thức của bé trong kỳ này vẫn còn một số chỉ số chưa đủ bằng chứng để xếp mức tổng.',
   LEVEL_1: 'Bé đã bước đầu làm quen với các hoạt động nhận thức và cần được đồng hành thêm ở mức cơ bản.',
-  LEVEL_2: 'Bé tham gia đều các hoạt động nhận thức và đang từng bước tiến bộ qua từng chuẩn.',
+  LEVEL_2: 'Bé đã tham gia các hoạt động nhận thức thuộc ba chuẩn trong kỳ này.',
   LEVEL_3: 'Bé đạt mức cơ bản ổn định trên các chuẩn nhận thức qua trò chơi trong kỳ này.',
-  LEVEL_4: 'Bé thể hiện khả năng nhận thức tốt và tự tin ở các chuẩn đã được đánh giá trong kỳ này.',
+  LEVEL_4: 'Bé thể hiện khả năng nhận thức tốt ở các chuẩn đã được đánh giá trong kỳ này.',
 };
 
 function formatScoreVi(score: number | null): string {
@@ -272,7 +272,7 @@ export function buildOverallDraftContent(
     `Kỳ: ${formatDayVi(input.periodStart)} đến ${formatDayVi(input.periodEnd)} · Nhận xét tổng quan nhóm ${input.ageGroup.replace('-', '–')} tuổi.`,
     input.level !== 'LEVEL_0'
       ? `Kết quả tổng quan: ${LEVEL_TEXT[input.level]}${scoreText}.`
-      : `Kết quả tổng quan: chưa đủ dữ liệu ở cả 3 chuẩn để xếp mức chung.`,
+      : `Kết quả tổng quan: cần thêm bằng chứng để xếp mức chung cho cả 3 chuẩn.`,
   ];
 
   const skillParts = input.skills.map((skill) => {

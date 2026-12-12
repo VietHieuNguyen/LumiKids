@@ -113,6 +113,19 @@ describe.skipIf(!testUrl)(
       });
     });
 
+    it('limits drafts to the selected class and keeps published notes visible across classes', async () => {
+      const { teacherId, classId, childId } = await fixture();
+      const draft = await notes.create(base(childId, classId, teacherId));
+      const published = await notes.create(base(childId, classId, teacherId));
+      await notes.publish(published.assessmentId, new Date());
+      expect(await notes.list(childId, classId)).toHaveLength(2);
+      for (const viewerClass of [randomUUID(), undefined]) {
+        const visible = await notes.list(childId, viewerClass);
+        expect(visible.map((note) => note.assessmentId)).toEqual([published.assessmentId]);
+      }
+      expect(await notes.find(childId, draft.assessmentId)).toMatchObject({ status: 'DRAFT' });
+    });
+
     it('deletes drafts only', async () => {
       const { teacherId, classId, childId } = await fixture();
       const draft = await notes.create(base(childId, classId, teacherId));

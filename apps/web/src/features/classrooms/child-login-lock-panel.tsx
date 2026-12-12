@@ -8,114 +8,92 @@ import { useResource } from "./use-resource";
 
 type LoginLockState = Awaited<ReturnType<ClassroomApi["childLoginLock"]>>;
 
-/**
- * FR-1.5: Lock/unlock a child's sign-in code (Admin, Teacher for their class, or Guardian for their child).
- * Locking signs the child out everywhere without disabling or deleting the child profile.
- */
-export function ChildLoginLockPanel({
-  loadKey,
-  load,
-  lock: doLock,
-  unlock: doUnlock,
-  description = "Khóa tạm thời mã vào chơi; dữ liệu của trẻ vẫn giữ nguyên.",
-}: {
-  loadKey: string;
-  load: (signal: AbortSignal) => Promise<LoginLockState>;
-  lock: (reason: string) => Promise<LoginLockState>;
-  unlock: () => Promise<LoginLockState>;
-  description?: string;
+export function ChildLoginLockPanel({ locked }: { locked: boolean }) {
+  return <p className="text-sm text-ink-soft" role="status">
+    {locked ? "Đăng nhập đang bị khóa. Liên hệ quản trị viên để được hỗ trợ. Bạn vẫn xem được kết quả đã lưu." : "Mã đăng nhập không bị khóa."}
+  </p>;
+}
+
+export function AdminLoginLockPanel({ api, childId, onChanged }: {
+  api: ClassroomApi; childId: string; onChanged?: () => void;
 }) {
-  const state = useResource(load, loadKey);
+  const state = useResource<LoginLockState>((signal) => api.childLoginLock(childId, signal), childId);
   const [reason, setReason] = useState("");
+  const [invalidate, setInvalidate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const locked = state.data?.loginLocked ?? false;
-
-  async function run(action: () => Promise<unknown>) {
-    if (busy) return;
+  const locked = state.data?.loginLocked;
+  const action = locked ? "Mở khóa" : "Khóa";
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !state.data || reason.trim().length < 3) return;
     setBusy(true);
     setError("");
     try {
-      await action();
+      const next = locked ? await api.unlockChildLogin(childId, reason.trim())
+        : await api.lockChildLogin(childId, reason.trim(), invalidate);
+      state.replace(next);
       setReason("");
-      state.reload();
+      setInvalidate(false);
+      onChanged?.();
     } catch (failure) {
       setError(classroomError(failure));
     } finally {
       setBusy(false);
     }
   }
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void run(() => doLock(reason.trim()));
-  }
-
   return (
-    <Panel title="Khóa mã đăng nhập" description={description}>
+    <Panel title="Quyền đăng nhập" description="Khóa đăng nhập sẽ kết thúc mọi phiên chơi. Hồ sơ và bài đã giao được giữ lại.">
       {state.error && <ErrorBanner message={state.error} onRetry={state.reload} />}
-      {state.data && locked && (
-        <div className="space-y-3">
-          <StatusPill tone="red">Đang khóa đăng nhập</StatusPill>
-          <p className="text-sm text-ink">Lý do: {state.data.reason}</p>
-          <p className="text-sm text-ink-soft">Khóa từ {state.data.lockedAt ? formatDateTime(state.data.lockedAt) : "—"}</p>
-          <button type="button" className="asset-button-secondary" disabled={busy} onClick={() => void run(doUnlock)}>
-            {busy ? "Đang mở khóa…" : "Mở khóa đăng nhập"}
-          </button>
-        </div>
-      )}
-      {state.data && !locked && (
-        <form className="space-y-3" onSubmit={onSubmit}>
-          <div>
-            <label className="asset-label" htmlFor={`login-lock-reason-${loadKey}`}>Lý do khóa</label>
-            <textarea
-              id={`login-lock-reason-${loadKey}`}
-              className="asset-input mt-1 w-full"
-              rows={2}
-              minLength={3}
-              maxLength={500}
-              required
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              disabled={busy}
-              placeholder="Ví dụ: nghi ngờ mã đã bị lộ"
-            />
-          </div>
-          <button type="submit" className="asset-button-primary" disabled={busy || reason.trim().length < 3}>
-            {busy ? "Đang khóa…" : "Khóa đăng nhập"}
+      {!state.data && !state.error && <p role="status">Đang kiểm tra trạng thái…</p>}
+      {state.data && <>
+        <p className="mb-3 break-words text-sm" role="status">
+          <StatusPill tone={locked ? "red" : "slate"}>{locked ? "Đang khóa" : "Không khóa"}</StatusPill>
+          {locked && <span className="ml-2">{state.data.reason}</span>}
+        </p>
+        <form className="space-y-3" onSubmit={submit}>
+          <label className="asset-label block">Lý do {action.toLowerCase()} đăng nhập
+            <textarea className="asset-input mt-1 w-full" rows={2} minLength={3} maxLength={500} required
+              value={reason} onChange={(event) => setReason(event.target.value)} disabled={busy}
+              placeholder={locked ? "Ví dụ, đã xác minh với gia đình" : "Ví dụ, mã đăng nhập đã bị lộ"} />
+          </label>
+          {!locked && <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" checked={invalidate} onChange={(event) => setInvalidate(event.target.checked)} disabled={busy} />
+            Hủy mã cũ nếu bị lộ. Cần cấp mã mới sau khi mở khóa.
+          </label>}
+          {error && <p role="alert" className="asset-error">{error}</p>}
+          <button className={locked ? "asset-button-primary" : "asset-button-danger"} disabled={busy || reason.trim().length < 3}>
+            {busy ? "Đang lưu…" : action + " đăng nhập"}
           </button>
         </form>
-      )}
-      {error && <p role="alert" className="asset-error mt-3">{error}</p>}
+        {!!state.data.history?.length && <details className="mt-3 border-t border-line text-sm">
+          <summary className="cursor-pointer py-3 font-semibold">Lịch sử khóa và mở khóa</summary>
+          <ol className="divide-y divide-line">
+            {state.data.history.map((entry) => <li key={entry.lockedAt} className="space-y-1 break-words py-2">
+              <p>Khóa · {formatDateTime(entry.lockedAt)} · {entry.lockedBy}</p>
+              <p className="text-ink-soft">{entry.reason}</p>
+              {entry.unlockedAt && <><p>Mở khóa · {formatDateTime(entry.unlockedAt)} · {entry.unlockedBy}</p>
+                <p className="text-ink-soft">{entry.unlockReason}</p></>}
+            </li>)}
+          </ol>
+        </details>}
+      </>}
     </Panel>
   );
 }
 
-/** Admin wrapper preserving existing callers. */
-export function AdminLoginLockPanel({ api, childId }: { api: ClassroomApi; childId: string }) {
-  return (
-    <ChildLoginLockPanel
-      loadKey={`admin-lock:${childId}`}
-      load={(signal) => api.childLoginLock(childId, signal)}
-      lock={(reason) => api.lockChildLogin(childId, reason)}
-      unlock={() => api.unlockChildLogin(childId)}
-      description="Khóa tạm thời mã vào chơi; giáo viên lớp sẽ thấy lý do."
-    />
-  );
-}
-
-/** Teacher: the children of this class whose sign-in is locked, with the reason. */
+/** Teacher: the children of this class whose sign-in is locked, without internal reasons. */
 export function ClassLoginLockPanel({ api, classId }: { api: ClassroomApi; classId: string }) {
   const locks = useResource((signal) => api.classLoginLocks(classId, signal), classId);
   if (locks.error) return <Panel title="Trẻ đang bị khóa đăng nhập"><ErrorBanner message={locks.error} onRetry={locks.reload} /></Panel>;
   if (!locks.data || locks.data.length === 0) return null;
   return (
-    <Panel title="Trẻ đang bị khóa đăng nhập" description="Mở khóa trong hồ sơ từng trẻ.">
+    <Panel title="Trẻ đang bị khóa đăng nhập" description="Liên hệ quản trị viên để mở khóa.">
       <ul className="divide-y divide-line">
         {locks.data.map((lock) => (
           <li key={lock.lockId} className="py-3 text-sm">
             <p className="font-medium text-ink">{lock.childName}</p>
-            <p className="text-ink-soft">Lý do: {lock.reason}</p>
-            <p className="text-ink-soft">Bởi {lock.lockedByName} · {formatDateTime(lock.lockedAt)}</p>
+            <p className="text-ink-soft">Từ {formatDateTime(lock.lockedAt)}</p>
           </li>
         ))}
       </ul>

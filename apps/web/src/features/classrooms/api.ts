@@ -222,8 +222,8 @@ export class ClassroomApi {
   async adminChildIds(params: URLSearchParams) {
     return adminChildIdsSchema.parse(await this.request(`/admin/children/ids?${params}`));
   }
-  async setChildrenStatus(childIds: string[], status: "ACTIVE" | "DISABLED") {
-    return classroomBatchResultSchema.parse(await this.send("/admin/children/status/batch", "POST", { childIds, status }));
+  async setChildrenStatus(childIds: string[], status: "ACTIVE" | "DISABLED", reason: string) {
+    return classroomBatchResultSchema.parse(await this.send("/admin/children/status/batch", "POST", { childIds, status, reason }));
   }
   async transferChild(childId: string, classId: string) {
     return classroomDetailSchema.parse(await this.send(`/admin/children/${ClassroomApi.id(childId)}/transfer`, "POST", { classId }));
@@ -267,10 +267,10 @@ export class ClassroomApi {
     );
   }
   /** FR-3.2: AI-assisted DRAFT notes (SUMMARY: 1 Overall + 3 Skills, or CRITERIA: per criterion). */
-  async createAssessmentDrafts(classId: string, childId: string, mode: AssessmentDraftMode = "SUMMARY") {
+  async createAssessmentDrafts(classId: string, childId: string, mode: AssessmentDraftMode = "SUMMARY", ageGroup?: string) {
     const body = (await this.request(
       `/teacher/classrooms/${ClassroomApi.id(classId)}/children/${ClassroomApi.id(childId)}/assessment-drafts`,
-      { method: "POST", body: { mode }, timeoutMs: 90000 },
+      { method: "POST", body: { mode, ageGroup }, timeoutMs: 90000 },
     )) as { created?: unknown; skipped?: unknown };
     return {
       created: teacherAssessmentListSchema.parse(body.created ?? []),
@@ -333,8 +333,8 @@ export class ClassroomApi {
       await this.send(`/teacher/classrooms/${ClassroomApi.id(classId)}/invites/${ClassroomApi.id(inviteId)}/revoke`, "POST"),
     );
   }
-  async joinRequests(classId: string, signal?: AbortSignal) {
-    return classJoinRequestListSchema.parse(await this.request(`/teacher/classrooms/${ClassroomApi.id(classId)}/join-requests`, { signal }));
+  async joinRequests(classId: string, signal?: AbortSignal, page = 1) {
+    return classJoinRequestListSchema.parse(await this.request(`/teacher/classrooms/${ClassroomApi.id(classId)}/join-requests?page=${page}`, { signal }));
   }
   async approveJoinRequests(classId: string, requestIds: string[]) {
     return classroomBatchResultSchema.parse(await this.send(`/teacher/classrooms/${ClassroomApi.id(classId)}/join-requests/approve-batch`, "POST", { requestIds }));
@@ -353,11 +353,11 @@ export class ClassroomApi {
   async childLoginLock(childId: string, signal?: AbortSignal) {
     return childLoginLockStateSchema.parse(await this.request(`/admin/children/${ClassroomApi.id(childId)}/login-lock`, { signal }));
   }
-  async lockChildLogin(childId: string, reason: string) {
-    return childLoginLockStateSchema.parse(await this.send(`/admin/children/${ClassroomApi.id(childId)}/login-lock`, "POST", { reason }));
+  async lockChildLogin(childId: string, reason: string, invalidateCode: boolean) {
+    return childLoginLockStateSchema.parse(await this.send(`/admin/children/${ClassroomApi.id(childId)}/login-lock`, "POST", { reason, invalidateCode }));
   }
-  async unlockChildLogin(childId: string) {
-    return childLoginLockStateSchema.parse(await this.send(`/admin/children/${ClassroomApi.id(childId)}/login-unlock`, "POST"));
+  async unlockChildLogin(childId: string, reason: string) {
+    return childLoginLockStateSchema.parse(await this.send(`/admin/children/${ClassroomApi.id(childId)}/login-unlock`, "POST", { reason }));
   }
   /** Running locks on children in this class, for the class teacher. */
   async classLoginLocks(classId: string, signal?: AbortSignal) {
@@ -366,16 +366,6 @@ export class ClassroomApi {
   async teacherChildLoginLock(classId: string, childId: string, signal?: AbortSignal) {
     return childLoginLockStateSchema.parse(
       await this.request(`/teacher/classrooms/${ClassroomApi.id(classId)}/children/${ClassroomApi.id(childId)}/login-lock`, { signal }),
-    );
-  }
-  async lockChildLoginAsTeacher(classId: string, childId: string, reason: string) {
-    return childLoginLockStateSchema.parse(
-      await this.send(`/teacher/classrooms/${ClassroomApi.id(classId)}/children/${ClassroomApi.id(childId)}/login-lock`, "POST", { reason }),
-    );
-  }
-  async unlockChildLoginAsTeacher(classId: string, childId: string) {
-    return childLoginLockStateSchema.parse(
-      await this.send(`/teacher/classrooms/${ClassroomApi.id(classId)}/children/${ClassroomApi.id(childId)}/login-unlock`, "POST"),
     );
   }
   async issueChildCodeAsAdmin(childId: string) {

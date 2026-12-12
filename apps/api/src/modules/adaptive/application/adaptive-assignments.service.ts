@@ -82,7 +82,10 @@ export class AdaptiveAssignmentsService {
     classId: string,
     input: CreateAdaptiveAssignmentData,
   ): Promise<AssignmentDetail> {
+    const { previous, ...request } = input.requestKey ? await this.assignments.reviewRequest(teacher, classId, input) : {};
+    if (previous) return this.assignments.detail(teacher, classId, previous);
     const { childIds, targetLabel } = await this.assignments.adaptiveRecipients(teacher, classId, input.target);
+    if (input.expectedChildIds) this.assignments.checkRecipients(childIds, input.expectedChildIds);
     const now = this.now();
     const opensAt = input.opensAt ? new Date(input.opensAt) : now;
     const allocation = await this.allocate(
@@ -91,7 +94,14 @@ export class AdaptiveAssignmentsService {
       input.activityIds,
       opensAt,
     );
+    if (input.expectedRows) {
+      const fingerprint = (rows: typeof input.expectedRows) => rows.map((row) =>
+        [row.childId, row.activityId, row.versionId, row.targetDifficulty].join(':')).sort().join(',');
+      if (fingerprint(allocation.rows) !== fingerprint(input.expectedRows)) throw new ApiProblem('ASSIGNMENT_REVIEW_CHANGED');
+    }
     const assignmentId = await this.assignments.createAdaptive({
+      ...request, lesson: input.lesson,
+      groupId: input.target.type === 'GROUP' ? input.target.groupId : undefined,
       source: 'TEACHER',
       classId,
       createdBy: teacher.userId,

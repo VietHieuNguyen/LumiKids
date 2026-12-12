@@ -41,7 +41,7 @@ export class TeacherAssignmentsController {
     @Param('classId', ParseUUIDPipe) classId: string,
     @Body() value: unknown,
   ) {
-    const parsed = createAssignmentSchema.safeParse(value);
+    const parsed = createAssignmentSchema.required({ requestKey: true, expectedChildIds: true }).safeParse(value);
     if (!parsed.success)
       throw new BadRequestException(
         'Kiểm tra tên bài, trò chơi (1–10 trò), người nhận và thời hạn.',

@@ -1,3 +1,4 @@
+import { SHARING_CONSENT_SCOPE, SHARING_CONSENT_VERSION } from '@lumikids/shared';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { Prisma } from '../../generated/prisma/client.js';
@@ -16,7 +17,7 @@ const familyChildSelect = {
     select: {
       enrollmentId: true,
       startedAt: true,
-      consent: { select: { guardianId: true, revokedAt: true } },
+      consent: { select: { guardianId: true, revokedAt: true, version: true } },
       classroom: {
         select: {
           classId: true,
@@ -69,7 +70,7 @@ const joinRequestSelect = {
   guardian: {
     select: {
       relationship: true,
-      user: { select: { fullName: true, email: true } },
+      user: { select: { fullName: true } },
     },
   },
 } as const satisfies Prisma.ClassJoinRequestSelect;
@@ -193,13 +194,21 @@ export class FamilyRepository {
       return row.requestId;
     });
   }
-  listJoinRequests(classId: string) {
-    return this.prisma.classJoinRequest.findMany({
-      where: { classId },
-      select: joinRequestSelect,
-      orderBy: [{ status: 'asc' }, { requestedAt: 'desc' }],
-      take: 100,
-    });
+  listJoinRequests(classId: string, requestedPage: number) {
+    const pageSize = 20;
+    return this.prisma.$transaction(async (tx) => {
+      const total = await tx.classJoinRequest.count({ where: { classId } });
+      const pending = await tx.classJoinRequest.count({ where: { classId, status: 'PENDING' } });
+      const page = Math.min(requestedPage, Math.max(1, Math.ceil(total / pageSize)));
+      const rows = await tx.classJoinRequest.findMany({
+        where: { classId },
+        select: joinRequestSelect,
+        orderBy: [{ status: 'asc' }, { requestedAt: 'desc' }, { requestId: 'asc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      });
+      return { rows, page, pageSize, total, pending };
+    }, { isolationLevel: 'RepeatableRead' });
   }
   findJoinRequest(classId: string, requestId: string) {
     return this.prisma.classJoinRequest.findFirst({
@@ -259,6 +268,19 @@ export class FamilyRepository {
     });
   }
 
+  /** The original join request retains the first consent version, time and class. */
+  async renewConsent(guardianId: string, childId: string, enrollmentId: string, now: Date) {
+    const changed = await this.prisma.sharingConsent.updateMany({
+      where: {
+        guardianId, childId, enrollmentId, version: 'consent-v1', revokedAt: null,
+        enrollment: { endedAt: null },
+        child: { guardians: { some: { guardianId } } },
+      },
+      data: { version: SHARING_CONSENT_VERSION, scope: [...SHARING_CONSENT_SCOPE], grantedAt: now },
+    });
+    return changed.count === 1;
+  }
+
   // ---------- Leaving a class (consent revoked) ----------
 
   /** Ends the family-linked enrollment and revokes its consent; false when there is none to end. */
@@ -270,10 +292,11 @@ export class FamilyRepository {
       });
       if (!enrollment?.consent) return false;
       const endedAt = new Date(Math.max(now.getTime(), enrollment.startedAt.getTime() + 1));
-      await tx.classroomEnrollment.update({
-        where: { enrollmentId: enrollment.enrollmentId },
+      const closed = await tx.classroomEnrollment.updateMany({
+        where: { enrollmentId: enrollment.enrollmentId, endedAt: null },
         data: { endedAt },
       });
+      if (closed.count !== 1) return false;
       await tx.sharingConsent.update({
         where: { consentId: enrollment.consent.consentId },
         data: { revokedAt: now },

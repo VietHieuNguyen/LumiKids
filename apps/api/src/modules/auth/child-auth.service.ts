@@ -46,9 +46,9 @@ export class ChildAuthService {
     private readonly audit: AuditService,
   ) {}
 
-  private accessToken(childId: string): Promise<string> {
+  private accessToken(childId: string, sid: string): Promise<string> {
     return this.jwt.signAsync(
-      { tokenUse: CHILD_TOKEN_USE },
+      { tokenUse: CHILD_TOKEN_USE, sid },
       {
         secret: this.auth.secret,
         algorithm: 'HS256',
@@ -63,11 +63,12 @@ export class ChildAuthService {
 
   private async result(
     child: ChildPrincipal,
+    sid: string,
     refresh: string,
     expiresAt: Date,
   ) {
     return {
-      accessToken: await this.accessToken(child.childId),
+      accessToken: await this.accessToken(child.childId, sid),
       tokenType: 'Bearer' as const,
       expiresIn: this.auth.accessTtlSeconds,
       child,
@@ -102,8 +103,8 @@ export class ChildAuthService {
     const expiresAt = new Date(
       Date.now() + this.config.refreshTtlSeconds * 1000,
     );
-    await this.children.createSession(child.childId, refresh, expiresAt);
-    return this.result(toChildPrincipal(child), refresh.value, expiresAt);
+    const session = await this.children.createSession(child.childId, refresh, expiresAt);
+    return this.result(toChildPrincipal(child), session.sessionId, refresh.value, expiresAt);
   }
 
   async refresh(value: unknown) {
@@ -112,7 +113,7 @@ export class ChildAuthService {
     const token = await this.children.findToken(input.tokenId);
     if (!token || !verifierMatches(input.value, token.verifier))
       throw new UnauthorizedException('Invalid refresh token.');
-    // A child moved out of every class, or disabled, loses the session at the next refresh.
+    // An active guardian can keep a home session valid after class withdrawal.
     const child = await this.requireSignInAllowed(
       await this.children.findById(token.session.childId),
     ).catch(() => {
@@ -128,6 +129,7 @@ export class ChildAuthService {
       throw new UnauthorizedException('Invalid refresh token.');
     return this.result(
       toChildPrincipal(child),
+      token.session.sessionId,
       replacement.value,
       token.session.expiresAt,
     );
@@ -145,6 +147,7 @@ export class ChildAuthService {
   async issueLoginCode(
     childId: string,
   ): Promise<{ code: string; issuedAt: Date }> {
+    if (await this.children.activeLoginLock(childId)) throw new ApiProblem('CHILD_LOGIN_LOCKED');
     const issued = await this.generateAndStoreCode(async (digest, issuedAt) =>
       await this.children.replaceLoginCode(childId, digest, issuedAt) ? 'SAVED' : 'COLLISION',
     );
@@ -174,9 +177,9 @@ export class ChildAuthService {
   }
 
   /** Per-request check behind a child access token: current status, not stale token claims. */
-  async requireActiveChild(childId: string): Promise<ChildPrincipal> {
+  async requireActiveChild(childId: string, sid?: string): Promise<ChildPrincipal> {
     const child = await this.children.findById(childId);
-    if (!child || child.status !== 'ACTIVE' || (await this.children.activeLoginLock(childId)))
+    if (!child || child.status !== 'ACTIVE' || !sid || !await this.children.isActiveSession(childId, sid) || await this.children.activeLoginLock(childId))
       throw new UnauthorizedException('Authentication is required.');
     return toChildPrincipal(child);
   }
@@ -187,18 +190,11 @@ export class ChildAuthService {
     childId: string,
     reason: string,
     now = new Date(),
-    options: {
-      requireEnrollment?: boolean;
-      channel?: 'ADMIN' | 'TEACHER' | 'GUARDIAN';
-      classId?: string;
-    } = {},
+    invalidateCode = false,
   ): Promise<void> {
-    const requireEnrollment = options.requireEnrollment ?? true;
-    if (requireEnrollment && !(await this.children.hasCurrentEnrollment(childId)))
-      throw new ApiProblem('CHILD_NOT_ENROLLED');
     if (await this.children.activeLoginLock(childId))
       throw new ApiProblem('CHILD_LOGIN_ALREADY_LOCKED');
-    const lockId = await this.children.createLoginLock(childId, reason, actorId, now);
+    const lockId = await this.children.createLoginLock(childId, reason, actorId, now, invalidateCode);
     await this.audit.record({
       actorUserId: actorId,
       action: 'CHILD_LOGIN_LOCKED',
@@ -206,33 +202,32 @@ export class ChildAuthService {
       targetId: childId,
       detail: {
         lockId,
-        channel: options.channel ?? 'ADMIN',
-        ...(options.classId ? { classId: options.classId } : {}),
+        channel: 'ADMIN', invalidateCode,
       },
     });
   }
 
-  async unlockLogin(
-    actorId: string,
-    childId: string,
-    now = new Date(),
-    options: {
-      channel?: 'ADMIN' | 'TEACHER' | 'GUARDIAN';
-      classId?: string;
-    } = {},
-  ): Promise<void> {
-    if (!(await this.children.unlockLoginLock(childId, actorId, now)))
+  async unlockLogin(actorId: string, childId: string, reason: string, now = new Date()) {
+    if (!(await this.children.unlockLoginLock(childId, actorId, now, reason)))
       throw new ApiProblem('CHILD_LOGIN_NOT_LOCKED');
     await this.audit.record({
-      actorUserId: actorId,
-      action: 'CHILD_LOGIN_UNLOCKED',
-      targetType: 'Child',
-      targetId: childId,
-      detail: {
-        channel: options.channel ?? 'ADMIN',
-        ...(options.classId ? { classId: options.classId } : {}),
-      },
+      actorUserId: actorId, action: 'CHILD_LOGIN_UNLOCKED', targetType: 'Child',
+      targetId: childId, detail: { channel: 'ADMIN' },
     });
+  }
+
+  async adminLoginLock(childId: string) {
+    const state = await this.currentLoginLock(childId);
+    const rows = await this.children.lockHistory(childId);
+    return { ...state, history: rows.map((row) => ({
+      reason: row.reason, lockedAt: row.lockedAt.toISOString(), lockedBy: row.lockedBy.fullName,
+      unlockReason: row.unlockReason, unlockedAt: row.unlockedAt?.toISOString() ?? null,
+      unlockedBy: row.unlockedBy?.fullName ?? null,
+    })) };
+  }
+
+  async publicLoginLock(childId: string) {
+    return { ...await this.currentLoginLock(childId), reason: null };
   }
 
   async currentLoginLock(childId: string) {
@@ -251,9 +246,7 @@ export class ChildAuthService {
       lockId: row.lockId,
       childId: row.childId,
       childName: row.child.fullName,
-      reason: row.reason,
       lockedAt: row.lockedAt.toISOString(),
-      lockedByName: row.lockedBy.fullName,
     }));
   }
 }

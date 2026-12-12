@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
-import { createClassInviteSchema, decideJoinRequestSchema, joinRequestBatchSchema } from '@lumikids/shared';
+import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { createClassInviteSchema, decideJoinRequestSchema, joinRequestBatchSchema, joinRequestPageQuerySchema } from '@lumikids/shared';
 import { CurrentUser, Permissions } from '../auth/decorators/auth.decorators.js';
 import type { Principal } from '../../common/security/principal.js';
 import { ClassInvitesService } from './class-invites.service.js';
@@ -38,8 +38,14 @@ export class TeacherClassInvitesController {
     return this.invites.revoke(teacher, classId, inviteId);
   }
   @Get('join-requests')
-  joinRequests(@CurrentUser() teacher: Principal, @Param('classId', ParseUUIDPipe) classId: string) {
-    return this.invites.joinRequests(teacher, classId);
+  @Header('Cache-Control', 'no-store')
+  joinRequests(
+    @CurrentUser() teacher: Principal,
+    @Param('classId', ParseUUIDPipe) classId: string,
+    @Query() value: unknown,
+  ) {
+    const { page } = parse(joinRequestPageQuerySchema, value, 'Số trang không hợp lệ.');
+    return this.invites.joinRequests(teacher, classId, page);
   }
   @Post('join-requests/approve-batch')
   @HttpCode(200)

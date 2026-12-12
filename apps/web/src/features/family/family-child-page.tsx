@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import type { FamilyChild } from "@lumikids/shared";
+import { SHARING_CONSENT_VERSION, type FamilyChild } from "@lumikids/shared";
 import { StaffPage } from "@/components/staff-shell";
 import { classroomError } from "../classrooms/api";
 import type { ClassroomApi } from "../classrooms/api";
@@ -16,6 +16,7 @@ import { useResource } from "../classrooms/use-resource";
 import { GameGenerationApi } from "../game-creation/api";
 import type { GameLibraryApi } from "../game-library/api";
 import { FamilyApi } from "./api";
+import { SharingConsent } from "./sharing-consent";
 import { ChildFormDialog } from "./child-form-dialog";
 import { GuardianAdaptiveTab } from "./guardian-adaptive-tab";
 import { GuardianFamilyGamesTab } from "./guardian-family-games-tab";
@@ -88,6 +89,7 @@ function ChildDetail({
   initialTab: string | null;
 }) {
   const family = useMemo(() => new FamilyApi(api), [api]);
+  const loginLock = useResource((signal) => family.childLoginLock(childId, signal), childId);
   const children = useResource((signal) => family.children(signal), "family-children");
   const child = children.data?.find((entry) => entry.childId === childId) ?? null;
   const atHome = Boolean(child && !child.currentClass);
@@ -96,6 +98,7 @@ function ChildDetail({
     GUARDIAN_TABS.find((item) => item.id === initialTab)?.id ?? (highlightAssignmentId ? "catalog" : "results"),
   );
   const [page, setPage] = useState(1);
+  const [acceptedEnrollment, setAcceptedEnrollment] = useState<string | null>(null);
   const [historyFilters, setHistoryFilters] = useState<PlayHistoryFilters>({});
   const historyFilterKey = playHistoryFilterKey(historyFilters);
   const activities = useResource(child ? (signal) => family.activities(childId, signal) : null, `activities:${childId}`);
@@ -136,6 +139,21 @@ function ChildDetail({
       </StaffPage>
     );
 
+  async function renewConsent(current: FamilyChild) {
+    const sharing = current.currentClass?.sharing;
+    if (busy || !sharing || acceptedEnrollment !== sharing.enrollmentId) return;
+    setBusy(true);
+    setActionError("");
+    try {
+      replaceChild(await family.renewConsent(current.childId, sharing.enrollmentId));
+      setAcceptedEnrollment(null);
+    } catch (failure) {
+      setActionError(classroomError(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function leave(current: FamilyChild) {
     if (busy || !current.currentClass) return;
     if (!window.confirm(`Cho ${current.fullName} rời lớp ${current.currentClass.className}?`)) return;
@@ -143,6 +161,7 @@ function ChildDetail({
     setActionError("");
     try {
       replaceChild(await family.leaveClass(current.childId));
+      activities.reload();
     } catch (failure) {
       setActionError(classroomError(failure));
     } finally {
@@ -290,7 +309,7 @@ function ChildDetail({
               </div>
             </dl>
             {atHome && (
-              <button type="button" className="asset-button-secondary mt-4 w-full" onClick={() => setDialog("code")}>
+              <button type="button" className="asset-button-secondary mt-4 w-full" disabled={!loginLock.data || loginLock.data.loginLocked} onClick={() => setDialog("code")}>
                 {child.loginCodeIssuedAt ? "Cấp mã mới" : "Cấp mã cho con"}
               </button>
             )}
@@ -306,6 +325,24 @@ function ChildDetail({
                     {formatDate(child.currentClass.since)}
                   </span>
                 </p>
+                {child.currentClass.sharing?.version === "consent-v1" && (
+                  <div className="space-y-3 border-t border-line pt-3">
+                    <p>Quyền chia sẻ hiện chỉ áp dụng cho lớp này. Để nhà trường có thể chuyển lớp cho con, bạn có thể xác nhận phạm vi mới dưới đây.</p>
+                    <SharingConsent
+                      accepted={acceptedEnrollment === child.currentClass.sharing.enrollmentId}
+                      onChange={(checked) => setAcceptedEnrollment(checked ? child.currentClass?.sharing?.enrollmentId ?? null : null)}
+                      disabled={busy}
+                    />
+                    <button type="button" className="asset-button-primary w-full"
+                      disabled={busy || acceptedEnrollment !== child.currentClass.sharing.enrollmentId}
+                      onClick={() => void renewConsent(child)}>
+                      Xác nhận chia sẻ trong trường
+                    </button>
+                  </div>
+                )}
+                {child.currentClass.sharing?.version === SHARING_CONSENT_VERSION && (
+                  <p role="status">Bạn đã đồng ý chia sẻ hồ sơ, lịch sử chơi ở trường và ở nhà cùng kết quả đánh giá với giáo viên phụ trách, kể cả khi con chuyển lớp trong trường.</p>
+                )}
                 {child.currentClass.viaGuardianConsent ? (
                   <button
                     type="button"
@@ -338,12 +375,7 @@ function ChildDetail({
           </Panel>
 
           <div className="md:col-span-2 grid gap-5 md:grid-cols-2">
-            <ChildLoginLockPanel
-              loadKey={`guardian-lock:${childId}`}
-              load={(signal) => family.childLoginLock(childId, signal)}
-              lock={(reason) => family.lockChildLogin(childId, reason)}
-              unlock={() => family.unlockChildLogin(childId)}
-            />
+            {loginLock.data && <ChildLoginLockPanel locked={loginLock.data.loginLocked} />}
             <SupportAccessPanel family={family} childId={childId} />
           </div>
         </div>

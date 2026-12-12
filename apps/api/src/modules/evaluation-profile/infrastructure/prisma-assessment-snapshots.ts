@@ -510,12 +510,13 @@ export class PrismaAssessmentSnapshots {
     scope: Scope,
     criterionCodes: readonly string[],
     asOf: Date,
+    since?: Date,
   ) {
     return tx.playSession.findMany({
       where: {
         childId: scope.childId,
         status: 'COMPLETED',
-        endedAt: { lte: asOf },
+        endedAt: { lte: asOf, gte: since },
         evaluation: { criterionCode: { in: [...criterionCodes] } },
       },
       select: evidenceSelect,
@@ -527,11 +528,12 @@ export class PrismaAssessmentSnapshots {
     tx: Prisma.TransactionClient,
     scope: Scope,
     asOf = new Date(),
+    since?: Date,
   ): Promise<CriterionEvaluationEvidence[]> {
     const bySkill: Readonly<Record<string, readonly string[]>> =
       rules.criteriaByAgeGroup[scope.ageGroup];
     const codes = rules.skillCodes.flatMap((code) => bySkill[code]);
-    return (await this.evidenceRows(tx, scope, codes, asOf)).flatMap(toEvidence);
+    return (await this.evidenceRows(tx, scope, codes, asOf, since)).flatMap(toEvidence);
   }
 
   /**
@@ -544,12 +546,17 @@ export class PrismaAssessmentSnapshots {
     contexts: readonly AssessmentContext[] = ALL_CONTEXTS,
     asOf = new Date(),
   ): Promise<SnapshotBatch> {
-    const bySkill: Readonly<Record<string, readonly string[]>> =
-      rules.criteriaByAgeGroup[scope.ageGroup];
+    return this.calculateProfile(scope, contexts, asOf, await this.evidence(tx, scope, asOf));
+  }
+
+  calculateProfile(
+    scope: Scope,
+    contexts: readonly AssessmentContext[],
+    asOf: Date,
+    evidence: CriterionEvaluationEvidence[],
+  ): SnapshotBatch {
+    const bySkill: Readonly<Record<string, readonly string[]>> = rules.criteriaByAgeGroup[scope.ageGroup];
     const codes = rules.skillCodes.flatMap((code) => bySkill[code]);
-    const evidence = (
-      await this.evidenceRows(tx, scope, codes, asOf)
-    ).flatMap(toEvidence);
     const target = { ...scope, computedAt: asOf };
     const criteria = codes.flatMap(
       (criterionCode) =>

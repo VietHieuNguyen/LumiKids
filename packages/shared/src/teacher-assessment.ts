@@ -118,6 +118,33 @@ export const updateTeacherAssessmentSchema = z
   })
   .strict();
 
+const draftWindowSchema = z.object({
+  periodStart: dateOnly,
+  periodEnd: dateOnly,
+  level: z.enum(["LEVEL_0", "LEVEL_1", "LEVEL_2", "LEVEL_3", "LEVEL_4"]),
+  score: z.number().nullable(),
+  sessions: z.array(z.object({
+    sessionId: z.string(),
+    criterionCode: z.string(),
+    completedAt: z.iso.datetime(),
+    context: z.enum(["HOME", "SCHOOL"]),
+    score: z.number().nullable(),
+    ruleVersion: z.string(),
+  })),
+});
+
+export const draftSnapshotSchema = z.object({
+  ageGroup: z.enum(["3-4", "4-5", "5-6"]),
+  scope: teacherAssessmentScopeSchema,
+  code: z.string().nullable(),
+  contexts: z.array(z.enum(["HOME", "SCHOOL"])),
+  scopeVersion: z.string(),
+  ruleVersion: z.string(),
+  current: draftWindowSchema,
+  previous: draftWindowSchema,
+});
+export type DraftSnapshot = z.infer<typeof draftSnapshotSchema>;
+
 export const teacherAssessmentSchema = z.object({
   assessmentId: z.uuid(),
   childId: z.uuid(),
@@ -134,6 +161,7 @@ export const teacherAssessmentSchema = z.object({
   publishedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
+  draftAgeGroup: draftSnapshotSchema.shape.ageGroup.optional(),
   revisionCount: z.number().int().min(0),
 });
 export const teacherAssessmentListSchema = z.array(teacherAssessmentSchema);
@@ -155,6 +183,7 @@ export const teacherAssessmentRevisionSchema = z.object({
 });
 
 export const teacherAssessmentDetailSchema = teacherAssessmentSchema.extend({
+  evidence: draftSnapshotSchema.optional(),
   revisions: z.array(teacherAssessmentRevisionSchema),
 });
 

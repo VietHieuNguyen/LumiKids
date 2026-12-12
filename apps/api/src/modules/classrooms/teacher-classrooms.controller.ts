@@ -14,7 +14,6 @@ import {
 } from '@nestjs/common';
 import {
   childBatchSchema,
-  childLoginLockRequestSchema,
   createClassGroupSchema,
   playHistoryQuerySchema,
   updateClassGroupSchema,
@@ -142,7 +141,7 @@ export class TeacherClassroomsController {
     return this.classrooms.issueLoginCode(teacher, classId, childId);
   }
 
-  /** FR-1.5: teacher views, locks, or unlocks a child's sign-in code in their active class. */
+  /** FR-1.5: teacher may view sign-in status in their active class. */
   @Get(':classId/children/:childId/login-lock')
   childLoginLock(
     @CurrentUser() teacher: Principal,
@@ -150,34 +149,5 @@ export class TeacherClassroomsController {
     @Param('childId', ParseUUIDPipe) childId: string,
   ) {
     return this.classrooms.teacherChildLoginLock(teacher, classId, childId);
-  }
-
-  @Post(':classId/children/:childId/login-lock')
-  @Permissions('READ_OWN_CLASSROOMS', 'RESET_CHILD_LOGIN_CODES')
-  lockChildLogin(
-    @CurrentUser() teacher: Principal,
-    @Param('classId', ParseUUIDPipe) classId: string,
-    @Param('childId', ParseUUIDPipe) childId: string,
-    @Body() value: unknown,
-  ) {
-    const parsed = childLoginLockRequestSchema.safeParse(value);
-    if (!parsed.success)
-      throw new BadRequestException('Nhập lý do khóa (3–500 ký tự).');
-    return this.classrooms.lockChildLoginAsTeacher(
-      teacher,
-      classId,
-      childId,
-      parsed.data.reason,
-    );
-  }
-
-  @Post(':classId/children/:childId/login-unlock')
-  @Permissions('READ_OWN_CLASSROOMS', 'RESET_CHILD_LOGIN_CODES')
-  unlockChildLogin(
-    @CurrentUser() teacher: Principal,
-    @Param('classId', ParseUUIDPipe) classId: string,
-    @Param('childId', ParseUUIDPipe) childId: string,
-  ) {
-    return this.classrooms.unlockChildLoginAsTeacher(teacher, classId, childId);
   }
 }

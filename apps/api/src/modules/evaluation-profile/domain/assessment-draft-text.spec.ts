@@ -25,7 +25,7 @@ describe('buildDraftContent', () => {
   it('always ends with the review disclaimer and never adds identifiers', () => {
     const text = buildDraftContent(base);
     expect(text.endsWith(`- ${DRAFT_DISCLAIMER}`)).toBe(true);
-    expect(text.split('\n')[0]).toBe('Bé đã tham gia các hoạt động trong kỳ này và đang tiến bộ dần.');
+    expect(text.split('\n')[0]).toBe('Bé đã tham gia các hoạt động trong kỳ này.');
     expect(text).not.toMatch(/Nguyễn|Thơ|Thư|dob|\d{4}-\d{2}-\d{2}T/);
   });
 

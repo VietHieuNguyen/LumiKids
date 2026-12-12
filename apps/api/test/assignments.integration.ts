@@ -3,6 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { ClassroomsRepository } from '../src/modules/classrooms/classrooms.repository.js';
 import { AssignmentsRepository } from '../src/modules/learning-content/assignments.repository.js';
+import { AssignmentsService } from '../src/modules/learning-content/assignments.service.js';
+import type { ClassroomsService } from '../src/modules/classrooms/classrooms.service.js';
+import type { Principal } from '../src/common/security/principal.js';
 import { recipientProgress } from '../src/modules/learning-content/assignment-progress.js';
 import { PrismaPlaySessionRepository } from '../src/modules/gameplay/infrastructure/prisma-play-session.repository.js';
 
@@ -146,11 +149,32 @@ describe.skipIf(!testUrl)(
         createdBy: ids.userId,
         opensAt: new Date('2026-11-10T00:00:00.000Z'),
         dueAt,
-        targetType: 'CLASS',
+        targetType: childIds.length === ids.childIds.length ? 'CLASS' : 'CHILDREN',
         targetLabel: 'Cả lớp',
         versionIds: [ids.versionId],
         childIds,
       });
+
+    it('serializes retries, checks the reviewed roster and keeps a stable lesson revision', async () => {
+      const plan = await prisma.lessonPlan.create({ data: {
+        title: 'Hoạt động', status: 'COMPLETE', createdBy: ids.userId, updatedBy: ids.userId,
+        blocks: { create: [{ position: 0, title: 'Bước đầu', versionId: ids.versionId }] },
+      } });
+      cleanups.push(() => prisma.lessonPlan.delete({ where: { lessonPlanId: plan.lessonPlanId } }));
+      const input = {
+        classId: ids.classId, title: 'Bài', note: '', createdBy: ids.userId,
+        opensAt: new Date(), dueAt: null, targetType: 'CLASS' as const, targetLabel: 'Cả lớp',
+        versionIds: [ids.versionId], childIds: ids.childIds, requestKey: randomUUID(), requestHash: 'a'.repeat(64),
+        lesson: { lessonPlanId: plan.lessonPlanId, revision: plan.revision },
+      };
+      const [first, second] = await Promise.all([assignments.create(input), assignments.create(input)]);
+      expect(second).toBe(first);
+      await prisma.lessonPlan.update({ where: { lessonPlanId: plan.lessonPlanId }, data: { revision: 2, title: 'Mới' } });
+      expect((await assignments.find(ids.classId, first))?.lessonSnapshot).toMatchObject({ title: 'Hoạt động', revision: 1 });
+      await expect(assignments.create({ ...input, requestKey: randomUUID() })).rejects.toMatchObject({ publicCode: 'ASSIGNMENT_REVIEW_CHANGED' });
+      await expect(assignments.create({ ...input, requestKey: randomUUID(), lesson: undefined, childIds: ids.childIds.slice(1) }))
+        .rejects.toMatchObject({ publicCode: 'ASSIGNMENT_REVIEW_CHANGED' });
+    });
 
     it('creates items and one recipient per child; the database rejects a deadline before opening', async () => {
       const assignmentId = await create(new Date('2026-11-15T00:00:00.000Z'));
@@ -162,6 +186,45 @@ describe.skipIf(!testUrl)(
       await expect(
         create(new Date('2026-11-01T00:00:00.000Z')),
       ).rejects.toBeDefined();
+    });
+
+    it('excludes former recipients from teacher progress and replay requests while retaining the assignment', async () => {
+      const [an, binh] = ids.childIds;
+      const assignmentId = await create(null);
+      const recipient = await assignments.findRecipient(an, assignmentId);
+      if (!recipient) throw new Error('recipient missing');
+      const replay = await prisma.replayRequest.create({
+        data: { recipientId: recipient.recipientId },
+      });
+      const teacher = { userId: ids.userId } as Principal;
+      const service = new AssignmentsService(assignments, {
+        requireTeacherOf: async () => {},
+        requireTeacherOfActive: async () => {},
+        childNames: async (children: string[]) =>
+          new Map(children.map((id) => [id, id === an ? 'An' : 'Bình'])),
+        currentChildren: () => classrooms.currentChildren(ids.classId),
+      } as unknown as ClassroomsService);
+      const leave = (childId: string) => prisma.classroomEnrollment.updateMany({
+        where: { classId: ids.classId, childId },
+        data: { endedAt: new Date('2026-11-11T00:00:00Z') },
+      });
+      expect(await service.list(teacher, ids.classId)).toMatchObject([
+        { recipientCount: 2, pendingReplayCount: 1 },
+      ]);
+      await leave(an);
+      const detail = await service.detail(teacher, ids.classId, assignmentId);
+      expect(detail.recipients.map((row) => row.childId)).toEqual([binh]);
+      expect(await service.list(teacher, ids.classId)).toMatchObject([
+        { recipientCount: 1, pendingReplayCount: 0 },
+      ]);
+      await expect(
+        service.decideReplay(teacher, ids.classId, assignmentId, replay.requestId, { approve: false }),
+      ).rejects.toMatchObject({ status: 404 });
+      await leave(binh);
+      expect(await service.detail(teacher, ids.classId, assignmentId)).toMatchObject({
+        recipients: [], recipientCount: 0, pendingReplayCount: 0, completedCount: 0,
+      });
+      expect(await assignments.findRecipient(an, assignmentId)).toBeTruthy();
     });
 
     it('links completion to the selected assignment and rejects a child outside its recipients', async () => {

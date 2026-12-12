@@ -1,5 +1,7 @@
+import { ApiProblem } from '../../common/http/api-problem.js';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { teacherPlayEnrollment } from '../classrooms/teacher-play-access.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { AssignmentTargetType } from '../../generated/prisma/enums.js';
 
@@ -52,6 +54,22 @@ const assignmentInclude = {
   },
 } as const satisfies Prisma.ActivityAssignmentInclude;
 
+export type AssignmentViewer = 'teacher' | 'admin';
+
+// Recipient snapshots outlive enrollment. Check today's access before loading
+// a teacher's progress, adaptive allocations or replay requests (BR-15/16).
+function visibleRecipient(classId: string): Prisma.ActivityRecipientWhereInput {
+  return { child: { enrollments: { some: teacherPlayEnrollment(classId) } } };
+}
+
+function classAssignmentInclude(classId: string, viewer: AssignmentViewer) {
+  if (viewer === 'admin') return assignmentInclude;
+  return {
+    ...assignmentInclude,
+    recipients: { ...assignmentInclude.recipients, where: visibleRecipient(classId) },
+  };
+}
+
 export type AssignmentVersion = Prisma.ActivityVersionGetPayload<{
   select: typeof versionSelect;
 }>;
@@ -97,11 +115,24 @@ export class AssignmentsRepository {
   childDobs(childIds: readonly string[]) {
     return this.prisma.child.findMany({
       where: { childId: { in: [...childIds] } },
-      select: { childId: true, fullName: true, dob: true },
+      select: { childId: true, fullName: true, dob: true, status: true },
     });
   }
 
+  async previousRequest(createdBy: string, requestKey: string, requestHash: string) {
+    const row = await this.prisma.activityAssignment.findUnique({
+      where: { createdBy_requestKey: { createdBy, requestKey } },
+      select: { assignmentId: true, requestHash: true },
+    });
+    if (row && row.requestHash !== requestHash) throw new ApiProblem('ASSIGNMENT_REVIEW_CHANGED');
+    return row?.assignmentId;
+  }
+
   async create(data: {
+    requestKey?: string;
+    requestHash?: string;
+    lesson?: { lessonPlanId: string; revision: number };
+    groupId?: string;
     source?: 'TEACHER' | 'GUARDIAN';
     classId: string | null;
     title: string;
@@ -116,11 +147,48 @@ export class AssignmentsRepository {
     /** ADAPTIVE: the chosen activities and the version given to each child. */
     adaptive?: { activityIds: readonly string[]; allocations: readonly AllocationToStore[] };
   }): Promise<string> {
-    const { versionIds, childIds, adaptive, ...fields } = data;
+    const { versionIds, childIds, adaptive, lesson, groupId, ...fields } = data;
     return this.prisma.$transaction(async (tx) => {
+      if (fields.requestKey) {
+        // Serialize retries even when the first transaction has not committed yet.
+        await tx.$queryRaw`SELECT 1 AS "locked" FROM pg_advisory_xact_lock(hashtextextended(${fields.createdBy + fields.requestKey}, 0))`;
+        const prior = await tx.activityAssignment.findUnique({
+          where: { createdBy_requestKey: { createdBy: fields.createdBy, requestKey: fields.requestKey } },
+        });
+        if (prior) {
+          if (prior.requestHash !== fields.requestHash) throw new ApiProblem('ASSIGNMENT_REVIEW_CHANGED');
+          return prior.assignmentId;
+        }
+      }
+      if (fields.classId) {
+        const count = await tx.child.count({ where: {
+          status: 'ACTIVE',
+          enrollments: { some: { classId: fields.classId, endedAt: null } },
+          ...(fields.targetType === 'CHILDREN' ? { childId: { in: [...childIds] } } : {}),
+          ...(groupId ? { groupMemberships: { some: { groupId } } } : {}),
+        } });
+        if (count !== childIds.length) throw new ApiProblem('ASSIGNMENT_REVIEW_CHANGED');
+      }
+      const eligible = await tx.child.count({ where: {
+        childId: { in: [...childIds] }, status: 'ACTIVE',
+        ...(fields.classId ? { enrollments: { some: { classId: fields.classId, endedAt: null } } } : {}),
+        ...(groupId ? { groupMemberships: { some: { groupId } } } : {}),
+      } });
+      if (eligible !== childIds.length) throw new ApiProblem('ASSIGNMENT_REVIEW_CHANGED');
+      const plan = lesson ? await tx.lessonPlan.findFirst({
+        where: { ...lesson, createdBy: fields.createdBy, status: 'COMPLETE' },
+        select: {
+          lessonPlanId: true, revision: true, title: true, objectives: true, durationMinutes: true,
+          blocks: { orderBy: { position: 'asc' }, select: {
+            position: true, title: true, instruction: true, durationMinutes: true, versionId: true,
+          } },
+        },
+      }) : null;
+      if (lesson && !plan) throw new ApiProblem('ASSIGNMENT_REVIEW_CHANGED');
       const row = await tx.activityAssignment.create({
         data: {
           ...fields,
+          lessonSnapshot: plan ?? undefined,
           allocation: adaptive ? 'ADAPTIVE' : 'FIXED',
           items: {
             create: versionIds.map((versionId, position) => ({
@@ -153,10 +221,10 @@ export class AssignmentsRepository {
     });
   }
 
-  listForClass(classId: string) {
+  listForClass(classId: string, viewer: AssignmentViewer = 'teacher') {
     return this.prisma.activityAssignment.findMany({
       where: { classId },
-      include: assignmentInclude,
+      include: classAssignmentInclude(classId, viewer),
       orderBy: [{ opensAt: 'desc' }, { assignmentId: 'asc' }],
       take: 100,
     });
@@ -190,10 +258,10 @@ export class AssignmentsRepository {
       select: { assignmentId: true, status: true },
     });
   }
-  find(classId: string, assignmentId: string) {
+  find(classId: string, assignmentId: string, viewer: AssignmentViewer = 'teacher') {
     return this.prisma.activityAssignment.findFirst({
       where: { classId, assignmentId },
-      include: assignmentInclude,
+      include: classAssignmentInclude(classId, viewer),
     });
   }
   async update(
@@ -364,9 +432,9 @@ export class AssignmentsRepository {
       throw error;
     }
   }
-  findRequest(assignmentId: string, requestId: string) {
+  findRequest(classId: string, assignmentId: string, requestId: string) {
     return this.prisma.replayRequest.findFirst({
-      where: { requestId, recipient: { assignmentId } },
+      where: { requestId, recipient: { assignmentId, ...visibleRecipient(classId) } },
       select: { requestId: true, status: true, recipientId: true },
     });
   }

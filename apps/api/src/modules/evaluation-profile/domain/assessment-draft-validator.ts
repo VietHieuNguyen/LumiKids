@@ -34,6 +34,13 @@ export function checkAiDraftFields(fields: unknown, evidence: DraftEvidence): Ai
     }
   }
   if (typeof opener === 'string' && typeof hint === 'string') {
+    const statement = opener.normalize('NFC').toLocaleLowerCase('vi');
+    if (/cùng (các )?bạn|bạn bè|giúp đỡ|hợp tác|giao tiếp|chia sẻ|hào hứng|vui vẻ|tự tin|thích thú|ngoan ngoãn|tập trung|ở lớp|tại lớp|tại nhà|ở nhà|cô giáo|cha mẹ|phụ huynh/.test(statement)) {
+      reasons.push('Không suy đoán hành vi, cảm xúc hoặc bối cảnh từ điểm trò chơi.');
+    }
+    if (/tiến bộ|cải thiện|thụt lùi|so với|ổn định|tăng lên|giảm đi/.test(statement)) {
+      reasons.push('Xu hướng chỉ được viết từ kết quả so sánh của hệ thống.');
+    }
     const praise = findStrongPraise(`${opener} ${hint}`, evidence.level);
     if (praise.length > 0) {
       reasons.push(`Lời khen mạnh (${praise.join(', ')}) không phù hợp với mức ${evidence.level}.`);

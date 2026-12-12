@@ -18,7 +18,7 @@ export function useResource<T>(load: ((signal: AbortSignal) => Promise<T>) | nul
         if (!abort.signal.aborted) setState({ key: requestKey, data, error: "" });
       })
       .catch((failure: unknown) => {
-        if (!abort.signal.aborted) setState((current) => ({ key: requestKey, data: current.data, error: classroomError(failure) }));
+        if (!abort.signal.aborted) setState({ key: requestKey, data: null, error: classroomError(failure) });
       });
     return () => abort.abort();
     // `load` is rebuilt every render; `requestKey` is what decides a reload.

@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
+  ageInMonths,
+  vietnamDate,
   gameContentSchema,
   getGameContentAssetIds,
   versionLabel,
@@ -17,8 +19,10 @@ import type {
 } from '@lumikids/shared';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
+import { teacherAssessmentConsent, teacherPlayEnrollment } from '../../classrooms/teacher-play-access.js';
 import {
   evidenceWindowExpired,
+  evidenceWindowStart,
   EXPIRED_EVIDENCE,
   localDay,
   type EvidenceBreakdown,
@@ -55,13 +59,8 @@ function visibleChild(
         childId,
         enrollments: {
           some: {
-            classId: viewer.classId,
-            endedAt: null,
+            ...teacherPlayEnrollment(viewer.classId, true),
             classroom: { teachers: { some: { userId: viewer.userId } } },
-            OR: [
-              { consent: assessmentConsent },
-              { consent: null, child: { origin: 'SCHOOL' } },
-            ],
           },
         },
       };
@@ -321,6 +320,50 @@ export class PrismaAssessmentProfileReader {
     private readonly snapshots: PrismaAssessmentSnapshots,
   ) {}
 
+  /** Both periods use one authorized, consistent set of scored plays and the same rule set. */
+  async readDraftWindows(
+    viewer: Extract<AssessmentProfileViewer, { kind: 'teacher' }>,
+    childId: string,
+    requestedGroup?: AssessmentAgeGroup,
+    now = new Date(),
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const child = await tx.child.findFirst({
+        where: visibleChild(childId, viewer),
+        select: { dob: true, status: true },
+      });
+      if (!child) throw new NotFoundException();
+      if (child.status !== 'ACTIVE') throw new NotFoundException();
+      const years = Math.floor(ageInMonths(child.dob, vietnamDate(now)) / 12);
+      const ageGroup = requestedGroup ?? `${years}-${years + 1}`;
+      if (!isAssessmentAgeGroup(ageGroup)) return null;
+      const contexts: AssessmentContext[] = await this.homeHidden(tx, viewer, childId)
+        ? ['SCHOOL'] : ['SCHOOL', 'HOME'];
+      const scope = { childId, ageGroup };
+      const day = 86_400_000;
+      const duration = rules.evidence.windowDays * day;
+      const start = evidenceWindowStart(now);
+      const rows = await this.snapshots.evidence(tx, scope, now, new Date(start - duration));
+      const window = (from: number, until: Date) => {
+        const plays = rows.filter((row) => row.completedAt && +row.completedAt >= from && row.completedAt <= until);
+        const batch = this.snapshots.calculateProfile(scope, contexts, until, plays);
+        const used = new Set(batch.criteria.flatMap((row) => row.sessionIds));
+        const sessions = plays.flatMap((row) =>
+          used.has(row.sessionId) && row.completedAt && row.context ? [{
+            sessionId: row.sessionId, criterionCode: row.criterionCode,
+            completedAt: row.completedAt.toISOString(), context: row.context,
+            score: row.score, ruleVersion: row.ruleVersion,
+          }] : [],
+        ).sort((a, b) => a.completedAt.localeCompare(b.completedAt));
+        return {
+          ...batch.profile, ageGroup, skills: batch.skills, criteria: batch.criteria,
+          sessions, periodStart: localDay(from), periodEnd: localDay(until),
+        };
+      };
+      return { contexts, current: window(start, now), previous: window(start - duration, new Date(start - 1)) };
+    }, { isolationLevel: 'RepeatableRead' });
+  }
+
   async read(
     viewer: AssessmentProfileViewer,
     childId: string,
@@ -480,7 +523,9 @@ export class PrismaAssessmentProfileReader {
         enrollments: {
           some: {
             endedAt: null,
-            consent: assessmentConsent,
+            consent: viewer.kind === 'teacher'
+              ? teacherAssessmentConsent
+              : assessmentConsent,
             ...(viewer.kind === 'teacher' ? { classId: viewer.classId } : {}),
           },
         },
@@ -488,6 +533,7 @@ export class PrismaAssessmentProfileReader {
       select: { childId: true },
     });
     if (consented) return false;
+    if (viewer.kind === 'teacher') return true;
     const homeSessions = await tx.playSession.count({
       where: { childId, context: 'HOME', evaluation: { isNot: null } },
     });

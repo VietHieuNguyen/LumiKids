@@ -1,3 +1,5 @@
+import { DRAFT_WRITER } from '../src/modules/evaluation-profile/domain/assessment-draft-writer.js';
+import { PrismaAssessmentProfileReader } from '../src/modules/evaluation-profile/infrastructure/prisma-assessment-profile-reader.js';
 import { catalogActivity } from '@lumikids/shared';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Logger, UnauthorizedException } from '@nestjs/common';
@@ -18,6 +20,8 @@ import type {
   Principal,
 } from '../src/common/security/principal.js';
 import { ChildAuthService } from '../src/modules/auth/child-auth.service.js';
+import { ClassroomsRepository } from '../src/modules/classrooms/classrooms.repository.js';
+import { FamilyRepository } from '../src/modules/family/family.repository.js';
 import { childPrincipalPermissions } from '../src/modules/auth/child-permissions.js';
 import { PrismaAssessmentSnapshots } from '../src/modules/evaluation-profile/infrastructure/prisma-assessment-snapshots.js';
 import { UsersService } from '../src/modules/users/users.service.js';
@@ -100,6 +104,8 @@ describe.skipIf(!testUrl)(
       vi.stubEnv('AUTH_COOKIE_SECURE', 'false');
 
       const module = await Test.createTestingModule({ imports: [AppModule] })
+        .overrideProvider(DRAFT_WRITER)
+        .useValue({ write: async () => ({ opener: 'Bé tham gia hoạt động.', hint: 'Cho bé chơi thêm.' }) })
         .overrideProvider(PrismaService)
         .useValue(prisma)
         .overrideProvider(UsersService)
@@ -156,8 +162,9 @@ describe.skipIf(!testUrl)(
         roles: ['ROLE_GUARDIAN'],
         permissions: ['MANAGE_FAMILY'],
       });
-      adults.set(adminFixture.userId, {
+      adults.set(ids.adminId, {
         ...adminFixture,
+        userId: ids.adminId,
         permissions: ['MANAGE_CLASSROOMS'],
       });
     });
@@ -171,6 +178,7 @@ describe.skipIf(!testUrl)(
       ids = undefined;
       await prisma.$transaction(async (tx) => {
         const { childId } = fixture;
+        await tx.teacherAssessment.deleteMany({ where: { childId } });
         await tx.adaptiveState.deleteMany({ where: { childId } });
         await tx.childDevelopmentProfile.deleteMany({ where: { childId } });
         await tx.skillState.deleteMany({ where: { childId } });
@@ -207,6 +215,7 @@ describe.skipIf(!testUrl)(
             userId: {
               in: [
                 fixture.teacherId,
+                fixture.adminId,
                 fixture.otherTeacherId,
                 fixture.guardianId,
                 fixture.unrelatedGuardianId,
@@ -240,9 +249,16 @@ describe.skipIf(!testUrl)(
             select: { userId: true },
           });
         const { userId: teacherId } = await user();
+        const { userId: adminId } = await user();
         const { userId: otherTeacherId } = await user();
         const { userId: guardianId } = await user(true);
         const { userId: unrelatedGuardianId } = await user(true);
+        const sessions = await tx.authSession.createManyAndReturn({
+          data: [teacherId, otherTeacherId, adminId, guardianId, unrelatedGuardianId].map((userId) => ({
+            userId,
+            expiresAt: new Date('2027-06-01'),
+          })),
+        });
         const { schoolYearId } = await tx.schoolYear.create({
           data: {
             name: `Profile ${randomUUID()}`,
@@ -293,8 +309,8 @@ describe.skipIf(!testUrl)(
             guardianId,
             inviteId,
             status: 'APPROVED',
-            consentVersion: 'consent-v1',
-            consentScope: ['ASSESSMENT'],
+            consentVersion: 'consent-v2',
+            consentScope: ['ASSESSMENT', 'PLAY_RESULTS'],
             consentedAt: yesterday,
             decidedBy: teacherId,
             decidedAt: yesterday,
@@ -307,8 +323,8 @@ describe.skipIf(!testUrl)(
             guardianId,
             requestId,
             enrollmentId,
-            version: 'consent-v1',
-            scope: ['ASSESSMENT'],
+            version: 'consent-v2',
+            scope: ['ASSESSMENT', 'PLAY_RESULTS'],
             grantedAt: yesterday,
           },
         });
@@ -358,6 +374,8 @@ describe.skipIf(!testUrl)(
         return {
           childId,
           teacherId,
+          adminId,
+          sessionIds: new Map(sessions.map((session) => [session.userId, session.sessionId])),
           otherTeacherId,
           guardianId,
           unrelatedGuardianId,
@@ -375,7 +393,7 @@ describe.skipIf(!testUrl)(
 
     const token = (subject: string, isChild = false) =>
       app.get(JwtService).signAsync(
-        { tokenUse: isChild ? 'child_access' : 'access' },
+        isChild ? { tokenUse: 'child_access' } : { tokenUse: 'access', sid: ids!.sessionIds.get(subject) },
         {
           secret,
           subject,
@@ -414,6 +432,75 @@ describe.skipIf(!testUrl)(
         .send({ events: batch })
         .expect(200);
     }
+
+    it('moves access to earlier school and home plays with the child and ends it on withdrawal', async () => {
+      const { classId, childId, teacherId, otherClassId, otherTeacherId, guardianId } = ids!;
+      await submit(await start());
+      await submit(await start(0, true));
+      const classrooms = new ClassroomsRepository(prisma);
+      const enrollment = await classrooms.findCurrentEnrollment(childId);
+      if (!enrollment) throw new Error('Missing enrollment');
+      vi.setSystemTime(new Date(+anchor + 60_000));
+      await classrooms.transfer(enrollment, childId, otherClassId, new Date());
+      const read = async (room: string, userId: string, path: string, status: number) =>
+        request(app.getHttpServer())
+          .get(`/api/v1/teacher/classrooms/${room}/children/${childId}${path}`)
+          .auth(await token(userId), { type: 'bearer' })
+          .expect(status);
+      const paths = ['', '/play-sessions', '/assessment-profile', '/assessment-profile/trend'];
+      for (const path of paths) await read(classId, teacherId, path, 404);
+      const history = await read(otherClassId, otherTeacherId, '/play-sessions', 200);
+      expect(history.body.data.items.map((item: { context: string }) => item.context).sort()).toEqual(['HOME', 'SCHOOL']);
+      for (const path of ['/assessment-profile', '/assessment-profile/trend']) {
+        const response = await read(otherClassId, otherTeacherId, path, 200);
+        expect(response.body.data.contexts).toEqual(['SCHOOL', 'HOME']);
+      }
+      await new FamilyRepository(prisma).leaveClass(guardianId, childId, new Date());
+      for (const path of paths) await read(otherClassId, otherTeacherId, path, 404);
+      await request(app.getHttpServer())
+        .get(`/api/v1/family/children/${childId}/assessment-profile`)
+        .auth(await token(guardianId), { type: 'bearer' })
+        .expect(200);
+    });
+
+    it('uses separate Vietnam calendar windows and protects the saved evidence on withdrawal', async () => {
+      const { classId, childId, teacherId, consentId } = ids!;
+      const viewer = { kind: 'teacher' as const, userId: teacherId, classId };
+      const reader = app.get(PrismaAssessmentProfileReader);
+      const midnight = Date.parse('2026-10-31T00:00:00+07:00');
+      const idsByTime: string[] = [];
+      for (const at of [midnight - 1, midnight, +yesterday, +anchor]) {
+        const id = await start(idsByTime.length % 2);
+        idsByTime.push(id);
+        await submit(id);
+        // Keep the fixture assignment active at start, then place each scored play on the boundary.
+        await prisma.playSession.update({
+          where: { sessionId: id }, data: { startedAt: new Date(at - 1000), endedAt: new Date(at) },
+        });
+      }
+      const windows = await reader.readDraftWindows(viewer, childId);
+      expect(windows?.current.sessions.map((row) => row.sessionId)).toEqual(idsByTime.slice(1));
+      expect(windows?.previous.sessions.map((row) => row.sessionId)).toEqual(idsByTime.slice(0, 1));
+      expect((await reader.readDraftWindows(viewer, childId, '4-5'))?.current.sessions).toEqual([]);
+      const base = `/api/v1/teacher/classrooms/${classId}/children/${childId}`;
+      const auth = await token(teacherId);
+      const result = await request(app.getHttpServer()).post(`${base}/assessment-drafts`)
+        .auth(auth, { type: 'bearer' }).send({ mode: 'CRITERIA' }).expect(201);
+      expect(result.body.data.created).toHaveLength(1);
+      const id = result.body.data.created[0].assessmentId;
+      const detail = async () => (await request(app.getHttpServer()).get(`${base}/assessments/${id}`)
+        .auth(auth, { type: 'bearer' }).expect(200)).body.data;
+      const note = await detail();
+      expect(note.evidence).toMatchObject({
+        ageGroup: '5-6', code: '51', scope: 'CRITERION',
+        current: { level: 'LEVEL_4', periodStart: '2026-10-31', score: 100 },
+        previous: { level: 'LEVEL_0', periodEnd: '2026-10-30', score: null },
+      });
+      expect(note.evidence.current.sessions).toHaveLength(3);
+      expect(note.content).not.toContain('ổn định so với kỳ trước');
+      await prisma.sharingConsent.update({ where: { consentId }, data: { revokedAt: anchor } });
+      expect((await detail()).evidence).toBeUndefined();
+    });
 
     it('projects actual scored gameplay through the guarded API and renders the profile', async () => {
       const {
@@ -580,7 +667,7 @@ describe.skipIf(!testUrl)(
       expect(guardianResponse.body.data.profiles).toHaveLength(1);
       const admin = await request(app.getHttpServer())
         .get(`/api/v1/admin/children/${childId}/assessment-profile`)
-        .auth(await token(adminFixture.userId), { type: 'bearer' })
+        .auth(await token(ids!.adminId), { type: 'bearer' })
         .expect(200);
       expect(admin.body.data.contexts).toEqual(['SCHOOL', 'HOME']);
 

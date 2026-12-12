@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { assessmentCriterionLabels, assessmentSkillLabels } from '@lumikids/shared';
-import type { AssessmentDraftMode, AssessmentSkillCode, TeacherAssessment } from '@lumikids/shared';
+import type { AssessmentDraftMode, AssessmentSkillCode, DraftSnapshot, TeacherAssessment } from '@lumikids/shared';
 import type { Principal } from '../../../common/security/principal.js';
 import { TeacherAssessmentsService } from '../../classrooms/teacher-assessments.service.js';
 import {
@@ -16,11 +16,11 @@ import {
   type OverallSkillBrief,
   type SkillDraftInput,
 } from '../domain/assessment-draft-text.js';
+import { localDay } from '../domain/assessment-profile.js';
 import { checkAiDraftFields } from '../domain/assessment-draft-validator.js';
 import { DRAFT_WRITER, type DraftWriter } from '../domain/assessment-draft-writer.js';
 import {
   assessmentProfileRules,
-  levelForScore,
   type AssessmentAgeGroup,
 } from '../domain/assessment-profile-rules.js';
 import { PrismaAssessmentProfileReader } from '../infrastructure/prisma-assessment-profile-reader.js';
@@ -41,7 +41,6 @@ export interface AssessmentDraftsResult {
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A note for the same target whose period overlaps by this many days or more is treated as already written. */
 const NEAR_DUPLICATE_DAYS = 20;
-const EVIDENCE_WINDOW_DAYS = 30;
 /** At most two writer calls per request (CLAUDE.md); then the teacher writes by hand or the template is used. */
 const MAX_WRITER_ATTEMPTS = 2;
 /** Targets composed in parallel; keeps a multi-draft request near two rounds of model calls. */
@@ -70,14 +69,38 @@ function overlapDays(aStart: string, aEnd: string, bStart: string, bEnd: string)
   return end < start ? 0 : Math.round((end - start) / DAY_MS) + 1;
 }
 
-function localToday(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-}
+type DraftWindows = NonNullable<Awaited<ReturnType<PrismaAssessmentProfileReader['readDraftWindows']>>>;
 
-function shiftDate(day: string, days: number): string {
-  return new Date(Date.parse(`${day}T00:00:00.000Z`) + days * DAY_MS)
-    .toISOString()
-    .slice(0, 10);
+function snapshotFor(
+  windows: DraftWindows,
+  scope: DraftSnapshot['scope'],
+  code: string | null,
+): DraftSnapshot {
+  const { current, previous, contexts } = windows;
+  const { ageGroup } = current;
+  const rules = assessmentProfileRules;
+  const bySkill: Readonly<Record<string, readonly string[]>> = rules.criteriaByAgeGroup[ageGroup];
+  const codes = scope === 'SKILL' && code ? bySkill[code] : [];
+  const period = (window: DraftWindows['current']) => {
+    const criterion = window.criteria.find((row) => row.criterionCode === code);
+    const skill = window.skills.find((row) => row.skillCode === code);
+    const state = scope === 'OVERALL' ? window : scope === 'SKILL' ? skill : criterion;
+    const level = state?.level ?? 'LEVEL_0';
+    const score = scope === 'OVERALL' ? window.scoreCDP : scope === 'SKILL' ? skill?.scoreSS : criterion?.scoreCS;
+    return {
+      periodStart: window.periodStart, periodEnd: window.periodEnd,
+      level, score: level === 'LEVEL_0' ? null : score ?? null,
+      sessions: window.sessions.filter((row) =>
+        scope === 'OVERALL' || (scope === 'SKILL' ? codes.includes(row.criterionCode) : row.criterionCode === code),
+      ),
+    };
+  };
+  return {
+    scope, code, ageGroup, contexts, scopeVersion: rules.scopeVersion,
+    ruleVersion: scope === 'OVERALL' ? rules.ruleVersions.childDevelopmentProfile
+      : scope === 'SKILL' ? rules.ruleVersions.skillState : rules.ruleVersions.criterionState,
+    current: period(current), previous: period(previous),
+  };
 }
 
 /**
@@ -136,28 +159,24 @@ export class AssessmentDraftsService {
     mode: AssessmentDraftMode = 'CRITERIA',
   ): Promise<AssessmentDraftsResult> {
     const viewer = { kind: 'teacher' as const, userId: teacher.userId, classId };
-    const response = await this.profiles.read(viewer, childId, ageGroup);
-    const existing = await this.notes.list(teacher, classId, childId);
-    // One shared period for the whole batch: the 30 days up to today (Vietnam time, system.md 6.3.2).
-    const today = localToday();
-    const periodEnd = today;
-    const periodStart = shiftDate(today, -(EVIDENCE_WINDOW_DAYS - 1));
-    // The window that ends a month earlier: the comparison point for the trend bullet.
-    const prior = await this.profiles.read(
-      viewer,
-      childId,
-      ageGroup,
-      new Date(Date.parse(`${today}T00:00:00.000Z`) - 30 * DAY_MS),
-    );
+    const windows = await this.profiles.readDraftWindows(viewer, childId, ageGroup);
+    if (!windows || !windows.current.criteria.some((row) => row.evidenceSessionCount > 0)) {
+      return { created: [], skipped: [{
+        scope: 'OVERALL', criterionCode: '', label: 'Tổng quan',
+        reason: 'Chưa có phiên chơi hợp lệ trong kỳ cho nhóm tuổi này.',
+      }] };
+    }
+    const { current: profile, previous } = windows;
+    const { periodStart, periodEnd } = profile;
+    const existing = (await this.notes.list(teacher, classId, childId))
+      .filter((note) => note.classId === classId && (!note.draftAgeGroup || note.draftAgeGroup === profile.ageGroup));
 
     if (mode === 'SUMMARY') {
       return this.createSummaryDrafts({
         teacher,
         classId,
         childId,
-        ageGroup,
-        profiles: response.profiles,
-        priorProfiles: prior?.profiles ?? [],
+        windows,
         existing,
         periodStart,
         periodEnd,
@@ -167,54 +186,53 @@ export class AssessmentDraftsService {
     const skipped: DraftSkip[] = [];
     const pending: { code: string; periodStart: string; periodEnd: string; ageGroup: string; evidence: DraftEvidence }[] = [];
 
-    for (const profile of response.profiles) {
-      for (const criterion of profile.criteria) {
-        const code = criterion.criterionCode;
-        if (!criterion.windowEnd) {
-          skipped.push({ scope: 'CRITERION', criterionCode: code, label: `CS ${code}`, reason: 'Chưa có kỳ bằng chứng.' });
-          continue;
-        }
-        if (criterion.level === 'LEVEL_0' || criterion.evidenceSessionCount === 0) {
-          skipped.push({ scope: 'CRITERION', criterionCode: code, label: `CS ${code}`, reason: 'Chưa đủ bằng chứng.' });
-          continue;
-        }
-        const duplicate = existing.some(
-          (note) =>
-            (note.scope ?? 'CRITERION') === 'CRITERION' &&
-            note.criterionCode === code &&
-            overlapDays(note.periodStart, note.periodEnd, periodStart, periodEnd) >= NEAR_DUPLICATE_DAYS,
-        );
-        if (duplicate) {
-          skipped.push({
-            scope: 'CRITERION',
-            criterionCode: code,
-            label: `CS ${code}`,
-            reason: 'Đã có nhận xét gần đúng cho kỳ này.',
-          });
-          continue;
-        }
-        pending.push({
-          code,
+    for (const criterion of profile.criteria) {
+      const code = criterion.criterionCode;
+      if (!criterion.windowEnd) {
+        skipped.push({ scope: 'CRITERION', criterionCode: code, label: `CS ${code}`, reason: 'Chưa có kỳ bằng chứng.' });
+        continue;
+      }
+      if (criterion.level === 'LEVEL_0' || criterion.evidenceSessionCount === 0) {
+        skipped.push({ scope: 'CRITERION', criterionCode: code, label: `CS ${code}`, reason: 'Chưa đủ bằng chứng.' });
+        continue;
+      }
+      const duplicate = existing.some(
+        (note) =>
+          (note.scope ?? 'CRITERION') === 'CRITERION' &&
+          note.criterionCode === code &&
+          overlapDays(note.periodStart, note.periodEnd, periodStart, periodEnd) >= NEAR_DUPLICATE_DAYS,
+      );
+      if (duplicate) {
+        skipped.push({
+          scope: 'CRITERION',
+          criterionCode: code,
+          label: `CS ${code}`,
+          reason: 'Đã có nhận xét gần đúng cho kỳ này.',
+        });
+        continue;
+      }
+      pending.push({
+        code,
+        periodStart,
+        periodEnd,
+        ageGroup: profile.ageGroup,
+        evidence: {
+          criterionLabel: assessmentCriterionLabels[code] ?? `Chỉ số ${code}`,
+          level: criterion.level,
+          scoreCS: criterion.scoreCS,
+          evidenceSessionCount: criterion.evidenceSessionCount,
+          evidenceDayCount: criterion.evidenceDayCount,
+          evidenceTaskCount: criterion.evidenceTaskCount,
           periodStart,
           periodEnd,
-          ageGroup: profile.ageGroup,
-          evidence: {
-            criterionLabel: assessmentCriterionLabels[code] ?? `Chỉ số ${code}`,
-            level: criterion.level,
-            scoreCS: criterion.scoreCS,
-            evidenceSessionCount: criterion.evidenceSessionCount,
-            evidenceDayCount: criterion.evidenceDayCount,
-            evidenceTaskCount: criterion.evidenceTaskCount,
-            periodStart,
-            periodEnd,
-            ruleVersion: criterion.ruleVersion,
-            trend: trendFrom(
-              prior?.profiles.find((item) => item.ageGroup === profile.ageGroup)?.criteria.find((item) => item.criterionCode === code)?.scoreCS ?? null,
-              criterion.scoreCS,
-            ),
-          },
-        });
-      }
+          ruleVersion: criterion.ruleVersion,
+          trend: trendFrom(
+            previous.criteria.find((item) => item.criterionCode === code && item.level !== 'LEVEL_0'
+              && item.ruleVersion === criterion.ruleVersion && item.scopeVersion === criterion.scopeVersion)?.scoreCS ?? null,
+            criterion.scoreCS,
+          ),
+        },
+      });
     }
 
     // Compose with bounded concurrency so the whole request stays inside the browser's wait.
@@ -230,13 +248,14 @@ export class AssessmentDraftsService {
           periodStart: item.periodStart,
           periodEnd: item.periodEnd,
           content: contents[index].content,
+          evidence: snapshotFor(windows, 'CRITERION', item.code),
         }),
       );
     }
 
     // Counts only: no child name, no content (BR-07/BR-08).
     this.logger.log(
-      `assessment-drafts mode=CRITERIA class=${classId} ageGroup=${ageGroup ?? 'all'} created=${created.length} skipped=${skipped.length}`,
+      `assessment-drafts mode=CRITERIA class=${classId} ageGroup=${profile.ageGroup} created=${created.length} skipped=${skipped.length}`,
     );
     return { created, skipped };
   }
@@ -245,21 +264,14 @@ export class AssessmentDraftsService {
     teacher: Principal;
     classId: string;
     childId: string;
-    ageGroup?: AssessmentAgeGroup;
-    profiles: Awaited<ReturnType<PrismaAssessmentProfileReader['read']>>['profiles'];
-    priorProfiles: Awaited<ReturnType<PrismaAssessmentProfileReader['read']>>['profiles'];
+    windows: DraftWindows;
     existing: TeacherAssessment[];
     periodStart: string;
     periodEnd: string;
   }): Promise<AssessmentDraftsResult> {
-    const { teacher, classId, childId, profiles, priorProfiles, existing, periodStart, periodEnd } = params;
+    const { teacher, classId, childId, windows, existing, periodStart, periodEnd } = params;
     const skipped: DraftSkip[] = [];
-    const primary = profiles[0];
-    if (!primary) {
-      return { created: [], skipped: [{ scope: 'OVERALL', criterionCode: '', label: 'Tổng quan', reason: 'Chưa có hồ sơ đánh giá.' }] };
-    }
-
-    const priorProfile = priorProfiles.find((item) => item.ageGroup === primary.ageGroup);
+    const { current: primary, previous: priorProfile } = windows;
     const criteriaByCode = new Map(primary.criteria.map((c) => [c.criterionCode, c]));
     const skillsByCode = new Map((primary.skills ?? []).map((s) => [s.skillCode, s]));
     const priorSkillsByCode = new Map((priorProfile?.skills ?? []).map((s) => [s.skillCode, s]));
@@ -272,7 +284,13 @@ export class AssessmentDraftsService {
     const pending: PendingSummary[] = [];
     const overallSkillBriefs: OverallSkillBrief[] = [];
     let grandSessions = 0;
-    let grandMaxDays = 0;
+    const grandDays = new Set<string>();
+    const daysByCriterion = new Map<string, Set<string>>();
+    for (const session of primary.sessions) {
+      const days = daysByCriterion.get(session.criterionCode) ?? new Set<string>();
+      days.add(localDay(Date.parse(session.completedAt)));
+      daysByCriterion.set(session.criterionCode, days);
+    }
     let grandTasks = 0;
 
     for (const skillCode of assessmentProfileRules.skillCodes) {
@@ -281,7 +299,7 @@ export class AssessmentDraftsService {
       const sufficient = [];
       const missingCodes: string[] = [];
       let skillSessions = 0;
-      let skillMaxDays = 0;
+      const skillDays = new Set<string>();
       let skillTasks = 0;
 
       for (const code of inScopeCodes) {
@@ -289,7 +307,10 @@ export class AssessmentDraftsService {
         if (row && row.level !== 'LEVEL_0' && row.evidenceSessionCount > 0) {
           sufficient.push({ criterionCode: code, level: row.level, scoreCS: row.scoreCS });
           skillSessions += row.evidenceSessionCount;
-          skillMaxDays = Math.max(skillMaxDays, row.evidenceDayCount);
+          for (const day of daysByCriterion.get(code) ?? []) {
+            skillDays.add(day);
+            grandDays.add(day);
+          }
           skillTasks += row.evidenceTaskCount;
         } else {
           missingCodes.push(code);
@@ -297,16 +318,10 @@ export class AssessmentDraftsService {
       }
 
       grandSessions += skillSessions;
-      grandMaxDays = Math.max(grandMaxDays, skillMaxDays);
       grandTasks += skillTasks;
 
-      const computedScore =
-        skillState?.scoreSS ??
-        (missingCodes.length === 0 && sufficient.length > 0 && sufficient.every((c) => c.scoreCS !== null)
-          ? sufficient.reduce((sum, c) => sum + (c.scoreCS ?? 0), 0) / sufficient.length
-          : null);
-      const skillLevel =
-        skillState?.level ?? (missingCodes.length === 0 ? levelForScore(computedScore) : 'LEVEL_0');
+      const skillLevel = skillState?.level ?? 'LEVEL_0';
+      const computedScore = skillLevel === 'LEVEL_0' ? null : skillState?.scoreSS ?? null;
       const skillLabel = assessmentSkillLabels[skillCode] ?? `Chuẩn ${skillCode}`;
 
       overallSkillBriefs.push({
@@ -336,7 +351,10 @@ export class AssessmentDraftsService {
         continue;
       }
 
-      const priorScore = priorSkillsByCode.get(skillCode)?.scoreSS ?? null;
+      const priorSkill = priorSkillsByCode.get(skillCode);
+      const priorScore = priorSkill && priorSkill.level !== 'LEVEL_0' &&
+        priorSkill.ruleVersion === skillState?.ruleVersion && priorSkill.scopeVersion === skillState?.scopeVersion
+        ? priorSkill.scoreSS : null;
       const trend = trendFrom(priorScore, computedScore);
       const input: SkillDraftInput = {
         skillCode,
@@ -349,22 +367,18 @@ export class AssessmentDraftsService {
         missingCodes,
         classroomOnlyCodes: [...(CLASSROOM_ONLY_BY_SKILL[skillCode] ?? [])],
         totalSessions: skillSessions,
-        maxDays: skillMaxDays,
+        maxDays: skillDays.size,
         totalTasks: skillTasks,
         trend,
       };
-      const avgSufficientScore =
-        sufficient.length > 0 && sufficient.every((c) => c.scoreCS !== null)
-          ? sufficient.reduce((sum, c) => sum + (c.scoreCS ?? 0), 0) / sufficient.length
-          : null;
       const aiEvidence: DraftEvidence | null =
-        sufficient.length > 0
+        skillLevel !== 'LEVEL_0' && computedScore !== null && missingCodes.length === 0
           ? {
               criterionLabel: `Chuẩn ${skillCode} · ${skillLabel}`,
-              level: skillLevel !== 'LEVEL_0' ? skillLevel : levelForScore(avgSufficientScore),
-              scoreCS: computedScore ?? avgSufficientScore,
+              level: skillLevel,
+              scoreCS: computedScore,
               evidenceSessionCount: skillSessions,
-              evidenceDayCount: skillMaxDays,
+              evidenceDayCount: skillDays.size,
               evidenceTaskCount: skillTasks,
               periodStart,
               periodEnd,
@@ -389,9 +403,11 @@ export class AssessmentDraftsService {
         reason: 'Đã có nhận xét gần đúng cho kỳ này.',
       });
     } else {
-      const scoreCDP = primary.scoreCDP ?? null;
+      const scoreCDP = primary.level === 'LEVEL_0' ? null : primary.scoreCDP ?? null;
       const levelCDP = primary.level ?? 'LEVEL_0';
-      const priorScoreCDP = priorProfile?.scoreCDP ?? null;
+      const priorScoreCDP = priorProfile.level !== 'LEVEL_0' &&
+        priorProfile.ruleVersion === primary.ruleVersion && priorProfile.scopeVersion === primary.scopeVersion
+        ? priorProfile.scoreCDP ?? null : null;
       const trend = trendFrom(priorScoreCDP, scoreCDP);
       const overallInput: OverallDraftInput = {
         ageGroup: primary.ageGroup,
@@ -401,25 +417,18 @@ export class AssessmentDraftsService {
         periodEnd,
         skills: overallSkillBriefs,
         totalSessions: grandSessions,
-        maxDays: grandMaxDays,
+        maxDays: grandDays.size,
         totalTasks: grandTasks,
         trend,
       };
-      const sufficientSkillScores = overallSkillBriefs
-        .map((s) => s.scoreSS)
-        .filter((s): s is number => s !== null);
-      const fallbackScore =
-        sufficientSkillScores.length > 0
-          ? sufficientSkillScores.reduce((a, b) => a + b, 0) / sufficientSkillScores.length
-          : null;
       const aiEvidence: DraftEvidence | null =
-        grandSessions > 0
+        levelCDP !== 'LEVEL_0' && scoreCDP !== null && overallSkillBriefs.every((skill) => skill.level !== 'LEVEL_0')
           ? {
               criterionLabel: `Tổng quan Nhận thức (${primary.ageGroup} tuổi)`,
-              level: levelCDP !== 'LEVEL_0' ? levelCDP : levelForScore(fallbackScore),
-              scoreCS: scoreCDP ?? fallbackScore,
+              level: levelCDP,
+              scoreCS: scoreCDP,
               evidenceSessionCount: grandSessions,
-              evidenceDayCount: grandMaxDays,
+              evidenceDayCount: grandDays.size,
               evidenceTaskCount: grandTasks,
               periodStart,
               periodEnd,
@@ -450,12 +459,13 @@ export class AssessmentDraftsService {
           periodStart,
           periodEnd,
           content,
+          evidence: snapshotFor(windows, item.kind, item.kind === 'SKILL' ? item.skillCode : null),
         }),
       );
     }
 
     this.logger.log(
-      `assessment-drafts mode=SUMMARY class=${classId} ageGroup=${params.ageGroup ?? 'all'} created=${created.length} skipped=${skipped.length}`,
+      `assessment-drafts mode=SUMMARY class=${classId} ageGroup=${primary.ageGroup} created=${created.length} skipped=${skipped.length}`,
     );
     return { created, skipped };
   }

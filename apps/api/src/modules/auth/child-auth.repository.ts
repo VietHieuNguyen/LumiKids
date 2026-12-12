@@ -37,14 +37,30 @@ export class ChildAuthRepository {
     });
   }
 
-  /** Enrolled in a class right now (a lock is only for a child in a class). */
-  async hasCurrentEnrollment(childId: string): Promise<boolean> {
-    return (await this.prisma.classroomEnrollment.count({ where: { childId, endedAt: null } })) > 0;
+  async isActiveSession(childId: string, sessionId: string) {
+    return !!await this.prisma.childAuthSession.findFirst({
+      where: { childId, sessionId, revokedAt: null, expiresAt: { gt: new Date() } },
+      select: { sessionId: true },
+    });
+  }
+
+  lockHistory(childId: string) {
+    return this.prisma.childLoginLock.findMany({
+      where: { childId }, orderBy: { lockedAt: 'desc' },
+      select: {
+        lockedBy: { select: { fullName: true } }, unlockedBy: { select: { fullName: true } },
+        reason: true, lockedAt: true, unlockedAt: true, unlockReason: true,
+      },
+    });
   }
 
   /** Locks the sign-in and signs the child out everywhere, in one transaction. */
-  async createLoginLock(childId: string, reason: string, lockedById: string, now: Date): Promise<string> {
-    const [lock] = await this.prisma.$transaction([
+  async createLoginLock(childId: string, reason: string, lockedById: string, now: Date, invalidateCode: boolean): Promise<string> {
+    const [, lock] = await this.prisma.$transaction([
+      this.prisma.child.update({
+        where: { childId },
+        data: invalidateCode ? { loginCodeDigest: null, loginCodeIssuedAt: null } : { updatedAt: now },
+      }),
       this.prisma.childLoginLock.create({
         data: { childId, reason, lockedById, lockedAt: now },
         select: { lockId: true },
@@ -57,10 +73,10 @@ export class ChildAuthRepository {
     return lock.lockId;
   }
 
-  async unlockLoginLock(childId: string, unlockedById: string, now: Date): Promise<boolean> {
+  async unlockLoginLock(childId: string, unlockedById: string, now: Date, unlockReason: string): Promise<boolean> {
     const result = await this.prisma.childLoginLock.updateMany({
       where: { childId, unlockedAt: null },
-      data: { unlockedAt: now, unlockedById },
+      data: { unlockedAt: now, unlockedById, unlockReason },
     });
     return result.count > 0;
   }
@@ -119,7 +135,7 @@ export class ChildAuthRepository {
     try {
       const result = await this.prisma.child.updateMany({
         where: {
-          childId, status: 'ACTIVE', loginCodeDigest: null, loginCodeIssuedAt: null,
+          childId, status: 'ACTIVE', loginLocks: { none: { unlockedAt: null } }, loginCodeDigest: null, loginCodeIssuedAt: null,
           enrollments: { some: { classId, endedAt: null, classroom: { status: 'ACTIVE', teachers: { some: { userId: teacherId } } } } },
         },
         data: { loginCodeDigest: digest, loginCodeIssuedAt: issuedAt },
@@ -144,7 +160,7 @@ export class ChildAuthRepository {
     try {
       await this.prisma.$transaction([
         this.prisma.child.update({
-          where: { childId },
+          where: { childId, status: 'ACTIVE', loginLocks: { none: { unlockedAt: null } } },
           data: { loginCodeDigest, loginCodeIssuedAt: issuedAt },
         }),
         this.prisma.childAuthSession.updateMany({

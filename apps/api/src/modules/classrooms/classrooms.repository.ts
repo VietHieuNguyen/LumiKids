@@ -1,4 +1,7 @@
+import { SHARING_CONSENT_VERSION } from '@lumikids/shared';
+import { ApiProblem } from '../../common/http/api-problem.js';
 import { Injectable } from '@nestjs/common';
+import { teacherPlayEnrollment } from './teacher-play-access.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { adminWordFilters } from '../../common/admin/word-search.js';
@@ -443,11 +446,13 @@ export class ClassroomsRepository {
   }
   /** True when the status changed; a child already in that status is left alone. */
   async setChildStatus(childId: string, status: 'ACTIVE' | 'DISABLED') {
-    const result = await this.prisma.child.updateMany({
-      where: { childId, status: { not: status } },
-      data: { status },
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.child.updateMany({ where: { childId, status: { not: status } }, data: { status } });
+      if (result.count && status === 'DISABLED') {
+        await tx.childAuthSession.updateMany({ where: { childId, revokedAt: null }, data: { revokedAt: new Date() } });
+      }
+      return result.count === 1;
     });
-    return result.count === 1;
   }
   /** Children with no open enrollment (e.g. profiles created before classrooms existed). */
   listUnassignedChildren() {
@@ -484,7 +489,7 @@ export class ClassroomsRepository {
   findCurrentEnrollment(childId: string) {
     return this.prisma.classroomEnrollment.findFirst({
       where: { childId, endedAt: null },
-      select: { enrollmentId: true, classId: true, startedAt: true },
+      select: { enrollmentId: true, classId: true, startedAt: true, child: { select: { status: true } } },
     });
   }
   /**
@@ -507,6 +512,11 @@ export class ClassroomsRepository {
         data: { endedAt },
       });
       if (closed.count !== 1) return false;
+      const legacy = await tx.sharingConsent.findFirst({
+        where: { enrollmentId: current.enrollmentId, revokedAt: null, version: { not: SHARING_CONSENT_VERSION } },
+        select: { consentId: true },
+      });
+      if (legacy) throw new ApiProblem('TRANSFER_CONSENT_REQUIRED');
       const opened = await tx.classroomEnrollment.create({
         data: { classId, childId, startedAt: endedAt },
         select: { enrollmentId: true },
@@ -521,6 +531,15 @@ export class ClassroomsRepository {
       return true;
     });
   }
+  async teacherPlayAccess(classId: string, childId: string) {
+    const enrollment = await this.prisma.classroomEnrollment.findFirst({
+      where: { childId, ...teacherPlayEnrollment(classId) },
+      select: { consent: { select: { consentId: true } } },
+    });
+    if (!enrollment) return null;
+    return { includeHome: enrollment.consent !== null };
+  }
+
   /** The child's current enrollment in this class carries a live consent to share play results. */
   async sharesPlayResults(classId: string, childId: string): Promise<boolean> {
     const enrollment = await this.prisma.classroomEnrollment.findFirst({
@@ -711,9 +730,9 @@ export class ClassroomsRepository {
       return { total: 0, rows: [] };
     }
     const andClauses: Prisma.PlaySessionWhereInput[] = [];
-    if (filters.context) {
-      andClauses.push({ context: filters.context });
-    } else if (!includeHome) {
+    if (filters.context === 'HOME') {
+      andClauses.push({ context: 'HOME' });
+    } else if (!includeHome || filters.context === 'SCHOOL') {
       andClauses.push({ OR: [{ context: null }, { context: 'SCHOOL' }] });
     }
     if (filters.difficulty) {

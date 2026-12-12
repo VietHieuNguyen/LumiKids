@@ -245,6 +245,34 @@ function NoteForm({
   );
 }
 
+function DraftEvidenceView({ api, classId, childId, assessmentId }: { api: ClassroomApi; classId: string; childId: string; assessmentId: string }) {
+  const detail = useResource<TeacherAssessmentDetail>((signal) => api.assessment(classId, childId, assessmentId, signal), assessmentId);
+  if (detail.error) return <ErrorBanner message={detail.error} onRetry={detail.reload} />;
+  if (!detail.data) return <p role="status">Đang tải bằng chứng…</p>;
+  const evidence = detail.data.evidence;
+  if (!evidence) return <p>Không có bằng chứng trong phạm vi được phép xem.</p>;
+  return (
+    <div className="mt-2 space-y-2 rounded-xl bg-leaf-soft/40 p-3 text-xs leading-5">
+      <p>Bằng chứng lúc tạo nháp · {evidence.ageGroup} tuổi · {evidence.scope === "OVERALL" ? "Tổng quan" : evidence.scope === "SKILL" ? `Chuẩn ${evidence.code}` : `Chỉ số ${evidence.code}`}</p>
+      <p>{evidence.contexts.includes("HOME") ? "Ở trường và ở nhà" : "Ở trường"} · {evidence.ruleVersion} · {evidence.scopeVersion}</p>
+      {([evidence.current, evidence.previous]).map((period, index) => (
+        <div key={period.periodStart}>
+          <strong>{index ? "Kỳ trước" : "Kỳ đánh giá"} · {formatDateOnly(period.periodStart)} – {formatDateOnly(period.periodEnd)}</strong>
+          <p>{period.score === null ? "Chưa đủ bằng chứng" : `${period.score.toFixed(1)}% · Mức ${period.level.slice(-1)}`} · {period.sessions.length} phiên</p>
+          <ul className="max-h-56 divide-y divide-line overflow-auto">
+            {period.sessions.map((play) => (
+              <li key={play.sessionId} className="py-1">
+                CS {play.criterionCode} · {formatDateTime(play.completedAt)} · {play.context === "HOME" ? "Ở nhà" : "Ở trường"} · {play.score}%
+                <div className="break-all text-ink-soft">Mã phiên {play.sessionId} · {play.ruleVersion}</div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function History({ api, classId, childId, assessmentId }: { api: ClassroomApi; classId: string; childId: string; assessmentId: string }) {
   const detail = useResource<TeacherAssessmentDetail>((signal) => api.assessment(classId, childId, assessmentId, signal), assessmentId);
   if (detail.error) return <ErrorBanner message={detail.error} onRetry={detail.reload} />;
@@ -264,7 +292,7 @@ function History({ api, classId, childId, assessmentId }: { api: ClassroomApi; c
             </div>
             {revision.reason && <p className="mt-1 text-ink"><strong>Lý do:</strong> {revision.reason}</p>}
             <p className="mt-1.5 whitespace-pre-line text-ink-soft">
-              [{target.badge} · {revision.previous.status === "PUBLISHED" ? "đã phát hành" : "nháp"}] {revision.previous.content}
+              {formatDateOnly(revision.previous.periodStart)} – {formatDateOnly(revision.previous.periodEnd)} · [{target.badge} · {revision.previous.status === "PUBLISHED" ? "đã phát hành" : "nháp"}] {revision.previous.content}
             </p>
           </li>
         );
@@ -293,7 +321,7 @@ function toCreatePayload(draft: DraftFormState) {
 }
 
 /** FR-3.1 & FR-3.2: Teacher notes across OVERALL, SKILL (Chuẩn 15–18), and CRITERION (CS 42–52). */
-export function ChildAssessmentsPanel({ api, classId, childId }: { api: ClassroomApi; classId: string; childId: string }) {
+export function ChildAssessmentsPanel({ api, classId, childId, readOnly }: { readOnly?: boolean; api: ClassroomApi; classId: string; childId: string }) {
   const list = useResource<TeacherAssessment[]>((signal) => api.assessments(classId, childId, signal), `${classId}:${childId}`);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -302,6 +330,8 @@ export function ChildAssessmentsPanel({ api, classId, childId }: { api: Classroo
   const [draftMenuOpen, setDraftMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [draftAge, setDraftAge] = useState("");
+  const [openEvidence, setOpenEvidence] = useState<string | null>(null);
   const [drafting, setDrafting] = useState(false);
   const [draftResult, setDraftResult] = useState<{ created: number; skipped: DraftSkipItem[] } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -322,7 +352,13 @@ export function ChildAssessmentsPanel({ api, classId, childId }: { api: Classroo
     };
   }, [draftMenuOpen]);
 
-  const notes = useMemo(() => sortAssessments(list.data ?? []), [list.data]);
+  const notes = useMemo(() => {
+    if (list.error || !list.data) return [];
+    // useResource retains the previous response while switching children or classes.
+    return sortAssessments(list.data.filter((note) =>
+      note.childId === childId && (note.classId === classId || note.status === "PUBLISHED"),
+    ));
+  }, [list.data, list.error, childId, classId]);
   const counts = useMemo(
     () => ({
       ALL: notes.length,
@@ -357,7 +393,7 @@ export function ChildAssessmentsPanel({ api, classId, childId }: { api: Classroo
     setError("");
     setDraftResult(null);
     try {
-      const result = await api.createAssessmentDrafts(classId, childId, mode);
+      const result = await api.createAssessmentDrafts(classId, childId, mode, draftAge || undefined);
       setDraftResult({ created: result.created.length, skipped: result.skipped });
       if (result.created.length > 0) setScopeFilter("ALL");
       list.reload();
@@ -372,8 +408,16 @@ export function ChildAssessmentsPanel({ api, classId, childId }: { api: Classroo
     <Panel
       title="Nhận xét của giáo viên"
       actions={
-        !creating && (
+        !readOnly && !creating && (
           <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 text-xs font-semibold text-ink-soft">
+              Nhóm tuổi đánh giá
+              <select className="rounded-xl border border-line bg-paper px-2 py-2 text-ink" disabled={drafting || busy}
+                value={draftAge} onChange={(event) => setDraftAge(event.target.value)}>
+                <option value="">Theo tuổi hiện tại</option>
+                {["3-4", "4-5", "5-6"].map((age) => <option key={age} value={age}>{age} tuổi</option>)}
+              </select>
+            </label>
             <div ref={menuRef} className="relative">
               <button
                 type="button"
@@ -531,7 +575,7 @@ export function ChildAssessmentsPanel({ api, classId, childId }: { api: Classroo
       {list.error && <ErrorBanner message={list.error} onRetry={list.reload} />}
       {!list.data && !list.error && <p role="status" className="py-4 text-sm text-ink-soft">Đang tải nhận xét…</p>}
 
-      {list.data && notes.length === 0 && !creating && (
+      {list.data && !list.error && !list.loading && notes.length === 0 && !creating && (
         <div className="rounded-2xl border border-dashed border-line bg-cream/30 px-5 py-8 text-center">
           <p className="text-sm font-semibold text-ink">Chưa có nhận xét nào cho bé</p>
           <p className="mt-1 text-xs text-ink-soft">
@@ -547,6 +591,7 @@ export function ChildAssessmentsPanel({ api, classId, childId }: { api: Classroo
       <ul className="space-y-3.5">
         {visibleNotes.map((note) => {
           const published = note.status === "PUBLISHED";
+          const currentClass = note.classId === classId;
           const target = formatAssessmentTarget(note);
           const style = SCOPE_META[note.scope];
           return (
@@ -571,11 +616,12 @@ export function ChildAssessmentsPanel({ api, classId, childId }: { api: Classroo
                   <StatusPill tone={published ? "green" : "amber"}>
                     {published ? "Đã phát hành" : "Bản nháp"}
                   </StatusPill>
+                  {!currentClass && <span className="text-xs text-ink-soft">Lớp trước · Chỉ xem</span>}
                 </div>
               </div>
 
               {/* Card Body or Inline Editor */}
-              {editing === note.assessmentId && editingNote ? (
+              {!readOnly && currentClass && editing === note.assessmentId && editingNote ? (
                 <div className="mt-3">
                   <NoteForm
                     initial={{
@@ -606,8 +652,25 @@ export function ChildAssessmentsPanel({ api, classId, childId }: { api: Classroo
                 <AssessmentNoteBody content={note.content} />
               )}
 
+              {currentClass && note.draftAgeGroup && editing !== note.assessmentId && (
+                <div className="mt-3 text-xs">
+                  <button type="button" className="font-bold text-leaf underline underline-offset-4"
+                    aria-expanded={openEvidence === note.assessmentId}
+                    onClick={() => setOpenEvidence(openEvidence === note.assessmentId ? null : note.assessmentId)}>
+                    {openEvidence === note.assessmentId ? "Ẩn bằng chứng" : "Xem bằng chứng"} · {note.draftAgeGroup} tuổi
+                  </button>
+                  {openEvidence === note.assessmentId && (
+                    <DraftEvidenceView api={api} classId={classId} childId={childId} assessmentId={note.assessmentId} />
+                  )}
+                </div>
+              )}
+
+              <p className="mt-2 text-xs leading-5 text-ink-soft">
+                {note.authorName} · Tạo {formatDateTime(note.createdAt)}
+                {note.publishedAt && ` · Phát hành ${formatDateTime(note.publishedAt)}`}
+              </p>
               {/* Card Footer Actions */}
-              {editing !== note.assessmentId && (
+              {!readOnly && currentClass && editing !== note.assessmentId && (
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-3">
                   <div className="flex flex-wrap items-center gap-2">
                     {!published && (
@@ -655,7 +718,7 @@ export function ChildAssessmentsPanel({ api, classId, childId }: { api: Classroo
                 </div>
               )}
 
-              {openHistory === note.assessmentId && (
+              {currentClass && openHistory === note.assessmentId && (
                 <div className="mt-3 border-t border-line/70 pt-3">
                   <History api={api} classId={classId} childId={childId} assessmentId={note.assessmentId} />
                 </div>

@@ -184,6 +184,8 @@ export function GameCreator({
   const busy = snapshot.status === "generating";
   const draft = snapshot.draft;
   const generatedGame = draft?.game;
+  const [readyGame, setReadyGame] = useState<typeof generatedGame>();
+  const previewReady = readyGame === generatedGame;
   const invalid =
     (gameType === "CLASSIFICATION"
       ? referenceAssets.loading || Boolean(referenceAssets.error) || Boolean(classificationPickIssue(classificationRows, referenceAssets.data?.animals ?? [], referenceAssets.data?.environments ?? []))
@@ -196,7 +198,7 @@ export function GameCreator({
             : gameType === "TIME_SEQUENCE"
               ? (timeSequenceDrafts.some((stage) => stage.mode === "DAILY_TIMELINE") && (timeSequenceAssets.loading || Boolean(timeSequenceAssets.error))) || Boolean(timeSequenceStagesIssue(timeSequenceDrafts, timeSequenceAssets.data))
               : gameType === "SPATIAL_POSITION"
-          ? spatialAssets.loading || Boolean(spatialAssets.error) || spatialQuestions.some((question) => !spatialAssets.animals.some((animal) => animal.id === question.animalAssetId))
+          ? spatialAssets.loading || !spatialAssets.animals.length || Boolean(spatialAssets.error) || spatialQuestions.some((question) => !spatialAssets.animals.some((animal) => animal.id === question.animalAssetId))
           : gameType === "CLOCK_TIME"
             ? !clock
             : gameType === "NON_STANDARD_MEASUREMENT"
@@ -473,7 +475,9 @@ export function GameCreator({
                   </>}
                   {gameType === "SPATIAL_POSITION" && <>
                     {spatialAssets.loading && <p role="status">Đang tải học liệu…</p>}
-                    {spatialAssets.error && <p role="alert">{spatialAssets.error}</p>}
+                    {!spatialAssets.loading && (spatialAssets.error || !spatialAssets.animals.length) && (
+                      <p role="alert">{spatialAssets.error || "Chưa có ảnh con vật cho trò chơi này."} <button type="button" className="asset-text-button" onClick={spatialAssets.reload}>Thử lại</button></p>
+                    )}
                     <SpatialPositionOptions animals={spatialAssets.animals} value={spatialQuestions} onChange={setSpatialQuestions} />
                   </>}
                   {gameType === "COUNTING" && (
@@ -581,6 +585,7 @@ export function GameCreator({
                 {draft.game.gameType === "SHAPE_RECOGNITION" && <ShapeGenerationWarnings generation={draft.game.generation} />}
                 <GamePreview
                   key={draft.revision}
+                  onReadyChange={(ready) => setReadyGame(ready ? generatedGame : undefined)}
                   content={draft.game.gameContent}
                   assetReader={reader}
                   backHref={libraryApi ? libraryHref : "/account"}
@@ -628,6 +633,7 @@ export function GameCreator({
                     ))}
                   </div>
                 </fieldset>
+                {libraryApi && !previewReady && <p role="status">Cần tải đủ hình ảnh xem thử trước khi duyệt và lưu trò chơi.</p>}
                 {libraryApi && (
                   <SaveGamePanel
                     key={`save-${draft.revision}`}
@@ -635,7 +641,7 @@ export function GameCreator({
                     game={draft.game}
                     difficulty={draft.difficulty}
                     libraryHref={libraryHref}
-                    disabled={busy}
+                    disabled={busy || !previewReady}
                     scope={familyMode ? "FAMILY" : "LIBRARY"}
                     defaultAgeGroupId={matchingColorAgeGroupId(draft.game.gameContent) ?? defaultAgeGroupId}
                     onSaved={onSaved}

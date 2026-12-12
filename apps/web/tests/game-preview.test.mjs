@@ -141,8 +141,8 @@ for (const name of ["counting", "matching", "classification"]) {
     const theme = { counting: "pond", matching: "forest", classification: "savanna" }[name];
     assert.ok(html.includes({ pond: "/game-scenes/pond/background_pond.png", forest: "/game-scenes/forest/background.png", savanna: "/game-scenes/savana/savanna_background.png" }[theme]));
     assert.ok(html.includes(`data-scene-theme="${theme}"`));
-    assert.equal((html.match(/class="game-forest-canvas"/g) ?? []).length, 1);
-    assert.match(html, /<canvas[^>]*aria-hidden="true"[^>]*pointer-events:none/);
+    assert.equal((html.match(/class="game-forest-canvas"/g) ?? []).length, 0);
+    assert.ok(!html.includes("<canvas"));
     if (name === "counting") assert.ok(html.includes("Chọn đáp án 4"));
     if (name === "matching") assert.ok(html.includes("Ghép vào Bóng con mèo"));
     if (name === "classification")
@@ -154,7 +154,8 @@ test("PLAY uses the same forest backdrop as teacher previews without changing ga
     content: load("matching"), assetUrls: {}, mode: "PLAY",
   }));
   assert.ok(html.includes("/game-scenes/forest/background.png"));
-  assert.equal((html.match(/class="game-forest-canvas"/g) ?? []).length, 1);
+  assert.equal((html.match(/class="game-forest-canvas"/g) ?? []).length, 0);
+  assert.ok(!html.includes("<canvas"));
   assert.ok(html.includes("Ghép vào Bóng con mèo"));
   assert.ok(html.includes("Tiến độ hoàn thành"));
 });
@@ -166,7 +167,8 @@ test("counting PLAY selects the pond and classification PLAY the savanna", () =>
     }));
     for (const [other, url] of Object.entries(scenes)) assert.equal(html.includes(url), other === theme, `${name}: ${other}`);
     assert.ok(html.includes(`data-scene-theme="${theme}"`));
-    assert.equal((html.match(/class="game-forest-canvas"/g) ?? []).length, 1);
+    assert.equal((html.match(/class="game-forest-canvas"/g) ?? []).length, 0);
+    assert.ok(!html.includes("<canvas"));
     assert.ok(html.includes("Tiến độ hoàn thành"));
   }
 });

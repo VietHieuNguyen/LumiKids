@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import {
   versionLabel,
@@ -36,6 +37,7 @@ import { AssignmentsRepository } from './assignments.repository.js';
 import type {
   AllocationToStore,
   AssignmentRow,
+  AssignmentViewer,
   AssignmentVersion,
   RecipientGame,
   SessionFact,
@@ -136,6 +138,7 @@ export class AssignmentsService {
       throw new ApiProblem('GAME_AGE_GROUP_MISSING');
     const children = await this.repository.childDobs(childIds);
     for (const child of children) {
+      if (child.status === 'DISABLED') throw new ApiProblem('CHILD_DISABLED');
       const months = ageOnOpeningDay(child.dob, opensAt);
       if (versions.some((version) => !isPlayableForAge(version, months)))
         throw new ApiProblem('ASSIGNMENT_AGE_MISMATCH');
@@ -231,6 +234,20 @@ export class AssignmentsService {
     await this.repository.update(assignmentId, { status: 'CANCELLED' });
   }
 
+  async reviewRequest(teacher: Principal, classId: string, input: { requestKey?: string }) {
+    await this.classrooms.requireTeacherOfActive(teacher, classId);
+    if (!input.requestKey) return {};
+    const requestHash = createHash('sha256').update(JSON.stringify([classId, input])).digest('hex');
+    const previous = await this.repository.previousRequest(teacher.userId, input.requestKey, requestHash);
+    return { requestHash, requestKey: input.requestKey, previous };
+  }
+
+  checkRecipients(childIds: string[], expected?: string[]) {
+    if (expected && [...childIds].sort().join(',') !== [...expected].sort().join(',')) {
+      throw new ApiProblem('ASSIGNMENT_REVIEW_CHANGED');
+    }
+  }
+
   // ---------- Teacher ----------
 
   async create(
@@ -238,7 +255,8 @@ export class AssignmentsService {
     classId: string,
     input: CreateAssignmentData,
   ): Promise<AssignmentDetail> {
-    await this.classrooms.requireTeacherOfActive(teacher, classId);
+    const { previous, ...request } = await this.reviewRequest(teacher, classId, input);
+    if (previous) return this.detail(teacher, classId, previous);
     const now = this.now();
     const opensAt = input.opensAt ? new Date(input.opensAt) : now;
     const dueAt = input.dueAt ? new Date(input.dueAt) : null;
@@ -246,9 +264,12 @@ export class AssignmentsService {
       throw new ApiProblem('ASSIGNMENT_PERIOD_INVALID');
 
     const { childIds, targetLabel } = await this.recipients(classId, input.target);
+    this.checkRecipients(childIds, input.expectedChildIds);
     await this.requireAgeFit(input.versionIds, childIds, opensAt);
 
     const assignmentId = await this.repository.create({
+      ...request, lesson: input.lesson,
+      groupId: input.target.type === 'GROUP' ? input.target.groupId : undefined,
       classId,
       title: input.title,
       note: input.note,
@@ -271,7 +292,7 @@ export class AssignmentsService {
 
   /** Children currently in the class who receive the work (whole class, a group, or chosen children). */
   private async recipients(classId: string, target: AssignmentTarget) {
-    const current = await this.classrooms.currentChildren(classId);
+    const current = (await this.classrooms.currentChildren(classId)).filter((child) => child.status === 'ACTIVE');
     const inClass = new Set(current.map((child) => child.childId));
     let childIds: string[];
     let targetLabel: string;
@@ -280,7 +301,7 @@ export class AssignmentsService {
       targetLabel = 'Cả lớp';
     } else if (target.type === 'GROUP') {
       const group = await this.classrooms.group(classId, target.groupId);
-      childIds = group.childIds;
+      childIds = group.childIds.filter((id) => inClass.has(id));
       targetLabel = `Nhóm ${group.name}`.slice(0, 120);
     } else {
       if (target.childIds.some((id) => !inClass.has(id)))
@@ -307,6 +328,10 @@ export class AssignmentsService {
    * must be active and fit its own child's age on the opening day; a child may be given nothing.
    */
   async createAdaptive(input: {
+    requestKey?: string;
+    requestHash?: string;
+    lesson?: { lessonPlanId: string; revision: number };
+    groupId?: string;
     source: 'TEACHER' | 'GUARDIAN';
     classId: string | null;
     createdBy: string;
@@ -359,15 +384,15 @@ export class AssignmentsService {
     classId: string,
   ): Promise<AssignmentSummary[]> {
     await this.classrooms.requireTeacherOf(teacher, classId);
-    return this.listForClass(classId);
+    return this.listForClass(classId, 'teacher');
   }
   /** Admin, read-only: any class (404 when it does not exist). */
   async adminList(classId: string): Promise<AssignmentSummary[]> {
     await this.classrooms.classroom(classId);
-    return this.listForClass(classId);
+    return this.listForClass(classId, 'admin');
   }
-  private async listForClass(classId: string): Promise<AssignmentSummary[]> {
-    const rows = await this.repository.listForClass(classId);
+  private async listForClass(classId: string, viewer: AssignmentViewer): Promise<AssignmentSummary[]> {
+    const rows = await this.repository.listForClass(classId, viewer);
     if (!rows.length) return [];
     const childIds = [
       ...new Set(rows.flatMap((row) => row.recipients.map((r) => r.childId))),
@@ -410,7 +435,7 @@ export class AssignmentsService {
       state: assignmentState(row, now),
       allocation: row.allocation,
       targetType: row.targetType,
-      targetLabel: row.targetLabel,
+      targetLabel: row.targetType === 'CHILDREN' ? `${row.recipients.length} trẻ` : row.targetLabel,
       createdByName: row.creator.fullName,
       gameCount: row.items.length,
       recipientCount: row.recipients.length,
@@ -427,20 +452,21 @@ export class AssignmentsService {
     assignmentId: string,
   ): Promise<AssignmentDetail> {
     await this.classrooms.requireTeacherOf(teacher, classId);
-    return this.detailForClass(classId, assignmentId);
+    return this.detailForClass(classId, assignmentId, 'teacher');
   }
   /** Admin, read-only. find() is scoped to the class, so another class's assignment is a 404. */
   adminDetail(
     classId: string,
     assignmentId: string,
   ): Promise<AssignmentDetail> {
-    return this.detailForClass(classId, assignmentId);
+    return this.detailForClass(classId, assignmentId, 'admin');
   }
   private async detailForClass(
     classId: string,
     assignmentId: string,
+    viewer: AssignmentViewer,
   ): Promise<AssignmentDetail> {
-    const row = await this.repository.find(classId, assignmentId);
+    const row = await this.repository.find(classId, assignmentId, viewer);
     if (!row) throw new NotFoundException(NOT_FOUND);
     const versionIds = row.items.map((item) => item.version.versionId);
     const childIds = row.recipients.map((recipient) => recipient.childId);
@@ -454,6 +480,7 @@ export class AssignmentsService {
     const inClass = new Set(current.map((child) => child.childId));
     return {
       ...this.summary(row, byChild, this.now()),
+      lessonSnapshot: row.lessonSnapshot as AssignmentDetail['lessonSnapshot'],
       games: row.items.map((item) => game(item.version)),
       allocations: row.recipients
         .flatMap((recipient) =>
@@ -561,7 +588,7 @@ export class AssignmentsService {
     input: DecideReplayInput,
   ): Promise<AssignmentDetail> {
     await this.requireOpenForChanges(teacher, classId, assignmentId);
-    const request = await this.repository.findRequest(assignmentId, requestId);
+    const request = await this.repository.findRequest(classId, assignmentId, requestId);
     if (!request)
       throw new NotFoundException('Không tìm thấy yêu cầu chơi lại.');
     if (request.status !== 'PENDING')

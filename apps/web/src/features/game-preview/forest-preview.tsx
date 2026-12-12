@@ -11,7 +11,6 @@ const resultOf = (event: GameInteraction | null | undefined) =>
 import { MatchingGame } from "../game-runtime/components/matching-game";
 import { createGameController } from "../game-runtime/model/controller";
 import { demoAssetUrls, demoContents } from "../game-runtime/demo-content";
-import { GameBackdrop } from "../game-runtime/environment/game-backdrop";
 import "./forest-preview.css";
 
 const content = demoContents.MATCHING;
@@ -29,7 +28,6 @@ export function ForestPreview() {
   const [controller] = useState(() => createGameController(content));
   const [state, setState] = useState(controller.getState);
   const [round, setRound] = useState(0);
-  const [sceneStatus, setSceneStatus] = useState("loading");
   const [sound, setSound] = useState(false);
   const [notice, setNotice] = useState("");
   const audio = useRef<AudioContext | null>(null);
@@ -75,8 +73,7 @@ export function ForestPreview() {
 
   const feedback = state.completed ? "Giỏi lắm! Con tìm đủ các cặp rồi!" : resultOf(state.lastInteraction) === "CORRECT" ? "Đúng rồi! Con tiếp tục nhé!" : state.lastInteraction ? "Gần đúng rồi, con thử bóng khác nhé!" : "Chọn con vật, rồi chạm vào bóng phù hợp";
 
-  return <main ref={root} className="forest-preview" data-scene-status={sceneStatus}>
-    <GameBackdrop className="forest-canvas" onStatus={setSceneStatus} />
+  return <main ref={root} className="forest-preview">
     <header className="forest-toolbar">
       <Link href="/" className="forest-icon-button" aria-label="Về trang chủ"><Icon name="home" /></Link>
       <div className="forest-brand"><span>Lumi<span>Kids</span></span><small>KHU RỪNG NHỎ</small></div>
@@ -92,6 +89,5 @@ export function ForestPreview() {
       <button className="forest-sound" onClick={toggleSound} aria-pressed={sound}><Icon name="sound" /><span>{sound ? "Tắt âm thanh" : "Bật âm thanh"}</span></button>
       <p role="status" aria-live="polite"><span aria-hidden="true">{state.completed ? "★" : resultOf(state.lastInteraction) === "CORRECT" ? "✓" : "✦"}</span>{notice || feedback}</p>
     </footer>
-    {sceneStatus === "fallback" || sceneStatus === "partial" ? <span className="forest-scene-note">{sceneStatus === "fallback" ? "Đang dùng phong cảnh tĩnh" : "Một phần trang trí 3D chưa tải được"}</span> : null}
   </main>;
 }

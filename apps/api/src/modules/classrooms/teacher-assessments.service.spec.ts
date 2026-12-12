@@ -40,7 +40,7 @@ function row(overrides: Partial<Record<string, unknown>> = {}) {
   };
 }
 
-function setup(options: { inClass?: boolean; enrolledIn?: string | null; note?: ReturnType<typeof row> | null; noteClass?: string }) {
+function setup(options: { disabled?: boolean; inClass?: boolean; enrolledIn?: string | null; note?: ReturnType<typeof row> | null; noteClass?: string }) {
   const classId = randomUUID();
   const childId = randomUUID();
   // A supplied note is taken as the child's note in this class unless the test names another class (BR-03).
@@ -48,7 +48,7 @@ function setup(options: { inClass?: boolean; enrolledIn?: string | null; note?: 
   const classrooms = { requireTeacherOf: vi.fn((): Promise<void> => (options.inClass === false ? Promise.reject(new NotFoundException()) : Promise.resolve())) };
   const enrollments = {
     findCurrentEnrollment: vi.fn(() =>
-      Promise.resolve(options.enrolledIn === null ? null : { classId: options.enrolledIn ?? classId, startedAt: new Date() }),
+      Promise.resolve(options.enrolledIn === null ? null : { classId: options.enrolledIn ?? classId, child: { status: options.disabled ? 'DISABLED' : 'ACTIVE' }, startedAt: new Date() }),
     ),
   };
   const repository = {
@@ -85,6 +85,15 @@ describe('TeacherAssessmentsService (FR-3.1)', () => {
     await expect(none.service.create(teacher, none.classId, none.childId, {
       criterionCode: '43', periodStart: '2026-11-01', periodEnd: '2026-11-30', content: 'x',
     })).rejects.toThrow(NotFoundException);
+  });
+
+  it('preserves history but refuses to write for an inactive profile', async () => {
+    const { service, repository, classId, childId } = setup({ disabled: true });
+    expect(await service.list(teacher, classId, childId)).toHaveLength(1);
+    await expect(service.create(teacher, classId, childId, {
+      criterionCode: '43', periodStart: '2026-11-01', periodEnd: '2026-11-30', content: 'Bé đếm.',
+    })).rejects.toMatchObject({ publicCode: 'CHILD_DISABLED' });
+    expect(repository.create).not.toHaveBeenCalled();
   });
 
   it('creates a draft that stores the author and the class the child is in', async () => {
@@ -199,6 +208,22 @@ describe('TeacherAssessmentsService (FR-3.1)', () => {
 });
 
 describe('TeacherAssessmentsService — note class scope (BR-03)', () => {
+  it('shows only the published text of a previous class without draft revisions', async () => {
+    const { service, repository, classId, childId, current } = setup({
+      note: row({ status: 'PUBLISHED', _count: { revisions: 2 } }),
+      noteClass: randomUUID(),
+    });
+    const list = await service.list(teacher, classId, childId);
+    expect(repository.list).toHaveBeenCalledWith(childId, classId);
+    expect(list[0].revisionCount).toBe(0);
+    const id = current!.assessmentId;
+    expect(await service.detail(teacher, classId, childId, id)).toMatchObject({
+      content: current!.content, revisionCount: 0, revisions: [],
+    });
+    expect(repository.revisions).not.toHaveBeenCalled();
+    await expect(service.update(teacher, classId, childId, id, { content: 'x', reason: 'edit' })).rejects.toThrow(NotFoundException);
+  });
+
   it('refuses to edit, publish or delete a note written in a previous class of the same child', async () => {
     const previousClass = randomUUID();
     const { service, repository, classId, childId, current } = setup({
@@ -206,6 +231,7 @@ describe('TeacherAssessmentsService — note class scope (BR-03)', () => {
       noteClass: previousClass,
     });
     const noteId = current!.assessmentId;
+    await expect(service.detail(teacher, classId, childId, noteId)).rejects.toThrow(NotFoundException);
     await expect(service.update(teacher, classId, childId, noteId, { content: 'x' })).rejects.toThrow(NotFoundException);
     await expect(service.publish(teacher, classId, childId, noteId)).rejects.toThrow(NotFoundException);
     await expect(service.remove(teacher, classId, childId, noteId)).rejects.toThrow(NotFoundException);

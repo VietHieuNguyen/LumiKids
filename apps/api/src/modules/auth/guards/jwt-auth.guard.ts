@@ -83,7 +83,7 @@ export class JwtAuthGuard implements CanActivate {
       );
     // Read current status/roles/permissions, rather than trusting stale JWT claims.
     if (childToken)
-      request.child = await this.children.requireActiveChild(claims.sub);
+      request.child = await this.children.requireActiveChild(claims.sub, claims.sid);
     else {
       // Old access tokens without a family ID must refresh or sign in again during rollout.
       if (!claims.sid || !await this.sessions.isActive(claims.sid, claims.sub)) throw new UnauthorizedException('Session has ended.');

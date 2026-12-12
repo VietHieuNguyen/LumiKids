@@ -58,7 +58,9 @@ export function SaveGamePanel({
         if (abort.signal.aborted) return;
         setSkills(value);
         setAgeGroups(groups);
-        setCatalogError(value.length ? "" : "Danh mục Chuẩn và Chỉ số chưa được thiết lập.");
+        setCatalogError(!value.length ? "Danh mục Chuẩn và Chỉ số chưa được thiết lập."
+          : groups.some((group) => !colorAgeGroupId || group.ageGroupId === colorAgeGroupId)
+            ? "" : "Chưa có nhóm tuổi phù hợp. Vui lòng liên hệ quản trị viên để bổ sung danh mục.");
       })
       .catch((failure) => {
         if (!abort.signal.aborted) setCatalogError(libraryError(failure));
@@ -67,12 +69,13 @@ export function SaveGamePanel({
         if (!abort.signal.aborted) setLoaded({ api, retry });
       });
     return () => abort.abort();
-  }, [api, retry]);
+  }, [api, retry, colorAgeGroupId]);
   const criterion = skills
     .flatMap((skill) => skill.criterions)
     .find((entry) => entry.criterionCode === activity.criterionCode);
+  const validAge = ageGroups.some((group) => group.ageGroupId === ageGroupId && (!colorAgeGroupId || group.ageGroupId === colorAgeGroupId));
   async function save() {
-    if (busy || disabled || !difficulty || !review || !ageGroupId || saved) return;
+    if (busy || disabled || loading || catalogError || !validAge || !difficulty || !review || !ageGroupId || saved) return;
     const abort = new AbortController();
     operation.current = abort;
     setBusy(true);
@@ -151,15 +154,15 @@ export function SaveGamePanel({
                   <strong>Chỉ số đánh giá:</strong> Chỉ số {activity.criterionCode}
                   {criterion ? `. ${criterion.description}` : ""}
                 </p>
-                {loading && <p role="status">Đang tải danh mục…</p>}
-                {catalogError && (
-                  <div className="asset-error mt-3" role="alert">
-                    {catalogError}
-                    <button type="button" className="asset-text-button ml-3" onClick={() => setRetry((n) => n + 1)}>
-                      Thử lại
-                    </button>
-                  </div>
-                )}
+              </div>
+            )}
+            {loading && <p role="status">Đang tải danh mục…</p>}
+            {catalogError && (
+              <div className="asset-error mt-3" role="alert">
+                {catalogError}
+                <button type="button" className="asset-text-button ml-3" onClick={() => setRetry((n) => n + 1)}>
+                  Thử lại
+                </button>
               </div>
             )}
             <label className="block text-sm font-semibold">
@@ -174,7 +177,7 @@ export function SaveGamePanel({
                 placeholder={isFamily ? "Ví dụ: Bé thích hình mèo…" : "Điểm khác của phiên bản này, cách hướng dẫn hoặc lưu ý khi tổ chức…"}
               />
             </label>
-            {(!isFamily || !defaultAgeGroupId) && (
+            {(!isFamily || !ageGroups.some((group) => group.ageGroupId === defaultAgeGroupId)) && (
               <div>
                 <h3 className="text-sm font-bold" id="save-age-heading">
                   Nhóm tuổi <span className="text-berry">*</span>
@@ -230,7 +233,7 @@ export function SaveGamePanel({
           <button
             type="button"
             className="lumi-button-sun mt-5"
-            disabled={busy || disabled || loading || !!catalogError || !difficulty || !review || !ageGroupId}
+            disabled={busy || disabled || loading || !!catalogError || !validAge || !difficulty || !review || !ageGroupId}
             onClick={() => void save()}
           >
             {busy ? "Đang lưu…" : isFamily ? "Lưu vào kho gia đình" : "Lưu phiên bản vào kho"}

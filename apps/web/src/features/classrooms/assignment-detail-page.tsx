@@ -111,6 +111,19 @@ function Detail({
         </div>
         <aside className="space-y-6">
           <Summary detail={data} />
+          {data.lessonSnapshot && <Panel title="Giáo án khi giao">
+            <p className="break-words text-sm font-semibold">{data.lessonSnapshot.title} · bản {data.lessonSnapshot.revision}</p>
+            <details className="mt-2 text-sm">
+              <summary className="cursor-pointer py-2">Xem {data.lessonSnapshot.blocks.length} bước đã lưu</summary>
+              <p className="whitespace-pre-line break-words text-ink-soft">{data.lessonSnapshot.objectives}</p>
+              <ol className="list-decimal space-y-2 pl-5">
+                {data.lessonSnapshot.blocks.map((block) => <li key={block.position} className="break-words">
+                  <strong>{block.title}</strong>{block.durationMinutes ? ` · ${block.durationMinutes} phút` : ""}
+                  <p className="whitespace-pre-line">{block.instruction}</p>
+                </li>)}
+              </ol>
+            </details>
+          </Panel>}
           {editable && <Settings api={assignments} detail={data} onChange={detail.replace} />}
         </aside>
       </div>

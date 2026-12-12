@@ -19,7 +19,7 @@ const teacher: Principal = {
 
 function request(
   classId: string,
-  overrides: { status?: 'PENDING' | 'APPROVED'; childStatus?: 'ACTIVE' | 'DISABLED'; dob?: string } = {},
+  overrides: { status?: 'PENDING' | 'APPROVED' | 'REJECTED'; childStatus?: 'ACTIVE' | 'DISABLED'; dob?: string } = {},
 ): JoinRequestRow {
   return {
     requestId: randomUUID(),
@@ -46,10 +46,14 @@ function setup() {
   const classId = randomUUID();
   const rows = new Map<string, JoinRequestRow>();
   const repository = {
+    listJoinRequests: vi.fn(async (_classId: string, page: number) => ({
+      rows: Array.from(rows.values()), page, pageSize: 20, total: rows.size, pending: 1,
+    })),
     findJoinRequest: vi.fn((_classId: string, id: string) => Promise.resolve(rows.get(id) ?? null)),
     approve: vi.fn((): Promise<'OK' | 'TAKEN' | 'HAS_CLASS'> => Promise.resolve('OK')),
   };
   const classrooms = {
+    requireTeacherOf: vi.fn(() => Promise.resolve()),
     requireTeacherOfActive: vi.fn(() => Promise.resolve()),
     // Lá: 5–6 years.
     classroom: vi.fn(() => Promise.resolve({ classId, ageGroup: { minAge: 5, maxAge: 6 } })),
@@ -118,5 +122,22 @@ describe('ClassInvitesService.approveBatch', () => {
     classrooms.requireTeacherOfActive.mockRejectedValueOnce(new Error('forbidden'));
     await expect(service.approveBatch(teacher, classId, [id])).rejects.toThrow('forbidden');
     expect(repository.findJoinRequest).not.toHaveBeenCalled();
+  });
+});
+
+describe('ClassInvitesService.joinRequests', () => {
+  it('returns only decision history for resolved applications and never shares account emails', async () => {
+    const { service, repository, classrooms, classId, add } = setup();
+    add(request(classId));
+    add(request(classId, { status: 'APPROVED' }));
+    add(request(classId, { status: 'REJECTED' }));
+    const result = await service.joinRequests(teacher, classId, 2);
+    expect(classrooms.requireTeacherOf).toHaveBeenCalledWith(teacher, classId);
+    expect(repository.listJoinRequests).toHaveBeenCalledWith(classId, 2);
+    expect(result.items[0]).toMatchObject({ childName: 'Bé An', guardianName: 'Mẹ An' });
+    expect(JSON.stringify(result)).not.toContain('me@example.test');
+    for (const item of result.items.slice(1)) {
+      expect(Object.keys(item).sort()).toEqual(['decidedAt', 'requestId', 'requestedAt', 'status']);
+    }
   });
 });
