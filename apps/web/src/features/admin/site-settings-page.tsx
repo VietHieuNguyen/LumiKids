@@ -185,31 +185,27 @@ function ScenePanel({ admin, settings, onSaved }: { admin: AdminApi; settings: S
     }
   }
   return (
-    <Panel title="Cảnh trang chủ" description="Cảnh 3D khách thấy đầu tiên ở trang chủ. Chọn một cảnh rồi bấm Áp dụng.">
+    <Panel title="Cảnh trang chủ">
       <fieldset disabled={busy}>
         <legend className="sr-only">Chọn cảnh trang chủ</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           {scenes.map(([key, scene]) => (
-            <label key={key} className="cursor-pointer overflow-hidden rounded-lg border border-line bg-paper has-[:checked]:border-leaf has-[:checked]:ring-2 has-[:checked]:ring-leaf/25">
-              <input type="radio" name="landing-scene" className="sr-only" checked={draft === key} onChange={() => { setDraft(key); setDone(false); setError(""); }} />
+            <label key={key} className="relative cursor-pointer overflow-hidden has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-leaf rounded-lg border border-line bg-paper has-[:checked]:border-leaf has-[:checked]:ring-2 has-[:checked]:ring-leaf/25">
+              <input type="radio" name="landing-scene" className="absolute top-3 left-3 size-5 accent-leaf" checked={draft === key} onChange={() => { setDraft(key); setDone(false); setError(""); }} />
               {/* eslint-disable-next-line @next/next/no-img-element -- static poster of the scene */}
-              <img src={scene.poster} alt="" className="aspect-[16/9] w-full object-cover" />
+              <img src={scene.poster} alt="" className="aspect-video max-h-60 w-full object-cover object-right" />
               <span className="block px-3 py-2.5">
                 <span className="flex items-center justify-between gap-2 text-sm font-semibold">
                   {scene.label}
                   {settings.landingScene === key ? (
                     <span className="text-xs font-medium text-leaf">Đang dùng</span>
                   ) : draft === key ? (
-                    <span className="text-xs font-medium text-ink-soft">Đã chọn, chưa áp dụng</span>
+                    <span className="text-xs font-medium text-ink-soft">Đã chọn</span>
                   ) : null}
                 </span>
-                <span className="mt-0.5 block text-xs leading-5 text-ink-soft">{scene.description}</span>
               </span>
             </label>
           ))}
-          <div className="grid place-items-center rounded-lg border border-dashed border-line px-4 py-6 text-center text-xs leading-5 text-ink-soft">
-            Cảnh mới (ví dụ núi tuyết) sẽ hiện ở đây khi được thêm vào hệ thống.
-          </div>
         </div>
       </fieldset>
       {error && <p role="alert" className="asset-error mt-3">{error}</p>}
