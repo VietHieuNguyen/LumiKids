@@ -32,7 +32,7 @@
 .measurement-block.is-selected > span { outline: 3px solid #2f8a4d; outline-offset: 2px; }
 .measurement-footer { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 16px; }
 .measurement-tools { display: flex; align-items: center; gap: 12px; }
-.measurement-game button { min-height: 44px; min-width: 44px; }
+.measurement-game button:not(.measurement-block, .measurement-next) { min-height: 44px; min-width: 44px; }
 .measurement-tool, .measurement-confirm, .measurement-answers button {
   display: grid; place-items: center; flex-shrink: 0; width: clamp(62px, 6vw, 90px); height: clamp(62px, 6vw, 90px);
   border: 3px solid #d6bb7e; border-radius: 24px; padding: 12px; background: #fffdf7; color: #5d7143;
@@ -67,25 +67,47 @@
 .measurement-finish { min-height: var(--scene-height, 600px); display: grid; place-items: center; color: #ffc642; }
 .measurement-finish > svg { width: min(50vw, 260px); height: min(50vw, 260px); filter: drop-shadow(0 8px 0 #98622d50); }
 .measurement-game .game-image-fallback > span:not(:first-child) { display: none; }
-@media (max-width: 640px) {
-  .measurement-game { width: 96%; padding: 12px 0; gap: 14px; }
-  .measurement-footer { grid-template-columns: 1fr auto; gap: 12px; }
-  .measurement-tools { grid-column: 1; grid-row: 1; gap: 10px; }
-  .measurement-trash { grid-column: 2; grid-row: 1; }
-  .measurement-answer-bar { justify-self: center; grid-column: 1 / -1; grid-row: 2; gap: 14px; }
-  .measurement-tool, .measurement-confirm, .measurement-answers button { width: 58px; height: 58px; border-radius: 18px; padding: 9px; }
-  .measurement-answers { gap: 8px; }
-  .measurement-answers button { padding: 0; font-size: 30px; }
-  .measurement-capacity { inset: 12% 6%; gap: 10px; }
-  .measurement-cup { width: 80px; height: 110px; }
-  .measurement-container { width: 42%; }
-  .measurement-cup-count { width: 46px; height: 46px; font-size: 25px; bottom: -16px; }
-}
 @media (max-height: 600px) and (min-width: 641px) {
-  .measurement-game { min-height: 350px; }
+  .measurement-game { min-height: 280px; padding: 6px 0 12px; gap: 10px; grid-template-rows: minmax(155px, 1fr) auto; }
+  .measurement-cup { max-height: 85%; }
   .measurement-tool, .measurement-confirm, .measurement-answers button { width: 58px; height: 58px; border-radius: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .measurement-overflow, .measurement-answer-bar.needs-answer .measurement-answers { animation: none; }
   .measurement-water { transition: none; }
+}
+
+.game-runtime-non_standard_measurement { container-type: inline-size; }
+.measurement-game button:focus-visible { outline: 4px solid #124980; outline-offset: 2px; }
+.measurement-answers { flex-wrap: wrap; justify-content: center; }
+@container (max-width: 670px) {
+  .measurement-game { width: 96%; padding: 12px 0 18px; }
+  .measurement-tools { gap: 10px; }
+  .measurement-capacity { inset: 12% 6%; gap: 10px; }
+  .measurement-cup { width: 80px; height: 110px; }
+  .measurement-container { width: 42%; }
+  .measurement-cup-count { width: 46px; height: 46px; font-size: 25px; bottom: -16px; }
+  .measurement-footer { grid-template-columns: 1fr auto; gap: 12px; }
+  .measurement-answer-bar { grid-column: 1 / -1; grid-row: 2; justify-self: center; gap: 10px; }
+  .measurement-tool, .measurement-confirm, .measurement-answers button {
+    width: clamp(44px, 16cqw, 60px); height: clamp(44px, 16cqw, 60px); border-radius: 16px; padding: 6px;
+  }
+  .measurement-answers { gap: 6px; }
+}
+@container (max-width: 390px) {
+  .game-runtime-non_standard_measurement > header .game-mode-emblem { display: none; }
+  .game-runtime-non_standard_measurement > header > div:first-child { gap: 5px; }
+  .game-runtime-non_standard_measurement > header > div:last-child { gap: 0; }
+  .game-runtime-non_standard_measurement > header .game-progress { position: absolute; clip-path: inset(50%); }
+  .game-runtime-non_standard_measurement > header button.asset-button-secondary { width: 44px; height: 44px; }
+}
+
+.game-picture-only.game-runtime-non_standard_measurement:not(.is-expanded):not(:fullscreen) > .game-forest-scene {
+  min-height: clamp(460px, calc(100dvh - 200px), 660px);
+}
+.game-runtime-non_standard_measurement > .game-forest-scene > fieldset {
+  flex: 1 0 auto;
+}
+.game-runtime-non_standard_measurement.is-expanded > .game-forest-scene {
+  overflow-y: auto;
 }
