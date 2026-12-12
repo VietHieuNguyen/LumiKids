@@ -43,7 +43,7 @@ export function PlayHistoryFilterBar({
         aria-label="Lọc theo chuẩn Nhận thức"
         value={value.skillCode ?? ""}
         onChange={(e) => onChange({ ...value, skillCode: e.target.value || undefined })}
-        className="asset-input min-h-9 w-auto py-1 text-xs"
+        className="asset-input min-h-9 min-w-0 w-auto max-w-full py-1 text-xs"
       >
         <option value="">Tất cả chuẩn</option>
         <option value="15">Chuẩn 15 · Số, đếm, đo</option>
@@ -60,7 +60,7 @@ export function PlayHistoryFilterBar({
             context: (e.target.value as "SCHOOL" | "HOME" | "") || undefined,
           })
         }
-        className="asset-input min-h-9 w-auto py-1 text-xs"
+        className="asset-input min-h-9 min-w-0 w-auto max-w-full py-1 text-xs"
       >
         <option value="">Mọi nơi</option>
         <option value="SCHOOL">Ở lớp</option>
@@ -76,7 +76,7 @@ export function PlayHistoryFilterBar({
             difficulty: (e.target.value as GameDifficulty | "") || undefined,
           })
         }
-        className="asset-input min-h-9 w-auto py-1 text-xs"
+        className="asset-input min-h-9 min-w-0 w-auto max-w-full py-1 text-xs"
       >
         <option value="">Mọi độ khó</option>
         <option value="EASY">Dễ</option>
@@ -93,7 +93,7 @@ export function PlayHistoryFilterBar({
             status: (e.target.value as PlaySessionStatus | "") || undefined,
           })
         }
-        className="asset-input min-h-9 w-auto py-1 text-xs"
+        className="asset-input min-h-9 min-w-0 w-auto max-w-full py-1 text-xs"
       >
         <option value="">Mọi trạng thái</option>
         <option value="COMPLETED">Hoàn thành</option>

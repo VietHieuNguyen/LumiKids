@@ -46,20 +46,20 @@ export function AssetCard({
         name={asset.name}
         onAccessError={onAccessError}
       />
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold tracking-wide text-ink-soft">
+          <span className="wrap-anywhere text-xs font-semibold tracking-wide text-ink-soft">
             {asset.objectType}
           </span>
           <AssetStatusBadge status={asset.status} />
         </div>
         <h2
-          className="mt-3 break-words font-display text-xl font-bold leading-7 text-ink"
+          className="mt-2 break-words font-display text-xl font-bold leading-7 text-ink"
           title={asset.name}
         >
           {asset.name}
         </h2>
-        <div className="mb-4 mt-3 flex min-h-7 flex-wrap gap-1.5">
+        <div className="mt-2 flex flex-wrap gap-1.5 empty:hidden">
           {asset.tags.slice(0, 3).map((tag) => (
             <span
               key={tag}
@@ -74,7 +74,7 @@ export function AssetCard({
             </span>
           )}
         </div>
-        <div className="mt-auto border-t border-line pt-4">
+        <div className="mt-auto pt-3">
           <button
             type="button"
             onClick={onDetail}

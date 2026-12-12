@@ -36,12 +36,12 @@ function Settings({ api }: { api: ClassroomApi }) {
       {settings.error && <ErrorBanner message={settings.error} onRetry={settings.reload} />}
       {settings.loading && !settings.data && <p role="status" className="text-sm text-ink-soft">Đang tải cài đặt…</p>}
       {settings.data && (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="min-w-0 space-y-6">
-            <IdentityPanel key={settings.data.updatedAt ?? "new"} admin={admin} settings={settings.data} onSaved={saved} />
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="min-w-0 space-y-4">
+            <IdentityPanel key={JSON.stringify([settings.data.siteName, settings.data.tagline])} admin={admin} settings={settings.data} onSaved={saved} />
             <ScenePanel admin={admin} settings={settings.data} onSaved={saved} />
           </div>
-          <aside className="space-y-6">
+          <aside className="space-y-4">
             <LogoPanel admin={admin} settings={settings.data} onSaved={saved} />
           </aside>
         </div>
@@ -73,8 +73,8 @@ function IdentityPanel({ admin, settings, onSaved }: { admin: AdminApi; settings
     }
   }
   return (
-    <Panel title="Tên trang" description="Hiện ở thanh bên, trang đăng nhập, trang chủ và khu vực của bé.">
-      <form className="space-y-4" onSubmit={submit}>
+    <Panel title="Thông tin trang">
+      <form className="grid gap-4 md:grid-cols-[2fr_3fr] [&>p]:col-span-full" onSubmit={submit}>
         <div>
           <label className="asset-label" htmlFor="site-name">Tên trang</label>
           <input id="site-name" className="asset-input mt-1" required maxLength={60} value={siteName} onChange={(event) => { setSiteName(event.target.value); setDone(false); }} disabled={busy} />
@@ -84,7 +84,7 @@ function IdentityPanel({ admin, settings, onSaved }: { admin: AdminApi; settings
           <input id="site-tagline" className="asset-input mt-1" maxLength={160} value={tagline} onChange={(event) => { setTagline(event.target.value); setDone(false); }} placeholder="Học qua chơi cho bé 3–6 tuổi" disabled={busy} />
         </div>
         {error && <p role="alert" className="asset-error">{error}</p>}
-        <div className="flex flex-wrap items-center justify-end gap-3">
+        <div className="col-span-full flex flex-wrap items-center justify-end gap-3">
           {done && <p role="status" className="text-sm text-leaf">Đã lưu.</p>}
           <button className="asset-button-primary" disabled={busy || unchanged || !siteName.trim()}>{busy ? "Đang lưu…" : "Lưu thay đổi"}</button>
         </div>
@@ -127,9 +127,8 @@ function LogoPanel({ admin, settings, onSaved }: { admin: AdminApi; settings: Si
     }
   }
   return (
-    <Panel title="Logo" description="Ảnh vuông, nền trong suốt là đẹp nhất. PNG, JPEG hoặc WebP, tối đa 512 KB.">
+    <Panel title="Logo" description="PNG, JPEG hoặc WebP · tối đa 512 KB">
       <div className="space-y-3">
-        <p className="text-xs font-medium text-ink-soft">Xem trước</p>
         <div className="flex items-center gap-3 rounded-lg border border-line bg-paper px-4 py-3">
           <LumiLogo size={36} />
           <LumiWordmark className="text-lg" />
@@ -186,31 +185,27 @@ function ScenePanel({ admin, settings, onSaved }: { admin: AdminApi; settings: S
     }
   }
   return (
-    <Panel title="Cảnh trang chủ" description="Cảnh 3D khách thấy đầu tiên ở trang chủ. Chọn một cảnh rồi bấm Áp dụng.">
+    <Panel title="Cảnh trang chủ">
       <fieldset disabled={busy}>
         <legend className="sr-only">Chọn cảnh trang chủ</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           {scenes.map(([key, scene]) => (
-            <label key={key} className="cursor-pointer overflow-hidden rounded-lg border border-line bg-paper has-[:checked]:border-leaf has-[:checked]:ring-2 has-[:checked]:ring-leaf/25">
-              <input type="radio" name="landing-scene" className="sr-only" checked={draft === key} onChange={() => { setDraft(key); setDone(false); setError(""); }} />
+            <label key={key} className="relative cursor-pointer overflow-hidden has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-leaf rounded-lg border border-line bg-paper has-[:checked]:border-leaf has-[:checked]:ring-2 has-[:checked]:ring-leaf/25">
+              <input type="radio" name="landing-scene" className="absolute top-3 left-3 size-5 accent-leaf" checked={draft === key} onChange={() => { setDraft(key); setDone(false); setError(""); }} />
               {/* eslint-disable-next-line @next/next/no-img-element -- static poster of the scene */}
-              <img src={scene.poster} alt="" className="aspect-[16/9] w-full object-cover" />
+              <img src={scene.poster} alt="" className="aspect-video w-full object-contain" />
               <span className="block px-3 py-2.5">
                 <span className="flex items-center justify-between gap-2 text-sm font-semibold">
                   {scene.label}
                   {settings.landingScene === key ? (
                     <span className="text-xs font-medium text-leaf">Đang dùng</span>
                   ) : draft === key ? (
-                    <span className="text-xs font-medium text-ink-soft">Đã chọn, chưa áp dụng</span>
+                    <span className="text-xs font-medium text-ink-soft">Đã chọn</span>
                   ) : null}
                 </span>
-                <span className="mt-0.5 block text-xs leading-5 text-ink-soft">{scene.description}</span>
               </span>
             </label>
           ))}
-          <div className="grid place-items-center rounded-lg border border-dashed border-line px-4 py-6 text-center text-xs leading-5 text-ink-soft">
-            Cảnh mới (ví dụ núi tuyết) sẽ hiện ở đây khi được thêm vào hệ thống.
-          </div>
         </div>
       </fieldset>
       {error && <p role="alert" className="asset-error mt-3">{error}</p>}

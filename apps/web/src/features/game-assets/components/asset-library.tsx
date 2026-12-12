@@ -121,10 +121,10 @@ export function AssetLibrary({
 
   return (
     <StaffPage>
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6 sm:pt-9">
-        <header className="mb-6 flex flex-wrap items-end justify-between gap-5">
+      <main>
+        <header className="flex flex-wrap items-center justify-between">
           <div className="min-w-0">
-            <h1 className="font-display text-4xl font-extrabold leading-tight text-ink">
+            <h1 className="font-display font-bold text-ink">
               Thư viện hình ảnh
             </h1>
           </div>
@@ -195,7 +195,7 @@ export function AssetLibrary({
               </div>
             )}
             <AssetFilters key={filterKey} filters={filters} onApply={apply} />
-            <div className="mb-4 mt-7 flex flex-wrap items-center justify-between gap-3">
+            <div className="mb-4 mt-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-display text-2xl font-bold">
                 {filters.status === "ACTIVE"
                   ? "Học liệu đang sử dụng"
@@ -222,7 +222,7 @@ export function AssetLibrary({
               <div
                 role="status"
                 aria-label="Đang tải thư viện hình ảnh"
-                className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4"
               >
                 {Array.from({ length: 8 }, (_, index) => (
                   <div
@@ -257,7 +257,7 @@ export function AssetLibrary({
               </div>
             ) : result?.items.length ? (
               <>
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4">
                   {result.items.map((asset) => (
                     <AssetCard
                       key={asset.id}

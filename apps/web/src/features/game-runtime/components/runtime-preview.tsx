@@ -70,9 +70,9 @@ export function RuntimePreview({
     }
   }
   return (
-    <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 text-ink sm:px-6 sm:pt-9">
+    <main className="text-ink">
       <div className="min-w-0">
-        <header className="mb-7 flex flex-wrap items-start justify-between gap-4">
+        <header className="mb-4 flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-leaf">Học liệu · Không gian xem thử</p>
             <h1 className="font-display text-4xl font-extrabold leading-tight text-ink">
@@ -84,6 +84,9 @@ export function RuntimePreview({
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
+            <Link href="/admin/game-preview/spatial-position" className="asset-button-secondary">
+              Chơi thử vị trí trong không gian
+            </Link>
             {!request && (
               <Link href="/account" className="asset-button-secondary">
                 ← Quay lại

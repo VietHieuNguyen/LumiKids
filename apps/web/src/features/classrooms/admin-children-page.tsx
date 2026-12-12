@@ -130,10 +130,10 @@ function Directory({ api, initialTarget }: { api: ClassroomApi; initialTarget?: 
       {counts && (
         <KpiRow
           items={[
-            { label: "Tổng hồ sơ trẻ", value: counts.all, hint: "Mọi hồ sơ đã tạo, kể cả đã khóa" },
-            { label: "Chưa vào lớp", value: counts.unassigned, hint: "Cần xếp lớp để trẻ được giao bài" },
-            { label: "Chưa có mã đăng nhập", value: counts.withoutCode, hint: "Hồ sơ đang hoạt động nhưng chưa cấp mã" },
-            { label: "Đang bị khóa", value: counts.disabled, hint: "Không đăng nhập được cho đến khi mở khóa" },
+            { label: "Tổng hồ sơ trẻ", value: counts.all },
+            { label: "Chưa vào lớp", value: counts.unassigned },
+            { label: "Chưa có mã đăng nhập", value: counts.withoutCode },
+            { label: "Đang bị khóa", value: counts.disabled },
           ]}
         />
       )}
@@ -144,7 +144,7 @@ function Directory({ api, initialTarget }: { api: ClassroomApi; initialTarget?: 
       )}
       {notice && <p role="status" className="mb-4 rounded-lg bg-leaf-soft px-4 py-3 text-sm text-leaf">{notice}</p>}
 
-      <Panel title="Danh sách trẻ" description="Tìm, lọc theo lớp, nguồn hồ sơ và mã đăng nhập; chọn nhiều trẻ để xếp lớp, chuyển lớp hoặc khóa hồ sơ.">
+      <Panel title="Danh sách trẻ">
         <Toolbar>
           <SearchBox id="child-search" maxLength={100} label="Tìm trẻ theo tên" placeholder="Tên trẻ…" value={search} onChange={setSearch} />
           <FilterSelect

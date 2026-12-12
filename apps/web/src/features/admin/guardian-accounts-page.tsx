@@ -138,7 +138,7 @@ function Accounts({ api }: { api: ClassroomApi }) {
         />
       )}
 
-      <Panel title="Tài khoản phụ huynh" description="Phụ huynh tự đăng ký và xác minh bằng email. Quản trị viên có thể vô hiệu hóa, kích hoạt lại hoặc đặt lại mật khẩu.">
+      <Panel title="Tài khoản phụ huynh">
         <div className="mb-3">
           <StatusFilter
             value={state.status}

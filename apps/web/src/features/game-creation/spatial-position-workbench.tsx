@@ -65,7 +65,7 @@ export function SpatialPositionWorkbench({ client }: { client: GameAssetsApi }) 
     utterance.lang = "vi-VN"; utterance.rate = .85;
     window.speechSynthesis.speak(utterance);
   }
-  return <div className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+  return <main className="space-y-4">
     <h1 className="font-display text-3xl font-bold">Chơi thử vị trí trong không gian</h1>
     <p className="text-ink-soft">Bản thử giao diện. Các câu hỏi chỉ giữ trong trang này; chưa lưu kho hoặc ghi kết quả chơi.</p>
     {error && <p role="alert">{error}</p>}
@@ -77,5 +77,5 @@ export function SpatialPositionWorkbench({ client }: { client: GameAssetsApi }) 
       {snapshot.status === "loading" && <p role="status">Đang tải ảnh…</p>}
       {snapshot.status === "ready" && <SpatialScene key={`${current.id}:${animal.id}:${current.zoneId}:${previewRevision}`} animal={{ assetId: animal.id, label: animal.name }} boxes={{ OPEN: choices.open.id, CLOSED: choices.closed.id }} assetUrls={snapshot.urls} assetBounds={bounds} assetRevisions={snapshot.revisions} onAssetError={resolver.reportImageError} frontPolygon={spatialFrontPolygon(choices.open)} instruction={instruction} progress={{ current: questions.indexOf(current) + 1, total: questions.length }} feedback={feedback} onReadInstruction={readInstruction} onConfirm={(zoneId) => setFeedback(`Đã đặt ${animal.name.toLocaleLowerCase("vi")} ${SPATIAL_LABELS[zoneId]} hộp. Bản thử chưa chấm điểm.`)} />}
     </>}
-  </div>;
+  </main>;
 }

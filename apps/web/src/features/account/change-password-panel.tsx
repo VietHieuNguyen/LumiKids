@@ -35,7 +35,7 @@ export function ChangePasswordPanel({ initiallyOpen = false }: { initiallyOpen?:
   }
 
   return (
-    <section aria-labelledby="password-heading" className="mx-auto w-full max-w-lg rounded-2xl border border-line bg-paper p-5 shadow-sm sm:p-8">
+    <section aria-labelledby="password-heading" className="w-full max-w-xl rounded-2xl border border-line bg-paper p-3 shadow-sm sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="password-heading" className="font-display text-xl font-bold">Đổi mật khẩu</h2>
@@ -48,7 +48,7 @@ export function ChangePasswordPanel({ initiallyOpen = false }: { initiallyOpen?:
         )}
       </div>
       {open && (
-        <form className="mt-6 grid gap-5" onSubmit={submit} aria-busy={busy}>
+        <form className="mt-4 grid gap-4" onSubmit={submit} aria-busy={busy}>
           <div>
             <label className="asset-label" htmlFor="pw-current">Mật khẩu hiện tại</label>
             <input id="pw-current" type={show ? "text" : "password"} className="asset-input mt-2 min-h-12" autoComplete="current-password" required maxLength={256} disabled={busy} value={current} onChange={(event) => setCurrent(event.target.value)} />

@@ -207,3 +207,20 @@ test("object keeps the picture's visible aspect, measures exactly units x unit a
     }
   }
 });
+
+test("a drop past the ruler stays visible and survives rotation", () => {
+  for (const vertical of [false, true]) {
+    for (const units of [2, 4, 10]) {
+      let extent = 0;
+      for (const [width, height] of [[1050, 440], [255, 250], [620, 180]]) {
+        const { slots, unit, origin } = measurementBoardGeometry(width, height, units, vertical, null, extent);
+        assert.ok(slots >= units && slots >= extent && slots <= 15);
+        const last = snapMeasurementBlock({ along: 19, across: 3 }, [], null, slots);
+        assert.equal(last.along, slots - 1);
+        extent = last.along + 1;
+        assert.ok(vertical ? origin.y - extent * unit >= 0 : origin.x + extent * unit <= width);
+        assert.equal(snapMeasurementBlock(last, [last], null, slots).along, slots - 2);
+      }
+    }
+  }
+});

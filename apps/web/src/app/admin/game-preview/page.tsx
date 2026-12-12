@@ -36,7 +36,7 @@ export default function GamePreviewPage() {
       </Notice>
     );
   return (
-    <StaffPage><Link href="/admin/game-preview/spatial-position" className="asset-button-secondary m-4">Chơi thử vị trí trong không gian</Link><RuntimePreview
+    <StaffPage><RuntimePreview
       key={session.user.userId}
       client={client}
       canManageAssets={session.user.permissions.includes("MANAGE_GAME_ASSETS")}

@@ -91,7 +91,7 @@ export function AdminShell({
   const drawer = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 768px)");
+    const desktop = window.matchMedia("(min-width: 1024px)");
     const closeOnDesktop = () => { if (desktop.matches) drawer.current?.close(); };
     desktop.addEventListener("change", closeOnDesktop);
     return () => desktop.removeEventListener("change", closeOnDesktop);
@@ -148,9 +148,9 @@ export function AdminShell({
                     <Fragment key={`${crumb.label}-${index}`}>
                       {index > 0 && <span aria-hidden="true">/</span>}
                       {isLast ? (
-                        <strong className="admin-crumb-current">{crumb.label}</strong>
+                        <strong className="admin-crumb-current" title={crumb.label}>{crumb.label}</strong>
                       ) : crumb.href ? (
-                        <Link href={crumb.href} className="admin-crumb-link">
+                        <Link href={crumb.href} className="admin-crumb-link" title={crumb.label}>
                           {crumb.label}
                         </Link>
                       ) : (

@@ -25,6 +25,8 @@ Admin đổi cảnh ở **/admin/settings → Cảnh trang chủ** (Thung lũng 
   file đặt cá voi nằm nghiêng (nhìn từ ngoài quả cầu thấy dáng nghiêng); `arctic-scene.ts` dựng lại cho thẳng lưng về mặt nước lúc tải, rồi cho lướt nhẹ;
 - hai điểm đèn `ARC_Light_Campfire`, `ARC_Light_Lantern`: three.js gắn đèn ấm vào đó, sáng dần ở mốc lửa trại.
 
+`landing/arctic-detail.glb` bổ sung gấu mẹ và gấu con trên băng, hải cẩu bơi, hai cụm rong biển và một đỉnh núi tuyết. Dựng lại từ thư mục `apps/web` bằng `blender -b -t 2 --factory-startup -P tools/build-arctic.py`. Cần có tệp nguồn `public/models/source/arctic/winter-mountains-craftpix/Fbx/Mountain_winter_005.fbx` của CraftPix. Blender giảm số mặt và lưu màu theo đỉnh. `arctic-surface.ts` dùng lại đỉnh núi này bảy lần trong một lần vẽ, đồng thời điều khiển hai chim biển có sẵn trong quả cầu. Dãy núi chỉ hiện ở các cảnh cận trên băng.
+
 Camera: quả cầu tự xoay để đưa từng điểm dừng ra trước mặt (như quả địa cầu để bàn), camera và đèn đứng yên phía trước (`arcticViewAt`). Mốc "Dành cho bé" lặn xuống nước nhìn đàn cá vàng và cá voi; khi camera dưới mặt nước có sương xanh.
 
 Nguồn mô hình còn lại của quả cầu: xem `source/arctic/globe-v8/README_VI.md` và danh sách tải về bên dưới.

@@ -131,7 +131,7 @@ function DetailContent({
         { label: game?.name ?? "Chi tiết trò chơi" },
       ]}
     >
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-5 text-ink sm:px-6">
+      <main className="text-ink">
         <div className="min-w-0">
           {busy && !game ? (
             <p className="p-10 text-center text-sm text-ink-soft" role="status">
@@ -180,7 +180,7 @@ function DetailContent({
                   backLabel="Kho trò chơi"
                   controlsPosition="after"
                 />
-                <section className="mt-6 rounded-3xl border border-line bg-paper p-5 sm:p-6">
+                <section className="mt-4 rounded-lg border border-line bg-paper p-3 sm:p-4">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
                       <h2 className="font-display text-xl font-bold">
@@ -194,6 +194,7 @@ function DetailContent({
                     {(manageAll || (canSave && game.createdBy === userId)) && (
                       <button
                         className="asset-button-secondary"
+                        data-action={game.status === "ACTIVE" ? "archive" : "restore"}
                         disabled={statusBusy}
                         onClick={() => void changeStatus()}
                       >
