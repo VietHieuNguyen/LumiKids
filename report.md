@@ -1,5 +1,7 @@
 # Báo cáo đánh giá tiến độ LumiKids
 
+**Cập nhật ngày 12/12/2026.** Xem [kết quả kiểm tra mới](#9-kết-quả-kiểm-tra-ngày-12122026) và [luồng đang áp dụng](flow.md). Các mục 1–7 là đánh giá tại mốc ghi trong từng mục. Giữ nguyên điểm số cũ để so sánh, chưa chấm lại sau thay đổi.
+
 **Ngày rà soát** 05/12/2026 · **Mã nguồn đối chiếu** cây làm việc tại commit `7abd088`, gồm các thay đổi cục bộ tại thời điểm chạy kiểm thử.
 
 **Phạm vi chức năng đã triển khai ước tính 61%.** LumiKids đã có luồng tạo trò chơi, giao bài, trẻ chơi, chấm điểm từ sự kiện và cập nhật hồ sơ năng lực. Khoảng trống lớn nhất là AI hỗ trợ giáo án và nhận xét, giao bài từ phiên bản giáo án, và minh chứng vận hành trên staging.
@@ -157,7 +159,7 @@ Khoảng điểm dưới đây là ước lượng theo hồ sơ tìm thấy tro
 
 ## 7. Rà soát luồng web giáo viên (Codex, chỉ đọc)
 
-Ngày 10/12/2026. Codex rà mã nguồn, không chạy trình duyệt, không sửa file. Các mục đều **chưa kiểm chứng** lại bằng chạy thử; cần xác minh trước khi sửa.
+Ngày 10/12/2026. Codex rà mã nguồn, không chạy trình duyệt, không sửa file. Bảng dưới đây giữ nguyên phát hiện ở thời điểm rà soát. Xem mục 9 để biết các thay đổi sau đó.
 
 | # | Mức | Vấn đề | Vị trí |
 |---|---|---|---|
@@ -188,3 +190,62 @@ Ngày 10/12/2026. Codex rà mã nguồn, không chạy trình duyệt, không s�
 | 25 | Thấp | Trẻ chưa có bằng chứng: gợi ý chỉ hiện 'Đã tạo 0 bản nháp', không giải thích (FR-3.2) | assessment-drafts.service.ts:82; child-assessments-panel.tsx:164 |
 
 Nguyên nhân 'Không thể kết nối máy chủ' khi bấm Gợi ý nhận xét (mục 10): trình duyệt hủy sau 20 giây, trong khi máy chủ vẫn xử lý tiếp và lưu bản nháp. Log `services/ai` cho thấy mỗi lượt gọi Gemini mất khoảng 1–16 giây, nên tổng thời gian dễ vượt 20 giây. Cách sửa: trả kết quả ngay và tạo bản nháp nền, hoặc gọi song song có giới hạn.
+
+## 8. Ghi chú tổng hợp của trợ lý (12/12/2026)
+
+Phần này gom những gì đã rà trong các phiên làm việc gần đây: điểm mạnh, điểm yếu, và chỗ yêu cầu, tài liệu và mã nguồn đang mâu thuẫn. Nhãn: **[Đã kiểm]** = chạy hoặc đọc mã trong phiên này; **[Từ báo cáo]** = lấy từ các mục trên, chưa chạy lại; **[Suy luận]** = chưa đủ bằng chứng.
+
+### 8.1 Điểm mạnh
+
+- **Phân quyền theo lớp và theo bối cảnh.** Giáo viên chỉ thấy lớp mình phụ trách. Lượt chơi ở nhà chỉ hiện khi phụ huynh còn đồng ý chia sẻ (`homeHidden`, `sharesPlayResults`). [Đã kiểm]
+- **Chấm điểm ở máy chủ.** Trình duyệt không ghi kết quả. Máy chủ phát lại sự kiện bằng engine dùng chung để tính điểm, và từ chối kết quả lệch. [Đã kiểm, đọc `gameplay.service.ts` và `session-replay.ts`]
+- **Dữ liệu trẻ được bảo vệ.** Tên và ngày sinh mã hóa AES-256-GCM. Mã đăng nhập trẻ chỉ lưu HMAC và hiện một lần. Mật khẩu băm bằng Argon2id. [Đã kiểm, đọc mã]
+- **Nhật ký kiểm toán chỉ thêm.** Các thao tác nhạy cảm (cấp mã, khóa, quyền hỗ trợ, xem dữ liệu ở nhà) đều được ghi. [Đã kiểm, đọc mã]
+- **Kiểm thử đơn vị đang xanh.** Lần chạy hôm nay: `pnpm --filter api test` đạt **675/675 ca trên 86 tệp**, typecheck API đạt. Con số 667/85 trong mục 4 là lần chạy trước. [Đã kiểm]
+- **Tài liệu nghiệp vụ chi tiết.** `system.md` có BR-01..BR-20 và FR. `flow.md` mô tả từng luồng bằng tiếng Việt, có file và dòng tham chiếu. [Đã kiểm]
+
+### 8.2 Những hạn chế cần theo dõi
+
+Các kiểm thử cục bộ chưa cung cấp số đo độ trễ thực tế của Gemini, thực nghiệm với giáo viên và phụ huynh hay kết quả vận hành trên staging. Cần đánh giá độc lập các luồng sinh trò chơi, giáo án và truy xuất tài liệu.
+
+### 8.3 Quyết định nghiệp vụ
+
+- Hồ sơ do trường tạo không bổ sung trường người giám hộ hành chính. Yêu cầu này đã được loại khỏi phạm vi.
+- Chuyển lớp nội bộ giữ quyền đang chia sẻ theo trường. Gia đình đã đồng ý theo lớp phải xác nhận lại trước khi chuyển.
+- Khóa đăng nhập và ngưng hoạt động hồ sơ là hai thao tác riêng của Admin. Rời lớp không tự động ngưng hồ sơ.
+- Lịch sử đã phát hành được giữ. Nháp và bằng chứng gốc không đi theo trẻ sang lớp mới.
+
+### 8.4 Việc đã làm trong các phiên gần đây
+
+- Sửa BR-03: nháp nhận xét chỉ thao tác được trong lớp chứa nó. Commit `35ced33` trên `dev`. Đã xử lý xung đột với `publish()` do bản cập nhật bên trên (giữ thông báo, đổi lời gọi sang chữ ký có `classId`). Typecheck đạt; test nhận xét 12/12 đạt. [Đã kiểm]
+- Thử chặn chuyển lớp cho trẻ có phụ huynh rồi gỡ lại theo quyết định của bạn. Không còn thay đổi nào ở `classrooms.service.ts`. [Đã kiểm, git diff trống]
+- Viết `flow.md` chi tiết. Chưa commit.
+- Kéo `dev` về; `origin/dev` đi trước 28 commit. [Đã kiểm]
+
+### 8.5 Trạng thái repo lúc viết ghi chú
+
+- Nhánh `dev`, đã đồng bộ `origin/dev`, có commit `35ced33` chưa push.
+- Chưa commit: `flow.md`, `.audit/`, `claymorphism/`, `design-preview/`, `Mau_Giao_An_LumiKids_CT_GDMN.docx`.
+- Chưa push. Chưa đọc được trạng thái PR trên GitHub.
+
+## 9. Kết quả kiểm tra ngày 12/12/2026
+
+| Phạm vi | Kết quả đối chiếu với mục 7 | Cách kiểm tra |
+|---|---|---|
+| Chia sẻ, chuyển lớp, yêu cầu vào lớp (#1, #4, #15–17) | Xác nhận v2 nêu rõ quyền xem lịch sử trường và nhà ở lớp mới. Xác nhận v1 cần được gia hạn bởi đúng phụ huynh. Danh sách yêu cầu phân trang, loại email và thu gọn lịch sử đã xử lý. | [Luồng chuyển lớp](flow.md#4-chuyển-lớp-trẻ-đang-học-một-lớp) và [kiểm thử PostgreSQL](apps/api/test/classrooms.integration.ts) |
+| Đăng nhập và trạng thái (#5) | Admin ghi lý do khi khóa, mở khóa, ngưng và kích hoạt lại. Phiên bị thu hồi không dùng lại được. Có tùy chọn hủy mã bị lộ. | [Kiểm thử quyền HTTP](apps/api/test/classrooms.e2e-spec.ts) và [quản lý phiên](apps/api/src/modules/auth/child-auth.service.ts) |
+| Giao bài (#3, #6, #8, #9) | Lọc theo quyền hiện tại, chặn chuyển đích cá nhân thành cả lớp, đối chiếu người nhận và phân bổ. Khóa yêu cầu chống lặp. Có thể lưu giáo án hoàn tất kèm phiên bản và các khối. | [Kiểm thử giao bài](apps/api/test/assignments.integration.ts) |
+| Nhận xét (#2, #7, #11, #13, #14, #23–25) | Tách nháp theo lớp, chọn nhóm tuổi, so hai kỳ ngày Việt Nam, giữ LEVEL_0. Lưu bằng chứng gốc, kiểm tra quyền khi mở. Giữ biểu mẫu khi đổi tab. Hiện tác giả, ngày và kỳ trước khi sửa. | [Kiểm thử hồ sơ](apps/api/test/assessment-profile.integration.ts) và [kiểm thử nháp](apps/api/src/modules/evaluation-profile/application/assessment-drafts.service.spec.ts) |
+| Sự kiện BR-13 | Lưu số thứ tự và thời gian giữa thao tác nếu hợp lệ. Lấy trẻ và hoạt động qua phiên. Dữ liệu cũ không được suy diễn thời lượng. | [Ghi sự kiện](apps/api/src/modules/gameplay/infrastructure/prisma-play-session.repository.ts) |
+| Kho trò chơi và hồ sơ (#18–22) | Web chặn duyệt và lưu khi ảnh xem thử chưa sẵn sàng. Có hướng dẫn khi thiếu nhóm tuổi và nút tải lại học liệu vị trí. Tab Chỉ số dùng chung bộ chọn tuổi với Tổng quan. Bộ lọc ở lớp bao gồm phiên cũ có context rỗng. | Đối chiếu mã Web và truy vấn lịch sử. Cần thử thêm lỗi mạng trên trình duyệt với tài khoản thật. |
+| Giao diện (#12, #13) | Xóa dữ liệu cũ khi tải lỗi, giảm lề và khoảng trống trong khung dùng chung, thu gọn điều hướng máy tính bảng. | Render Chromium với dữ liệu mẫu ở các chiều rộng 320, 390, 768, 1024 và 1440 px. |
+
+### Phạm vi xác minh
+
+Kết quả cục bộ gồm 737 kiểm thử API, 91 HTTP, 38 tích hợp PostgreSQL trên cơ sở dữ liệu tạm có áp dụng migration, 107 kiểm thử hợp đồng dùng chung, 302 Web và 7 kiểm thử tạo nháp AI đều đạt. Các bài kiểm thử AI dùng phản hồi mô phỏng. Chưa triển khai lên cơ sở dữ liệu vận hành. Khi triển khai cần đồng bộ Web, API, dịch vụ AI và các migration, bao gồm cột bằng chứng và khóa yêu cầu. Web gửi `requestKey`, `expectedChildIds` và thêm `expectedRows` cho bài thích ứng. Phiên trẻ cũ thiếu sid cần làm mới hoặc đăng nhập lại.
+
+### Giới hạn còn lại
+
+- Kiểm tra ngôn ngữ theo mẫu chỉ chặn các nhóm diễn đạt đã nhận diện. Giáo viên vẫn duyệt nhận xét. Chưa xác nhận SLA 10 giây khi dùng Gemini thật (#10).
+- Chưa xác minh toàn bộ nhật ký người xác nhận riêng với tác giả (#14), toàn bộ luồng lưu trò chơi trên trình duyệt, tính năng AI tại nhà hoặc Hybrid RAG.
+- BR-19 đã có bản chụp giáo án tùy chọn. Cần tiếp tục đối chiếu các giới hạn lượt chơi và hỗ trợ riêng với FR-5.3.
