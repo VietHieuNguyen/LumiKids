@@ -30,7 +30,7 @@
 .measurement-block > span { display: block; border: 2px solid #ae782c; border-radius: 10px; background: #ffe2a3; box-shadow: 0 4px 0 #98612640; }
 .measurement-block.is-selected { z-index: 2; }
 .measurement-block.is-selected > span { outline: 3px solid #2f8a4d; outline-offset: 2px; }
-.measurement-footer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; }
+.measurement-footer { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 16px; }
 .measurement-tools { display: flex; align-items: center; gap: 12px; }
 .measurement-game button { min-height: 44px; min-width: 44px; }
 .measurement-tool, .measurement-confirm, .measurement-answers button {
@@ -43,15 +43,15 @@
 .measurement-game button:disabled { opacity: .45; cursor: default; }
 .measurement-depot, .measurement-cup { touch-action: none; cursor: grab; }
 .measurement-depot { padding: 9px; }
-.measurement-trash { color: #a47744; border-style: dashed; }
+.measurement-trash { grid-area: 1 / 2; color: #a47744; border-style: dashed; }
 .measurement-trash.is-hovered { background: #ffe6aa; border-style: solid; transform: scale(1.08); }
-.measurement-answer-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: clamp(12px, 2vw, 28px); }
+.measurement-answer-bar { grid-column: 3; justify-self: end; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: clamp(12px, 2vw, 28px); }
 .measurement-answers { display: flex; gap: clamp(8px, 1vw, 16px); }
 .measurement-answers button { font-size: clamp(28px, 3vw, 44px); font-weight: 800; padding: 0; color: #254f38; }
-.measurement-answers .is-selected { background: #ffe28e; border-color: #a87325; outline: 3px solid #fff; outline-offset: 2px; transform: translateY(-4px); }
-.measurement-confirm { background: #ffcd4f; border-color: #c89b29; color: #536a24; }
-.measurement-confirm:hover { background: #ffe186; }
-.measurement-confirm.is-retry { background: #fff0c7; }
+.measurement-answers .is-selected { background: #ffe28e; border-color: #865313; outline: 3px solid #fff; outline-offset: 2px; transform: translateY(-4px); }
+.measurement-confirm { background: #e8f7f1; border-color: #629f91; color: #226556; }
+.measurement-confirm.is-ready, .measurement-confirm:hover { background: #007663; border-color: #035247; color: white; }
+.measurement-confirm.is-retry { background: #fff0c7; border-color: #b4541c; color: #973c12; }
 .measurement-answer-bar.needs-answer .measurement-answers { animation: measurement-attention .4s ease-in-out 2; }
 @keyframes measurement-attention { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .measurement-capacity { position: absolute; inset: 8% 10%; display: flex; align-items: center; justify-content: center; gap: clamp(26px, 7vw, 140px); }
@@ -71,7 +71,7 @@
   .measurement-footer { grid-template-columns: 1fr auto; gap: 12px; }
   .measurement-tools { grid-column: 1; grid-row: 1; gap: 10px; }
   .measurement-trash { grid-column: 2; grid-row: 1; }
-  .measurement-answer-bar { grid-column: 1 / -1; grid-row: 2; gap: 14px; }
+  .measurement-answer-bar { justify-self: center; grid-column: 1 / -1; grid-row: 2; gap: 14px; }
   .measurement-tool, .measurement-confirm, .measurement-answers button { width: 58px; height: 58px; border-radius: 18px; padding: 9px; }
   .measurement-answers { gap: 8px; }
   .measurement-answers button { padding: 0; font-size: 30px; }

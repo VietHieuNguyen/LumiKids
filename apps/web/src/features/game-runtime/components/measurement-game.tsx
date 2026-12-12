@@ -32,6 +32,7 @@ function MeasurementStageBoard({ stage, ...props }: Props & { stage: Measurement
   const [draft, setDraft] = useState<BlockDraft>({ blocks: [], adjustmentCount: 0 });
   const [pouring, setPouring] = useState(() => createPouringState(stage.kind === "CAPACITY" ? stage.capacityCups : 1));
   const [answer, setAnswer] = useState<number | null>(null);
+  const [submittedAnswer, setSubmittedAnswer] = useState<number | null>(null);
   const [needsAnswer, setNeedsAnswer] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [size, setSize] = useState({ width: 920, height: 440 });
@@ -146,13 +147,14 @@ function MeasurementStageBoard({ stage, ...props }: Props & { stage: Measurement
       return;
     }
     setNeedsAnswer(false);
+    setSubmittedAnswer(answer);
     onAction(stage.kind === "CAPACITY" ? pourConfirmation(stage.id, answer, pouring) : blockConfirmation(stage.id, answer, draft));
   }
   const picture = (assetId: string, label: string) => <MeasurementPicture {...props} assetId={assetId} label={label} />;
   const pointerProps = { onPointerMove: moveDrag, onPointerUp: endDrag, onPointerCancel: cancelPointer, onLostPointerCapture: cancelPointer };
   const nextSlot = nextMeasurementBlock(draft.blocks).along;
   const previous = state.lastInteraction;
-  const incorrect = previous?.actionType === "CONFIRM_MEASUREMENT" && previous.sourceId === stage.id && previous.result === "INCORRECT" && previous.adjustmentCount === (stage.kind === "CAPACITY" ? pouring.adjustmentCount : draft.adjustmentCount);
+  const incorrect = submittedAnswer === answer && previous?.actionType === "CONFIRM_MEASUREMENT" && previous.sourceId === stage.id && previous.result === "INCORRECT" && previous.adjustmentCount === (stage.kind === "CAPACITY" ? pouring.adjustmentCount : draft.adjustmentCount);
   return <section className={`measurement-game ${vertical ? "measurement-vertical" : ""}`} aria-label={stage.kind === "CAPACITY" ? "Đong dung tích" : vertical ? "Đo chiều cao" : "Đo chiều dài"}>
     <span className="sr-only">Màn {content.stages.findIndex((item) => item.id === stage.id) + 1}/{content.stages.length}. {stage.instruction}</span>
     <div className="measurement-surface" ref={board}>
@@ -186,7 +188,7 @@ function MeasurementStageBoard({ stage, ...props }: Props & { stage: Measurement
       <div className="measurement-tools">
         {stage.kind === "CAPACITY" ? <>
           <button type="button" className="measurement-tool" aria-label="Rót một cốc" onClick={() => setPouring((value) => pourCup(value))}><MeasurementIcon name="pour" /></button>
-          <button type="button" className="measurement-tool" aria-label="Đổ hết nước" onClick={() => setPouring((value) => resetPours(value))}><MeasurementIcon name="reset" /></button>
+          <button type="button" className="measurement-tool" disabled={!pouring.pouredCups} aria-label="Đổ hết nước" onClick={() => setPouring((value) => resetPours(value))}><MeasurementIcon name="reset" /></button>
         </> : <>
           <button type="button" aria-label="Lấy một khối: kéo vào bảng hoặc chạm để thêm" className="measurement-depot measurement-tool" disabled={draft.blocks.length >= slots} onPointerDown={(event) => startDrag(event, null)} {...pointerProps} onClick={(event) => clickAction(event.detail, addBlock)}>{picture(content.unitAssetId, "Khối vuông")}<MeasurementIcon name="add" /></button>
         </>}
@@ -195,9 +197,9 @@ function MeasurementStageBoard({ stage, ...props }: Props & { stage: Measurement
         <div ref={answers} className="measurement-answers" role="group" aria-label="Chọn số đo">
           {stage.options.map((option) => <button type="button" key={option} aria-label={`Chọn số ${option}`} aria-pressed={answer === option} className={answer === option ? "is-selected" : ""} onClick={() => { setAnswer(option); setNeedsAnswer(false); }}>{option}</button>)}
         </div>
-        <button className={`measurement-confirm ${incorrect ? "is-retry" : ""}`} type="button" aria-label="Xác nhận số đo" onClick={confirm}><MeasurementIcon name={incorrect ? "retry" : "confirm"} /></button>
+        <button className={`measurement-confirm ${incorrect ? "is-retry" : answer !== null ? "is-ready" : ""}`} type="button" aria-label="Xác nhận số đo" onClick={confirm}><MeasurementIcon name={incorrect ? "retry" : "confirm"} /></button>
       </div>
-      <button ref={trash} type="button" aria-label={stage.kind === "CAPACITY" ? "Bớt một cốc nước" : "Thùng rác: kéo khối vào để bỏ, hoặc bấm để bỏ khối đã chọn"} className={`measurement-trash measurement-tool ${trashHover ? "is-hovered" : ""}`} onClick={() => stage.kind === "CAPACITY" ? setPouring((value) => undoPour(value)) : removeBlock()}><MeasurementIcon name="trash" /></button>
+      <button ref={trash} type="button" disabled={stage.kind === "CAPACITY" ? !pouring.pouredCups : !draft.blocks.length} aria-label={stage.kind === "CAPACITY" ? "Bớt một cốc nước" : "Thùng rác: kéo khối vào để bỏ, hoặc bấm để bỏ khối đã chọn"} className={`measurement-trash measurement-tool ${trashHover ? "is-hovered" : ""}`} onClick={() => stage.kind === "CAPACITY" ? setPouring((value) => undoPour(value)) : removeBlock()}><MeasurementIcon name={stage.kind === "CAPACITY" ? "undo" : "trash"} /></button>
     </div>
     <span className="sr-only" role="status" aria-live="polite">{needsAnswer ? "Con chọn một số trước khi xác nhận nhé!" : incorrect ? "Con thử điều chỉnh rồi xác nhận lại nhé!" : stage.kind === "CAPACITY" ? `Đã rót ${pouring.pouredCups} cốc${pouring.lastEvent === "OVERFLOW" ? ", nước tràn ra ngoài" : ""}` : notices[inspectBlockMeasurement(draft.blocks).status]}</span>
     {ghost && createPortal(<div className="measurement-ghost" style={{ left: ghost.x - Math.max(48, unit) / 2, top: ghost.y - Math.max(48, unit) / 2, width: Math.max(48, unit), height: Math.max(48, unit) }}>{picture(stage.kind === "CAPACITY" ? stage.cupAssetId : content.unitAssetId, stage.kind === "CAPACITY" ? "Cốc đong" : "Khối vuông")}</div>, document.fullscreenElement ?? document.body)}
