@@ -5,20 +5,27 @@
 }
 .game-runtime-non_standard_measurement .game-forest-scene > fieldset { padding: 0; }
 .measurement-surface {
-  position: relative; width: 100%; min-height: 0; overflow: hidden; border: 3px solid #e1cd98;
-  border-radius: clamp(22px, 3vw, 40px); background: #fffdf266; backdrop-filter: blur(1.5px);
+  position: relative; width: 100%; min-height: 0; overflow: hidden; border: 4px solid #fff;
+  border-radius: clamp(22px, 3vw, 40px); background: linear-gradient(#fffef7f5, #f4fff8ef);
   box-shadow: 0 8px 0 #80614020, inset 0 2px 0 #fff;
 }
 .measurement-picture { position: relative; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 .measurement-object { position: absolute; }
-.measurement-stage-marker { position: absolute; right: 18px; top: 14px; width: 42px; height: 42px; opacity: .45; color: #8d7449; }
+.measurement-stage-marker { position: absolute; right: 18px; top: 14px; color: #30766b; width: clamp(24px, 4vw, 42px); height: auto; }
 .measurement-stage-marker svg { width: 100%; height: 100%; }
-.measurement-axis { position: absolute; height: 3px; background: #a18c62; border-radius: 3px; }
-.measurement-axis::before { content: ''; position: absolute; left: -2px; top: -18px; height: 39px; border-left: 4px solid #75552e; border-radius: 3px; }
-.measurement-axis.is-vertical { height: auto; width: 3px; }
-.measurement-axis.is-vertical::before { top: auto; bottom: -2px; left: -18px; height: 0; width: 39px; border-left: 0; border-top: 4px solid #75552e; }
-.measurement-start { position: absolute; width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 12px solid #b88a36; }
-.measurement-vertical .measurement-start { transform: rotate(-90deg); }
+.measurement-axis {
+  position: absolute; background: #d9ede6; border-radius: 10px;
+  border-left: 4px solid #117565; box-shadow: inset 0 0 0 2px #bfded6;
+}
+.measurement-vertical .measurement-axis { border-left: 0; border-bottom: 4px solid #117565; }
+.measurement-game .measurement-next {
+  position: absolute; display: grid; place-items: center; min-width: 0; min-height: 0;
+  color: #096954; background: #f3fff9; border-radius: 12px; border: 3px dashed #20866e; cursor: pointer;
+}
+.measurement-next svg { width: 60%; height: 60%; }
+.measurement-next:hover { background: #b5f2d8; }
+.measurement-depot { position: relative; }
+.measurement-depot svg { width: 45%; height: 45%; position: absolute; bottom: -4px; right: -4px; color: white; background: #097764; border: 3px solid white; border-radius: 50%; padding: 2px; }
 .measurement-block { position: absolute; display: grid; place-items: center; touch-action: none; cursor: grab; padding: 0; border: 0; background: transparent; }
 .measurement-block > span { display: block; border: 2px solid #ae782c; border-radius: 10px; background: #ffe2a3; box-shadow: 0 4px 0 #98612640; }
 .measurement-block.is-selected { z-index: 2; }
@@ -31,7 +38,7 @@
   border: 3px solid #d6bb7e; border-radius: 24px; padding: 12px; background: #fffdf7; color: #5d7143;
   box-shadow: 0 6px 0 #a47a3140, inset 0 2px 0 #fff; cursor: pointer;
 }
-.measurement-tool svg, .measurement-confirm svg { width: 65%; height: 65%; min-width: 28px; min-height: 28px; }
+.measurement-tool:not(.measurement-depot) svg, .measurement-confirm svg { width: 65%; height: 65%; min-width: 28px; min-height: 28px; }
 .measurement-tool:hover, .measurement-answers button:hover { background: #fff1c7; }
 .measurement-game button:disabled { opacity: .45; cursor: default; }
 .measurement-depot, .measurement-cup { touch-action: none; cursor: grab; }
