@@ -63,7 +63,7 @@ export function AssetFilters({
             placeholder="Tìm hình ảnh…"
           />
         </label>
-        <label className="block min-w-0">
+        <label className="block min-w-0 max-[440px]:col-span-2">
           <span className="asset-label" id={`${id}-type-label`}>Loại đối tượng</span>
           <input
             aria-labelledby={`${id}-type-label`}
@@ -83,7 +83,7 @@ export function AssetFilters({
             ))}
           </datalist>
         </label>
-        <label className="block min-w-0">
+        <label className="block min-w-0 max-[440px]:col-span-2">
           <span className="asset-label" id={`${id}-status-label`}>Trạng thái</span>
           <select
             aria-labelledby={`${id}-status-label`}

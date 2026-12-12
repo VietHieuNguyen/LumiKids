@@ -79,7 +79,7 @@ export function AssetImage({
             alt={name}
             loading="lazy"
             referrerPolicy="no-referrer"
-            className={`h-full w-full object-contain p-5 ${large ? "max-h-96" : "absolute inset-0"}`}
+            className={`h-full w-full object-contain ${large ? "max-h-96 p-4" : "absolute inset-0 p-3"}`}
             onLoad={() => {
               autoRetried.current = false;
             }}
