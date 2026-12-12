@@ -169,6 +169,7 @@ export function toEventData(
                     }
                   : { sourceId: event.sourceId },
     result: 'result' in event ? event.result : null,
+    sequenceNo: event.attemptIndex,
     attemptIndex: event.attemptIndex,
     schemaVersion: event.schemaVersion,
     clientTimestamp: new Date(event.timestamp),
@@ -252,13 +253,11 @@ export class PrismaPlaySessionRepository extends PlaySessionRepository {
         });
         if (updated.count === 0) return false;
         // The update above holds the row lock. An event batch is a sync of an ACTIVE game.
+        const clockRow = await tx.playSession.findUniqueOrThrow({
+          where: { sessionId: commit.sessionId }, select: clockSelect,
+        });
         const clock = advanceClock(
-          toClock(
-            await tx.playSession.findUniqueOrThrow({
-              where: { sessionId: commit.sessionId },
-              select: clockSelect,
-            }),
-          ),
+          toClock(clockRow),
           now,
           'ACTIVE',
         );
@@ -282,10 +281,19 @@ export class PrismaPlaySessionRepository extends PlaySessionRepository {
               : {}),
           },
         });
+        // Duration is elapsed time since the previous action, or session start for the first event.
+        const previous = commit.expectedEventCount ? await tx.interactionEvent.findFirst({
+          where: { sessionId: commit.sessionId }, orderBy: { attemptIndex: 'desc' }, select: { clientTimestamp: true },
+        }) : null;
+        let last = (previous?.clientTimestamp ?? clockRow.startedAt).getTime();
         await tx.interactionEvent.createMany({
-          data: commit.accepted.map((event) =>
-            toEventData(commit.sessionId, event),
-          ),
+          data: commit.accepted.map((event) => {
+            const row = toEventData(commit.sessionId, event);
+            const time = new Date(row.clientTimestamp).getTime();
+            const elapsed = time - last;
+            last = time;
+            return { ...row, durationMs: elapsed >= 0 && elapsed <= 2147483647 ? elapsed : null };
+          }),
         });
         if (completion?.evaluation)
           // sessionId is unique: a second evaluation for the session fails the whole commit.

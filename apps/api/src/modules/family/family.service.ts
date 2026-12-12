@@ -48,6 +48,9 @@ export function familyChild(row: FamilyChildRow, guardianId: string): FamilyChil
           viaGuardianConsent:
             enrollment.consent?.guardianId === guardianId &&
             enrollment.consent.revokedAt === null,
+          ...(enrollment.consent?.guardianId === guardianId && enrollment.consent.revokedAt === null
+            ? { sharing: { enrollmentId: enrollment.enrollmentId, version: enrollment.consent.version } }
+            : {}),
           since: enrollment.startedAt.toISOString(),
         }
       : null,
@@ -127,28 +130,10 @@ export class FamilyService {
     return { childId, code, issuedAt: issuedAt.toISOString() };
   }
 
-  /** FR-1.5: a guardian can inspect, lock, and unlock their child's sign-in code (home or enrolled). */
+  /** FR-1.5: a guardian can inspect the status of their child's sign-in code (home or enrolled). */
   async childLoginLock(guardian: Principal, childId: string) {
     await this.requireChild(guardian, childId);
-    return this.childAuth.currentLoginLock(childId);
-  }
-
-  async lockChildLogin(guardian: Principal, childId: string, reason: string) {
-    const child = await this.requireChild(guardian, childId);
-    if (child.status !== 'ACTIVE') throw new ApiProblem('CHILD_DISABLED');
-    await this.childAuth.lockLogin(guardian.userId, childId, reason, new Date(), {
-      requireEnrollment: false,
-      channel: 'GUARDIAN',
-    });
-    return this.childAuth.currentLoginLock(childId);
-  }
-
-  async unlockChildLogin(guardian: Principal, childId: string) {
-    await this.requireChild(guardian, childId);
-    await this.childAuth.unlockLogin(guardian.userId, childId, new Date(), {
-      channel: 'GUARDIAN',
-    });
-    return this.childAuth.currentLoginLock(childId);
+    return this.childAuth.publicLoginLock(childId);
   }
 
   async playHistory(
@@ -238,6 +223,13 @@ export class FamilyService {
     }
     if (!requestId) throw new ApiProblem('INVITE_INVALID');
     return familyChild(await this.requireChild(guardian, child.childId), guardian.userId);
+  }
+
+  async renewConsent(guardian: Principal, childId: string, enrollmentId: string): Promise<FamilyChild> {
+    await this.requireChild(guardian, childId);
+    if (!(await this.repository.renewConsent(guardian.userId, childId, enrollmentId, this.now())))
+      throw new ApiProblem('NOT_FAMILY_ENROLLMENT');
+    return familyChild(await this.requireChild(guardian, childId), guardian.userId);
   }
 
   /** Revokes the consent: the enrollment ends and the class no longer sees the child's data (BR-16). */

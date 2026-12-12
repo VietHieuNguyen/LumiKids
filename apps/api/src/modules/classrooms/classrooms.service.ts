@@ -351,18 +351,18 @@ export class ClassroomsService {
 
   // ---------- Child sign-in locks (FR-1.5) ----------
 
-  async lockChildLogin(admin: Principal, childId: string, reason: string) {
-    await this.childAuth.lockLogin(admin.userId, childId, reason);
-    return this.childAuth.currentLoginLock(childId);
+  async lockChildLogin(admin: Principal, childId: string, reason: string, invalidateCode = false) {
+    await this.childAuth.lockLogin(admin.userId, childId, reason, new Date(), invalidateCode);
+    return this.childAuth.adminLoginLock(childId);
   }
 
-  async unlockChildLogin(admin: Principal, childId: string) {
-    await this.childAuth.unlockLogin(admin.userId, childId);
-    return this.childAuth.currentLoginLock(childId);
+  async unlockChildLogin(admin: Principal, childId: string, reason: string) {
+    await this.childAuth.unlockLogin(admin.userId, childId, reason);
+    return this.childAuth.adminLoginLock(childId);
   }
 
   currentChildLoginLock(childId: string) {
-    return this.childAuth.currentLoginLock(childId);
+    return this.childAuth.adminLoginLock(childId);
   }
 
   /** The class teacher sees the running locks of the children in the class. */
@@ -405,7 +405,6 @@ export class ClassroomsService {
       fullName: input.fullName,
       dob: input.dob ?? undefined,
       gender: input.gender,
-      status: input.status,
     });
     const child = await this.repository.findChild(childId);
     if (!child) throw new NotFoundException('Không tìm thấy trẻ.');
@@ -466,17 +465,20 @@ export class ClassroomsService {
           result.skipped.push({ id, reason: 'NOT_ELIGIBLE' });
         }
       } catch (error) {
-        result.skipped.push({ id, reason: isUniqueViolation(error) ? 'HAS_CLASS' : 'FAILED' });
+        result.skipped.push({ id, reason: error instanceof ApiProblem && error.publicCode === 'TRANSFER_CONSENT_REQUIRED' ? 'CONSENT_REQUIRED' : isUniqueViolation(error) ? 'HAS_CLASS' : 'FAILED' });
       }
     }
     return result;
   }
   /** Locks or unlocks child profiles; a locked child is refused on the next request (checked per request). */
-  async setChildrenStatus(childIds: readonly string[], status: 'ACTIVE' | 'DISABLED'): Promise<ClassroomBatchResult> {
+  async setChildrenStatus(childIds: readonly string[], status: 'ACTIVE' | 'DISABLED', actorUserId: string, reason: string): Promise<ClassroomBatchResult> {
     const result: ClassroomBatchResult = { completedIds: [], skipped: [] };
     for (const id of childIds) {
       try {
-        if (await this.repository.setChildStatus(id, status)) result.completedIds.push(id);
+        if (await this.repository.setChildStatus(id, status)) {
+          await this.audit.record({ actorUserId, action: 'CHILD_STATUS_CHANGED', targetType: 'Child', targetId: id, detail: { status, reason } });
+          result.completedIds.push(id);
+        }
         else if (await this.repository.findChild(id)) result.skipped.push({ id, reason: 'UNCHANGED' });
         else result.skipped.push({ id, reason: 'NOT_ELIGIBLE' });
       } catch {
@@ -687,8 +689,9 @@ export class ClassroomsService {
     childId: string,
   ): Promise<ClassroomChildDetail> {
     await this.requireTeacherOf(teacher, classId);
-    // Guardians are not shown to teachers: they see the child's class, not the family.
-    return { ...(await this.classChild(classId, childId)), guardians: [] };
+    const detail = await this.classChild(classId, childId);
+    if (!detail.currentlyEnrolled) throw new NotFoundException(CHILD_NOT_FOUND);
+    return { ...detail, guardians: [] };
   }
   /** A child as seen from one class (admin reads any class; teachers go through teacherChild). */
   async classChild(
@@ -721,7 +724,7 @@ export class ClassroomsService {
       })),
     };
   }
-  /** Only sessions started while the child was in this class (a former teacher keeps that window). */
+  /** The current teacher can trace evidence from before enrollment, including earlier classes. */
   async teacherPlayHistory(
     teacher: Principal,
     classId: string,
@@ -729,7 +732,14 @@ export class ClassroomsService {
     query: Partial<PlayHistoryQuery> & { page: number; pageSize: number },
   ): Promise<PlayHistoryPage> {
     await this.requireTeacherOf(teacher, classId);
-    return this.classPlayHistory(classId, childId, query);
+    const access = await this.repository.teacherPlayAccess(classId, childId);
+    if (!access) throw new NotFoundException(CHILD_NOT_FOUND);
+    return this.playHistory(
+      childId,
+      [{ startedAt: new Date(0), endedAt: null }],
+      { ...query, scope: 'LIBRARY' },
+      access.includeHome,
+    );
   }
   /** Sessions started while the child was in this class, with their stored scores. */
   async classPlayHistory(
@@ -862,44 +872,11 @@ export class ClassroomsService {
     return { childId, code, issuedAt: issuedAt.toISOString() };
   }
 
-  /** FR-1.5: a class teacher can view, lock, and unlock sign-in codes for children currently in their active class. */
+  /** FR-1.5: a class teacher can check sign-in status for children currently in their active class. */
   async teacherChildLoginLock(teacher: Principal, classId: string, childId: string) {
-    await this.requireChildInClass(teacher, classId, childId);
-    return this.childAuth.currentLoginLock(childId);
-  }
-
-  async lockChildLoginAsTeacher(
-    teacher: Principal,
-    classId: string,
-    childId: string,
-    reason: string,
-  ) {
-    const { child, periods } = await this.requireChildInClass(teacher, classId, childId);
-    if (!periods.some((period) => period.endedAt === null))
-      throw new ApiProblem('CHILD_NOT_ENROLLED');
-    if (child.status !== 'ACTIVE') throw new ApiProblem('CHILD_DISABLED');
-    const classroom = await this.repository.findClassroom(classId);
-    if (classroom?.status !== 'ACTIVE')
-      throw new ApiProblem('CLASSROOM_ARCHIVED');
-    await this.childAuth.lockLogin(teacher.userId, childId, reason, new Date(), {
-      requireEnrollment: true,
-      channel: 'TEACHER',
-      classId,
-    });
-    return this.childAuth.currentLoginLock(childId);
-  }
-
-  async unlockChildLoginAsTeacher(teacher: Principal, classId: string, childId: string) {
     const { periods } = await this.requireChildInClass(teacher, classId, childId);
     if (!periods.some((period) => period.endedAt === null))
-      throw new ApiProblem('CHILD_NOT_ENROLLED');
-    const classroom = await this.repository.findClassroom(classId);
-    if (classroom?.status !== 'ACTIVE')
-      throw new ApiProblem('CLASSROOM_ARCHIVED');
-    await this.childAuth.unlockLogin(teacher.userId, childId, new Date(), {
-      channel: 'TEACHER',
-      classId,
-    });
-    return this.childAuth.currentLoginLock(childId);
+      throw new NotFoundException(CHILD_NOT_FOUND);
+    return this.childAuth.publicLoginLock(childId);
   }
 }

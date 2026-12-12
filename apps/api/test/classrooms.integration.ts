@@ -123,7 +123,7 @@ describe.skipIf(!testUrl)(
     });
 
     /** A child who joined class A through a guardian's approved request, with a live consent. */
-    async function joinedThroughGuardian() {
+    async function joinedThroughGuardian(version = 'consent-v2') {
       const { childId } = await prisma.child.create({ data: { ...profile, origin: 'FAMILY' } });
       const guardian = await prisma.user.create({
         data: {
@@ -144,7 +144,7 @@ describe.skipIf(!testUrl)(
       const { requestId } = await prisma.classJoinRequest.create({
         data: {
           classId: classA, childId, guardianId, inviteId, status: 'APPROVED',
-          consentVersion: 'consent-v1', consentScope: scope, consentedAt: joinedAt,
+          consentVersion: version, consentScope: scope, consentedAt: joinedAt,
           decidedBy: guardianId, decidedAt: joinedAt,
         },
       });
@@ -154,7 +154,7 @@ describe.skipIf(!testUrl)(
       await prisma.sharingConsent.create({
         data: {
           classId: classA, childId, guardianId, requestId, enrollmentId,
-          version: 'consent-v1', scope, grantedAt: joinedAt,
+          version, scope, grantedAt: joinedAt,
         },
       });
       fixtures.push(async () => {
@@ -174,9 +174,31 @@ describe.skipIf(!testUrl)(
       expect(await classrooms.transfer(current, childId, classB, now)).toBe(true);
     }
 
+    it('keeps class-only consent until its original guardian confirms this enrollment', async () => {
+      const { childId, guardianId } = await joinedThroughGuardian('consent-v1');
+      const family = new FamilyRepository(prisma);
+      const from = await classrooms.findCurrentEnrollment(childId);
+      if (!from) throw new Error('No current enrollment');
+      const now = new Date('2026-09-22T08:00:00.000Z');
+      await expect(classrooms.transfer(from, childId, classB, now)).rejects.toMatchObject({ publicCode: 'TRANSFER_CONSENT_REQUIRED' });
+      expect(await classrooms.findCurrentEnrollment(childId)).toEqual(from);
+      expect(await family.renewConsent(randomUUID(), childId, from.enrollmentId, now)).toBe(false);
+      expect(await family.renewConsent(guardianId, childId, randomUUID(), now)).toBe(false);
+      expect(await family.renewConsent(guardianId, childId, from.enrollmentId, now)).toBe(true);
+      expect(await family.renewConsent(guardianId, childId, from.enrollmentId, now)).toBe(false);
+      await moveToClassB(childId);
+      const saved = await prisma.sharingConsent.findFirstOrThrow({ where: { childId }, include: { request: true } });
+      expect(saved).toMatchObject({
+        classId: classB, version: 'consent-v2', grantedAt: now,
+        request: { classId: classA, consentVersion: 'consent-v1' },
+      });
+    });
+
     it('carries the live sharing consent to the new class on transfer', async () => {
       const { childId } = await joinedThroughGuardian();
       await moveToClassB(childId);
+      expect(await classrooms.teacherPlayAccess(classA, childId)).toBeNull();
+      expect(await classrooms.teacherPlayAccess(classB, childId)).toEqual({ includeHome: true });
       expect(await classrooms.sharesPlayResults(classB, childId)).toBe(true);
       expect(await classrooms.sharesPlayResults(classA, childId)).toBe(false);
       const consents = await prisma.sharingConsent.findMany({ where: { childId } });
@@ -217,6 +239,7 @@ describe.skipIf(!testUrl)(
         where: { childId },
         data: { revokedAt: new Date('2026-11-01T00:00:00.000Z') },
       });
+      expect(await classrooms.teacherPlayAccess(classB, childId)).toBeNull();
       expect(await classrooms.listPeriods(classA, childId)).toEqual([]);
     });
 
@@ -226,6 +249,7 @@ describe.skipIf(!testUrl)(
         classA,
         new Date('2026-09-05T00:00:00.000Z'),
       );
+      expect(await classrooms.teacherPlayAccess(classA, childId)).toEqual({ includeHome: false });
       // A throw-away author and game; sessions only need a version to point at.
       const author = await prisma.user.create({
         data: {
@@ -371,6 +395,30 @@ describe.skipIf(!testUrl)(
         { childId: school.childId, fullName: profile.fullName, status: 'ACTIVE', classId: classA, managedByFamily: false },
       ]);
       expect((await classrooms.findCurrentEnrollment(school.childId))?.classId).toBe(classA);
+    });
+
+    it('keeps login lock independent from status, invalidates exposed codes and never revives sessions', async () => {
+      const { childId } = await classrooms.createChild(profile, classA, new Date());
+      const admin = await prisma.user.create({ data: {
+        email: randomUUID() + '@example.test', fullName: 'Admin', phone: '', address: '', passwordHash: 'x',
+      } });
+      fixtures.push(async () => {
+        await prisma.childLoginLock.deleteMany({ where: { childId } });
+        await prisma.childAuthSession.deleteMany({ where: { childId } });
+        await prisma.user.delete({ where: { userId: admin.userId } });
+      });
+      const digest = 'b'.repeat(64);
+      await childAuth.replaceLoginCode(childId, digest, new Date());
+      const session = await childAuth.createSession(childId, newRefreshToken(), new Date(Date.now() + 3600000));
+      expect(await childAuth.isActiveSession(childId, session.sessionId)).toBe(true);
+      await childAuth.createLoginLock(childId, 'Lộ mã', admin.userId, new Date(), true);
+      expect(await childAuth.findByCodeDigest(digest)).toBeNull();
+      await classrooms.setChildStatus(childId, 'DISABLED');
+      await classrooms.setChildStatus(childId, 'ACTIVE');
+      expect(await childAuth.activeLoginLock(childId)).toBeTruthy();
+      await childAuth.unlockLoginLock(childId, admin.userId, new Date(), 'Đã xác minh');
+      expect(await childAuth.isActiveSession(childId, session.sessionId)).toBe(false);
+      expect(await childAuth.lockHistory(childId)).toMatchObject([{ unlockReason: 'Đã xác minh' }]);
     });
 
     it('replacing a login code revokes the child sessions', async () => {

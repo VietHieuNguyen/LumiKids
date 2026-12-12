@@ -91,7 +91,11 @@ function setup() {
       return Promise.resolve(status ? classroom(classId, status) : null);
     }),
     listPlaySessions: vi.fn(() => Promise.resolve({ total: 0, rows: [] })),
-    sharesPlayResults: vi.fn(() => Promise.resolve(false)),
+    teacherPlayAccess: vi.fn(async (classId: string, id: string) =>
+      id === childId && periods.get(classId)?.some((period) => period.endedAt === null)
+        ? { includeHome: false }
+        : null,
+    ),
     findCurrentEnrollment: vi.fn(() => {
       for (const [classId, list] of periods)
         for (const period of list)
@@ -167,53 +171,27 @@ describe('ClassroomsService — teacher scope', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('lets a former teacher see play history only within the periods spent in their class', async () => {
+  it('denies the former teacher both profile and history after a transfer', async () => {
     const { service, repository, classA, classB, childId, periods } = setup();
-    const inA: Period = {
-      startedAt: new Date('2026-09-05T00:00:00.000Z'),
-      endedAt: new Date('2026-12-01T00:00:00.000Z'),
-    };
-    periods.set(classA, [inA]);
-    periods.set(classB, [{ startedAt: inA.endedAt as Date, endedAt: null }]);
-    const detail = await service.teacherChild(teacher, classA, childId);
-    expect(detail).toMatchObject({
-      currentlyEnrolled: false,
-      periods: [{ endedAt: '2026-12-01T00:00:00.000Z' }],
-    });
-    await service.teacherPlayHistory(teacher, classA, childId, {
-      page: 2,
-      pageSize: 10,
-    });
-    expect(repository.listPlaySessions).toHaveBeenCalledWith(
-      childId,
-      [inA],
-      2,
-      10,
-      false,
-      'LIBRARY',
-    );
+    const moved = new Date('2026-12-01T00:00:00Z');
+    periods.set(classA, [{ startedAt: new Date('2026-09-05'), endedAt: moved }]);
+    periods.set(classB, [{ startedAt: moved, endedAt: null }]);
+    await expect(service.teacherChild(teacher, classA, childId)).rejects.toThrow(NotFoundException);
+    await expect(service.teacherPlayHistory(teacher, classA, childId, {
+      page: 1, pageSize: 20,
+    })).rejects.toThrow(NotFoundException);
+    expect(repository.listPlaySessions).not.toHaveBeenCalled();
   });
 
-  it('adds home practice to a class history only while the guardian shares play results', async () => {
-    const { service, repository, classA, childId, periods } = setup();
-    const current: Period = {
-      startedAt: new Date('2026-09-05T00:00:00.000Z'),
-      endedAt: null,
-    };
-    periods.set(classA, [current]);
-    repository.sharesPlayResults.mockResolvedValueOnce(true);
+  it.each([true, false])('includes earlier classes, with home sharing = %s, excluding private games', async (includeHome) => {
+    const { service, repository, classA, childId } = setup();
+    repository.teacherPlayAccess.mockResolvedValueOnce({ includeHome });
     await service.teacherPlayHistory(teacher, classA, childId, {
-      page: 1,
-      pageSize: 20,
+      page: 1, pageSize: 20, scope: 'FAMILY',
     });
-    expect(repository.sharesPlayResults).toHaveBeenCalledWith(classA, childId);
-    expect(repository.listPlaySessions).toHaveBeenLastCalledWith(
-      childId,
-      [current],
-      1,
-      20,
-      true,
-      'LIBRARY',
+    expect(repository.teacherPlayAccess).toHaveBeenCalledWith(classA, childId);
+    expect(repository.listPlaySessions).toHaveBeenCalledWith(
+      childId, [{ startedAt: new Date(0), endedAt: null }], 1, 20, includeHome, 'LIBRARY',
     );
   });
 
@@ -317,7 +295,7 @@ describe('ClassroomsService — teacher scope', () => {
       .mockResolvedValueOnce(false)
       .mockResolvedValueOnce(false)
       .mockRejectedValueOnce(new Error('db down'));
-    await expect(service.setChildrenStatus([childId, missing, broken], 'DISABLED')).resolves.toEqual({
+    await expect(service.setChildrenStatus([childId, missing, broken], 'DISABLED', teacher.userId, 'Hồ sơ trùng')).resolves.toEqual({
       completedIds: [],
       skipped: [
         { id: childId, reason: 'UNCHANGED' },

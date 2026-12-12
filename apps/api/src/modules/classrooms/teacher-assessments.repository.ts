@@ -1,8 +1,10 @@
+import { teacherAssessmentConsent, teacherPlayEnrollment } from './teacher-play-access.js';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 const assessmentSelect = {
+  evidence: true,
   assessmentId: true,
   childId: true,
   classId: true,
@@ -40,9 +42,29 @@ export interface AssessmentSnapshot {
 export class TeacherAssessmentsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  list(childId: string) {
+  async canReadEvidence(childId: string, classId: string, userId: string, includesHome: boolean) {
+    return !!(await this.prisma.child.findFirst({
+      where: {
+        childId,
+        enrollments: { some: {
+          ...teacherPlayEnrollment(classId, true),
+          classroom: { teachers: { some: { userId } } },
+          ...(includesHome ? { consent: teacherAssessmentConsent } : {}),
+        } },
+      },
+      select: { childId: true },
+    }));
+  }
+
+  list(childId: string, draftClassId?: string) {
     return this.prisma.teacherAssessment.findMany({
-      where: { childId },
+      where: {
+        childId,
+        OR: [
+          { status: 'PUBLISHED' },
+          ...(draftClassId ? [{ classId: draftClassId }] : []),
+        ],
+      },
       select: assessmentSelect,
       orderBy: [{ periodEnd: 'desc' }, { createdAt: 'desc' }, { assessmentId: 'asc' }],
     });
@@ -85,10 +107,12 @@ export class TeacherAssessmentsRepository {
     periodStart: Date;
     periodEnd: Date;
     content: string;
+    evidence?: Prisma.InputJsonValue;
+    draftKey?: string;
   }) {
     const scope = data.scope ?? (data.criterionCode ? 'CRITERION' : data.skillCode ? 'SKILL' : 'OVERALL');
-    return this.prisma.teacherAssessment.create({
-      data: {
+    const record = {
+        draftKey: data.draftKey,
         childId: data.childId,
         classId: data.classId,
         authorId: data.authorId,
@@ -98,8 +122,13 @@ export class TeacherAssessmentsRepository {
         periodStart: data.periodStart,
         periodEnd: data.periodEnd,
         content: data.content,
-      },
-      select: assessmentSelect,
+        evidence: data.evidence,
+    };
+    if (!data.draftKey) return this.prisma.teacherAssessment.create({ data: record, select: assessmentSelect });
+    // A concurrent AI request must never overwrite a teacher's edits or publication.
+    return this.prisma.$transaction(async (tx) => {
+      await tx.teacherAssessment.createMany({ data: [record], skipDuplicates: true });
+      return tx.teacherAssessment.findUniqueOrThrow({ where: { draftKey: data.draftKey }, select: assessmentSelect });
     });
   }
 

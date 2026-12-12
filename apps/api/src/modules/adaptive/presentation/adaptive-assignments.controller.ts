@@ -60,7 +60,7 @@ export class AdaptiveAssignmentsController {
     return this.service.createForClass(
       teacher,
       classId,
-      parse(createAdaptiveAssignmentSchema, value, 'Kiểm tra tên bài, thời hạn, hoạt động và người nhận.'),
+      parse(createAdaptiveAssignmentSchema.required({ requestKey: true, expectedChildIds: true, expectedRows: true }), value, 'Kiểm tra tên bài, thời hạn, hoạt động và người nhận.'),
     );
   }
 

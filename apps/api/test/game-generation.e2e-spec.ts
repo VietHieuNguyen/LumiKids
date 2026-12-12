@@ -1,3 +1,4 @@
+import { AuthSessionsRepository } from '../src/modules/auth/auth-sessions.repository.js';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -18,6 +19,8 @@ import {
 } from './game-asset.fixtures.js';
 import type { Principal } from '../src/common/security/principal.js';
 import { spatialRows, spatialOptions } from './spatial.fixtures.js';
+
+const testSessionId = randomUUID();
 
 describe('Game generation HTTP (offline)', () => {
   let app: INestApplication;
@@ -87,6 +90,8 @@ describe('Game generation HTTP (offline)', () => {
       },
     }));
     const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(AuthSessionsRepository)
+      .useValue({ isActive: async (sid: string) => sid === testSessionId })
       .overrideProvider(PrismaService)
       .useValue(usageDb)
       .overrideProvider(UsersService)
@@ -102,7 +107,7 @@ describe('Game generation HTTP (offline)', () => {
     configureHttp(app);
     await app.init();
     token = await app.get(JwtService).signAsync(
-      { tokenUse: 'access' },
+      { sid: testSessionId, tokenUse: 'access' },
       {
         secret,
         algorithm: 'HS256',

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { draftSnapshotSchema, type DraftSnapshot } from '@lumikids/shared';
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import type {
   AssessmentSkillCode,
@@ -77,10 +79,11 @@ export class TeacherAssessmentsService {
     @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
-  private async requireChildInClass(teacher: Principal, classId: string, childId: string) {
+  private async requireChildInClass(teacher: Principal, classId: string, childId: string, writing = false) {
     await this.classrooms.requireTeacherOf(teacher, classId);
     const enrollment = await this.enrollments.findCurrentEnrollment(childId);
     if (!enrollment || enrollment.classId !== classId) throw new NotFoundException(NOT_FOUND);
+    if (writing && enrollment.child?.status === 'DISABLED') throw new ApiProblem('CHILD_DISABLED');
   }
 
   /** A note belongs to the class it was written in (BR-03): another class's teacher gets NOT_FOUND. */
@@ -92,7 +95,10 @@ export class TeacherAssessmentsService {
 
   async list(teacher: Principal, classId: string, childId: string): Promise<TeacherAssessment[]> {
     await this.requireChildInClass(teacher, classId, childId);
-    return (await this.repository.list(childId)).map(view);
+    const rows = await this.repository.list(childId, classId);
+    return rows.map((row) =>
+      row.classId === classId ? { ...view(row), draftAgeGroup: draftSnapshotSchema.safeParse(row.evidence).data?.ageGroup } : { ...view(row), revisionCount: 0 },
+    );
   }
 
   async detail(
@@ -102,10 +108,21 @@ export class TeacherAssessmentsService {
     assessmentId: string,
   ): Promise<TeacherAssessmentDetail> {
     await this.requireChildInClass(teacher, classId, childId);
-    const row = await this.requireNote(classId, childId, assessmentId);
+    const row = await this.repository.find(childId, assessmentId);
+    if (!row) throw new NotFoundException(NOT_FOUND);
+    if (row.classId !== classId) {
+      // Previous revisions can contain private drafts, even after publication.
+      if (row.status !== 'PUBLISHED') throw new NotFoundException(NOT_FOUND);
+      return { ...view(row), revisionCount: 0, revisions: [] };
+    }
+    const snapshot = draftSnapshotSchema.safeParse(row.evidence).data;
+    const evidence = snapshot && await this.repository.canReadEvidence(
+      childId, classId, teacher.userId, snapshot.contexts.includes('HOME'),
+    ) ? snapshot : undefined;
     const revisions = await this.repository.revisions(assessmentId);
     return {
       ...view(row),
+      ...(evidence ? { evidence } : {}),
       revisions: revisions.map((revision) => ({
         revisionNo: revision.revisionNo,
         changedAt: revision.changedAt.toISOString(),
@@ -128,9 +145,9 @@ export class TeacherAssessmentsService {
     teacher: Principal,
     classId: string,
     childId: string,
-    input: CreateTeacherAssessmentInput,
+    input: CreateTeacherAssessmentInput & { evidence?: DraftSnapshot },
   ): Promise<TeacherAssessment> {
-    await this.requireChildInClass(teacher, classId, childId);
+    await this.requireChildInClass(teacher, classId, childId, true);
     const target = normalizeTarget(input.scope ?? 'CRITERION', input.skillCode, input.criterionCode);
     const row = await this.repository.create({
       childId,
@@ -142,6 +159,11 @@ export class TeacherAssessmentsService {
       periodStart: new Date(`${input.periodStart}T00:00:00.000Z`),
       periodEnd: new Date(`${input.periodEnd}T00:00:00.000Z`),
       content: input.content,
+      evidence: input.evidence,
+      draftKey: input.evidence ? createHash('sha256').update(JSON.stringify([
+        classId, childId, target.scope, target.skillCode, target.criterionCode,
+        input.evidence.ageGroup, input.periodStart, input.periodEnd,
+      ])).digest('hex') : undefined,
     });
     return view(row);
   }
@@ -157,7 +179,7 @@ export class TeacherAssessmentsService {
     assessmentId: string,
     input: UpdateTeacherAssessmentInput,
   ): Promise<TeacherAssessment> {
-    await this.requireChildInClass(teacher, classId, childId);
+    await this.requireChildInClass(teacher, classId, childId, true);
     const current = await this.requireNote(classId, childId, assessmentId);
     const reason = input.reason ?? null;
     if (current.status === 'PUBLISHED' && !reason) throw new ApiProblem('ASSESSMENT_REASON_REQUIRED');
@@ -207,7 +229,7 @@ export class TeacherAssessmentsService {
     childId: string,
     assessmentId: string,
   ): Promise<TeacherAssessment> {
-    await this.requireChildInClass(teacher, classId, childId);
+    await this.requireChildInClass(teacher, classId, childId, true);
     await this.requireNote(classId, childId, assessmentId);
     if (!(await this.repository.publish(assessmentId, new Date())))
       throw new ApiProblem('ASSESSMENT_NOT_DRAFT');
@@ -238,7 +260,7 @@ export class TeacherAssessmentsService {
 
   /** Only a draft is deleted. A published note stays in the record, so its history is kept. */
   async remove(teacher: Principal, classId: string, childId: string, assessmentId: string) {
-    await this.requireChildInClass(teacher, classId, childId);
+    await this.requireChildInClass(teacher, classId, childId, true);
     const row = await this.requireNote(classId, childId, assessmentId);
     if (row.status !== 'DRAFT') throw new ApiProblem('ASSESSMENT_PUBLISHED_NOT_DELETABLE');
     if (!(await this.repository.deleteDraft(assessmentId)))

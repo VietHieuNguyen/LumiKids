@@ -13,10 +13,10 @@ import {
 } from '@nestjs/common';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import {
-  childLoginLockRequestSchema,
   createFamilyActivitySchema,
   createFamilyChildSchema,
   createJoinRequestSchema,
+  renewSharingConsentSchema,
   inviteCodeSchema,
   playHistoryQuerySchema,
   updateFamilyChildSchema,
@@ -70,26 +70,6 @@ export class FamilyController {
   ) {
     return this.family.childLoginLock(guardian, childId);
   }
-  @Post('children/:childId/login-lock')
-  lockChildLogin(
-    @CurrentUser() guardian: Principal,
-    @Param('childId', ParseUUIDPipe) childId: string,
-    @Body() value: unknown,
-  ) {
-    const { reason } = parse(
-      childLoginLockRequestSchema,
-      value,
-      'Nhập lý do khóa (3–500 ký tự).',
-    );
-    return this.family.lockChildLogin(guardian, childId, reason);
-  }
-  @Post('children/:childId/login-unlock')
-  unlockChildLogin(
-    @CurrentUser() guardian: Principal,
-    @Param('childId', ParseUUIDPipe) childId: string,
-  ) {
-    return this.family.unlockChildLogin(guardian, childId);
-  }
   @Get('children/:childId/play-sessions')
   playHistory(
     @CurrentUser() guardian: Principal,
@@ -139,6 +119,17 @@ export class FamilyController {
     await this.family.cancelActivity(guardian, childId, assignmentId);
     return null;
   }
+  @Post('children/:childId/renew-consent')
+  @HttpCode(200)
+  renewConsent(
+    @CurrentUser() guardian: Principal,
+    @Param('childId', ParseUUIDPipe) childId: string,
+    @Body() value: unknown,
+  ) {
+    const input = parse(renewSharingConsentSchema, value, 'Vui lòng xác nhận phạm vi chia sẻ mới.');
+    return this.family.renewConsent(guardian, childId, input.enrollmentId);
+  }
+
   @Post('children/:childId/leave-class')
   @HttpCode(200)
   leaveClass(

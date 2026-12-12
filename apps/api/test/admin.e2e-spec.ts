@@ -1,3 +1,4 @@
+import { AuthSessionsRepository } from '../src/modules/auth/auth-sessions.repository.js';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -18,6 +19,8 @@ import {
   teacherFixture,
 } from './game-asset.fixtures.js';
 import type { Principal } from '../src/common/security/principal.js';
+
+const testSessionId = randomUUID();
 
 describe('Admin HTTP contract (offline; services mocked)', () => {
   let app: INestApplication;
@@ -84,6 +87,8 @@ describe('Admin HTTP contract (offline; services mocked)', () => {
     );
     actor = teacher;
     const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(AuthSessionsRepository)
+      .useValue({ isActive: async (sid: string) => sid === testSessionId })
       .overrideProvider(PrismaService)
       .useValue({})
       .overrideProvider(UsersService)
@@ -111,7 +116,7 @@ describe('Admin HTTP contract (offline; services mocked)', () => {
   });
   const token = () =>
     app.get(JwtService).signAsync(
-      { tokenUse: 'access' },
+      { sid: testSessionId, tokenUse: 'access' },
       {
         secret,
         algorithm: 'HS256',

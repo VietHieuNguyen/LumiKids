@@ -33,7 +33,7 @@ import {
   updateClassroomSchema,
   updateSchoolYearSchema,
 } from '@lumikids/shared';
-import { CurrentUser, Permissions } from '../auth/decorators/auth.decorators.js';
+import { CurrentUser, Permissions, Roles } from '../auth/decorators/auth.decorators.js';
 import type { Principal } from '../../common/security/principal.js';
 import { ClassroomsService } from './classrooms.service.js';
 
@@ -193,11 +193,12 @@ export class AdminClassroomsController {
   childIds(@Query() value: unknown) {
     return this.classrooms.childIds(parse(adminChildFilterSchema, value, 'Bộ lọc danh sách trẻ không hợp lệ.'));
   }
+  @Roles('ROLE_ADMIN')
   @Post('children/status/batch')
   @HttpCode(200)
-  setChildrenStatus(@Body() value: unknown) {
-    const { childIds, status } = parse(childStatusBatchSchema, value, 'Chọn trẻ và trạng thái hợp lệ.');
-    return this.classrooms.setChildrenStatus(childIds, status);
+  setChildrenStatus(@CurrentUser() admin: Principal, @Body() value: unknown) {
+    const { childIds, status, reason } = parse(childStatusBatchSchema, value, 'Chọn trẻ và trạng thái hợp lệ.');
+    return this.classrooms.setChildrenStatus(childIds, status, admin.userId, reason);
   }
   @Get('children/unassigned')
   unassignedChildren() {
@@ -210,24 +211,28 @@ export class AdminClassroomsController {
     return this.classrooms.enrollSchoolChildren(classId, childIds);
   }
 
+  @Roles('ROLE_ADMIN')
   @Get('children/:childId/login-lock')
   loginLockState(@Param('childId', ParseUUIDPipe) childId: string) {
     return this.classrooms.currentChildLoginLock(childId);
   }
 
+  @Roles('ROLE_ADMIN')
   @Post('children/:childId/login-lock')
   lockLogin(
     @CurrentUser() admin: Principal,
     @Param('childId', ParseUUIDPipe) childId: string,
     @Body() value: unknown,
   ) {
-    const { reason } = parse(childLoginLockRequestSchema, value, 'Nhập lý do khóa (3–500 ký tự).');
-    return this.classrooms.lockChildLogin(admin, childId, reason);
+    const { reason, invalidateCode } = parse(childLoginLockRequestSchema, value, 'Nhập lý do khóa (3–500 ký tự).');
+    return this.classrooms.lockChildLogin(admin, childId, reason, invalidateCode);
   }
 
+  @Roles('ROLE_ADMIN')
   @Post('children/:childId/login-unlock')
-  unlockLogin(@CurrentUser() admin: Principal, @Param('childId', ParseUUIDPipe) childId: string) {
-    return this.classrooms.unlockChildLogin(admin, childId);
+  unlockLogin(@Body() body: unknown, @CurrentUser() admin: Principal, @Param('childId', ParseUUIDPipe) childId: string) {
+    const { reason } = parse(childLoginLockRequestSchema, body, 'Nhập lý do mở khóa (3–500 ký tự).');
+    return this.classrooms.unlockChildLogin(admin, childId, reason);
   }
 
   @Post('children/:childId/login-code')

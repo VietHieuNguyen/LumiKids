@@ -1,3 +1,4 @@
+import { AuthSessionsRepository } from '../src/modules/auth/auth-sessions.repository.js';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -19,6 +20,8 @@ import type {
   ChildPrincipal,
   Principal,
 } from '../src/common/security/principal.js';
+
+const testSessionId = randomUUID();
 
 describe('Classrooms HTTP contract (offline; service mocked)', () => {
   let app: INestApplication;
@@ -94,6 +97,8 @@ describe('Classrooms HTTP contract (offline; service mocked)', () => {
     );
     actor = teacher;
     const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(AuthSessionsRepository)
+      .useValue({ isActive: async (sid: string) => sid === testSessionId })
       .overrideProvider(PrismaService)
       .useValue({})
       .overrideProvider(UsersService)
@@ -117,7 +122,7 @@ describe('Classrooms HTTP contract (offline; service mocked)', () => {
   });
   const token = (kind: 'adult' | 'child' = 'adult') =>
     app.get(JwtService).signAsync(
-      { tokenUse: kind === 'child' ? 'child_access' : 'access' },
+      { sid: testSessionId, tokenUse: kind === 'child' ? 'child_access' : 'access' },
       {
         secret,
         algorithm: 'HS256',
@@ -164,6 +169,7 @@ describe('Classrooms HTTP contract (offline; service mocked)', () => {
     expect(classrooms.classPlayHistory).toHaveBeenCalledWith(classId, childId, {
       page: 1,
       pageSize: 20,
+      scope: 'LIBRARY',
     });
     await request(app.getHttpServer())
       .get(assigned)
@@ -261,8 +267,21 @@ describe('Classrooms HTTP contract (offline; service mocked)', () => {
     await request(app.getHttpServer()).post(statusPath).auth(await token(), auth)
       .send({ childIds: [child.childId], status: 'ARCHIVED' }).expect(400);
     await request(app.getHttpServer()).post(statusPath).auth(await token(), auth)
-      .send({ childIds: [child.childId], status: 'DISABLED' }).expect(200);
-    expect(classrooms.setChildrenStatus).toHaveBeenCalledExactlyOnceWith([child.childId], 'DISABLED');
+      .send({ childIds: [child.childId], status: 'DISABLED', reason: 'Hồ sơ trùng' }).expect(200);
+    expect(classrooms.setChildrenStatus).toHaveBeenCalledExactlyOnceWith([child.childId], 'DISABLED', admin.userId, 'Hồ sơ trùng');
+  });
+
+  it('restricts lock controls and internal history to admins, with a reason for each change', async () => {
+    const path = `/api/v1/admin/children/${child.childId}/login-`;
+    const auth = { type: 'bearer' as const };
+    actor = { ...teacher, permissions: ['MANAGE_CLASSROOMS'] };
+    await request(app.getHttpServer()).get(path + 'lock').auth(await token(), auth).expect(403);
+    for (const action of ['lock', 'unlock']) {
+      actor = teacher;
+      await request(app.getHttpServer()).post(path + action).auth(await token(), auth).send({ reason: 'Kiểm tra' }).expect(403);
+      actor = admin;
+      await request(app.getHttpServer()).post(path + action).auth(await token(), auth).send({ reason: '  ' }).expect(400);
+    }
   });
 
   it('needs RESET_CHILD_LOGIN_CODES to issue a code', async () => {
@@ -289,6 +308,7 @@ describe('Classrooms HTTP contract (offline; service mocked)', () => {
       .auth(await token(), { type: 'bearer' })
       .send({
         title: 'A',
+        requestKey: randomUUID(), expectedChildIds: [child.childId],
         versionIds: [randomUUID()],
         target: { type: 'CLASS' },
       })
@@ -308,6 +328,7 @@ describe('Classrooms HTTP contract (offline; service mocked)', () => {
       .auth(await token(), { type: 'bearer' })
       .send({
         title: 'A',
+        requestKey: randomUUID(), expectedChildIds: [child.childId],
         versionIds: [randomUUID()],
         target: { type: 'CLASS' },
       })

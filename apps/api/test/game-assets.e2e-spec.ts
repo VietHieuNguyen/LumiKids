@@ -1,3 +1,4 @@
+import { AuthSessionsRepository } from '../src/modules/auth/auth-sessions.repository.js';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { ServiceUnavailableException } from '@nestjs/common';
@@ -18,6 +19,8 @@ import {
   teacherFixture,
 } from './game-asset.fixtures.js';
 import type { Principal } from '../src/common/security/principal.js';
+
+const testSessionId = randomUUID();
 
 describe('GameAsset HTTP contract (offline; storage and database mocked)', () => {
   let app: INestApplication;
@@ -66,6 +69,8 @@ describe('GameAsset HTTP contract (offline; storage and database mocked)', () =>
       expiresIn: 900,
     });
     const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(AuthSessionsRepository)
+      .useValue({ isActive: async (sid: string) => sid === testSessionId })
       .overrideProvider(PrismaService)
       .useValue({})
       .overrideProvider(UsersService)
@@ -79,7 +84,7 @@ describe('GameAsset HTTP contract (offline; storage and database mocked)', () =>
     configureHttp(app);
     await app.init();
     token = await app.get(JwtService).signAsync(
-      { tokenUse: 'access' },
+      { sid: testSessionId, tokenUse: 'access' },
       {
         secret,
         algorithm: 'HS256',

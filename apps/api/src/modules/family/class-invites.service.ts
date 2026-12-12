@@ -97,29 +97,33 @@ export class ClassInvitesService {
   private async view(classId: string, rows: JoinRequestRow[]): Promise<ClassJoinRequest[]> {
     const detail = await this.classrooms.classroom(classId);
     const today = vietnamDate(this.now());
-    return rows.map((row) => ({
-      requestId: row.requestId,
-      childId: row.childId,
-      childName: row.child.fullName,
-      dob: row.child.dob,
-      gender: row.child.gender,
-      guardianName: row.guardian.user.fullName,
-      guardianEmail: row.guardian.user.email,
-      relationship: row.guardian.relationship,
-      status: row.status,
-      consentVersion: row.consentVersion,
-      requestedAt: row.requestedAt.toISOString(),
-      decidedAt: row.decidedAt?.toISOString() ?? null,
-      ageMatches: ageGroupAccepts(
-        detail.ageGroup,
-        ageInMonths(row.child.dob, today),
-      ),
-    }));
+    return rows.map((row): ClassJoinRequest => {
+      const history = {
+        requestId: row.requestId,
+        requestedAt: row.requestedAt.toISOString(),
+        decidedAt: row.decidedAt?.toISOString() ?? null,
+      };
+      // Past applications must never provide a second path to live child or family data.
+      if (row.status !== 'PENDING') return { ...history, status: row.status };
+      return {
+        ...history,
+        status: row.status,
+        childId: row.childId,
+        childName: row.child.fullName,
+        dob: row.child.dob,
+        gender: row.child.gender,
+        guardianName: row.guardian.user.fullName,
+        relationship: row.guardian.relationship,
+        consentVersion: row.consentVersion,
+        ageMatches: ageGroupAccepts(detail.ageGroup, ageInMonths(row.child.dob, today)),
+      };
+    });
   }
 
-  async joinRequests(teacher: Principal, classId: string): Promise<ClassJoinRequest[]> {
+  async joinRequests(teacher: Principal, classId: string, page = 1) {
     await this.classrooms.requireTeacherOf(teacher, classId);
-    return this.view(classId, await this.repository.listJoinRequests(classId));
+    const { rows, ...pagination } = await this.repository.listJoinRequests(classId, page);
+    return { ...pagination, items: await this.view(classId, rows) };
   }
 
   async approveBatch(teacher: Principal, classId: string, requestIds: readonly string[]): Promise<ClassroomBatchResult> {

@@ -32,14 +32,14 @@ describe('child sign-in lock (FR-1.5)', () => {
   it('locks a child who is in a class, records the reason and audits it', async () => {
     const { service, repository, audit } = setup({});
     await service.lockLogin(adminId, childId, 'Quên mã, cần kiểm tra', now);
-    expect(repository.createLoginLock).toHaveBeenCalledWith(childId, 'Quên mã, cần kiểm tra', adminId, now);
+    expect(repository.createLoginLock).toHaveBeenCalledWith(childId, 'Quên mã, cần kiểm tra', adminId, now, false);
     expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'CHILD_LOGIN_LOCKED', actorUserId: adminId }));
   });
 
-  it('refuses to lock a child who is not in a class', async () => {
+  it('locks a home profile and optionally invalidates its code', async () => {
     const { service, repository } = setup({ enrolled: false });
-    await expect(service.lockLogin(adminId, childId, 'lý do')).rejects.toMatchObject({ publicCode: 'CHILD_NOT_ENROLLED' });
-    expect(repository.createLoginLock).not.toHaveBeenCalled();
+    await service.lockLogin(adminId, childId, 'Lộ mã', now, true);
+    expect(repository.createLoginLock).toHaveBeenCalledWith(childId, 'Lộ mã', adminId, now, true);
   });
 
   it('refuses a second lock while one still runs', async () => {
@@ -55,60 +55,10 @@ describe('child sign-in lock (FR-1.5)', () => {
 
   it('unlocks a running lock, and reports when there is none', async () => {
     const ok = setup({ unlockCount: 1 });
-    await ok.service.unlockLogin(adminId, childId, now);
+    await ok.service.unlockLogin(adminId, childId, 'Đã xác minh', now);
     expect(ok.audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'CHILD_LOGIN_UNLOCKED' }));
     const none = setup({ unlockCount: 0 });
-    await expect(none.service.unlockLogin(adminId, childId)).rejects.toMatchObject({ publicCode: 'CHILD_LOGIN_NOT_LOCKED' });
+    await expect(none.service.unlockLogin(adminId, childId, 'Đã xác minh')).rejects.toMatchObject({ publicCode: 'CHILD_LOGIN_NOT_LOCKED' });
   });
 
-  it('lets guardians lock/unlock an unenrolled home child and records GUARDIAN audit channel', async () => {
-    const guardianId = randomUUID();
-    const { service, repository, audit } = setup({ enrolled: false, unlockCount: 1 });
-    await service.lockLogin(guardianId, childId, 'Bé đổi thiết bị ở nhà', now, {
-      requireEnrollment: false,
-      channel: 'GUARDIAN',
-    });
-    expect(repository.createLoginLock).toHaveBeenCalledWith(childId, 'Bé đổi thiết bị ở nhà', guardianId, now);
-    expect(audit.record).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: 'CHILD_LOGIN_LOCKED',
-        actorUserId: guardianId,
-        detail: expect.objectContaining({ channel: 'GUARDIAN' }),
-      }),
-    );
-    await service.unlockLogin(guardianId, childId, now, { channel: 'GUARDIAN' });
-    expect(audit.record).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: 'CHILD_LOGIN_UNLOCKED',
-        actorUserId: guardianId,
-        detail: expect.objectContaining({ channel: 'GUARDIAN' }),
-      }),
-    );
-  });
-
-  it('records TEACHER channel and classId when a class teacher locks or unlocks a child code', async () => {
-    const teacherId = randomUUID();
-    const classId = randomUUID();
-    const { service, audit } = setup({ enrolled: true, unlockCount: 1 });
-    await service.lockLogin(teacherId, childId, 'Nghi ngờ lộ mã ở lớp', now, {
-      requireEnrollment: true,
-      channel: 'TEACHER',
-      classId,
-    });
-    expect(audit.record).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: 'CHILD_LOGIN_LOCKED',
-        actorUserId: teacherId,
-        detail: expect.objectContaining({ channel: 'TEACHER', classId }),
-      }),
-    );
-    await service.unlockLogin(teacherId, childId, now, { channel: 'TEACHER', classId });
-    expect(audit.record).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: 'CHILD_LOGIN_UNLOCKED',
-        actorUserId: teacherId,
-        detail: expect.objectContaining({ channel: 'TEACHER', classId }),
-      }),
-    );
-  });
 });

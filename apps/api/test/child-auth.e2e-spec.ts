@@ -25,6 +25,7 @@ describe('Child sign-in with a login code (offline; database mocked)', () => {
     { verifier: string; sessionId: string; expiresAt: Date }
   >();
   const repository = {
+    isActiveSession: vi.fn(async () => true),
     activeLoginLock: vi.fn(() => Promise.resolve(null)),
     findByCodeDigest: vi.fn((digest: string) =>
       Promise.resolve(
@@ -48,7 +49,7 @@ describe('Child sign-in with a login code (offline; database mocked)', () => {
           sessionId: randomUUID(),
           expiresAt,
         });
-        return Promise.resolve({});
+        return Promise.resolve({ sessionId: tokens.get(token.tokenId)!.sessionId });
       },
     ),
     findToken: vi.fn((tokenId: string) => {
@@ -57,7 +58,7 @@ describe('Child sign-in with a login code (offline; database mocked)', () => {
         token
           ? {
               ...token,
-              session: { childId: child.childId, expiresAt: token.expiresAt },
+              session: { sessionId: token.sessionId, childId: child.childId, expiresAt: token.expiresAt },
             }
           : null,
       );
