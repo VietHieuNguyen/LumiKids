@@ -24,20 +24,20 @@ export function ClassroomShell({
 }) {
   return (
     <StaffPage topbarBack={topbarBack} topbarBreadcrumbs={topbarBreadcrumbs}>
-      <main className="classroom-workspace mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-6">
+      <main className="classroom-workspace">
         {back && !topbarBack && (
-          <Link className="mb-3 inline-flex min-h-9 items-center gap-1.5 rounded-lg text-sm font-semibold text-leaf hover:text-ink" href={back.href}>
+          <Link className="mb-1 inline-flex min-h-9 items-center gap-1.5 rounded-lg text-sm font-semibold text-leaf hover:text-ink" href={back.href}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H4m3.5-3.5L4 8l3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
             {back.label}
           </Link>
         )}
         {(title || eyebrow || actions) && (
-          <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
+          <header className="flex flex-wrap items-center justify-between">
             <div className="min-w-0">
-              {eyebrow && <p className="text-xs font-semibold uppercase tracking-wide text-leaf">{eyebrow}</p>}
-              {title && <h1 className="break-words font-display text-2xl font-extrabold leading-tight sm:text-3xl">{title}</h1>}
+              {title && <h1 className="wrap-anywhere font-display font-bold">{title}</h1>}
+              {eyebrow && <p className="wrap-anywhere text-ink-soft">{eyebrow}</p>}
             </div>
-            {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+            {actions && <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div>}
           </header>
         )}
         {children}
@@ -59,13 +59,13 @@ export function Notice({ children }: { children: ReactNode }) {
 /** A tab strip whose tabs are links (so each tab has its own URL and survives reloads). */
 export function TabLinks({ tabs, current }: { tabs: { id: string; label: string; href: string; badge?: number }[]; current: string }) {
   return (
-    <nav aria-label="Mục" className="mb-5 flex flex-wrap gap-1.5 rounded-2xl border border-line bg-paper p-1.5">
+    <nav aria-label="Mục" className="mb-3 flex flex-wrap gap-1 rounded-2xl border border-line bg-paper p-1 sm:mb-4">
       {tabs.map((tab) => (
         <Link
           key={tab.id}
           href={tab.href}
           aria-current={tab.id === current ? "page" : undefined}
-          className={`flex min-h-11 min-w-0 flex-1 basis-22 items-center justify-center gap-2 rounded-xl px-2 text-center text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf ${
+          className={`flex min-h-11 min-w-0 flex-auto wrap-anywhere items-center justify-center gap-2 rounded-xl px-2 text-center text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf ${
             tab.id === current ? "bg-ink text-white" : "text-ink-soft hover:bg-cream hover:text-ink"
           }`}
         >

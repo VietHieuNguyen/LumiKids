@@ -4,11 +4,11 @@ import type { ReactNode } from "react";
 
 export function Panel({ title, description, actions, children }: { title: string; description?: string; actions?: ReactNode; children: ReactNode }) {
   return (
-    <section className="admin-panel rounded-3xl border border-line bg-paper p-4 shadow-[0_1px_0_rgb(24_56_41/4%),0_12px_32px_-20px_rgb(24_56_41/25%)] sm:p-6">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <section className="admin-panel min-w-0 rounded-xl border border-line bg-paper p-3 sm:p-4">
+      <div className="admin-panel-heading mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <h2 className="font-display text-xl font-bold">{title}</h2>
-          {description && <p className="mt-1 text-sm leading-6 text-ink-soft">{description}</p>}
+          <h2 className="font-display text-base font-semibold">{title}</h2>
+          {description && <p className="mt-1 text-sm leading-5 text-ink-soft">{description}</p>}
         </div>
         {actions}
       </div>
