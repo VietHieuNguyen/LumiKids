@@ -10,7 +10,9 @@ import { ClassroomShell, ErrorBanner, Notice, Panel } from "../classrooms/classr
 import { ageInYears, formatDate, localToday } from "../classrooms/format";
 import { useClassroomSession } from "../classrooms/use-classroom-session";
 import { useResource } from "../classrooms/use-resource";
-import { consentScopeLabels, FamilyApi, inviteCodeFrom } from "./api";
+import { SHARING_CONSENT_VERSION } from "@lumikids/shared";
+import { SharingConsent } from "./sharing-consent";
+import { FamilyApi, inviteCodeFrom } from "./api";
 
 export function FamilyJoinPage({ code, childId }: { code?: string; childId?: string }) {
   const { session, loading, api, allowed } = useClassroomSession("MANAGE_FAMILY");
@@ -30,6 +32,7 @@ function Join({ api, initialCode, initialChild }: { api: ClassroomApi; initialCo
   const [manualPreview, setPreview] = useState<{ code: string; data: InvitePreview } | null>(null);
   const verified = manual ? manualPreview : linkedInvite.data ? { code: originalCode, data: linkedInvite.data } : null;
   const preview = verified?.code === inviteCodeFrom(code) ? verified : null;
+  const currentVersion = preview?.data.consentVersion === SHARING_CONSENT_VERSION;
   const [creating, setCreating] = useState(false);
   const [childId, setChildId] = useState(initialChild);
   const [consent, setConsent] = useState(false);
@@ -59,7 +62,7 @@ function Join({ api, initialCode, initialChild }: { api: ClassroomApi; initialCo
   }
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !preview || !consent || !eligible.some((child) => child.childId === childId)) return;
+    if (busy || !preview || !currentVersion || !consent || !eligible.some((child) => child.childId === childId)) return;
     setBusy(true);
     setError("");
     try {
@@ -87,7 +90,7 @@ function Join({ api, initialCode, initialChild }: { api: ClassroomApi; initialCo
 
   return (
     <ClassroomShell title="Vào lớp bằng mã mời" eyebrow="Gia đình" back={{ href: "/family", label: "Con của tôi" }}>
-      <div className="grid max-w-3xl gap-6">
+      <div className="mx-auto grid w-full max-w-3xl gap-4">
         <Panel title="Nhập mã mời" description="Dán mã mời hoặc đường dẫn giáo viên gửi cho bạn.">
           <form className="flex flex-wrap items-end gap-2" onSubmit={check}>
             <div className="min-w-0 flex-1 basis-full sm:basis-0">
@@ -110,7 +113,7 @@ function Join({ api, initialCode, initialChild }: { api: ClassroomApi; initialCo
               </p>
               <p className="mt-1 text-xs text-ink-soft">Mã còn hiệu lực đến {formatDate(preview.data.expiresAt)}.</p>
             </div>
-            <form className="mt-5 space-y-4" onSubmit={send}>
+            <form className="mt-4 space-y-4" onSubmit={send}>
               <fieldset>
                 <legend className="text-sm font-bold">Cho con nào vào lớp?</legend>
                 {children.error && <ErrorBanner message={children.error} onRetry={children.reload} />}
@@ -135,20 +138,14 @@ function Join({ api, initialCode, initialChild }: { api: ClassroomApi; initialCo
                 </div>
                 <button type="button" className="asset-button-secondary mt-3" onClick={() => setCreating(true)} disabled={busy}>Thêm hồ sơ của con</button>
               </fieldset>
-              <div className="rounded-2xl border border-line bg-white p-4 text-sm leading-6">
-                <p className="font-semibold">Khi con vào lớp, giáo viên của lớp được xem:</p>
-                <ul className="mt-2 list-disc space-y-1 pl-5">
-                  {preview.data.consentScope.map((scope) => <li key={scope}>{consentScopeLabels[scope]}</li>)}
-                </ul>
-                <p className="mt-2 text-ink-soft">Chỉ trong thời gian con học lớp này. Bạn có thể rời lớp bất cứ lúc nào; khi đó giáo viên không xem được kết quả của con nữa.</p>
-                <label className="mt-3 flex cursor-pointer gap-3 rounded-xl bg-sun-soft p-3 text-[#805b13]">
-                  <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-leaf" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
-                  <span>Tôi là người giám hộ của con và đồng ý chia sẻ các thông tin trên với giáo viên lớp {preview.data.className} (phiên bản {preview.data.consentVersion}).</span>
-                </label>
-              </div>
+              {currentVersion ? (
+                <SharingConsent accepted={consent} onChange={setConsent} disabled={busy || !eligible.some((child) => child.childId === childId)} />
+              ) : (
+                <p role="alert" className="asset-error">Nội dung chia sẻ đã thay đổi. Vui lòng tải lại trang trước khi gửi.</p>
+              )}
               {error && <p role="alert" className="asset-error">{error}</p>}
               <div className="flex justify-end">
-                <button className="lumi-button-sun" disabled={busy || !childId || !eligible.some((child) => child.childId === childId) || !consent}>{busy ? "Đang gửi…" : "Gửi yêu cầu vào lớp"}</button>
+                <button className="lumi-button-sun" disabled={busy || !currentVersion || !childId || !eligible.some((child) => child.childId === childId) || !consent}>{busy ? "Đang gửi…" : "Gửi yêu cầu vào lớp"}</button>
               </div>
             </form>
           </Panel>

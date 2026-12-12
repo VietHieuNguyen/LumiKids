@@ -46,16 +46,6 @@ export class FamilyApi {
       await this.api.raw(`/family/children/${id(childId)}/login-lock`, { signal }),
     );
   }
-  async lockChildLogin(childId: string, reason: string) {
-    return childLoginLockStateSchema.parse(
-      await this.api.raw(`/family/children/${id(childId)}/login-lock`, { method: "POST", body: { reason } }),
-    );
-  }
-  async unlockChildLogin(childId: string) {
-    return childLoginLockStateSchema.parse(
-      await this.api.raw(`/family/children/${id(childId)}/login-unlock`, { method: "POST", body: {} }),
-    );
-  }
   async assessmentTrend(childId: string, signal?: AbortSignal) {
     return assessmentTrendResponseSchema.parse(await this.api.raw(`/family/children/${id(childId)}/assessment-profile/trend`, { signal }));
   }
@@ -118,6 +108,12 @@ export class FamilyApi {
   async cancelActivity(childId: string, assignmentId: string) {
     await this.api.raw(`/family/children/${id(childId)}/activities/${id(assignmentId)}/cancel`, { method: "POST", body: {} });
   }
+  async renewConsent(childId: string, enrollmentId: string) {
+    return familyChildSchema.parse(await this.api.raw(`/family/children/${id(childId)}/renew-consent`, {
+      method: "POST",
+      body: { enrollmentId, consentVersion: SHARING_CONSENT_VERSION, consentAccepted: true },
+    }));
+  }
   async leaveClass(childId: string) {
     return familyChildSchema.parse(await this.api.raw(`/family/children/${id(childId)}/leave-class`, { method: "POST", body: {} }));
   }
@@ -162,6 +158,6 @@ export function inviteCodeFrom(input: string): string {
 export const relationshipLabels = { MOTHER: "Mẹ", FATHER: "Bố", GRANDPARENT: "Ông / bà", OTHER: "Người giám hộ" } as const;
 export const consentScopeLabels = {
   PROFILE: "Họ tên, ngày sinh và giới tính của con",
-  PLAY_RESULTS: "Các lượt chơi và kết quả từng lượt",
-  ASSESSMENT: "Điểm đánh giá theo chỉ số của từng lượt chơi",
+  PLAY_RESULTS: "Lịch sử chơi và kết quả từng lượt ở trường và ở nhà, kể cả trước khi vào lớp",
+  ASSESSMENT: "Hồ sơ đánh giá, điểm theo chỉ số và xu hướng học tập",
 } as const;
