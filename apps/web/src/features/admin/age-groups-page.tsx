@@ -60,7 +60,7 @@ function AgeGroups({ api }: { api: ClassroomApi }) {
   return (
     <ClassroomShell title="Nhóm tuổi">
       {(groups.error || error) && <ErrorBanner message={groups.error || error} onRetry={() => { setError(""); groups.reload(); }} />}
-      <Panel title="Danh sách nhóm tuổi" description="Các mục chọn nhóm tuổi khi tạo lớp, lưu trò chơi và soạn giáo án dùng thứ tự này.">
+      <Panel title="Danh sách nhóm tuổi">
         {groups.loading && !groups.data && <p role="status" className="py-6 text-sm text-ink-soft">Đang tải nhóm tuổi…</p>}
         {groups.data && all.length === 0 && <p className="py-6 text-sm text-ink-soft">Chưa có nhóm tuổi nào.</p>}
         {all.length > 0 && (

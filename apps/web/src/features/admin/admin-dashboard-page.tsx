@@ -211,7 +211,7 @@ function Activity({ admin }: { admin: AdminApi }) {
 function Classes({ data }: { data: AdminOverview }) {
   const rowLink = useRowLink();
   return (
-    <Panel title="Các lớp đang mở" description="Tỉ lệ trẻ chơi trong 7 ngày cho biết lớp nào cần giáo viên để ý.">
+    <Panel title="Các lớp đang mở">
       {data.classes.length === 0 ? (
         <p className="text-sm text-ink-soft">
           Chưa có lớp nào. <Link className="font-semibold text-leaf underline" href="/admin/classrooms">Tạo lớp</Link>

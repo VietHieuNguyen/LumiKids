@@ -62,7 +62,7 @@ function SchoolYears({ api }: { api: ClassroomApi }) {
           ]}
         />
       )}
-      <Panel title="Danh sách năm học" description="Mỗi lớp thuộc một năm học. Đổi tên hoặc thời gian không ảnh hưởng lớp, trẻ và lịch sử chơi đã có.">
+      <Panel title="Danh sách năm học">
         {years.loading && !years.data && <p role="status" className="py-6 text-sm text-ink-soft">Đang tải năm học…</p>}
         {years.data && all.length === 0 && (
           <div className="rounded-lg border border-dashed border-line px-4 py-10 text-center">
