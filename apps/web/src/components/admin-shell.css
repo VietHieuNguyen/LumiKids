@@ -1,7 +1,7 @@
 /* Shared staff dashboard tokens and treatments. Children's screens keep their own theme. */
 .admin-shell {
-  --color-cream: #f8f7f0;
-  --color-paper: #fffdf8;
+  --color-cream: #f8faf9;
+  --color-paper: #fff;
   --color-ink: #20382b;
   --color-ink-soft: #607064;
   --color-ink-hover: #172b20;
@@ -40,7 +40,7 @@
 .admin-avatar { display: grid; width: 32px; height: 32px; flex-shrink: 0; place-items: center; border: 1px solid var(--color-line); border-radius: 50%; background: var(--color-leaf-soft); font-weight: 600; }
 .admin-menu-button, .admin-drawer-close { display: none; width: 44px; height: 44px; flex-shrink: 0; align-items: center; justify-content: center; border: 1px solid var(--color-line); border-radius: 6px; }
 .admin-content { min-width: 0; }
-.admin-content > main { width: 100%; min-width: 0; padding: 16px var(--staff-gutter) 32px; }
+.admin-content > main { width: 100%; min-width: 0; max-width: none; margin-inline: 0; padding: 16px var(--staff-gutter) 32px; }
 .admin-content > main > header { margin-bottom: 16px; gap: 12px; }
 .admin-content > main > header h1 { font-size: 24px; line-height: 1.4; }
 .admin-content > main > header p { margin-top: 0; font-size: 13px; letter-spacing: normal; text-transform: none; }
@@ -84,7 +84,17 @@
 .admin-content .classroom-workspace :where(.asset-input, .asset-button-primary, .asset-button-secondary, .asset-button-danger, .lumi-button-sun) { min-height: 44px; }
 .admin-content .asset-button-secondary:not(:where(.game-picture-only *)) { border-color: var(--color-line); background: var(--color-paper); color: var(--color-ink); }
 .admin-content .asset-button-secondary.text-berry { color: var(--color-berry); }
-.admin-content .asset-button-secondary:hover:not(:where(.game-picture-only *)) { border-color: var(--admin-sage); background: var(--color-leaf-soft); }
+.admin-content .asset-button-secondary:enabled:is(:hover, :focus-visible):not(:where(.game-picture-only *)) { border-color: var(--admin-sage); background: #e4efe7; }
+.admin-content .asset-button-secondary[data-action="archive"]:enabled:is(:hover, :focus-visible) {
+  background: #fff0d2;
+  border-color: #c58224;
+  color: #80420b;
+}
+.admin-content .asset-button-secondary[data-action="restore"]:enabled:is(:hover, :focus-visible) {
+  background: #d9efdf;
+  border-color: var(--color-leaf);
+  color: #205634;
+}
 .admin-content :where(.asset-dialog, .creator-prompt-dialog) { border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-paper); box-shadow: 0 12px 40px rgb(20 35 25 / 16%); }
 .admin-content :where(.asset-dialog, .creator-prompt-dialog)::backdrop { background: rgb(18 30 22 / 35%); backdrop-filter: none; }
 .admin-content .asset-icon-button { color: var(--color-ink-soft); }
@@ -97,14 +107,22 @@
 .admin-content th { font-weight: 500; }
 .admin-content :where(th, td) { padding-top: 11px; padding-bottom: 11px; }
 .admin-content input[type="checkbox"], .admin-content input[type="radio"] { accent-color: var(--color-ink); }
-.admin-content .asset-image-surface { background: #f1f2eb; }
+/* Keep the progress counter clear of the action buttons in narrow staff previews. */
+.admin-content .game-picture-only > header { container: preview-header / inline-size; }
+@container preview-header (max-width: 360px) {
+  .admin-content .game-picture-only > header .game-mode-emblem { display: none; }
+  .admin-content .game-picture-only > header > div:first-child { gap: 4px; }
+  .admin-content .game-picture-only > header > div:last-child { gap: 0; }
+  .admin-content .game-picture-only > header .game-progress { position: absolute; clip-path: inset(50%); }
+  .admin-content .game-picture-only > header button.asset-button-secondary { width: 44px; height: 44px; }
+}
+.admin-content .asset-image-surface { background: #f3f6f5; }
 .admin-content .library-cover { height: 140px; border-bottom: 1px solid var(--color-line); background: var(--color-leaf-soft); }
 .admin-content .library-cover > span { display: none; }
 .admin-content .library-cover :where(.rotate-3, .-rotate-3) { rotate: none; }
 .admin-content .library-cover > div > span:last-child { font-size: 16px; }
 .admin-content article :where(.bg-sky, .bg-sun-soft) { background: var(--color-leaf-soft); color: var(--color-ink-soft); }
 .admin-content :where(.ring-inset):not(:where(.game-picture-only *)) { border-radius: 4px; }
-.admin-content article:has(> .asset-image-surface) > .asset-image-surface { aspect-ratio: 16 / 10; }
 .admin-content aside[aria-label="Thông tin kho trò chơi"], .admin-content aside[aria-label="Thông tin thư viện hình ảnh"] { display: none; }
 .admin-content .creator-workspace { background: var(--color-cream); }
 .admin-content .creator-page-inner { max-width: none; }
