@@ -38,7 +38,7 @@ function Settings({ api }: { api: ClassroomApi }) {
       {settings.data && (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0 space-y-4">
-            <IdentityPanel key={settings.data.updatedAt ?? "new"} admin={admin} settings={settings.data} onSaved={saved} />
+            <IdentityPanel key={JSON.stringify([settings.data.siteName, settings.data.tagline])} admin={admin} settings={settings.data} onSaved={saved} />
             <ScenePanel admin={admin} settings={settings.data} onSaved={saved} />
           </div>
           <aside className="space-y-4">
