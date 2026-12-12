@@ -31,6 +31,7 @@
   },
   "dependencies": {
     "@lumikids/shared": "workspace:*",
+    "gsap": "3.13.0",
     "next": "16.4.5",
     "react": "19.3.0",
     "react-dom": "19.3.0",
