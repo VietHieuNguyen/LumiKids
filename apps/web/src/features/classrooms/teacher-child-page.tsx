@@ -86,6 +86,11 @@ function ChildResults({
       : null,
     `${childId}:${page}:${tab === "history"}:${filterKey}`,
   );
+  const loginLock = useResource(
+    scope === "admin" ? (signal) => api.childLoginLock(childId, signal)
+      : (signal) => api.teacherChildLoginLock(classId, childId, signal),
+    `${scope}:${classId}:${childId}`,
+  );
   const [issuing, setIssuing] = useState(false);
 
   const classNameLabel = classroom.data ? displayClassName(classroom.data.className) : "Lớp học";
@@ -93,7 +98,7 @@ function ChildResults({
     ? { href: `/admin/children?class=${encodeURIComponent(classId)}`, label: "Quay lại" }
     : { href: `/${scope}/classrooms/${classId}`, label: "Quay lại" };
 
-  if (!child.data)
+  if (child.error || !child.data)
     return (
       <StaffPage
         topbarBack={back}
@@ -179,8 +184,9 @@ function ChildResults({
                 + Giao bài
               </Link>
             )}
+            {loginLock.data?.loginLocked && <StatusPill tone="red">Đăng nhập bị khóa</StatusPill>}
             {canIssue && (
-              <button type="button" className="asset-button-secondary" onClick={() => setIssuing(true)}>
+              <button type="button" className="asset-button-secondary" disabled={!loginLock.data || loginLock.data.loginLocked} onClick={() => setIssuing(true)}>
                 {profile.loginCodeIssuedAt ? "Cấp mã mới" : "Cấp mã"}
               </button>
             )}
@@ -242,15 +248,15 @@ function ChildResults({
               }}
             />
             {history.error && <ErrorBanner message={history.error} onRetry={history.reload} />}
-            {history.loading && !history.data && <p role="status" className="text-sm text-ink-soft">Đang tải…</p>}
-            {history.data && history.data.pagination.total === 0 && (
+            {history.loading && <p role="status" className="text-sm text-ink-soft">Đang tải…</p>}
+            {!history.loading && !history.error && history.data && history.data.pagination.total === 0 && (
               <p className="text-sm text-ink-soft">
                 {filterKey.replaceAll("|", "")
                   ? "Không có lượt chơi nào khớp bộ lọc."
                   : "Chưa có lượt chơi nào."}
               </p>
             )}
-            {history.data && history.data.pagination.total > 0 && (
+            {!history.loading && !history.error && history.data && history.data.pagination.total > 0 && (
               <PlayHistoryTable data={history.data} loading={history.loading} page={page} onPage={setPage} />
             )}
           </Panel>
@@ -261,7 +267,7 @@ function ChildResults({
           <RecommendationsPanel
             childId={childId}
             load={(signal) => api.recommendations(classId, childId, signal)}
-            action={(item) => (
+            action={(item) => activeChild && canAssign && (
               <Link
                 href={adaptiveAssignmentHref(classId, childId, [item.activityId])}
                 className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-line text-sm font-semibold text-ink hover:border-leaf"
@@ -269,7 +275,7 @@ function ChildResults({
                 {item.alreadyAssigned ? "Giao lại" : "Giao hoạt động"}
               </Link>
             )}
-            actionAll={(items) => (
+            actionAll={(items) => activeChild && canAssign && (
               <Link href={adaptiveAssignmentHref(classId, childId, items.map((item) => item.activityId))} className="asset-button-primary inline-flex min-h-10 items-center">
                 Giao cả {items.length} hoạt động
               </Link>
@@ -278,8 +284,10 @@ function ChildResults({
         )}
 
         {/* Tab 3: Nhận xét giáo viên */}
-        {tab === "notes" && scope === "teacher" && (
-          <ChildAssessmentsPanel api={api} classId={classId} childId={childId} />
+        {scope === "teacher" && profile.currentlyEnrolled && (
+          <div hidden={tab !== "notes"}>
+            <ChildAssessmentsPanel api={api} classId={classId} childId={childId} readOnly={!activeChild} />
+          </div>
         )}
 
         {/* Tab 4: Thông tin & Mã đăng nhập */}
@@ -320,14 +328,9 @@ function ChildResults({
             </Panel>
 
             {scope === "teacher" && profile.currentlyEnrolled && (
-              <ChildLoginLockPanel
-                loadKey={`teacher-lock:${classId}:${childId}`}
-                load={(signal) => api.teacherChildLoginLock(classId, childId, signal)}
-                lock={(reason) => api.lockChildLoginAsTeacher(classId, childId, reason)}
-                unlock={() => api.unlockChildLoginAsTeacher(classId, childId)}
-              />
+              loginLock.data ? <ChildLoginLockPanel locked={loginLock.data.loginLocked} /> : null
             )}
-            {scope === "admin" && <AdminLoginLockPanel api={api} childId={childId} />}
+            {scope === "admin" && <AdminLoginLockPanel api={api} childId={childId} onChanged={() => { loginLock.reload(); child.reload(); }} />}
           </div>
         )}
 

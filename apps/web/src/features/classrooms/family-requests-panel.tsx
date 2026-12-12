@@ -28,52 +28,57 @@ function inviteLink(code: string) {
 }
 
 /** Teacher tab: invitation links for guardians and the join requests waiting for a decision (FR-1.8). */
-export function FamilyRequestsPanel({ api, classId, className, canEdit }: { api: ClassroomApi; classId: string; className: string; canEdit: boolean }) {
-  const requests = useResource((signal) => api.joinRequests(classId, signal), `requests:${classId}`);
+export function FamilyRequestsPanel({ api, classId, className, canEdit, onRosterChange }: { onRosterChange: () => void; api: ClassroomApi; classId: string; className: string; canEdit: boolean }) {
+  const [page, setPage] = useState(1);
+  const requests = useResource((signal) => api.joinRequests(classId, signal, page), `requests:${classId}:${page}`);
+  const data = requests.error || requests.loading ? null : requests.data;
+  function refreshAfterDecision() {
+    requests.reload();
+    onRosterChange();
+  }
   const invites = useResource((signal) => api.invites(classId, signal), `invites:${classId}`);
   const [creating, setCreating] = useState(false);
   const [batch, setBatch] = useState<BatchPerson[] | null>(null);
-  const pending = requests.data?.filter((request) => request.status === "PENDING") ?? [];
+  const pending = data?.items.filter((request) => request.status === "PENDING") ?? [];
   const batchEligible = pending.filter((request) => request.ageMatches);
-  const decided = requests.data?.filter((request) => request.status !== "PENDING") ?? [];
+  const decided = data?.items.filter((request) => request.status !== "PENDING") ?? [];
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="min-w-0 space-y-6">
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,34%)]">
+      <div className="min-w-0">
         <Panel
           title="Yêu cầu vào lớp"
           actions={pending.length ? (
             <div className="flex flex-wrap items-center gap-2">
-              <StatusPill tone="amber">{pending.length} chờ duyệt</StatusPill>
+              <StatusPill tone="amber">{data?.pending} chờ duyệt</StatusPill>
               {canEdit && batchEligible.length > 0 && <button type="button" className="asset-button-primary" onClick={() => setBatch(batchEligible.map((request) => ({
                 id: request.requestId,
                 name: request.childName,
                 detail: `${formatDateOnly(request.dob)} · ${relationshipLabels[request.relationship]} ${request.guardianName}`,
-              })))}>Duyệt hàng loạt</button>}
+              })))}>Duyệt trên trang này</button>}
             </div>
           ) : undefined}
         >
           {requests.error && <ErrorBanner message={requests.error} onRetry={requests.reload} />}
-          {requests.loading && !requests.data && <p role="status" className="text-sm text-ink-soft">Đang tải yêu cầu…</p>}
-          {requests.data && pending.length === 0 && <p className="text-sm text-ink-soft">Không có yêu cầu nào đang chờ.</p>}
+          {requests.loading && <p role="status" className="text-sm text-ink-soft">Đang tải yêu cầu…</p>}
+          {data?.pending === 0 && <p className="text-sm text-ink-soft">Không có yêu cầu nào đang chờ.</p>}
           {pending.length > 0 && (
-            <ul className="space-y-3">
+            <ul className="divide-y divide-line">
               {pending.map((request) => (
-                <JoinRequestRow key={request.requestId} api={api} classId={classId} request={request} canEdit={canEdit} onDecided={requests.reload} />
+                <JoinRequestRow key={request.requestId} api={api} classId={classId} request={request} canEdit={canEdit} onDecided={refreshAfterDecision} />
               ))}
             </ul>
           )}
           {decided.length > 0 && (
-            <details className="mt-5 rounded-2xl border border-line bg-white p-3">
-              <summary className="cursor-pointer text-sm font-semibold text-ink">Đã xử lý ({decided.length})</summary>
+            <details className="mt-3" open={pending.length === 0}>
+              <summary className="cursor-pointer py-2 text-sm font-semibold text-ink">Đã xử lý trên trang này ({decided.length})</summary>
               <ul className="mt-3 divide-y divide-line text-sm">
                 {decided.map((request) => (
                   <li key={request.requestId} className="flex flex-wrap items-center justify-between gap-2 py-2">
                     <span className="min-w-0 break-words">
-                      <strong className="font-semibold">{request.childName}</strong>
-                      <span className="text-ink-soft"> · {relationshipLabels[request.relationship]} {request.guardianName}</span>
+                      Gửi {formatDateTime(request.requestedAt)} · #{request.requestId.slice(0, 8)}
                     </span>
                     <span className="flex items-center gap-2 text-xs text-ink-soft">
-                      {request.decidedAt && formatDateTime(request.decidedAt)}
+                      {request.decidedAt && `Xử lý ${formatDateTime(request.decidedAt)}`}
                       <StatusPill tone={request.status === "APPROVED" ? "green" : "slate"}>{request.status === "APPROVED" ? "Đã duyệt" : "Đã từ chối"}</StatusPill>
                     </span>
                   </li>
@@ -81,9 +86,20 @@ export function FamilyRequestsPanel({ api, classId, className, canEdit }: { api:
               </ul>
             </details>
           )}
+          {data && data.total > data.pageSize && (
+            <nav aria-label="Trang yêu cầu vào lớp" className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+              <button className="asset-button-secondary" type="button" disabled={data.page === 1}
+                onClick={() => setPage(data.page - 1)}>Trang trước</button>
+              <span className="text-sm tabular-nums" aria-live="polite">
+                {data.page} / {Math.ceil(data.total / data.pageSize)} · {data.total} yêu cầu
+              </span>
+              <button className="asset-button-secondary" type="button" disabled={data.page * data.pageSize >= data.total}
+                onClick={() => setPage(data.page + 1)}>Trang sau</button>
+            </nav>
+          )}
         </Panel>
       </div>
-      <aside className="space-y-6">
+      <aside className="min-w-0">
         <Panel
           title="Lời mời phụ huynh"
           description="Mã mời chỉ hiện một lần khi tạo."
@@ -108,7 +124,7 @@ export function FamilyRequestsPanel({ api, classId, className, canEdit }: { api:
         onClose={() => setBatch(null)}
         onConfirm={async (ids) => {
           const result = await api.approveJoinRequests(classId, ids);
-          requests.reload();
+          refreshAfterDecision();
           return result;
         }}
         resultView={(result) => (
@@ -131,7 +147,7 @@ export function FamilyRequestsPanel({ api, classId, className, canEdit }: { api:
   );
 }
 
-function JoinRequestRow({ api, classId, request, canEdit, onDecided }: { api: ClassroomApi; classId: string; request: ClassJoinRequest; canEdit: boolean; onDecided: () => void }) {
+function JoinRequestRow({ api, classId, request, canEdit, onDecided }: { api: ClassroomApi; classId: string; request: Extract<ClassJoinRequest, { status: "PENDING" }>; canEdit: boolean; onDecided: () => void }) {
   const [busy, setBusy] = useState<"approve" | "reject" | null>(null);
   const [error, setError] = useState("");
   async function decide(approve: boolean) {
@@ -148,7 +164,7 @@ function JoinRequestRow({ api, classId, request, canEdit, onDecided }: { api: Cl
     }
   }
   return (
-    <li className="rounded-2xl border border-line bg-white p-4">
+    <li className="py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-start gap-3">
         <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sun-soft font-display text-lg font-bold ring-1 ring-sun-edge/40">
           {request.childName.trim().split(/\s+/).pop()?.charAt(0).toUpperCase()}
@@ -159,7 +175,7 @@ function JoinRequestRow({ api, classId, request, canEdit, onDecided }: { api: Cl
             {genderLabels[request.gender]} · Sinh {formatDateOnly(request.dob)} · Gửi {formatDateTime(request.requestedAt)}
           </p>
           <p className="mt-1 break-words text-sm text-ink">
-            {relationshipLabels[request.relationship]}: {request.guardianName} <span className="text-ink-soft">({request.guardianEmail})</span>
+            {relationshipLabels[request.relationship]}: {request.guardianName}
           </p>
           {!request.ageMatches && <p className="mt-2"><StatusPill tone="amber">Khác nhóm tuổi lớp</StatusPill></p>}
         </div>

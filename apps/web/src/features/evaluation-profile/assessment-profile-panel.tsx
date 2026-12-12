@@ -4,7 +4,7 @@ import type { AssessmentProfileResponse, AssessmentTrendResponse } from "@lumiki
 import { ErrorBanner, Panel } from "../classrooms/classroom-shell";
 import { useResource } from "../classrooms/use-resource";
 import type { GameLibraryApi } from "../game-library/api";
-import { AssessmentProfileContent, type ProfileAudience } from "./assessment-profile-content";
+import { AssessmentProfileContent, ProfileAgeSelect, type ProfileAudience } from "./assessment-profile-content";
 import { AssessmentTrend } from "./assessment-trend";
 import { CompetencyScoreChart } from "./competency-score-chart";
 
@@ -42,7 +42,12 @@ export function AssessmentProfilePanel({ childId, view = "overview", load, loadT
     return (
       <Panel title="Điểm từng chỉ số" description="Mỗi chỉ số hiển thị mức và điểm đã tổng hợp từ các lượt chơi.">
         {profile.error ? <ErrorBanner message={profile.error} onRetry={profile.reload} /> :
-          loadedProfile ? <CompetencyScoreChart profile={activeProfile} audience={audience} /> :
+          loadedProfile ? (
+            <div className="space-y-4">
+              <ProfileAgeSelect data={loadedProfile} value={activeProfile?.ageGroup} onChange={setSelectedAge} />
+              <CompetencyScoreChart profile={activeProfile} audience={audience} />
+            </div>
+          ) :
             <p className="text-sm text-ink-soft" role="status">Đang tải chỉ số…</p>}
       </Panel>
     );

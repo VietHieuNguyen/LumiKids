@@ -211,12 +211,11 @@ export function EditChildDialog({ api, child, onClose, onSaved }: { api: Classro
   const [fullName, setFullName] = useState(child.fullName);
   const [dob, setDob] = useState(child.dob);
   const [gender, setGender] = useState(child.gender);
-  const [status, setStatus] = useState(child.status);
   const mutation = useMutation();
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void mutation.run(async () => {
-      await api.updateChild(child.childId, { fullName: fullName.trim(), dob, gender, status });
+      await api.updateChild(child.childId, { fullName: fullName.trim(), dob, gender });
       onSaved();
     });
   }
@@ -240,18 +239,6 @@ export function EditChildDialog({ api, child, onClose, onSaved }: { api: Classro
             </select>
           </div>
         </div>
-        <fieldset>
-          <legend className="asset-label">Tài khoản</legend>
-          <div className="mt-2 flex flex-wrap gap-4 text-sm">
-            {(["ACTIVE", "DISABLED"] as const).map((value) => (
-              <label key={value} className="flex min-h-11 items-center gap-2">
-                <input type="radio" name="child-status" checked={status === value} onChange={() => setStatus(value)} />
-                {childStatusLabels[value]}
-              </label>
-            ))}
-          </div>
-          {status === "DISABLED" && <p className="mt-1 text-sm text-ink-soft">Trẻ bị khóa không đăng nhập được, kể cả khi đã có mã.</p>}
-        </fieldset>
         {mutation.error && <p role="alert" className="asset-error">{mutation.error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" className="asset-button-secondary" onClick={onClose} disabled={mutation.busy}>Hủy</button>

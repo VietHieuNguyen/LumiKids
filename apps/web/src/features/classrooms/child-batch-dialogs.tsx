@@ -141,6 +141,7 @@ export function ChildStatusDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<ClassroomBatchResult | null>(null);
+  const [reason, setReason] = useState("");
   const lock = status === "DISABLED";
   const changing = picks.filter((pick) => pick.status !== status);
   const unchanged = picks.length - changing.length;
@@ -150,7 +151,7 @@ export function ChildStatusDialog({
     setBusy(true);
     setError("");
     try {
-      setResult(await inChunks(changing.map((pick) => pick.childId), (chunk) => api.setChildrenStatus(chunk, status)));
+      setResult(await inChunks(changing.map((pick) => pick.childId), (chunk) => api.setChildrenStatus(chunk, status, reason.trim())));
       onDone();
     } catch (failure) {
       setError(classroomError(failure));
@@ -161,10 +162,10 @@ export function ChildStatusDialog({
 
   if (result)
     return (
-      <Dialog title={lock ? "Đã khóa hồ sơ" : "Đã mở khóa hồ sơ"} onClose={onClose}>
+      <Dialog title={lock ? "Đã ngưng hoạt động hồ sơ" : "Đã kích hoạt lại hồ sơ"} onClose={onClose}>
         <BatchOutcome
           people={picks.map((pick) => ({ id: pick.childId, name: pick.fullName }))}
-          completed={`${lock ? "Đã khóa" : "Đã mở khóa"} ${result.completedIds.length} hồ sơ`}
+          completed={`${lock ? "Đã ngưng hoạt động" : "Đã kích hoạt lại"} ${result.completedIds.length} hồ sơ`}
           skipped={result.skipped}
         />
         <div className="mt-5 flex justify-end">
@@ -174,15 +175,15 @@ export function ChildStatusDialog({
     );
 
   return (
-    <Dialog title={lock ? `Khóa ${changing.length} hồ sơ trẻ` : `Mở khóa ${changing.length} hồ sơ trẻ`} onClose={busy ? () => undefined : onClose}>
+    <Dialog title={lock ? `Ngưng hoạt động ${changing.length} hồ sơ trẻ` : `Kích hoạt lại ${changing.length} hồ sơ trẻ`} onClose={busy ? () => undefined : onClose}>
       <p className="text-sm text-ink-soft">
         {changing.slice(0, 6).map((pick) => pick.fullName).join(", ")}
         {changing.length > 6 && ` và ${changing.length - 6} trẻ khác`}
       </p>
       <ul className="mt-4 space-y-2 text-sm leading-6">
         {(lock
-          ? ["Trẻ không đăng nhập được, kể cả khi đã có mã.", "Lớp, bài đã giao và kết quả chơi được giữ nguyên.", "Có thể mở khóa bất cứ lúc nào."]
-          : ["Trẻ đăng nhập lại được bằng mã hiện có.", "Trẻ chưa có mã cần giáo viên hoặc phụ huynh cấp mã."]
+          ? ["Trẻ không đăng nhập được, kể cả khi đã có mã.", "Lớp, bài đã giao và kết quả chơi được giữ nguyên.", "Không thể giao thêm bài hay lập nhận xét mới cho tới khi kích hoạt lại."]
+          : ["Khóa đăng nhập riêng của trẻ vẫn được giữ nếu có.", "Trẻ chưa có mã cần giáo viên hoặc phụ huynh cấp mã."]
         ).map((line) => (
           <li key={line} className="flex gap-2">
             <span aria-hidden="true" className={`mt-2 size-1.5 shrink-0 rounded-full ${lock ? "bg-berry" : "bg-leaf"}`} />
@@ -190,12 +191,16 @@ export function ChildStatusDialog({
           </li>
         ))}
       </ul>
+      <label className="asset-label mt-3 block">Lý do thay đổi trạng thái
+        <textarea className="asset-input mt-1 w-full" rows={2} minLength={3} maxLength={500} value={reason}
+          onChange={(event) => setReason(event.target.value)} disabled={busy} required />
+      </label>
       {unchanged > 0 && <p className="mt-3 text-[13px] text-ink-soft">{unchanged} hồ sơ đã ở trạng thái này nên không đổi.</p>}
       {error && <p role="alert" className="asset-error mt-4">{error}</p>}
       <div className="mt-6 flex justify-end gap-2">
         <button type="button" className="asset-button-secondary" onClick={onClose} disabled={busy}>Hủy</button>
-        <button type="button" className={lock ? "asset-button-danger" : "asset-button-primary"} disabled={busy || !changing.length} onClick={() => void confirm()}>
-          {busy ? "Đang lưu…" : lock ? `Khóa ${changing.length}` : `Mở khóa ${changing.length}`}
+        <button type="button" className={lock ? "asset-button-danger" : "asset-button-primary"} disabled={busy || !changing.length || reason.trim().length < 3} onClick={() => void confirm()}>
+          {busy ? "Đang lưu…" : lock ? `Ngưng hoạt động ${changing.length}` : `Kích hoạt lại ${changing.length}`}
         </button>
       </div>
     </Dialog>

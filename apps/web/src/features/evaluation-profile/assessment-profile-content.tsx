@@ -96,22 +96,7 @@ export function AssessmentProfileContent({
 
   return (
     <div className="min-w-0 space-y-5">
-      {data.profiles.length > 1 && (
-        <label className="block text-sm">
-          <span className="mb-1 block text-ink-soft">Nhóm tuổi đánh giá</span>
-          <select
-            value={profile?.ageGroup ?? ""}
-            onChange={(event) => setSelectedAge(event.target.value)}
-            className="min-h-11 w-full rounded-lg border border-line bg-paper px-3"
-          >
-            {data.profiles.map((item) => (
-              <option key={item.ageGroup} value={item.ageGroup}>
-                {ageLabel(item.ageGroup)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      <ProfileAgeSelect data={data} value={profile?.ageGroup} onChange={setSelectedAge} />
 
       <section aria-label="Tổng quan" className="rounded-2xl border border-line bg-paper p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -384,5 +369,29 @@ export function SkillDetail({
         <p className="mt-3 text-xs text-ink-soft">Chỉ số 51 chỉ chấm phần phân loại. Chỉ số 50 và 52 ngoài phạm vi đánh giá tự động.</p>
       )}
     </>
+  );
+}
+
+export function ProfileAgeSelect({ data, value, onChange }: {
+  data: AssessmentProfileResponse;
+  value?: string;
+  onChange: (value: string) => void;
+}) {
+  if (data.profiles.length < 2) return null;
+  return (
+    <label className="block text-sm">
+      <span className="mb-1 block text-ink-soft">Nhóm tuổi đánh giá</span>
+      <select
+        value={value ?? ""}
+        onChange={(event) => onChange(event.target.value)}
+        className="min-h-11 w-full rounded-lg border border-line bg-paper px-3"
+      >
+        {data.profiles.map((item) => (
+          <option key={item.ageGroup} value={item.ageGroup}>
+            {ageLabel(item.ageGroup)}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

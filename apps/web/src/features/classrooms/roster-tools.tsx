@@ -52,7 +52,7 @@ export function RosterTools({
           >
             <option value="all">Tất cả trạng thái</option>
             <option value="missing-code">Chưa có mã</option>
-            <option value="disabled">Đã khóa</option>
+            <option value="disabled">Ngưng hoạt động</option>
           </select>
         </div>
       )}

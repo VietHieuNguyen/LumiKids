@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import type { AdminChild, AdminChildPick, ClassroomSummary } from "@lumikids/shared";
 import { classroomError } from "./api";
 import type { ClassroomApi } from "./api";
+import { AdminLoginLockPanel } from "./child-login-lock-panel";
 import { AddChildForm, EditChildDialog } from "./admin-classroom-detail-page";
 import { ClassroomShell, Dialog, ErrorBanner, Notice, Panel, StatusPill } from "./classroom-shell";
 import { ChildStatusDialog, MoveChildrenDialog } from "./child-batch-dialogs";
@@ -48,6 +49,7 @@ const pickOf = (child: AdminChild): AdminChildPick => ({
 type Dialogs =
   | { kind: "move"; picks: AdminChildPick[] }
   | { kind: "status"; picks: AdminChildPick[]; status: "ACTIVE" | "DISABLED" }
+  | { kind: "lock"; child: AdminChild }
   | { kind: "edit"; child: AdminChild }
   | { kind: "create" }
   | null;
@@ -133,7 +135,7 @@ function Directory({ api, initialTarget }: { api: ClassroomApi; initialTarget?: 
             { label: "Tổng hồ sơ trẻ", value: counts.all },
             { label: "Chưa vào lớp", value: counts.unassigned },
             { label: "Chưa có mã đăng nhập", value: counts.withoutCode },
-            { label: "Đang bị khóa", value: counts.disabled },
+            { label: "Ngưng hoạt động", value: counts.disabled },
           ]}
         />
       )}
@@ -192,7 +194,7 @@ function Directory({ api, initialTarget }: { api: ClassroomApi; initialTarget?: 
             options={[
               { value: "", label: "Tất cả" },
               { value: "ACTIVE", label: "Đang hoạt động" },
-              { value: "DISABLED", label: "Đã khóa" },
+              { value: "DISABLED", label: "Ngưng hoạt động" },
             ]}
           />
           <SortSelect
@@ -229,8 +231,8 @@ function Directory({ api, initialTarget }: { api: ClassroomApi; initialTarget?: 
 
         <SelectionBar selection={selection} noun="trẻ">
           <button type="button" className="asset-button-primary" onClick={() => setDialog({ kind: "move", picks: selected })}>Xếp / chuyển lớp</button>
-          {anyActive && <button type="button" className="asset-button-secondary" onClick={() => setDialog({ kind: "status", picks: selected, status: "DISABLED" })}>Khóa hồ sơ</button>}
-          {anyDisabled && <button type="button" className="asset-button-secondary" onClick={() => setDialog({ kind: "status", picks: selected, status: "ACTIVE" })}>Mở khóa</button>}
+          {anyActive && <button type="button" className="asset-button-secondary" onClick={() => setDialog({ kind: "status", picks: selected, status: "DISABLED" })}>Ngưng hoạt động</button>}
+          {anyDisabled && <button type="button" className="asset-button-secondary" onClick={() => setDialog({ kind: "status", picks: selected, status: "ACTIVE" })}>Kích hoạt lại</button>}
         </SelectionBar>
 
         {children.data && rows.length === 0 && !children.loading && (
@@ -276,7 +278,7 @@ function Directory({ api, initialTarget }: { api: ClassroomApi; initialTarget?: 
                         <p className="break-words font-semibold text-ink">{child.fullName}</p>
                         <div className="mt-1 flex flex-wrap gap-1.5">
                           {child.managedByFamily && <StatusPill tone="blue">Gia đình quản lý</StatusPill>}
-                          {child.status === "DISABLED" && <StatusPill tone="red">Đã khóa</StatusPill>}
+                          {child.status === "DISABLED" && <StatusPill tone="red">Ngưng hoạt động</StatusPill>}
                         </div>
                       </td>
                       <td className="whitespace-nowrap px-3 py-3">
@@ -286,7 +288,7 @@ function Directory({ api, initialTarget }: { api: ClassroomApi; initialTarget?: 
                       <td className="px-3 py-3"><ClassCell child={child} /></td>
                       <td className="whitespace-nowrap px-3 py-3"><CodeCell child={child} /></td>
                       <td className="whitespace-nowrap px-3 py-3 tabular-nums text-ink-soft">{formatDate(child.createdAt)}</td>
-                      <td className="px-3 py-3"><RowActions child={child} onEdit={() => setDialog({ kind: "edit", child })} onMove={() => setDialog({ kind: "move", picks: [pickOf(child)] })} /></td>
+                      <td className="px-3 py-3"><RowActions child={child} onLock={() => setDialog({ kind: "lock", child })} onEdit={() => setDialog({ kind: "edit", child })} onMove={() => setDialog({ kind: "move", picks: [pickOf(child)] })} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -311,9 +313,9 @@ function Directory({ api, initialTarget }: { api: ClassroomApi; initialTarget?: 
                       <div className="mt-1 flex flex-wrap gap-1.5">
                         <CodeCell child={child} />
                         {child.managedByFamily && <StatusPill tone="blue">Gia đình quản lý</StatusPill>}
-                        {child.status === "DISABLED" && <StatusPill tone="red">Đã khóa</StatusPill>}
+                        {child.status === "DISABLED" && <StatusPill tone="red">Ngưng hoạt động</StatusPill>}
                       </div>
-                      <div className="mt-3"><RowActions child={child} onEdit={() => setDialog({ kind: "edit", child })} onMove={() => setDialog({ kind: "move", picks: [pickOf(child)] })} /></div>
+                      <div className="mt-3"><RowActions child={child} onLock={() => setDialog({ kind: "lock", child })} onEdit={() => setDialog({ kind: "edit", child })} onMove={() => setDialog({ kind: "move", picks: [pickOf(child)] })} /></div>
                     </div>
                   </div>
                 </li>
@@ -335,6 +337,11 @@ function Directory({ api, initialTarget }: { api: ClassroomApi; initialTarget?: 
         />
       )}
       {dialog?.kind === "status" && <ChildStatusDialog api={api} picks={dialog.picks} status={dialog.status} onClose={closeBatch} onDone={refresh} />}
+      {dialog?.kind === "lock" && (
+        <Dialog title={dialog.child.fullName} onClose={() => setDialog(null)}>
+          <AdminLoginLockPanel api={api} childId={dialog.child.childId} onChanged={refresh} />
+        </Dialog>
+      )}
       {dialog?.kind === "edit" && (
         <EditChildDialog
           api={api}
@@ -382,7 +389,7 @@ function CodeCell({ child }: { child: AdminChild }) {
   );
 }
 
-function RowActions({ child, onEdit, onMove }: { child: AdminChild; onEdit: () => void; onMove: () => void }) {
+function RowActions({ child, onEdit, onMove, onLock }: { child: AdminChild; onLock: () => void; onEdit: () => void; onMove: () => void }) {
   // A family profile without a class joins only through the guardian's consented request.
   const canMove = child.status === "ACTIVE" && (child.currentClass !== null || !child.managedByFamily);
   return (
@@ -392,6 +399,7 @@ function RowActions({ child, onEdit, onMove }: { child: AdminChild; onEdit: () =
       ) : !child.managedByFamily && (
         <Link className="asset-button-secondary" href={`/admin/children/${child.childId}/assessment-profile`}>Hồ sơ</Link>
       )}
+      <button type="button" className="asset-button-secondary" onClick={onLock}>Đăng nhập</button>
       <button type="button" className="asset-button-secondary" onClick={onEdit}>Sửa</button>
       {canMove && (
         <button type="button" className="asset-button-secondary" onClick={onMove}>{child.currentClass ? "Chuyển lớp" : "Xếp lớp"}</button>

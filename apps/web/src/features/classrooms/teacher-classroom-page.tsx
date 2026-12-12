@@ -110,7 +110,7 @@ function TeacherClassroom({
       {tab === "assignments" && <AssignmentsPanel api={assignments} classId={classId} canAssign={canAssign && active} />}
       {tab === "children" && <ChildrenTab api={api} classroom={data} canIssueCodes={canIssueCodes} onChange={classroom.replace} />}
       {tab === "groups" && <GroupsPanel api={assignments} classroom={data} canEdit={canAssign && active} />}
-      {tab === "families" && canInvite && <FamilyRequestsPanel api={api} classId={classId} className={data.className} canEdit={active} />}
+      {tab === "families" && canInvite && <FamilyRequestsPanel key={classId} onRosterChange={classroom.reload} api={api} classId={classId} className={data.className} canEdit={active} />}
     </ClassroomShell>
   );
 }

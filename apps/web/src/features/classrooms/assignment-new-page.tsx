@@ -1,4 +1,5 @@
 "use client";
+import { LessonPlanApi } from "../lesson-plans/api";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -33,6 +34,8 @@ type Draft = {
   mode: Mode;
   activityIds: string[];
   overrides: AllocationOverrides;
+  requestKey?: string;
+  lesson?: { lessonPlanId: string; revision: number };
   title: string;
   note: string;
   games: SavedGame[];
@@ -86,7 +89,8 @@ function NewAssignment({ api, libraryApi, classId, initialChild, initialActiviti
       topbarBreadcrumbs={breadcrumbs}
     >
       {classroom.error && <ErrorBanner message={classroom.error} onRetry={classroom.reload} />}
-      {classroom.data?.status === "ACTIVE" && <AssignmentForm api={api} libraryApi={libraryApi} classroom={classroom.data} focusedChild={focusedChild} initialActivities={initialActivities} draftKey={draftKey} />}
+      {classroom.data && initialChild && !focusedChild && <ErrorBanner message="Trẻ đã chuyển lớp hoặc ngưng hoạt động. Quay lại danh sách lớp để chọn người nhận." />}
+      {classroom.data?.status === "ACTIVE" && (!initialChild || focusedChild) && <AssignmentForm api={api} libraryApi={libraryApi} classroom={classroom.data} focusedChild={focusedChild} initialActivities={initialActivities} draftKey={draftKey} />}
       {classroom.data?.status === "ARCHIVED" && <p className="text-ink-soft">Lớp đã lưu trữ.</p>}
       {!classroom.data && !classroom.error && <p role="status">Đang tải lớp…</p>}
     </ClassroomShell>
@@ -117,9 +121,10 @@ function AssignmentForm({ api, libraryApi, classroom, focusedChild, initialActiv
     dueOn: addDays(today, 7),
   }));
   const { step, mode, activityIds, overrides, title, note, games, target, groupId, picked, opensOn, hasDeadline, dueOn } = memory.value;
+  const plans = useResource(step === 2 ? (signal) => new LessonPlanApi(api).list(new URLSearchParams({ status: "COMPLETE" }), signal) : null, `plans:${classroom.classId}`);
   const adaptive = mode === "ADAPTIVE";
   function edit(patch: Partial<Draft>) {
-    memory.update((previous) => ({ ...previous, ...patch }));
+    memory.update((previous) => ({ ...previous, ...patch, requestKey: undefined }));
   }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -127,7 +132,7 @@ function AssignmentForm({ api, libraryApi, classroom, focusedChild, initialActiv
   const chosenGroup = groups.data?.find((group) => group.groupId === groupId);
   const recipients = focusedChild
     ? [focusedChild]
-    : classroom.children.filter((child) =>
+    : classroom.children.filter((child) => child.status === "ACTIVE").filter((child) =>
         target === "CLASS" || (target === "GROUP" ? chosenGroup?.childIds.includes(child.childId) : picked.has(child.childId)),
       );
   const band = openingAgeBand(recipients, opensOn);
@@ -173,7 +178,13 @@ function AssignmentForm({ api, libraryApi, classroom, focusedChild, initialActiv
     setBusy(true);
     setError("");
     try {
+      const requestKey = memory.value.requestKey ?? crypto.randomUUID();
+      memory.update((previous) => ({ ...previous, requestKey }));
+      const review = { requestKey, expectedChildIds: recipients.map((child) => child.childId), lesson: memory.value.lesson };
       const created = adaptive && preview.data ? await assignments.createAdaptive({
+        ...review,
+        expectedRows: preview.data.rows.map(({ childId, activityId, versionId, targetDifficulty }) =>
+          ({ childId, activityId, versionId, targetDifficulty })),
         title: title.trim(),
         note: note.trim(),
         opensAt: opensAtInput,
@@ -182,6 +193,7 @@ function AssignmentForm({ api, libraryApi, classroom, focusedChild, initialActiv
         target: targetInput,
         overrides: overridesFor(preview.data, overrides),
       }) : await assignments.create({
+        ...review,
         title: title.trim(),
         note: note.trim(),
         opensAt: opensOn > today ? new Date(`${opensOn}T00:00:00+07:00`).toISOString() : undefined,
@@ -245,7 +257,7 @@ function AssignmentForm({ api, libraryApi, classroom, focusedChild, initialActiv
                   </select>
                 </div>
               ))}
-              {target === "CHILDREN" && <ChildPicker options={classroom.children} picked={picked} onChange={(value) => edit({ picked: value })} />}
+              {target === "CHILDREN" && <ChildPicker options={classroom.children.filter((child) => child.status === "ACTIVE")} picked={picked} onChange={(value) => edit({ picked: value })} />}
               <p className="mt-2 text-sm text-ink-soft">{recipients.length} trẻ sẽ nhận bài.</p>
             </div>
           </fieldset>
@@ -284,6 +296,17 @@ function AssignmentForm({ api, libraryApi, classroom, focusedChild, initialActiv
             <label className="asset-label" htmlFor="note">Lời nhắn cho trẻ (không bắt buộc)</label>
             <textarea id="note" className="asset-input mt-1 min-h-20" maxLength={1000} disabled={busy} value={note} onChange={(event) => edit({ note: event.target.value })} />
           </div>
+          {plans.error && <ErrorBanner message={plans.error} onRetry={plans.reload} />}
+          {!!plans.data?.length && <label className="asset-label block">Giáo án kèm theo (không bắt buộc)
+            <select className="asset-input mt-1 w-full" disabled={busy} value={memory.value.lesson?.lessonPlanId ?? ""}
+              onChange={(event) => {
+                const plan = plans.data?.find((item) => item.lessonPlanId === event.target.value);
+                edit({ lesson: plan ? { lessonPlanId: plan.lessonPlanId, revision: plan.revision } : undefined });
+              }}>
+              <option value="">Giao độc lập</option>
+              {plans.data.map((plan) => <option key={plan.lessonPlanId} value={plan.lessonPlanId}>{plan.title} · bản {plan.revision}</option>)}
+            </select>
+          </label>}
           <dl className="grid gap-3 rounded-xl bg-leaf-soft/60 p-4 text-sm sm:grid-cols-3">
             <div><dt className="text-ink-soft">Người nhận</dt><dd className="font-semibold">{focusedChild ? focusedChild.fullName : `${targetLabel} · ${recipients.length} trẻ`}</dd></div>
             <div><dt className="text-ink-soft">Mở bài</dt><dd className="font-semibold">{opensOn === today ? "Mở ngay" : formatDateOnly(opensOn)}</dd></div>

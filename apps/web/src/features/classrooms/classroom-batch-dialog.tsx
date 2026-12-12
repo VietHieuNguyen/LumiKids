@@ -9,6 +9,7 @@ import { Dialog, ErrorBanner } from "./classroom-shell";
 export type BatchPerson = { id: string; name: string; detail?: string };
 
 const reasons: Record<ClassroomBatchResult["skipped"][number]["reason"], string> = {
+  CONSENT_REQUIRED: "Phụ huynh cần xác nhận chia sẻ khi chuyển lớp.",
   NOT_ELIGIBLE: "Điều kiện đã thay đổi. Kiểm tra lại hồ sơ.",
   FAMILY_PROFILE: "Hồ sơ gia đình. Gửi lời mời để phụ huynh xác nhận.",
   HAS_CLASS: "Trẻ đã có lớp.",

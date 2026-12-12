@@ -1,7 +1,7 @@
 /** Display helpers for the classroom screens (pure: covered by the web tests). */
 
 export const genderLabels = { MALE: "Nam", FEMALE: "Nữ" } as const;
-export const childStatusLabels = { ACTIVE: "Đang hoạt động", DISABLED: "Đã khóa" } as const;
+export const childStatusLabels = { ACTIVE: "Đang hoạt động", DISABLED: "Ngưng hoạt động" } as const;
 export const classroomStatusLabels = { ACTIVE: "Đang học", ARCHIVED: "Đã lưu trữ" } as const;
 export const playStatusLabels = { IN_PROGRESS: "Đang chơi", COMPLETED: "Hoàn thành", ABANDONED: "Bỏ dở" } as const;
 
