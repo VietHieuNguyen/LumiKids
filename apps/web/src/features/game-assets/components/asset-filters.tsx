@@ -42,7 +42,7 @@ export function AssetFilters({
   }
   return (
     <form
-      className="rounded-3xl border border-line bg-paper p-4 shadow-sm sm:p-5"
+      className="rounded-3xl border border-line bg-paper p-3 shadow-sm sm:p-4"
       onSubmit={apply}
       aria-label="Tìm kiếm và lọc thư viện hình ảnh"
     >
@@ -107,7 +107,7 @@ export function AssetFilters({
           />
         </label>
       </div>
-      <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-3 border-t border-line pt-3">
         <button
           type="button"
           className="asset-text-button"

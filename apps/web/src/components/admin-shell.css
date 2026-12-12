@@ -118,7 +118,8 @@
 .admin-content .creator-step.is-current .creator-step-number { border-color: var(--color-ink); background: var(--color-ink); color: white; }
 .admin-content .creator-starter-card .creator-starter-icon { background: var(--color-leaf-soft); color: var(--color-ink-soft); }
 .admin-content .creator-type-option.is-selected { border-color: var(--color-leaf); box-shadow: none; }
-.admin-content .admin-dashboard { display: grid; gap: 16px; }
+.admin-content .admin-dashboard { display: grid; gap: 20px; }
+.classroom-workspace > .admin-summary-strip:not(:last-child) { margin-bottom: 16px; }
 .admin-content .admin-ready { gap: 10px; border: 1px solid var(--color-line); border-radius: 6px; padding: 12px 16px; background: var(--color-leaf-soft); }
 .admin-content .admin-ready > span { width: 22px; height: 22px; border-radius: 50%; background: transparent; color: var(--color-leaf); }
 .admin-content .admin-ready > span svg { width: 18px; height: 18px; }

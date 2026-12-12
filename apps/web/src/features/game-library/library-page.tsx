@@ -269,8 +269,8 @@ function LibraryContent({
 
   return (
     <StaffPage>
-      <main className="mx-auto max-w-6xl space-y-5 px-4 pb-16 pt-5 sm:px-6">
-        {admin && <h1 className="font-display text-2xl font-bold">Kho trò chơi</h1>}
+      <main className="space-y-4">
+        {admin && <header><h1 className="font-display font-bold">Kho trò chơi</h1></header>}
         {/* Compact instant-filter toolbar + Create action */}
         <section
           aria-label="Bộ lọc kho trò chơi"
