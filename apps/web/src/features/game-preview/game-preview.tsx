@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { SHAPE_LABELS, withLegacyInstruction, gameContentSchema } from "@lumikids/shared";
 import type { GameContent, GameInteraction } from "@lumikids/shared";
 import { GameRuntime } from "../game-runtime/game-runtime";
@@ -21,6 +21,7 @@ export interface GamePreviewProps extends RuntimeCallbacks {
   /** Extra pause on top of image readiness, e.g. while a play session starts. */
   paused?: boolean;
   defaultExpanded?: boolean;
+  onReadyChange?: (ready: boolean) => void;
   onReset?: () => void;
 }
 function getAssetLabels(content: GameContent): Map<string, string> {
@@ -82,9 +83,13 @@ function ValidatedPreview({
   defaultExpanded = false,
   onInteraction,
   onComplete,
+  onReadyChange,
   onReset,
 }: Omit<GamePreviewProps, "content"> & { content: GameContent }) {
   const { snapshot, resolver } = usePreviewAssets(content, assetReader);
+  useEffect(() => {
+    onReadyChange?.(snapshot.status === "ready");
+  }, [snapshot.status, onReadyChange]);
   const [completed, setCompleted] = useState(false);
   const [events, setEvents] = useState<GameInteraction[]>([]);
   const debug = process.env.NODE_ENV === "development" && showDebug;
