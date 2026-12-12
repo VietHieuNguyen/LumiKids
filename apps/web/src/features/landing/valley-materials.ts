@@ -282,7 +282,7 @@ const SURFACE_GLSL: Record<SurfaceKind, string> = {
     float streak = lkFbm(vec3(across, ph * 2.3, 0.37));
     // Falling sheet: thin dark-teal gaps where the water thins, and veils that sway across.
     float gap = steep * (1.0 - smoothstep(0.28, 0.46, lkFbm(vec3(across * 1.7, ph * 1.2, 5.3))));
-    float fine = lkNoise(vec3(across * 3.0, ph * 7.0, 1.9));
+    float fine = lkNoise(vec3(across * 3.0, ph * 5.2, 1.9));
     float edge = 1.0 - smoothstep(0.0, 0.2, vLkFlow.x);
     float lip = 1.0 - smoothstep(0.0, 0.35, vLkFlow.y);
     float plunge = 1.0 - smoothstep(0.0, 0.5, vLkWorldPos.y);
@@ -296,7 +296,7 @@ const SURFACE_GLSL: Record<SurfaceKind, string> = {
     diffuseColor.rgb = mix(sheet, vec3(0.94, 0.98, 0.97), foam);
     // Ragged, thinning sides on the falling sheet instead of a cut ribbon edge (alpha-to-coverage, no sorting).
     float rag = lkNoise(vec3(vLkFlow.x * 3.0, ph * 4.0, 7.7));
-    diffuseColor.a *= mix(1.0, smoothstep(0.03, 0.08, vLkFlow.x + (rag - 0.5) * 0.18), steep * (1.0 - plunge));
+    diffuseColor.a *= mix(1.0, smoothstep(0.02, 0.11, vLkFlow.x + (rag - 0.5) * 0.12), steep * (1.0 - plunge));
     lkRoughness = mix(0.12, 0.62, foam);
   `,
   waterHighlight: /* glsl */ `
@@ -320,7 +320,7 @@ const SURFACE_GLSL: Record<SurfaceKind, string> = {
   streamHighlight: /* glsl */ `
     float ph = ${STREAM_PHASE};
     float m = lkNoise(vec3(vLkFlow.x * 5.0, ph * 2.6, 4.2));
-    diffuseColor.a *= 0.2 + 0.8 * smoothstep(0.42, 0.74, m);
+    diffuseColor.a *= 0.24 + 0.68 * smoothstep(0.35, 0.8, m);
     // The faceted foam slabs baked at the lake line are replaced by the soft plunge-foam discs.
     diffuseColor.a *= smoothstep(0.12, 0.4, vLkWorldPos.y);
     lkRoughness = 0.45;
