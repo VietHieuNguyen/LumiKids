@@ -44,13 +44,13 @@ export default function AccountPage() {
 
   return (
     <StaffPage>
-      <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6">
+      <main>
         <AccountHeader />
         <AccountNavigation />
         {api && <ProfileSections api={api} />}
 
         {shortcuts.length > 0 && (
-          <h2 className="mt-8 text-base font-semibold">Lối tắt</h2>
+          <h2 className="mt-5 text-base font-semibold">Lối tắt</h2>
         )}
         {shortcuts.length > 0 && (
           <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -13,7 +13,7 @@ export default function AccountSecurityPage() {
   const router = useRouter();
   useEffect(() => { if (!loading && !session) router.replace("/login"); }, [loading, session, router]);
   if (loading || !session) return <Notice>Đang kiểm tra phiên đăng nhập…</Notice>;
-  return <StaffPage><main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6">
+  return <StaffPage><main>
     <AccountHeader />
     <AccountNavigation />
     <ChangePasswordPanel initiallyOpen />

@@ -30,21 +30,21 @@ export function ProfileSections({ api }: { api: ClassroomApi }) {
   );
   if (profile.error)
     return (
-      <p role="alert" className="asset-error mt-8">
+      <p role="alert" className="asset-error mt-4">
         {profile.error}{" "}
         <button type="button" className="font-semibold hover:text-ink" onClick={profile.reload}>Thử lại</button>
       </p>
     );
   if (!profile.data)
     return (
-      <div className="mt-8 grid gap-4 lg:grid-cols-2" role="status" aria-label="Đang tải hồ sơ">
+      <div className="mt-4 grid gap-4 lg:grid-cols-2" role="status" aria-label="Đang tải hồ sơ">
         <div className="h-56 animate-pulse rounded-3xl border border-line bg-paper" />
         <div className="h-56 animate-pulse rounded-3xl border border-line bg-paper" />
       </div>
     );
   return (
     <>
-      <div className="mt-8 grid items-start gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
         <IdentityPanel api={api} profile={profile.data} onSaved={profile.replace} />
         <SafetyPanel profile={profile.data} />
       </div>
@@ -104,7 +104,7 @@ function IdentityPanel({ api, profile, onSaved }: { api: ClassroomApi; profile: 
   ];
 
   return (
-    <section aria-labelledby="identity-heading" className="rounded-3xl border border-line bg-paper p-5 sm:p-6">
+    <section aria-labelledby="identity-heading" className="rounded-3xl border border-line bg-paper p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="identity-heading" className="font-display text-xl font-bold">Thông tin cá nhân</h2>
         {!editing && (
@@ -172,7 +172,7 @@ function IdentityPanel({ api, profile, onSaved }: { api: ClassroomApi; profile: 
 
 function SafetyPanel({ profile }: { profile: AccountProfile }) {
   return (
-    <section aria-labelledby="safety-heading" className="rounded-3xl border border-line bg-paper p-5 sm:p-6">
+    <section aria-labelledby="safety-heading" className="rounded-3xl border border-line bg-paper p-3 sm:p-4">
       <h2 id="safety-heading" className="font-display text-xl font-bold">Đăng nhập và an toàn</h2>
       <dl className="mt-4 grid grid-cols-2 gap-3">
         <div className="rounded-2xl bg-cream p-4">
@@ -194,7 +194,7 @@ function SafetyPanel({ profile }: { profile: AccountProfile }) {
 function TeacherPanel({ teacher }: { teacher: NonNullable<AccountProfile["teacher"]> }) {
   const children = teacher.classes.reduce((sum, item) => sum + item.childCount, 0);
   return (
-    <section aria-labelledby="teacher-classes-heading" className="mt-4 rounded-3xl border border-line bg-paper p-5 sm:p-6">
+    <section aria-labelledby="teacher-classes-heading" className="mt-4 rounded-3xl border border-line bg-paper p-3 sm:p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="teacher-classes-heading" className="font-display text-xl font-bold">Lớp đang phụ trách</h2>
         {teacher.classes.length > 0 && <p className="text-sm text-ink-soft">{teacher.classes.length} lớp · {children} trẻ</p>}
@@ -221,7 +221,7 @@ function TeacherPanel({ teacher }: { teacher: NonNullable<AccountProfile["teache
 function GuardianPanel({ guardian }: { guardian: NonNullable<AccountProfile["guardian"]> }) {
   const now = useMemo(() => new Date(), []);
   return (
-    <section aria-labelledby="guardian-children-heading" className="mt-4 rounded-3xl border border-line bg-paper p-5 sm:p-6">
+    <section aria-labelledby="guardian-children-heading" className="mt-4 rounded-3xl border border-line bg-paper p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="guardian-children-heading" className="font-display text-xl font-bold">Con của bạn</h2>
         <Link href="/family" className="asset-button-secondary">Quản lý hồ sơ con</Link>
