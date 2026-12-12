@@ -36,12 +36,12 @@ function Settings({ api }: { api: ClassroomApi }) {
       {settings.error && <ErrorBanner message={settings.error} onRetry={settings.reload} />}
       {settings.loading && !settings.data && <p role="status" className="text-sm text-ink-soft">Đang tải cài đặt…</p>}
       {settings.data && (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="min-w-0 space-y-6">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="min-w-0 space-y-4">
             <IdentityPanel key={settings.data.updatedAt ?? "new"} admin={admin} settings={settings.data} onSaved={saved} />
             <ScenePanel admin={admin} settings={settings.data} onSaved={saved} />
           </div>
-          <aside className="space-y-6">
+          <aside className="space-y-4">
             <LogoPanel admin={admin} settings={settings.data} onSaved={saved} />
           </aside>
         </div>
@@ -73,8 +73,8 @@ function IdentityPanel({ admin, settings, onSaved }: { admin: AdminApi; settings
     }
   }
   return (
-    <Panel title="Tên trang" description="Hiện ở thanh bên, trang đăng nhập, trang chủ và khu vực của bé.">
-      <form className="space-y-4" onSubmit={submit}>
+    <Panel title="Thông tin trang">
+      <form className="grid gap-4 md:grid-cols-[2fr_3fr] [&>p]:col-span-full" onSubmit={submit}>
         <div>
           <label className="asset-label" htmlFor="site-name">Tên trang</label>
           <input id="site-name" className="asset-input mt-1" required maxLength={60} value={siteName} onChange={(event) => { setSiteName(event.target.value); setDone(false); }} disabled={busy} />
@@ -84,7 +84,7 @@ function IdentityPanel({ admin, settings, onSaved }: { admin: AdminApi; settings
           <input id="site-tagline" className="asset-input mt-1" maxLength={160} value={tagline} onChange={(event) => { setTagline(event.target.value); setDone(false); }} placeholder="Học qua chơi cho bé 3–6 tuổi" disabled={busy} />
         </div>
         {error && <p role="alert" className="asset-error">{error}</p>}
-        <div className="flex flex-wrap items-center justify-end gap-3">
+        <div className="col-span-full flex flex-wrap items-center justify-end gap-3">
           {done && <p role="status" className="text-sm text-leaf">Đã lưu.</p>}
           <button className="asset-button-primary" disabled={busy || unchanged || !siteName.trim()}>{busy ? "Đang lưu…" : "Lưu thay đổi"}</button>
         </div>
@@ -127,9 +127,8 @@ function LogoPanel({ admin, settings, onSaved }: { admin: AdminApi; settings: Si
     }
   }
   return (
-    <Panel title="Logo" description="Ảnh vuông, nền trong suốt là đẹp nhất. PNG, JPEG hoặc WebP, tối đa 512 KB.">
+    <Panel title="Logo" description="PNG, JPEG hoặc WebP · tối đa 512 KB">
       <div className="space-y-3">
-        <p className="text-xs font-medium text-ink-soft">Xem trước</p>
         <div className="flex items-center gap-3 rounded-lg border border-line bg-paper px-4 py-3">
           <LumiLogo size={36} />
           <LumiWordmark className="text-lg" />
