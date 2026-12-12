@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { gsap } from "gsap";
 import { createPortal } from "react-dom";
 import type { CSSProperties, PointerEvent } from "react";
 import { createPouringState, pourCup, undoPour, resetPours, waterLevel, inspectBlockMeasurement } from "@lumikids/shared";
@@ -37,6 +38,16 @@ function MeasurementStageBoard({ stage, ...props }: Props & { stage: Measurement
   const [selected, setSelected] = useState<number | null>(null);
   const [size, setSize] = useState({ width: 920, height: 440 });
   const board = useRef<HTMLDivElement>(null);
+  const cup = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const element = cup.current;
+    if (!element || !["POURED", "FULL", "OVERFLOW"].includes(pouring.lastEvent ?? "")) return;
+    const motion = gsap.matchMedia();
+    motion.add("(prefers-reduced-motion: no-preference)", () => {
+      gsap.to(element, { xPercent: 14, rotation: 26, duration: 0.22, ease: "sine.inOut", yoyo: true, repeat: 1 });
+    });
+    return () => motion.revert();
+  }, [pouring]);
   const container = useRef<HTMLDivElement>(null);
   const trash = useRef<HTMLButtonElement>(null);
   const answers = useRef<HTMLDivElement>(null);
@@ -160,7 +171,10 @@ function MeasurementStageBoard({ stage, ...props }: Props & { stage: Measurement
     <div className="measurement-surface" ref={board}>
       <div className="measurement-stage-marker"><MeasurementIcon name={stage.kind === "CAPACITY" ? "pour" : vertical ? "vertical" : "horizontal"} /></div>
       {stage.kind === "CAPACITY" ? <div className="measurement-capacity">
-        <button type="button" className="measurement-cup" aria-label="Cốc đong: kéo vào bình hoặc chạm để rót" {...pointerProps} onPointerDown={(event) => startDrag(event, null)} onClick={(event) => clickAction(event.detail, () => setPouring((value) => pourCup(value)))}>{picture(stage.cupAssetId, "Cốc đong")}</button>
+        <button type="button" ref={cup} className="measurement-cup" aria-label="Cốc đong: kéo vào bình hoặc chạm để rót" {...pointerProps} onPointerDown={(event) => startDrag(event, null)} onClick={(event) => clickAction(event.detail, () => setPouring((value) => pourCup(value)))}>{picture(stage.cupAssetId, "Cốc đong")}</button>
+        <svg className="measurement-pour-direction" viewBox="0 0 40 32" aria-hidden="true">
+          <path d="M4 16h30M22 5l12 11-12 11" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
         <div ref={container} className="measurement-container" aria-label="Bình nước" role="img">
           {picture(stage.containerAssetId, stage.label ?? "Bình nước")}
           <div className="measurement-water" style={{ height: `${waterLevel(pouring) * 100}%` }} />
