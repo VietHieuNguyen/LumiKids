@@ -101,14 +101,14 @@ function shot(name: string, view: { position: Vec3; target: Vec3 }, fov: number,
 }
 
 export const ARCTIC_SHOTS: readonly CameraShot[] = [
-  shot("vista", { position: [6.74, 7.12, 17.62], target: [0, -0.1, 0] }, 40, 0.2, 0.1),
-  shot("bearGreet", closeUp(ARCTIC_POINTS.bear, 3.4, 12, toward(ARCTIC_POINTS.bear, CAMP_VIEW), 0.3), 40, 0.12, 0.12),
+  shot("vista", { position: [6.74, 7.12, 17.62], target: [0, -0.1, 0] }, 40, 0.2, 0.15, 1),
+  shot("bearGreet", closeUp(ARCTIC_POINTS.bear, 2.95, 23, toward(ARCTIC_POINTS.bear, CAMP_VIEW), 0.3), 40, 0.12, 0.12),
   shot("northEast", wideOver([ARCTIC_POINTS.polarBears, ARCTIC_POINTS.fox, ARCTIC_POINTS.walrus], 14), 40, 0.06, 0.1),
   shot("iceberg", pairView(ARCTIC_POINTS.puffins, ARCTIC_POINTS.seal, 4.6, 16), 40, -0.04, 0.1),
-  shot("campfire", closeUp(ARCTIC_POINTS.campfire, 3.0, 12, toward(ARCTIC_POINTS.campfire, CAMP_VIEW), 0.2), 42, 0.15, 0.25),
+  shot("campfire", closeUp(ARCTIC_POINTS.campfire, 3.1, 21, [2, -1.3, 0], 0.2), 42, 0.15, 0.28, 1.22),
   shot("diveEntry", diveEntry(), 50, -0.1, 0.18),
-  shot("underwater", underwater(), 55, -0.24, 0.18, 1.05),
-  shot("farewell", { position: [-10.6, 9.5, 15.1], target: [0, 0.2, 0] }, 38, 0.2, 0.2),
+  shot("underwater", underwater(), 57, -0.18, 0.10, 1.05),
+  shot("farewell", { position: [-5.8, 9.5, 17.6], target: [0, 0.2, 0] }, 38, 0.2, 0.18, 1),
 ];
 
 /**
@@ -188,9 +188,24 @@ function upsOf(): { desktop: Vec3; portrait: Vec3 }[] {
   return shotUps;
 }
 
-export function arcticShotAt(p: number, portrait = false): ArcticCamera {
+function sampleShot(p: number, portrait: boolean): ArcticCamera {
   const s = Math.min(ARCTIC_SHOTS.length - 1, Math.max(0, progressToShot(p)));
-  const i = Math.min(ARCTIC_SHOTS.length - 2, Math.floor(s));
+  // The waterline is a waypoint, not a hold. Crossfade the two tangents through it.
+  if (s > 4.8 && s < 5.2) {
+    const a = segmentShot(p, portrait, s, 4);
+    const b = segmentShot(p, portrait, s, 5);
+    const t = smooth(seg(s, 4.8, 5.2));
+    const position = orbitBlend(a.position, b.position, t);
+    const target = add(scale(a.target, 1 - t), scale(b.target, t));
+    return {
+      position, target, up: blendUp(a.up, b.up, t, position, target),
+      fov: lerp(a.fov, b.fov, t), shiftX: lerp(a.shiftX, b.shiftX, t), shiftY: lerp(a.shiftY, b.shiftY, t),
+    };
+  }
+  return segmentShot(p, portrait, s, Math.min(ARCTIC_SHOTS.length - 2, Math.floor(s)));
+}
+
+function segmentShot(p: number, portrait: boolean, s: number, i: number): ArcticCamera {
   const t = s - i;
   const a = ARCTIC_SHOTS[i];
   const b = ARCTIC_SHOTS[i + 1];
@@ -199,7 +214,13 @@ export function arcticShotAt(p: number, portrait = false): ArcticCamera {
   const ta = portrait ? (a.portrait.target ?? a.target) : a.target;
   const tb = portrait ? (b.portrait.target ?? b.target) : b.target;
   const target: Vec3 = [lerp(ta[0], tb[0], t), lerp(ta[1], tb[1], t), lerp(ta[2], tb[2], t)];
-  const position = orbitBlend(pa, pb, t);
+  // Pass through open water east of the south shelf in both directions.
+  // Start turning early so the nearby ice stays out of the centre of the frame.
+  const approach = smooth(seg(p, STORY.cabinHold[1], 0.71)) * (1 - smooth(seg(p, 0.75, STORY.summitHold[0])));
+  const exit = smooth(seg(p, STORY.summitHold[1], 0.857)) * (1 - smooth(seg(p, 0.87, STORY.farewellHold[0])));
+  const yaw = 0.31 * approach + 0.34 * exit;
+  const [x, y, z] = orbitBlend(pa, pb, t);
+  const position: Vec3 = [x * Math.cos(yaw) + z * Math.sin(yaw), y, z * Math.cos(yaw) - x * Math.sin(yaw)];
   return {
     position,
     target,
@@ -208,6 +229,46 @@ export function arcticShotAt(p: number, portrait = false): ArcticCamera {
     shiftX: portrait ? lerp(a.portrait.shiftX, b.portrait.shiftX, t) : lerp(a.shiftX, b.shiftX, t),
     shiftY: portrait ? lerp(a.portrait.shiftY, b.portrait.shiftY, t) : 0,
   };
+}
+
+// A close pass can turn much faster than a wide shot over the same scroll distance.
+// Sample each moving interval once, then pace it by rotation and camera travel together.
+function buildTiming(portrait: boolean) {
+  const holds = Object.values(ARCTIC_HOLDS);
+  const samples = 64;
+  return holds.slice(1).map(([end], index) => {
+    const start = holds[index][1];
+    const times: number[] = [start];
+    const distances = [0];
+    let previous = sampleShot(start, portrait);
+    let frame = frameOf(previous.position, previous.target, previous.up);
+    for (let i = 1; i <= samples; i++) {
+      const p = lerp(start, end, i / samples);
+      const current = sampleShot(p, portrait);
+      const next = frameOf(current.position, current.target, current.up);
+      const angle = 2 * Math.acos(Math.min(1, Math.abs(frameRotation(frame, next)[3])));
+      const travel = length(add(current.position, scale(previous.position, -1)));
+      distances.push(distances[i - 1] + angle + travel / 14);
+      times.push(p);
+      previous = current;
+      frame = next;
+    }
+    return { start, end, distance: distances[samples], timeAt: createMonotoneCurve(distances, times) };
+  });
+}
+
+const timings = [buildTiming(false), buildTiming(true)];
+export function arcticShotAt(p: number, portrait = false): ArcticCamera {
+  for (const move of timings[portrait ? 1 : 0]) {
+    if (p <= move.start || p >= move.end) continue;
+    const t = seg(p, move.start, move.end);
+    // Ease at both ends, with a constant cruising speed between them.
+    const ramp = 0.17;
+    const edge = Math.min(t, 1 - t);
+    const d = (edge < ramp ? edge * edge / (2 * ramp) : edge - ramp / 2) / (1 - ramp);
+    return sampleShot(move.timeAt((t < 0.5 ? d : 1 - d) * move.distance), portrait);
+  }
+  return sampleShot(p, portrait);
 }
 
 /** 0 = pastel midday, 1 = warm campfire dusk; reached as the campfire beat settles and kept to the end. */
@@ -271,4 +332,25 @@ export function arcticViewAt(p: number, portrait = false): ArcticView {
   const local = arcticShotAt(p, portrait);
   const globe = frameRotation(frameOf(local.position, local.target, local.up), CAMERA_FRAME);
   return { ...local, globe, position: rotate(local.position, globe), target: rotate(local.target, globe), up: CAMERA_FRAME.up };
+}
+
+/** Both wide views turn freely. The intermediate shots must always land on their subjects. */
+export class ArcticSpin {
+  private angle = 0;
+  private end: "opening" | "farewell" | null = null;
+
+  step(p: number, elapsed: number): number {
+    const end = p < STORY.pondHold[0] - 0.03 ? "opening" : p > STORY.summitHold[1] ? "farewell" : null;
+    if (end !== this.end) this.angle = 0;
+    this.end = end;
+    if (!end) return 0;
+    const weight = end === "opening"
+      ? 1 - smooth(seg(p, STORY.heroHold[1], STORY.pondHold[0] - 0.03))
+      : smooth(seg(p, STORY.summitHold[1], STORY.farewellHold[0]));
+    if (weight === 1) {
+      this.angle += elapsed * 0.06;
+      if (this.angle > Math.PI) this.angle -= 2 * Math.PI;
+    }
+    return weight * this.angle;
+  }
 }
