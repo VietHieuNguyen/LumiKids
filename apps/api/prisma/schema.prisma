@@ -206,6 +206,7 @@ enum TeacherAssessmentScope {
 }
 
 model TeacherAssessment {
+  draftKey String? @unique @db.Char(64)
   assessmentId  String                      @id @default(uuid()) @db.Uuid
   childId       String                      @db.Uuid
   child         Child                       @relation(fields: [childId], references: [childId], onDelete: Restrict)
@@ -221,6 +222,7 @@ model TeacherAssessment {
   periodStart   DateTime                    @db.Date
   periodEnd     DateTime                    @db.Date
   content       String                      @db.VarChar(2000)
+  evidence      Json?
   status        TeacherAssessmentStatus     @default(DRAFT)
   publishedAt   DateTime?                   @db.Timestamptz(3)
   createdAt     DateTime                    @default(now()) @db.Timestamptz(3)
@@ -444,6 +446,8 @@ model PlaySession {
 }
 
 model InteractionEvent {
+  sequenceNo Int?
+  durationMs Int?
   eventId         String               @id @db.Uuid
   sessionId       String               @db.Uuid
   session         PlaySession          @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
@@ -891,6 +895,10 @@ model ClassGroupMember {
 
 /// A teacher hands a class (or a group, or picked children) a set of game versions to play.
 model ActivityAssignment {
+  requestKey String? @db.Uuid
+  requestHash String? @db.Char(64)
+  lessonSnapshot Json?
+  @@unique([createdBy, requestKey])
   assignmentId String                       @id @default(uuid()) @db.Uuid
   /// TEACHER: a class assignment. GUARDIAN: a family pick for the guardian's own child (no class).
   source       AssignmentSource             @default(TEACHER)
@@ -1179,6 +1187,7 @@ model AuditLog {
 
 /// Admin locks a child's sign-in (not the profile) while the child is in a class. Reason is required; each lock is kept.
 model ChildLoginLock {
+  unlockReason String? @db.VarChar(500)
   lockId       String    @id @default(uuid()) @db.Uuid
   childId      String    @db.Uuid
   child        Child     @relation(fields: [childId], references: [childId], onDelete: Restrict)
