@@ -4,7 +4,7 @@ import type { Vec3 } from "./camera-path";
 /** One fish milling round its school: a circle about the school's radial axis, with a gentle bob. */
 export type Swimmer = {
   center: Vec3;
-  /** The radial direction at the school centre (towards the surface); the circle turns about it. */
+  /** Normal of the swimming plane, usually the direction to the surface. */
   axis: Vec3;
   /** Start position relative to the centre, square to the axis. */
   offset: Vec3;
@@ -12,6 +12,8 @@ export type Swimmer = {
   lift: number;
   /** Angular speed in rad/s (sign = turning direction). */
   speed: number;
+  /** A small travelling pace change follows the leader around an evenly spaced school. */
+  followPhase?: number;
   bobPhase: number;
   /** How far it rises and sinks while swimming. */
   bob: number;
@@ -21,7 +23,7 @@ export type Swimmer = {
  * The shape of a school: ring radius, thickness, and (optionally) its speed range in rad/s and bob height.
  * `evenly` spaces the swimmers round the ring at one radius and one speed, so big animals never catch each other up.
  */
-export type SchoolShape = { radius: readonly [number, number]; depth: number; speed?: readonly [number, number]; bob?: number; evenly?: boolean };
+export type SchoolShape = { radius: readonly [number, number]; depth: number; speed?: readonly [number, number]; bob?: number; evenly?: boolean; tilt?: number };
 
 const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const scale = (a: Vec3, k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k];
@@ -43,7 +45,10 @@ function random(seed: number): () => number {
 /** A school of `count` fish round `center`, deterministic for a seed (so renders never reshuffle). */
 export function makeSchool(center: Vec3, count: number, seed: number, shape: SchoolShape): Swimmer[] {
   const [slow, fast] = shape.speed ?? [0.35, 0.6];
-  const axis = unit(center);
+  // Incline the near ring towards the viewer so its front and back arcs stay distinct.
+  const axis = shape.tilt
+    ? unit(add(unit(center), scale(unit(add(inView(0, 0, 0), scale(center, -1))), shape.tilt)))
+    : unit(center);
   const side = unit(cross(axis, Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
   const other = cross(axis, side);
   const next = random(seed);
@@ -60,6 +65,7 @@ export function makeSchool(center: Vec3, count: number, seed: number, shape: Sch
       offset: add(scale(side, Math.cos(angle) * radius), scale(other, Math.sin(angle) * radius)),
       lift: (next() - 0.5) * shape.depth,
       speed: turn * (shape.evenly ? shared : slow + next() * (fast - slow)),
+      followPhase: shape.evenly ? index * .38 : undefined,
       bobPhase: next() * Math.PI * 2,
       bob: shape.bob ?? 0.025,
     };
@@ -74,7 +80,8 @@ function turnAbout(v: Vec3, axis: Vec3, angle: number): Vec3 {
 
 /** Where a fish is at `t` seconds, which way its nose points and which way its back points (globe-local). */
 export function swimPose(fish: Swimmer, t: number): { position: Vec3; forward: Vec3; up: Vec3 } {
-  const around = turnAbout(fish.offset, fish.axis, fish.speed * t);
+  const glide = fish.followPhase === undefined ? 0 : .26 * Math.sin(t * .82 - fish.followPhase);
+  const around = turnAbout(fish.offset, fish.axis, fish.speed * (t + glide));
   const bob = fish.bob * Math.sin(t * 1.7 + fish.bobPhase);
   const position = add(add(fish.center, around), scale(fish.axis, fish.lift + bob));
   const forward = scale(unit(cross(fish.axis, around)), Math.sign(fish.speed) || 1);
@@ -105,29 +112,14 @@ const underSea = (spot: Vec3, depth = 0.7): Vec3 => {
   return [spot[0] * k, spot[1] * k, spot[2] * k];
 };
 
-/**
- * The middle of the globe as the page opens (the side the hero camera looks at), nudged a touch up and right
- * on screen so the dolphins are not hidden behind the orca when the camera dives under the water.
- */
-function heroMiddle(): Vec3 {
-  const hero = arcticShotAt(0);
-  const side = unit(add(hero.position, scale(hero.target, -1)));
-  const right = unit(cross(hero.up, side));
-  const up = cross(side, right);
-  return add(add(side, scale(right, 0.1)), scale(up, 0.1));
-}
+export const SEAL_DEPTH_POSITION = inView(3.28, 0.61, 0.91);
 
-/**
- * Where each group swims in the underwater shot, spread over the picture: the dolphins right in the
- * middle of the globe as the page opens (under the water by the orca), the goldfish to the left, the tuna low on the left and two manta rays gliding deep and far beyond the dolphins. All but the
- * goldfish are slow. The goldfish `count` is how many extra copies join the file's fish by the orca; most goldfish
- * swim in the open water instead (ARCTIC_OPEN_WATER).
- */
+/** Leave a clear band for the orca. Depth separates the smaller schools from the fins even at the turn. */
 export const ARCTIC_SEA = {
-  goldfish: { center: inView(2.3, -0.85, 0.3), count: 6, shape: { radius: [0.45, 1.25], depth: 0.9 } },
-  tuna: { center: inView(2.6, -1.0, -0.55), count: 9, shape: { radius: [0.45, 0.95], depth: 0.45, speed: [0.18, 0.3], bob: 0.03 } },
-  dolphins: { center: underSea(heroMiddle(), 0.8), count: 3, shape: { radius: [0.65, 0.66], depth: 0.2, speed: [0.12, 0.16], bob: 0.09, evenly: true } },
-  mantas: { center: inView(6.5, 0.1, -2.0), count: 2, shape: { radius: [0.8, 0.85], depth: 0.15, speed: [0.08, 0.1], bob: 0.05, evenly: true } },
+  goldfish: { center: inView(2.8, -0.77, 0.82), count: 0, shape: { radius: [0.58, 0.6], depth: 0.17, speed: [0.25, 0.31], evenly: true } },
+  tuna: { center: inView(3.2, -0.84, -1.08), count: 5, shape: { radius: [0.53, 0.55], depth: 0.08, tilt: 0.62, speed: [0.18, 0.23], bob: 0.04, evenly: true } },
+  dolphins: { center: inView(3.84, 0.62, -1.17), count: 2, shape: { radius: [0.65, 0.66], depth: 0.08, tilt: 0.99, speed: [0.12, 0.16], bob: 0.06, evenly: true } },
+  mantas: { center: inView(5.05, 2.93, -1.57), count: 2, shape: { radius: [0.8, 0.85], depth: 0.15, speed: [0.08, 0.1], bob: 0.05, evenly: true } },
 } as const satisfies Record<string, { center: Vec3; count: number; shape: SchoolShape }>;
 
 
