@@ -1,3 +1,4 @@
+import { parsePage } from '../learning-content/assignment-page.js';
 import {
   Body,
   Controller,
@@ -91,10 +92,11 @@ export class FamilyController {
   }
   @Get('children/:childId/activities')
   activities(
+    @Query() query: unknown,
     @CurrentUser() guardian: Principal,
     @Param('childId', ParseUUIDPipe) childId: string,
   ) {
-    return this.family.activities(guardian, childId);
+    return this.family.activities(guardian, childId, parsePage(query));
   }
   @Post('children/:childId/activities')
   @Permissions('MANAGE_FAMILY', 'READ_GAMES')

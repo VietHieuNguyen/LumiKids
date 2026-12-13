@@ -9,6 +9,7 @@ import type { LessonAiCall, LessonAiWriter, LessonDraftPayload, LessonRewritePay
 
 type Usage = Parameters<TokenUsageService['record']>[3];
 interface Reply {
+  promptVersion?:string;
   content?: unknown;
   usage?: Usage;
   model?: string;
@@ -35,11 +36,11 @@ export class HttpLessonAiWriter implements LessonAiWriter {
     // No stand-in text here: a template shown under the AI label would mislead the teacher.
     if (!this.config.url || !this.config.token) throw new LessonAiCallError('AI_NOT_CONFIGURED', false);
     const started = Date.now();
-    const record = async (status: string, reply: Pick<Reply, 'usage' | 'model' | 'modelVersion'> = {}) => {
+    const record = async (status: string, reply: Pick<Reply, 'usage' | 'model' | 'modelVersion'|'promptVersion'> = {}) => {
       try {
         await this.usage.record(
           call.userId,
-          { requestId: call.requestId, attempt: call.attempt, gameType: task },
+          { requestId: call.requestId, attempt: call.attempt, gameType: task,...(reply.promptVersion?{promptVersion:reply.promptVersion}:{}) },
           status,
           reply.usage ?? null,
           reply.modelVersion ?? reply.model,

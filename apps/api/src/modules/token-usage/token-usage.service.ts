@@ -11,7 +11,7 @@ import type { TokenUsage, AiGenerationRequest } from '@lumikids/ai-client';
 export interface AiUsageKey {
   requestId: string;
   attempt: number;
-  gameType: string;
+  gameType: string; promptVersion?:string;
 }
 import { aiHistoryStatusText } from '@lumikids/shared';
 import type { AiHistoryQuery, TokenUsageQuery } from '@lumikids/shared';
@@ -174,6 +174,7 @@ export class TokenUsageService {
         requestId: request.requestId,
         attempt: request.attempt,
         gameType: request.gameType,
+        promptVersion: request.promptVersion ?? null,
         status,
         model: model ?? null,
         inputTokens: usage?.inputTokens ?? null,

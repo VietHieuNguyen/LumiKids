@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { AuditService } from '../audit/audit.service.js';
 import type { ConfigType } from '@nestjs/config';
 import {
   SHARING_CONSENT_SCOPE,
@@ -27,8 +26,6 @@ import { AssignmentsService } from '../learning-content/assignments.service.js';
 import { FamilyRepository } from './family.repository.js';
 import type { FamilyChildRow } from './family.repository.js';
 import { inviteCodeDigest, normalizeInviteCode } from './invite-code.js';
-
-const toDate = (value: string) => new Date(`${value}T00:00:00.000Z`);
 
 export function familyChild(row: FamilyChildRow, guardianId: string): FamilyChild {
   const enrollment = row.enrollments[0];
@@ -82,7 +79,6 @@ export class FamilyService {
     private readonly childAuth: ChildAuthService,
     @Inject(familyConfig.KEY)
     private readonly config: ConfigType<typeof familyConfig>,
-    private readonly audit: AuditService,
   ) {}
 
   private async requireChild(guardian: Principal, childId: string): Promise<FamilyChildRow> {
@@ -125,8 +121,7 @@ export class FamilyService {
     const child = await this.requireChild(guardian, childId);
     if (child.enrollments.length) throw new ApiProblem('FAMILY_CHILD_CLASS_MANAGED');
     if (child.status !== 'ACTIVE') throw new ApiProblem('CHILD_DISABLED');
-    const { code, issuedAt } = await this.childAuth.issueLoginCode(childId);
-    await this.audit.record({ actorUserId: guardian.userId, action: 'CHILD_LOGIN_CODE_ISSUED', targetType: 'Child', targetId: childId, detail: { channel: 'GUARDIAN' } });
+    const { code, issuedAt } = await this.childAuth.issueLoginCode(childId, { actorUserId: guardian.userId, detail: { channel: 'GUARDIAN' } });
     return { childId, code, issuedAt: issuedAt.toISOString() };
   }
 
@@ -151,9 +146,9 @@ export class FamilyService {
     return this.assessments.listPublished(childId);
   }
 
-  async activities(guardian: Principal, childId: string): Promise<FamilyActivity[]> {
+  async activities(guardian: Principal, childId: string, page?: import('../learning-content/assignment-page.js').AssignmentPage): Promise<FamilyActivity[]> {
     await this.requireChild(guardian, childId);
-    return this.assignments.familyPicks(childId);
+    return this.assignments.familyPicks(childId, undefined, page);
   }
   async createActivity(
     guardian: Principal,

@@ -82,7 +82,7 @@ export class LessonPlansRepository {
 
   list(
     ownerId: string,
-    filter: { search: string; status?: LessonPlanStatus; ageGroupId?: string; skillCode?: string },
+    filter: { after?: string; search: string; status?: LessonPlanStatus; ageGroupId?: string; skillCode?: string },
   ) {
     return this.prisma.lessonPlan.findMany({
       where: {
@@ -101,7 +101,7 @@ export class LessonPlansRepository {
       },
       select: summarySelect,
       orderBy: [{ updatedAt: 'desc' }, { lessonPlanId: 'asc' }],
-      take: 200,
+      take: 50, ...(filter.after?{cursor:{lessonPlanId:filter.after},skip:1}:{}),
     });
   }
 
