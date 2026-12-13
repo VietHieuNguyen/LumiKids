@@ -23,6 +23,7 @@ describe.skipIf(!testUrl)(
     let classrooms: ClassroomsRepository;
     let assignments: AssignmentsRepository;
     const cleanups: (() => Promise<unknown>)[] = [];
+    let extraVersionId: string | undefined;
     let ids: {
       userId: string;
       classId: string;
@@ -133,6 +134,10 @@ describe.skipIf(!testUrl)(
       await prisma.schoolYear.delete({
         where: { schoolYearId: ids.schoolYearId },
       });
+      if (extraVersionId) {
+        await prisma.activityVersion.delete({ where: { versionId: extraVersionId } });
+        extraVersionId = undefined;
+      }
       await prisma.activityVersion.delete({
         where: { versionId: ids.versionId },
       });
@@ -198,6 +203,71 @@ describe.skipIf(!testUrl)(
       await expect(approve()).rejects.toMatchObject({publicCode:'ASSIGNMENT_PERIOD_INVALID'});
       expect((await approve('2026-11-24T00:00:00.000Z')).pendingReplayCount).toBe(0);
       expect(await service.forChild({childId} as never)).toMatchObject([{state:'OPEN',games:[{remainingPlays:2}]}]);
+    });
+
+    it.each([new Date('2026-12-25'), null])('settles only time requests when the common deadline becomes %s', async dueAt => {
+      const assignmentId = await create(new Date('2026-11-20'), ids.childIds, 1);
+      const now = new Date('2026-11-21');
+      const [an, binh] = ids.childIds;
+      const recipient = await assignments.findRecipient(an, assignmentId);
+      const other = await assignments.findRecipient(binh, assignmentId);
+      const time = await assignments.requestReplay(recipient!.recipientId, undefined, now);
+      await assignments.requestReplay(other!.recipientId, undefined, now);
+      const game = await prisma.replayRequest.create({ data: { recipientId: recipient!.recipientId, versionId: ids.versionId } });
+      await assignments.update(assignmentId, { title: 'Đổi tên' }, ids.userId, now);
+      expect(await assignments.pendingReplays(an, ids.classId, now)).toHaveLength(2);
+      await assignments.update(assignmentId, { dueAt }, ids.userId, now);
+      expect(await prisma.replayRequest.findUnique({ where: { requestId: time.requestId } })).toMatchObject({
+        status: 'APPROVED', decisionSource: 'COMMON_DEADLINE', decidedBy: ids.userId, grantedUntil: dueAt,
+      });
+      expect(await assignments.pendingReplays(binh, ids.classId, now)).toEqual([]);
+      expect(await assignments.pendingReplays(an, ids.classId, now)).toMatchObject([{requestId: game.requestId}]);
+    });
+
+    it('isolates two game requests, a time request and a retry after a lost response', async () => {
+      const { classId, userId, versionId } = ids;
+      const childId = ids.childIds[0];
+      const extra = await prisma.activityVersion.create({ data: {
+        activityId: ids.activityId, versionNumber: Math.floor(Math.random() * 1_000_000_000) + 1000,
+        createdBy: userId, ageGroupId: 'AGE_5_6', saveRequestId: randomUUID(), saveFingerprint: '1'.repeat(64),
+        instruction: 'y', difficulty: 'EASY', gameType: 'COUNTING', content: {}, completionRule: 'CORRECT_CHOICE',
+      } });
+      extraVersionId = extra.versionId;
+      const versionIds = [versionId, extra.versionId];
+      const assignmentId = await assignments.create({
+        classId, title: 'Hai trò', note: '', createdBy: userId, opensAt: new Date('2026-11-10'),
+        dueAt: new Date('2026-11-20'), targetType: 'CHILDREN', targetLabel: 'An', versionIds, childIds: [childId], maxPlays: 1,
+      });
+      await prisma.playSession.createMany({ data: versionIds.map(id => ({
+        assignmentId, childId, versionId: id, startRequestId: randomUUID(), startedAt: new Date('2026-11-15'),
+        endedAt: new Date('2026-11-16'), status: 'COMPLETED' as const,
+      })) });
+      const service = new AssignmentsService(assignments, {
+        currentClassId: async () => classId, requireTeacherOf: async () => {}, requireTeacherOfActive: async () => {},
+        currentChildren: () => classrooms.currentChildren(classId), childNames: async () => new Map([[childId, 'An']]),
+      } as unknown as ClassroomsService);
+      service.now = () => new Date('2026-11-21');
+      const teacher = { userId } as Principal;
+      const child = { childId } as never;
+      const key = randomUUID();
+      const ask = () => service.requestReplay(child, assignmentId, versionId, key);
+      const [a, retry, b, time] = await Promise.all([
+        ask(), ask(), service.requestReplay(child, assignmentId, extra.versionId), service.requestReplay(child, assignmentId),
+      ]);
+      expect(a.requestId).toBe(retry.requestId);
+      expect(new Set([a.requestId, b.requestId, time.requestId]).size).toBe(3);
+      const detail = await service.detail(teacher, classId, assignmentId);
+      expect(detail.pendingReplayCount).toBe(3);
+      expect(detail.recipients[0].pendingReplays).toHaveLength(3);
+      expect((await service.forChild(child))[0].replayRequests).toHaveLength(3);
+      await service.decideReplay(teacher, classId, assignmentId, a.requestId, {
+        approve: true, extraPlays: 3, until: '2026-11-25T00:00:00.000Z',
+      });
+      expect(await ask()).toMatchObject({ requestId: a.requestId, status: 'APPROVED' });
+      expect(await service.pendingReplays(child)).toMatchObject([{requestId: b.requestId}]);
+      expect((await service.forChild(child))[0].games).toMatchObject([{remainingPlays: 3}, {remainingPlays: 0}]);
+      await service.decideReplay(teacher, classId, assignmentId, b.requestId, {approve: false});
+      expect(await service.pendingReplays(child)).toEqual([]);
     });
 
     it('settles pending time requests when extending the recipient deadline',async()=>{
@@ -373,6 +443,13 @@ describe.skipIf(!testUrl)(
         assignments.requestReplay(recipient.recipientId),
       ]);
       expect(first.requestedAt).toEqual(second.requestedAt);
+      const check = (childId: string, classId = ids.classId) =>
+        assignments.pendingReplays(childId, classId, new Date('2026-11-15T00:00:00Z'));
+      expect(await check(ids.childIds[0])).toEqual([
+        { requestId: first.requestId, versionId: null, requestedAt: first.requestedAt, recipient: { assignmentId } },
+      ]);
+      expect(await check(ids.childIds[1])).toEqual([]);
+      expect(await check(ids.childIds[0], randomUUID())).toEqual([]);
       expect(
         await prisma.replayRequest.count({
           where: { recipientId: recipient.recipientId },
@@ -404,6 +481,7 @@ describe.skipIf(!testUrl)(
         assignmentId,
       );
       expect(after?.extendedUntil).toEqual(until);
+      expect(await check(ids.childIds[0])).toEqual([]);
       // A new request is possible once the previous one is decided.
       await assignments.requestReplay(recipient.recipientId);
       expect(
