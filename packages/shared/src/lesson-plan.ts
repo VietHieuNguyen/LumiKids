@@ -40,6 +40,7 @@ export const saveLessonPlanSchema = z
   .strict();
 export const lessonPlanQuerySchema = z
   .object({
+    after: z.uuid().optional(),
     search: z.string().trim().max(200).default(""),
     status: lessonPlanStatusSchema.optional(),
     ageGroupId: z.string().max(20).optional(),

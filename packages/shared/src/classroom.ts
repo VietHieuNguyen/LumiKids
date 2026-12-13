@@ -194,6 +194,7 @@ export const playHistoryItemSchema = z.object({
   dataCompleteness: z.enum(["COMPLETE", "INTERRUPTED"]).nullable(),
   /** Where the child played; null for sessions recorded before the context was stored. */
   context: z.enum(["SCHOOL", "HOME"]).nullable(),
+  assessmentExclusion: z.enum(["UNKNOWN_CONTEXT","UNKNOWN_DIFFICULTY"]).optional(),
   /** Difficulty of the played version (for FR-3.4 / FR-5.4 filtering & display). */
   difficulty: gameDifficultySchema.nullable().optional(),
   /** Stored when the session completed; null for unfinished or unscored (FAMILY) sessions. */

@@ -35,6 +35,7 @@ export const assignmentTargetSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("CHILDREN"), childIds: childIdsSchema.min(1) }).strict(),
 ]);
 const assignmentReview = {
+  maxPlays: z.number().int().min(1).max(100).optional(),
   requestKey: z.uuid().optional(),
   expectedChildIds: z.array(z.uuid()).min(1).optional(),
   lesson: z.object({ lessonPlanId: z.uuid(), revision: z.number().int().positive() }).strict().optional(),
@@ -102,6 +103,8 @@ export const createAdaptiveAssignmentSchema = z
 export const adaptiveFamilyPreviewSchema = z.object({ activityIds: activityIdsSchema }).strict();
 export const createAdaptiveFamilyActivitySchema = z
   .object({
+    requestKey: z.uuid(),
+    expectedRows: createAdaptiveAssignmentSchema.shape.expectedRows.unwrap().min(1),
     title: z.string().trim().min(1).max(200),
     activityIds: activityIdsSchema,
     dueAt: z.iso.datetime().nullable().default(null),
@@ -149,9 +152,9 @@ export const extendAssignmentSchema = z
   .object({ childIds: childIdsSchema.min(1), until: z.iso.datetime() })
   .strict();
 export const decideReplaySchema = z
-  .object({ approve: z.boolean(), until: z.iso.datetime().optional() })
+  .object({ approve: z.boolean(), extraPlays: z.number().int().min(1).max(100).optional(), until: z.iso.datetime().optional() })
   .strict()
-  .refine((value) => !value.approve || value.until !== undefined, {
+  .refine((value) => !value.approve || value.until !== undefined || value.extraPlays !== undefined, {
     message: "An approval needs a new deadline.",
     path: ["until"],
   });
@@ -164,6 +167,7 @@ export const completionStatusSchema = z.enum(["NOT_STARTED", "IN_PROGRESS", "COM
 export const replayRequestStatusSchema = z.enum(["PENDING", "APPROVED", "REJECTED"]);
 
 export const assignmentSummarySchema = z.object({
+  maxPlays: z.number().nullable().optional(),
   assignmentId: z.uuid(),
   title: z.string(),
   note: z.string(),
@@ -194,11 +198,14 @@ export const assignmentRecipientSchema = z.object({
   /** False when the child has moved to another class since. */
   inClass: z.boolean(),
   extendedUntil: z.iso.datetime().nullable(),
+  state: assignmentStateSchema.optional(),
+  playableUntil: z.iso.datetime().nullable().optional(),
   /** The versions this child plays: all games (FIXED) or the child's own picks (ADAPTIVE). */
   versionIds: z.array(z.uuid()),
+  playCounts:z.array(z.object({versionId:z.uuid(),completedPlays:z.number(),remainingPlays:z.number().nullable()})).optional(),
   completedVersionIds: z.array(z.uuid()),
   completionStatus: completionStatusSchema,
-  pendingReplay: z.object({ requestId: z.uuid(), requestedAt: z.iso.datetime() }).nullable(),
+  pendingReplay: z.object({ versionId: z.uuid().nullable().optional(), completedPlays: z.number().optional(), requestId: z.uuid(), requestedAt: z.iso.datetime() }).nullable(),
 });
 export const assignmentDetailSchema = assignmentSummarySchema.extend({
   lessonSnapshot: z.object({
@@ -216,6 +223,8 @@ export const assignmentDetailSchema = assignmentSummarySchema.extend({
 // ---------- Child view ----------
 
 export const childAssignmentGameSchema = playableGameSchema.extend({
+  completedPlays: z.number().optional(),
+  remainingPlays: z.number().nullable().optional(),
   completed: z.boolean(),
   available: z.boolean(),
 });

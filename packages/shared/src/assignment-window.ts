@@ -24,8 +24,11 @@ export function playableUntil(assignment: AssignmentWindow, extendedUntil: Date 
   return extendedUntil && extendedUntil > assignment.dueAt ? extendedUntil : assignment.dueAt;
 }
 
+export function recipientWindow(assignment: AssignmentWindow, extendedUntil: Date | null, now: Date) {
+  const dueAt = playableUntil(assignment, extendedUntil);
+  return { dueAt, state: assignmentState({ ...assignment, dueAt }, now) };
+}
+
 export function canStart(assignment: AssignmentWindow, extendedUntil: Date | null, now: Date): boolean {
-  if (assignment.status !== "ACTIVE" || now < assignment.opensAt) return false;
-  const until = playableUntil(assignment, extendedUntil);
-  return until === null || now <= until;
+  return recipientWindow(assignment, extendedUntil, now).state === "OPEN";
 }

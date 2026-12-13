@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   assignmentState,
+  recipientWindow,
   canStart,
   createAssignmentSchema,
   decideReplaySchema,
@@ -10,6 +11,13 @@ import {
 
 const day = (d) => new Date(`2026-11-${String(d).padStart(2, "0")}T10:00:00.000Z`);
 const base = { status: "ACTIVE", opensAt: day(10), dueAt: day(15) };
+
+test("recipient window keeps future and cancelled states and applies the later deadline", () => {
+  assert.equal(recipientWindow(base, day(20), day(9)).state, "UPCOMING");
+  assert.deepEqual(recipientWindow(base, day(20), day(16)), { state: "OPEN", dueAt: day(20) });
+  assert.equal(recipientWindow(base, day(12), day(16)).state, "CLOSED");
+  assert.equal(recipientWindow({ ...base, status: "CANCELLED" }, day(20), day(16)).state, "CANCELLED");
+});
 
 test("assignment state follows opening, deadline and cancellation", () => {
   assert.equal(assignmentState(base, day(9)), "UPCOMING");

@@ -108,6 +108,7 @@ export const createTeacherAssessmentSchema = z
 /** Edits any field. Editing a published note needs a reason, which is stored with the replaced values. */
 export const updateTeacherAssessmentSchema = z
   .object({
+    expectedUpdatedAt: z.iso.datetime(),
     scope: teacherAssessmentScopeSchema.optional(),
     skillCode: assessmentSkillCodeSchema.nullable().optional(),
     criterionCode: assessmentCriterionCodeSchema.nullable().optional(),
@@ -134,6 +135,7 @@ const draftWindowSchema = z.object({
 });
 
 export const draftSnapshotSchema = z.object({
+  source: z.enum(["AI", "MOCK", "TEMPLATE"]).optional(),
   ageGroup: z.enum(["3-4", "4-5", "5-6"]),
   scope: teacherAssessmentScopeSchema,
   code: z.string().nullable(),
@@ -158,9 +160,14 @@ export const teacherAssessmentSchema = z.object({
   periodEnd: dateOnly,
   content: z.string(),
   status: teacherAssessmentStatusSchema,
+  lastEditorName: z.string().nullable().optional(),
+  editedAt: z.iso.datetime().nullable().optional(),
+  publisherName: z.string().nullable().optional(),
+  publishedBy: z.uuid().nullable().optional(),
   publishedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
+  draftSource: draftSnapshotSchema.shape.source,
   draftAgeGroup: draftSnapshotSchema.shape.ageGroup.optional(),
   revisionCount: z.number().int().min(0),
 });
