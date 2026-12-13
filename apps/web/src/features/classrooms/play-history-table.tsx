@@ -18,7 +18,8 @@ export function PlayHistoryTable({ data, loading, page, onPage }: { data: PlayHi
       {data.items.map((item) => <li key={item.sessionId} className="min-w-0 space-y-3 py-4 text-sm [overflow-wrap:anywhere]">
         <p className="font-semibold">{item.gameName}</p>
         <div className="flex flex-wrap gap-2">
-          <StatusPill tone="slate">{item.context === "HOME" ? "Ở nhà" : "Ở lớp"}</StatusPill>
+          <StatusPill tone="slate">{item.context === "HOME" ? "Ở nhà" : item.context === "SCHOOL" ? "Ở lớp" : "Chưa rõ nơi chơi"}</StatusPill>
+          {item.assessmentExclusion && <small>Không tính đánh giá vì thiếu {item.assessmentExclusion === "UNKNOWN_CONTEXT" ? "bối cảnh" : "độ khó"}.</small>}
           <StatusPill tone={playTones[item.status]}>{playStatusLabels[item.status]}</StatusPill>
           {item.dataCompleteness === "INTERRUPTED" && <StatusPill tone="amber">{interruptedLabel}</StatusPill>}
         </div>
@@ -49,7 +50,8 @@ export function PlayHistoryTable({ data, loading, page, onPage }: { data: PlayHi
                     {gameTypeLabels[item.gameType]}
                   </span>
                   <span className="mt-1 block">
-                    <StatusPill tone="slate">{item.context === "HOME" ? "Ở nhà" : "Ở lớp"}</StatusPill>
+                    <StatusPill tone="slate">{item.context === "HOME" ? "Ở nhà" : item.context === "SCHOOL" ? "Ở lớp" : "Chưa rõ nơi chơi"}</StatusPill>
+          {item.assessmentExclusion && <small>Không tính đánh giá vì thiếu {item.assessmentExclusion === "UNKNOWN_CONTEXT" ? "bối cảnh" : "độ khó"}.</small>}
                   </span>
                 </td>
                 <td className="px-2 py-3 tabular-nums">{formatDateTime(item.startedAt)}</td>

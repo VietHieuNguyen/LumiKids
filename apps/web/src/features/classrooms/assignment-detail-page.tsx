@@ -150,6 +150,7 @@ function Summary({ detail }: { detail: AssignmentDetail }) {
       )}
       <h3 className="mt-5 text-sm font-bold">{detail.allocation === "ADAPTIVE" ? "Các phiên bản đã giao" : "Trò chơi"}</h3>
       <ol className="mt-2 space-y-2">
+        {detail.maxPlays&&<p>Giới hạn ban đầu · {detail.maxPlays} lượt mỗi trò</p>}
         {detail.games.map((game, index) => (
           <li key={game.versionId} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-2.5">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sun-soft"><GameSymbol type={game.gameType} /></span>
@@ -165,6 +166,8 @@ function Summary({ detail }: { detail: AssignmentDetail }) {
 }
 
 function ReplayRequests({ api, detail, editable, onChange }: { api: AssignmentApi; detail: AssignmentDetail; editable: boolean; onChange: (value: AssignmentDetail) => void }) {
+  const [extra,setExtra]=useState(1);
+  const needsDate=(r:AssignmentDetail["recipients"][number])=>!r.pendingReplay?.versionId||!!detail.dueAt&&Math.max(Date.parse(detail.dueAt),r.extendedUntil?Date.parse(r.extendedUntil):0)<Date.now();
   const pending = detail.recipients.filter((recipient) => recipient.pendingReplay);
   const [until, setUntil] = useState(() => addDays(localToday(), 3));
   const mutation = useMutation();
@@ -172,11 +175,12 @@ function ReplayRequests({ api, detail, editable, onChange }: { api: AssignmentAp
   return (
     <section className="rounded-3xl border border-sun-edge/40 bg-sun-soft p-4 sm:p-6">
       <h2 className="font-display text-lg font-bold">Trẻ xin chơi lại ({pending.length})</h2>
-      <p className="mt-0.5 text-xs text-ink-soft">Chọn hạn chơi thêm nếu đồng ý.</p>
+      <p className="mt-0.5 text-xs text-ink-soft">Hạn mới chỉ áp dụng cho yêu cầu gia hạn. Mỗi lượt bổ sung chỉ áp dụng cho trò được chọn.</p>
       {editable && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <label className="font-semibold" htmlFor="replay-until">Cho chơi đến hết ngày</label>
-          <input id="replay-until" type="date" className="asset-input w-auto" min={localToday()} value={until} onChange={(event) => setUntil(event.target.value)} />
+          {pending.some(r=>r.pendingReplay?.versionId)&&<label>Lượt bổ sung <input className="asset-input w-20" type="number" min={1} max={100} value={extra} onChange={e=>setExtra(Number(e.target.value))}/></label>}
+          {pending.some(needsDate)&&<><label className="font-semibold" htmlFor="replay-until">Cho chơi đến hết ngày</label>
+          <input id="replay-until" type="date" className="asset-input w-auto" min={localToday()} value={until} onChange={(event) => setUntil(event.target.value)} /></>}
         </div>
       )}
       <ul className="mt-3 grid gap-2">
@@ -184,14 +188,14 @@ function ReplayRequests({ api, detail, editable, onChange }: { api: AssignmentAp
           <li key={recipient.childId} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-3">
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{recipient.fullName}</span>
-              <span className="block text-xs text-ink-soft">Gửi lúc {formatDateTime(recipient.pendingReplay?.requestedAt ?? "")} · {completionLabels[recipient.completionStatus]}</span>
+              <span className="block text-xs text-ink-soft">{recipient.pendingReplay?.versionId&&<>Xin thêm lượt · {detail.games.find(g=>g.versionId===recipient.pendingReplay?.versionId)?.name} · Đã chơi {recipient.pendingReplay.completedPlays} lần · </>}{needsDate(recipient)&&"Xin gia hạn · "}Gửi lúc {formatDateTime(recipient.pendingReplay?.requestedAt ?? "")} · {completionLabels[recipient.completionStatus]}</span>
             </span>
             {editable && (
               <div className="flex gap-2">
                 <button type="button" className="asset-button-secondary" disabled={mutation.busy} onClick={() => void mutation.run(async () => onChange(await api.decide(detail.assignmentId, recipient.pendingReplay?.requestId ?? "", { approve: false })))}>
                   Từ chối
                 </button>
-                <button type="button" className="asset-button-primary" disabled={mutation.busy || !until} onClick={() => void mutation.run(async () => onChange(await api.decide(detail.assignmentId, recipient.pendingReplay?.requestId ?? "", { approve: true, until: endOfLocalDay(until) })))}>
+                <button type="button" className="asset-button-primary" disabled={mutation.busy || (needsDate(recipient)&&!until)|| (!!recipient.pendingReplay?.versionId&&(!Number.isInteger(extra)||extra<1||extra>100))} onClick={() => void mutation.run(async () => onChange(await api.decide(detail.assignmentId, recipient.pendingReplay?.requestId ?? "", { approve: true, extraPlays:recipient.pendingReplay?.versionId?extra:undefined, until:needsDate(recipient)?endOfLocalDay(until):undefined })))}>
                   Đồng ý
                 </button>
               </div>
@@ -284,6 +288,7 @@ function Recipients({
               )}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
+                  {detail.maxPlays&&recipient.playCounts?.map(count=><span key={count.versionId} className="text-xs text-ink-soft">{own.find(g=>g.versionId===count.versionId)?.name} · Đã chơi {count.completedPlays} lần · Còn {count.remainingPlays} lượt</span>)}
                   <Link className="break-words font-semibold hover:text-leaf hover:underline" href={`/${api.scope}/classrooms/${classId}/children/${recipient.childId}`}>
                     {recipient.fullName}
                   </Link>
@@ -291,7 +296,8 @@ function Recipients({
                 </div>
                 <p className="mt-1 text-sm text-ink-soft">
                   <span className="font-semibold text-ink">{own.length - missing.length}/{own.length} trò đã xong</span>
-                  {!recipient.inClass ? " · Đã chuyển lớp" : recipient.extendedUntil ? ` · Được chơi đến ${formatDateTime(recipient.extendedUntil)}` : ""}
+                  {recipient.inClass && recipient.state && ` · ${assignmentStateLabels[recipient.state]}`}
+                  {!recipient.inClass ? " · Đã chuyển lớp" : recipient.playableUntil ? ` · Hạn ${formatDateTime(recipient.playableUntil)}` : ""}
                 </p>
                 {given.length > 0 && (
                   <ul className="mt-1 text-xs text-ink-soft">

@@ -12,7 +12,7 @@ import type {
   TeacherAssessmentDetail,
   TeacherAssessmentScope,
 } from "@lumikids/shared";
-import { classroomError } from "./api";
+import { ClassroomApiError, classroomError } from "./api";
 import type { ClassroomApi } from "./api";
 import { AssessmentNoteBody, SCOPE_META, sortAssessments } from "./assessment-note-body";
 import { ErrorBanner, Panel, StatusPill } from "./classroom-shell";
@@ -34,6 +34,7 @@ type DraftFormState = {
 type ScopeFilter = "ALL" | TeacherAssessmentScope;
 
 type DraftSkipItem = {
+  failed?:boolean;
   scope?: TeacherAssessmentScope;
   skillCode?: string | null;
   criterionCode: string;
@@ -65,12 +66,14 @@ function contentPlaceholder(scope: TeacherAssessmentScope): string {
 
 function NoteForm({
   initial,
+  locked = false,
   published,
   busy,
   onSubmit,
   onCancel,
   submitLabel,
 }: {
+  locked?: boolean;
   initial: DraftFormState;
   published: boolean;
   busy: boolean;
@@ -95,7 +98,8 @@ function NoteForm({
         onSubmit(draft, reason.trim());
       }}
     >
-      {/* Scope segmented picker */}
+      {locked && <p className="text-sm">Kỳ và phạm vi gắn với bằng chứng. Để thay đổi, hãy tạo nhận xét mới.</p>}
+      <fieldset className="space-y-4" disabled={locked}>
       <div>
         <span className="asset-label">Phạm vi nhận xét</span>
         <div
@@ -197,6 +201,7 @@ function NoteForm({
         </div>
       </div>
 
+      </fieldset>
       <div>
         <div className="flex items-baseline justify-between">
           <label className="asset-label" htmlFor="note-content">Nội dung nhận xét</label>
@@ -324,6 +329,7 @@ function toCreatePayload(draft: DraftFormState) {
 export function ChildAssessmentsPanel({ api, classId, childId, readOnly }: { readOnly?: boolean; api: ClassroomApi; classId: string; childId: string }) {
   const list = useResource<TeacherAssessment[]>((signal) => api.assessments(classId, childId, signal), `${classId}:${childId}`);
   const [creating, setCreating] = useState(false);
+  const [editVersion, setEditVersion] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [openHistory, setOpenHistory] = useState<string | null>(null);
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("ALL");
@@ -333,7 +339,7 @@ export function ChildAssessmentsPanel({ api, classId, childId, readOnly }: { rea
   const [draftAge, setDraftAge] = useState("");
   const [openEvidence, setOpenEvidence] = useState<string | null>(null);
   const [drafting, setDrafting] = useState(false);
-  const [draftResult, setDraftResult] = useState<{ created: number; skipped: DraftSkipItem[] } | null>(null);
+  const [draftResult, setDraftResult] = useState<{ mode:AssessmentDraftMode; age:string;created: number; skipped: DraftSkipItem[] } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -380,21 +386,26 @@ export function ChildAssessmentsPanel({ api, classId, childId, readOnly }: { rea
       done?.();
       list.reload();
     } catch (failure) {
+      if (failure instanceof ClassroomApiError && failure.status === 409) {
+        list.reload();
+        setError("Nhận xét đã thay đổi. Hãy sao chép phần vừa sửa nếu cần, đóng biểu mẫu và đọc lại bản mới.");
+        return;
+      }
       setError(classroomError(failure));
     } finally {
       setBusy(false);
     }
   }
 
-  async function requestDrafts(mode: AssessmentDraftMode) {
+  async function requestDrafts(mode: AssessmentDraftMode,age:string=draftAge) {
     if (drafting || busy) return;
     setDraftMenuOpen(false);
     setDrafting(true);
     setError("");
     setDraftResult(null);
     try {
-      const result = await api.createAssessmentDrafts(classId, childId, mode, draftAge || undefined);
-      setDraftResult({ created: result.created.length, skipped: result.skipped });
+      const result = await api.createAssessmentDrafts(classId, childId, mode, age || undefined);
+      setDraftResult({ mode, age, created: result.created.length, skipped: result.skipped });
       if (result.created.length > 0) setScopeFilter("ALL");
       list.reload();
     } catch (failure) {
@@ -497,6 +508,7 @@ export function ChildAssessmentsPanel({ api, classId, childId, readOnly }: { rea
                   ? `Đã tạo ${draftResult.created} bản nháp mới. Cô xem lại và chỉnh trước khi phát hành.`
                   : "Không có bản nháp mới được tạo."}
               </p>
+              {draftResult.skipped.some(s=>s.failed)&&<button type="button" className="asset-button-secondary" disabled={drafting||busy} onClick={()=>void requestDrafts(draftResult.mode,draftResult.age)}>Thử lại các mục chưa lưu</button>}
               {draftResult.skipped.length > 0 && (
                 <ul className="mt-1.5 flex flex-wrap gap-1.5 text-xs text-ink-soft">
                   {draftResult.skipped.map((item, idx) => (
@@ -632,6 +644,7 @@ export function ChildAssessmentsPanel({ api, classId, childId, readOnly }: { rea
                       periodEnd: note.periodEnd,
                       content: note.content,
                     }}
+                    locked={!!note.draftAgeGroup}
                     published={published}
                     busy={busy}
                     submitLabel="Lưu thay đổi"
@@ -640,6 +653,7 @@ export function ChildAssessmentsPanel({ api, classId, childId, readOnly }: { rea
                       void run(
                         () =>
                           api.updateAssessment(classId, childId, note.assessmentId, {
+                            expectedUpdatedAt: editVersion,
                             ...toCreatePayload(draft),
                             ...(published ? { reason } : {}),
                           }),
@@ -652,6 +666,7 @@ export function ChildAssessmentsPanel({ api, classId, childId, readOnly }: { rea
                 <AssessmentNoteBody content={note.content} />
               )}
 
+              {currentClass && note.draftAgeGroup && <p className="text-xs text-ink-soft">Nguồn nháp · {note.draftSource === "AI" ? "AI" : note.draftSource === "MOCK" ? "Mô phỏng" : note.draftSource === "TEMPLATE" ? "Mẫu có sẵn" : "Chưa ghi nhận"}</p>}
               {currentClass && note.draftAgeGroup && editing !== note.assessmentId && (
                 <div className="mt-3 text-xs">
                   <button type="button" className="font-bold text-leaf underline underline-offset-4"
@@ -666,8 +681,8 @@ export function ChildAssessmentsPanel({ api, classId, childId, readOnly }: { rea
               )}
 
               <p className="mt-2 text-xs leading-5 text-ink-soft">
-                {note.authorName} · Tạo {formatDateTime(note.createdAt)}
-                {note.publishedAt && ` · Phát hành ${formatDateTime(note.publishedAt)}`}
+                {note.authorName}{note.editedAt && <span className="block text-xs">Cập nhật gần nhất bởi {note.lastEditorName??"giáo viên"} · {new Date(note.editedAt).toLocaleString("vi-VN")}</span>} · Tạo {formatDateTime(note.createdAt)}
+                {note.publishedAt && ` · Người phát hành ban đầu ${note.publisherName ?? "chưa ghi nhận"} · Phát hành ${formatDateTime(note.publishedAt)}`}
               </p>
               {/* Card Footer Actions */}
               {!readOnly && currentClass && editing !== note.assessmentId && (
@@ -678,7 +693,7 @@ export function ChildAssessmentsPanel({ api, classId, childId, readOnly }: { rea
                         type="button"
                         className="asset-button-primary !min-h-8 !px-3.5 !py-1.5 text-xs"
                         disabled={busy || creating}
-                        onClick={() => void run(() => api.publishAssessment(classId, childId, note.assessmentId))}
+                        onClick={() => void run(() => api.publishAssessment(classId, childId, note.assessmentId, note.updatedAt))}
                       >
                         Phát hành gửi phụ huynh
                       </button>
@@ -688,6 +703,7 @@ export function ChildAssessmentsPanel({ api, classId, childId, readOnly }: { rea
                       className="asset-button-secondary !min-h-8 !px-3 !py-1.5 text-xs"
                       disabled={busy || creating}
                       onClick={() => {
+                        setEditVersion(note.updatedAt);
                         setEditing(note.assessmentId);
                         setCreating(false);
                         setError("");

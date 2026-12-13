@@ -9,37 +9,43 @@ import { useResource } from "./use-resource";
 export function AssignmentsPanel({ api, classId, canAssign }: { api: AssignmentApi; classId: string; canAssign: boolean }) {
   const filterId = useId();
   const [filter, setFilter] = useState("all");
-  const list = useResource((signal) => api.list(signal), classId);
-  const allItems = list.data ?? [];
-  const hasReplay = allItems.some((item) => item.pendingReplayCount > 0);
-  const items = allItems.filter((item) => filter === "all" || (filter === "replay" ? item.pendingReplayCount > 0 : item.state === filter));
+  const [date, setDate] = useState("");
+  const [cursors, setCursors] = useState<string[]>([]);
+  const after = cursors.at(-1);
+  const list = useResource((signal) => api.list(signal, filter, after, date), [classId, filter, after, date].join(":"));
+  const items = list.loading ? [] : (list.data ?? []).slice(0, 20);
+  const hasNext = (list.data?.length ?? 0) > 20;
+  const filtered = filter !== "all" || !!date || !!after;
   return (
     <Panel
       title="Bài đã giao"
-      actions={allItems.length > 0 ? (
-        <div className="flex items-center gap-2.5">
+      actions={(
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label className="text-xs text-ink-soft">Ngày mở
+            <input type="date" className="asset-input ml-2 w-auto" value={date} onChange={event => { setDate(event.target.value); setCursors([]); }} />
+          </label>
           <label className="sr-only" htmlFor={filterId}>Lọc bài giao</label>
-          <select id={filterId} className="asset-input w-auto" value={filter} onChange={(event) => setFilter(event.target.value)}>
+          <select id={filterId} className="asset-input w-auto" value={filter} onChange={(event) => { setFilter(event.target.value); setCursors([]); }}>
             <option value="all">Tất cả trạng thái</option>
             <option value="OPEN">Đang mở</option>
             <option value="UPCOMING">Chưa mở</option>
             <option value="CLOSED">Đã hết hạn</option>
             <option value="CANCELLED">Đã hủy</option>
-            {hasReplay && <option value="replay">Có xin chơi lại</option>}
+            <option value="replay">Có xin chơi lại</option>
           </select>
-          <span role="status" className="text-xs font-medium text-ink-soft tabular-nums">{items.length} bài</span>
+          <span role="status" className="text-xs font-medium text-ink-soft tabular-nums">Trang {cursors.length + 1}</span>
         </div>
-      ) : undefined}
+      )}
     >
       {list.error && <ErrorBanner message={list.error} onRetry={list.reload} />}
-      {list.loading && !list.data && <p role="status" className="text-sm text-ink-soft">Đang tải…</p>}
-      {list.data?.length === 0 && (
+      {list.loading && <p role="status" className="text-sm text-ink-soft">Đang tải…</p>}
+      {!list.loading && !filtered && list.data?.length === 0 && (
         <div className="rounded-2xl border border-dashed border-line bg-white p-8 text-center">
           <p className="font-display text-lg font-bold">Chưa có bài nào</p>
           {canAssign && <Link className="lumi-button-sun mt-4" href={`/teacher/classrooms/${classId}/assignments/new`}>Giao bài mới</Link>}
         </div>
       )}
-      {!!list.data?.length && !items.length && <p className="py-4 text-sm text-ink-soft">Không có bài ở trạng thái này.</p>}
+      {filtered && !list.loading && !list.error && !items.length && <p className="py-4 text-sm text-ink-soft">Không có bài phù hợp với bộ lọc.</p>}
       <ul className="grid gap-3">
         {items.map((item) => {
           const percent = item.recipientCount ? Math.round((item.completedCount / item.recipientCount) * 100) : 0;
@@ -75,6 +81,10 @@ export function AssignmentsPanel({ api, classId, canAssign }: { api: AssignmentA
           );
         })}
       </ul>
+      {(after || hasNext) && <nav aria-label="Trang bài giao" className="mt-4 flex justify-end gap-3">
+        <button className="asset-button" disabled={!after || list.loading} onClick={() => setCursors(cursors.slice(0, -1))}>Trang trước</button>
+        <button className="asset-button" disabled={!hasNext || list.loading} onClick={() => setCursors([...cursors, items[19].assignmentId])}>Trang sau</button>
+      </nav>}
     </Panel>
   );
 }
