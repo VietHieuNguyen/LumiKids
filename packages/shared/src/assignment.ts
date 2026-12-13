@@ -192,6 +192,7 @@ export const assignmentGameSchema = z.object({
   /** False once the game is archived: children can no longer start it. */
   available: z.boolean(),
 });
+const pendingReplaySchema = z.object({ versionId: z.uuid().nullable().optional(), completedPlays: z.number().optional(), requestId: z.uuid(), requestedAt: z.iso.datetime() });
 export const assignmentRecipientSchema = z.object({
   childId: z.uuid(),
   fullName: z.string(),
@@ -205,7 +206,8 @@ export const assignmentRecipientSchema = z.object({
   playCounts:z.array(z.object({versionId:z.uuid(),completedPlays:z.number(),remainingPlays:z.number().nullable()})).optional(),
   completedVersionIds: z.array(z.uuid()),
   completionStatus: completionStatusSchema,
-  pendingReplay: z.object({ versionId: z.uuid().nullable().optional(), completedPlays: z.number().optional(), requestId: z.uuid(), requestedAt: z.iso.datetime() }).nullable(),
+  pendingReplays: z.array(pendingReplaySchema).optional(),
+  pendingReplay: pendingReplaySchema.nullable(),
 });
 export const assignmentDetailSchema = assignmentSummarySchema.extend({
   lessonSnapshot: z.object({
@@ -228,6 +230,13 @@ export const childAssignmentGameSchema = playableGameSchema.extend({
   completed: z.boolean(),
   available: z.boolean(),
 });
+export const childReplaySchema = z.object({
+  requestId: z.uuid().optional(),
+  versionId: z.uuid().nullable().optional(),
+  status: replayRequestStatusSchema,
+  requestedAt: z.iso.datetime(),
+  grantedUntil: z.iso.datetime().nullable(),
+});
 export const childAssignmentSchema = z.object({
   assignmentId: z.uuid(),
   /** TEACHER = class work (replay asked from the teacher); GUARDIAN = home practice picked by a parent. */
@@ -240,14 +249,15 @@ export const childAssignmentSchema = z.object({
   state: z.enum(["OPEN", "CLOSED"]),
   completionStatus: completionStatusSchema,
   games: z.array(childAssignmentGameSchema),
-  replayRequest: z
-    .object({
-      status: replayRequestStatusSchema,
-      requestedAt: z.iso.datetime(),
-      grantedUntil: z.iso.datetime().nullable(),
-    })
-    .nullable(),
+  replayRequests: z.array(childReplaySchema).optional(),
+  replayRequest: childReplaySchema.nullable(),
 });
+export const pendingReplaysSchema = z.array(z.object({
+  requestId: z.uuid(),
+  versionId: z.uuid().nullable(),
+  assignmentId: z.uuid(),
+  requestedAt: z.iso.datetime(),
+}));
 export const childAssignmentListSchema = z.array(childAssignmentSchema);
 
 export type CreateClassGroupInput = z.infer<typeof createClassGroupSchema>;
