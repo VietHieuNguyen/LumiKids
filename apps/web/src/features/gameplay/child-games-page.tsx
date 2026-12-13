@@ -58,10 +58,20 @@ function ChildHome({ api, name }: { api: GameplayApi; name: string }) {
     }catch{setError("Chưa gửi được. Con thử lại nhé!");}
     finally{setSending(false);}
   }
-  function replay(item:ChildAssignment,versionId?:string){
-    if(item.source!=="TEACHER")return null;
-    if(item.replayRequest?.status==="PENDING")return <span role="status">Đang chờ cô trả lời</span>;
-    return <>{item.replayRequest?.status==="REJECTED"&&<span>Cô chưa đồng ý. </span>}<button className="ck-retry" type="button" disabled={sending} onClick={()=>void ask(item.assignmentId,versionId)}>{versionId?(item.state==="CLOSED"?"Xin thêm lượt và thời gian":"Xin thêm lượt"):"Xin thêm thời gian"}</button></>;
+  function replay(item: ChildAssignment, versionId?: string) {
+    if (item.source !== "TEACHER") return null;
+    if (item.replayRequest?.status === "PENDING")
+      return <span className="ck-sent" role="status">Đang chờ cô trả lời</span>;
+    const label = !versionId ? "Xin thêm thời gian"
+      : item.state === "CLOSED" ? "Xin thêm lượt và thời gian" : "Xin thêm lượt";
+    return (
+      <div className="ck-replay">
+        {item.replayRequest?.status === "REJECTED" && <span>Cô chưa đồng ý.</span>}
+        <button className="ck-ask" type="button" disabled={sending} onClick={() => void ask(item.assignmentId, versionId)}>
+          {label}
+        </button>
+      </div>
+    );
   }
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -141,16 +151,30 @@ function ChildHome({ api, name }: { api: GameplayApi; name: string }) {
           </div>
         </section>
       )}
-      {closed.length>0&&<details className="ck-section">
-        <summary className="ck-sectionTitle">Bài đã hết hạn ({closed.length})</summary>
-        {closed.map(item=><article className="ck-card p-4" key={item.assignmentId}>
-          <h3 className="font-bold">{item.title}</h3>
-          {item.replayRequest?.status==="PENDING"?replay(item):<>
-            {item.games.some(g=>g.remainingPlays!==0)&&replay(item)}
-            {item.games.filter(g=>g.remainingPlays===0).map(g=><div key={g.versionId}>{g.name} · {replay(item,g.versionId)}</div>)}
-          </>}
-        </article>)}
-      </details>}
+      {closed.length > 0 && (
+        <details className="ck-section ck-expired">
+          <summary className="ck-sectionTitle">Bài đã hết hạn ({closed.length})</summary>
+          <div className="ck-stack">
+            {closed.map((item) => {
+              const pending = item.replayRequest?.status === "PENDING";
+              return (
+                <article key={item.assignmentId} className="ck-card ck-closed">
+                  <div className="ck-closedRow">
+                    <h3 className="ck-cardTitle">{item.title}</h3>
+                    {(pending || item.games.some(g => g.remainingPlays !== 0)) && replay(item)}
+                  </div>
+                  {!pending && item.games.filter(g => g.remainingPlays === 0).map(g => (
+                    <div key={g.versionId} className="ck-closedRow ck-cardBody">
+                      <strong>{g.name}</strong>
+                      {replay(item, g.versionId)}
+                    </div>
+                  ))}
+                </article>
+              );
+            })}
+          </div>
+        </details>
+      )}
     </main>
   );
 }
@@ -242,9 +266,8 @@ function OpenCard({ item, canSpeak, speak,replay }: { replay:(item:ChildAssignme
           <ul className="ck-games">
             {item.games.map((game) => (
               <li key={game.versionId}>
-                {game.remainingPlays===0?<strong>{game.name}</strong>:<GameTile assignmentId={item.assignmentId} game={game} />}
-                {game.remainingPlays!=null&&<p>Đã chơi {game.completedPlays} lần · Còn {game.remainingPlays} lượt</p>}
-                {game.remainingPlays===0&&replay(item,game.versionId)}
+                <GameTile assignmentId={item.assignmentId} game={game}
+                  request={game.remainingPlays === 0 ? replay(item, game.versionId) : null} />
               </li>
             ))}
           </ul>
@@ -259,20 +282,34 @@ function OpenCard({ item, canSpeak, speak,replay }: { replay:(item:ChildAssignme
   );
 }
 
-function GameTile({ assignmentId, game }: { assignmentId: string; game: ChildAssignmentGame }) {
+function GameTile({ assignmentId, game, request }: {
+  assignmentId: string;
+  game: ChildAssignmentGame;
+  request: React.ReactNode;
+}) {
   const inner = (
     <>
-      {game.completed && (
-        <span className="ck-badge" aria-hidden="true">
-          <svg viewBox="0 0 52 52" width="52" height="52">
-            <circle cx="26" cy="26" r="23" fill="#ffc02e" stroke="#fff" strokeWidth="4" />
-            <path d="M26 13l3.6 7.4 8.1 1.1-5.9 5.6 1.4 8-7.2-3.9-7.2 3.9 1.4-8-5.9-5.6 8.1-1.1Z" fill="#fff" />
-          </svg>
-        </span>
-      )}
-      <span className="ck-emblem" aria-hidden="true"><GameSymbol type={game.gameType} /></span>
-      <span className="ck-tileName">{game.name}</span>
-      <span className="ck-play">
+      <span className="ck-emblem" aria-hidden="true">
+        <GameSymbol type={game.gameType} />
+        {game.completed && (
+          <span className="ck-badge" aria-hidden="true">
+            <svg viewBox="0 0 52 52" width="52" height="52">
+              <circle cx="26" cy="26" r="23" fill="#ffc02e" stroke="#fff" strokeWidth="4" />
+              <path d="M26 13l3.6 7.4 8.1 1.1-5.9 5.6 1.4 8-7.2-3.9-7.2 3.9 1.4-8-5.9-5.6 8.1-1.1Z" fill="#fff" />
+            </svg>
+          </span>
+        )}
+      </span>
+      <span className="ck-gameInfo">
+        <span className="ck-tileName">{game.name}</span>
+        {game.remainingPlays != null && (
+          <span className="ck-balance">
+            <span>Đã chơi {game.completedPlays ?? 0} lần</span>
+            <strong>Còn {game.remainingPlays} lượt</strong>
+          </span>
+        )}
+      </span>
+      {request || <span className="ck-play">
         {game.available ? (
           <>
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.8v10.4L12 7Z" fill="currentColor" /></svg>
@@ -281,13 +318,13 @@ function GameTile({ assignmentId, game }: { assignmentId: string; game: ChildAss
         ) : (
           "Chưa chơi được"
         )}
-      </span>
+      </span>}
     </>
   );
   const label = `${game.name}, trò ${gameTypeLabels[game.gameType].toLowerCase()}${game.completed ? ", con đã xong" : ""}`;
-  if (!game.available)
+  if (!game.available || game.remainingPlays === 0)
     return (
-      <div className="ck-tile" data-type={game.gameType} data-off="true" aria-label={`${label}, chưa chơi được`}>
+      <div className="ck-tile" data-type={game.gameType} data-off={!request}>
         {inner}
       </div>
     );
@@ -297,7 +334,7 @@ function GameTile({ assignmentId, game }: { assignmentId: string; game: ChildAss
       data-type={game.gameType}
       data-done={game.completed}
       href={{ pathname: `/child/games/${game.versionId}`, query: { assignmentId } }}
-      aria-label={label}
+      aria-label={game.remainingPlays == null ? label : `${label}, còn ${game.remainingPlays} lượt`}
     >
       {inner}
     </Link>

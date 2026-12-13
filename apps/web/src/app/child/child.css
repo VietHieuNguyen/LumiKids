@@ -112,12 +112,16 @@
 .ck-star { width: 26px; height: 26px; }
 
 /* ---------- Game tiles ---------- */
-.ck-games { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); }
-@media (min-width: 720px) { .ck-games { gap: 14px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); } }
+.ck-games { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.ck-games > li { min-width: 0; container-type: inline-size; }
+.ck-gameInfo { display: grid; min-width: 0; gap: 8px; }
+.ck-balance { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: var(--ink-soft); }
+.ck-balance strong { color: var(--leaf); background: #e4f3e8; border-radius: 999px; padding: 4px 12px; }
+.ck-balance > *, .ck-play { white-space: nowrap; }
 .ck-tile {
   --tile: #fff8f0; --tile-edge: #e6d3c2; --tile-emblem: #f3e3d4;
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-  min-height: 200px; padding: 18px 12px 16px; border-radius: 32px; text-align: center;
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 24px;
+  height: 100%; padding: 22px 24px 26px; border-radius: 26px; text-align: left;
   background: linear-gradient(180deg, #fffaf4 0%, var(--tile) 100%); color: var(--ink); text-decoration: none;
   box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.9), inset 0 -9px 0 var(--tile-edge), 0 18px 24px -16px rgba(74, 52, 36, 0.5);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
@@ -128,7 +132,7 @@ a.ck-tile:hover { transform: translateY(-2px); }
 a.ck-tile:active { transform: translateY(2px); box-shadow: inset 0 -3px 0 var(--tile-edge), 0 6px 10px -8px rgba(74, 52, 36, 0.4); }
 .ck-tile:focus-visible { outline: 3px solid var(--plum); outline-offset: 4px; }
 .ck-emblem {
-  display: grid; place-items: center; width: 88px; height: 88px; border-radius: 30px;
+  position: relative; display: grid; place-items: center; width: 88px; height: 88px; border-radius: 30px;
   background: radial-gradient(circle at 32% 26%, #ffffff 0%, var(--tile-emblem) 60%, var(--tile-edge) 100%); color: var(--plum);
   box-shadow: inset 0 -7px 0 rgba(74, 52, 36, 0.14), 0 8px 12px -6px rgba(74, 52, 36, 0.35);
 }
@@ -143,7 +147,7 @@ a.ck-tile:active { transform: translateY(2px); box-shadow: inset 0 -3px 0 var(--
 }
 .ck-tile[data-done="true"] .ck-play { background: #fff8f0; color: var(--plum); box-shadow: inset 0 0 0 2px var(--plum); }
 .ck-badge {
-  position: absolute; top: -10px; right: -8px; display: grid; place-items: center; width: 52px; height: 52px;
+  position: absolute; top: -10px; right: -10px; display: grid; place-items: center; width: 40px; height: 40px;
   filter: drop-shadow(0 4px 6px rgba(160, 110, 0, 0.35));
   animation: ck-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
@@ -210,8 +214,28 @@ a.ck-tile:active { transform: translateY(2px); box-shadow: inset 0 -3px 0 var(--
 }
 
 /* Tiles in one row share a height; icons never shrink inside flex rows. */
-.ck-games > li { display: flex; }
-.ck-games > li > .ck-tile { flex: 1; }
+.ck-badge svg { width: 100%; height: 100%; }
+.ck-replay { display: grid; gap: 8px; justify-items: center; }
+.ck-expired summary { cursor: pointer; min-height: 48px; }
+.ck-expired summary::after { content: "⌄"; }
+.ck-expired[open] summary::after { transform: rotate(180deg); }
+.ck-ask, .ck-sent { padding: 10px 18px; min-height: 52px; text-align: center; text-wrap: balance; }
+.ck-ask { font-size: 18px; }
+.ck-closedRow > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.ck-tile[data-done="true"] .ck-play { text-shadow: none; }
+@container (max-width: 545px) {
+  .ck-tile { grid-template-columns: auto minmax(0, 1fr); gap: 16px; padding: 18px 14px 22px; }
+  .ck-emblem { width: 60px; height: 60px; border-radius: 20px; }
+  .ck-emblem > svg { width: 38px; height: 38px; }
+  .ck-badge { width: 32px; height: 32px; top: -9px; right: -7px; }
+  .ck-tile > :last-child { grid-column: 1 / -1; justify-content: center; }
+  .ck-replay .ck-ask { width: 100%; }
+  .ck-balance { font-size: 15px; }
+}
+@media (max-width: 600px) {
+  .ck-closedRow > * { width: 100%; justify-content: center; }
+  .ck-closedRow .ck-ask { width: 100%; }
+}
 .ck-star, .ck-chip svg { flex: none; }
 
 /* ---------- Góc của bé ---------- */
@@ -265,4 +289,11 @@ a.ck-tile:active { transform: translateY(2px); box-shadow: inset 0 -3px 0 var(--
 }
 @media (prefers-reduced-motion: reduce) {
   .ck-bigAvatar, .ck-sticker, .ck-day[data-played="true"] .ck-dayDot { animation: none; }
+}
+
+@media (max-width: 360px) {
+  .ck-top { gap: 6px; }
+  .ck-meLink { padding-right: 0; min-width: 44px; gap: 0; }
+  .ck-meName { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .ck-exit { padding-inline: 8px; }
 }
