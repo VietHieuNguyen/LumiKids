@@ -77,7 +77,9 @@ model User {
   verification           EmailVerification?
   passwordRecovery       PasswordRecovery?
   classInvites           ClassInvite[]
-  teacherAssessments     TeacherAssessment[]
+  teacherAssessments     TeacherAssessment[] @relation("AssessmentAuthor")
+  editedAssessments TeacherAssessment[] @relation("LastPublishedEditor")
+  approvedAssessments    TeacherAssessment[] @relation("AssessmentPublisher")
   joinDecisions          ClassJoinRequest[]
   lessonPlans            LessonPlan[]         @relation("LessonPlanCreator")
   editedPlans            LessonPlan[]         @relation("LessonPlanEditor")
@@ -143,6 +145,7 @@ model PasswordRecovery {
 }
 
 model AiTokenUsage {
+  promptVersion String?
   id            String   @id @default(uuid()) @db.Uuid
   userId        String   @db.Uuid
   user          User     @relation(fields: [userId], references: [userId], onDelete: Restrict)
@@ -205,7 +208,31 @@ enum TeacherAssessmentScope {
   OVERALL
 }
 
+model NotificationDelivery {
+  eventId String @id
+  latencyMs BigInt
+  attempts Int
+  finishedAt DateTime @default(now()) @db.Timestamptz(3)
+  @@index([finishedAt])
+}
+
+model NotificationOutbox {
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  eventId String @id
+  lastError String?
+  kind String
+  payload Json
+  attempts Int @default(0)
+  availableAt DateTime @default(now()) @db.Timestamptz(3)
+  @@index([availableAt])
+}
+
 model TeacherAssessment {
+  lastEditorId String? @db.Uuid
+  lastEditor User? @relation("LastPublishedEditor", fields: [lastEditorId], references: [userId], onDelete: SetNull)
+  editedAt DateTime? @db.Timestamptz(3)
+  publishedBy   String? @db.Uuid
+  publisher     User? @relation("AssessmentPublisher", fields: [publishedBy], references: [userId], onDelete: SetNull)
   draftKey String? @unique @db.Char(64)
   assessmentId  String                      @id @default(uuid()) @db.Uuid
   childId       String                      @db.Uuid
@@ -213,7 +240,7 @@ model TeacherAssessment {
   classId       String                      @db.Uuid
   classroom     Classroom                   @relation(fields: [classId], references: [classId], onDelete: Restrict)
   authorId      String                      @db.Uuid
-  author        User                        @relation(fields: [authorId], references: [userId], onDelete: Restrict)
+  author        User                        @relation("AssessmentAuthor", fields: [authorId], references: [userId], onDelete: Restrict)
   scope         TeacherAssessmentScope      @default(CRITERION)
   /// Chuẩn Nhận thức 15–18 khi scope = SKILL.
   skillCode     String?                     @db.VarChar(4)
@@ -406,6 +433,9 @@ enum PlayContext {
 }
 
 model PlaySession {
+  assessmentAttempts Int @default(0)
+  assessmentError String?
+  assessmentRetryAt DateTime? @db.Timestamptz(3)
   sessionId        String                  @id @default(uuid()) @db.Uuid
   childId          String                  @db.Uuid
   child            Child                   @relation(fields: [childId], references: [childId], onDelete: Restrict)
@@ -493,6 +523,9 @@ model CriterionEvaluation {
 /// Immutable evidence snapshot. The latest computedAt within a scope is current.
 /// Snapshot keys use NULLS NOT DISTINCT (migration 20261130000100) so v2 rows stay unique.
 model CriterionState {
+  expiryAttempts Int @default(0)
+  expiryRetryAt DateTime? @db.Timestamptz(3)
+  expiryError String?
   criterionStateId            String              @id @default(uuid()) @db.Uuid
   childId                     String              @db.Uuid
   child                       Child               @relation(fields: [childId], references: [childId], onDelete: Restrict)
@@ -895,8 +928,10 @@ model ClassGroupMember {
 
 /// A teacher hands a class (or a group, or picked children) a set of game versions to play.
 model ActivityAssignment {
+  maxPlays Int?
   requestKey String? @db.Uuid
   requestHash String? @db.Char(64)
+  skippedAllocations Json?
   lessonSnapshot Json?
   @@unique([createdBy, requestKey])
   assignmentId String                       @id @default(uuid()) @db.Uuid
@@ -930,6 +965,7 @@ model ActivityAssignment {
 }
 
 model ActivityAssignmentItem {
+  assignedAgeGroupId String? @db.VarChar(20)
   assignmentId String             @db.Uuid
   assignment   ActivityAssignment @relation(fields: [assignmentId], references: [assignmentId], onDelete: Cascade)
   versionId    String             @db.Uuid
@@ -1004,6 +1040,9 @@ model ActivityRecipientGame {
 
 /// A child asks to play an assignment again after its deadline; a teacher approves (new deadline) or rejects.
 model ReplayRequest {
+  versionId String? @db.Uuid
+  grantedPlays Int?
+  decisionSource String?
   requestId    String              @id @default(uuid()) @db.Uuid
   recipientId  String              @db.Uuid
   recipient    ActivityRecipient   @relation(fields: [recipientId], references: [recipientId], onDelete: Cascade)
