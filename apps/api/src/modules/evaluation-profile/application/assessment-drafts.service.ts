@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { HttpException, Inject, Injectable, Logger } from '@nestjs/common';
 import { assessmentCriterionLabels, assessmentSkillLabels } from '@lumikids/shared';
 import type { AssessmentDraftMode, AssessmentSkillCode, DraftSnapshot, TeacherAssessment } from '@lumikids/shared';
 import type { Principal } from '../../../common/security/principal.js';
@@ -19,13 +19,11 @@ import {
 import { localDay } from '../domain/assessment-profile.js';
 import { checkAiDraftFields } from '../domain/assessment-draft-validator.js';
 import { DRAFT_WRITER, type DraftWriter } from '../domain/assessment-draft-writer.js';
-import {
-  assessmentProfileRules,
-  type AssessmentAgeGroup,
-} from '../domain/assessment-profile-rules.js';
+import { assessmentProfileRules, type AssessmentAgeGroup } from '../domain/assessment-profile-rules.js';
 import { PrismaAssessmentProfileReader } from '../infrastructure/prisma-assessment-profile-reader.js';
 
 export interface DraftSkip {
+  failed?: boolean;
   scope?: 'CRITERION' | 'SKILL' | 'OVERALL';
   skillCode?: string | null;
   criterionCode: string;
@@ -71,11 +69,7 @@ function overlapDays(aStart: string, aEnd: string, bStart: string, bEnd: string)
 
 type DraftWindows = NonNullable<Awaited<ReturnType<PrismaAssessmentProfileReader['readDraftWindows']>>>;
 
-function snapshotFor(
-  windows: DraftWindows,
-  scope: DraftSnapshot['scope'],
-  code: string | null,
-): DraftSnapshot {
+function snapshotFor(windows: DraftWindows, scope: DraftSnapshot['scope'], code: string | null): DraftSnapshot {
   const { current, previous, contexts } = windows;
   const { ageGroup } = current;
   const rules = assessmentProfileRules;
@@ -88,18 +82,31 @@ function snapshotFor(
     const level = state?.level ?? 'LEVEL_0';
     const score = scope === 'OVERALL' ? window.scoreCDP : scope === 'SKILL' ? skill?.scoreSS : criterion?.scoreCS;
     return {
-      periodStart: window.periodStart, periodEnd: window.periodEnd,
-      level, score: level === 'LEVEL_0' ? null : score ?? null,
-      sessions: window.sessions.filter((row) =>
-        scope === 'OVERALL' || (scope === 'SKILL' ? codes.includes(row.criterionCode) : row.criterionCode === code),
+      periodStart: window.periodStart,
+      periodEnd: window.periodEnd,
+      level,
+      score: level === 'LEVEL_0' ? null : (score ?? null),
+      sessions: window.sessions.filter(
+        (row) =>
+          scope === 'OVERALL' ||
+          (scope === 'SKILL' ? codes.includes(row.criterionCode) : row.criterionCode === code),
       ),
     };
   };
   return {
-    scope, code, ageGroup, contexts, scopeVersion: rules.scopeVersion,
-    ruleVersion: scope === 'OVERALL' ? rules.ruleVersions.childDevelopmentProfile
-      : scope === 'SKILL' ? rules.ruleVersions.skillState : rules.ruleVersions.criterionState,
-    current: period(current), previous: period(previous),
+    scope,
+    code,
+    ageGroup,
+    contexts,
+    scopeVersion: rules.scopeVersion,
+    ruleVersion:
+      scope === 'OVERALL'
+        ? rules.ruleVersions.childDevelopmentProfile
+        : scope === 'SKILL'
+          ? rules.ruleVersions.skillState
+          : rules.ruleVersions.criterionState,
+    current: period(current),
+    previous: period(previous),
   };
 }
 
@@ -122,15 +129,27 @@ export class AssessmentDraftsService {
   /** Asks the writer up to twice; returns validated DraftFields or null so caller falls back to template. */
   private async requestWriterFields(
     evidence: DraftEvidence,
-    context: { userId: string; ageGroup: string },
+    context: { userId: string; ageGroup: string; signal: AbortSignal },
   ): Promise<DraftFields | null> {
     for (let attempt = 1; attempt <= MAX_WRITER_ATTEMPTS; attempt += 1) {
+      if (context.signal.aborted) return null;
       let raw: unknown;
+      let stop!: () => void;
+      const expired = new Promise<null>((resolve) => {
+        stop = () => resolve(null);
+      });
+      context.signal.addEventListener('abort', stop, { once: true });
       try {
-        raw = await this.writer.write({ ...evidence, ...context, requestId: randomUUID(), attempt });
+        raw = await Promise.race([
+          expired,
+          this.writer.write({ ...evidence, ...context, requestId: randomUUID(), attempt }),
+        ]);
+        if (context.signal.aborted) return null;
       } catch {
         this.logger.warn(`assessment-drafts writer failed attempt=${attempt}`);
         continue;
+      } finally {
+        context.signal.removeEventListener('abort', stop);
       }
       const check = checkAiDraftFields(raw, evidence);
       if (check.ok) return raw as DraftFields;
@@ -142,7 +161,7 @@ export class AssessmentDraftsService {
   /** Asks the writer up to twice; output that fails the checks is never used. Falls back to the template. */
   private async composeContent(
     evidence: DraftEvidence,
-    context: { userId: string; ageGroup: string },
+    context: { userId: string; ageGroup: string; signal: AbortSignal },
   ): Promise<{ content: string; source: 'writer' | 'template' }> {
     const fields = await this.requestWriterFields(evidence, context);
     if (fields) {
@@ -158,21 +177,32 @@ export class AssessmentDraftsService {
     ageGroup?: AssessmentAgeGroup,
     mode: AssessmentDraftMode = 'CRITERIA',
   ): Promise<AssessmentDraftsResult> {
+    // One shared budget across both attempts and every worker. Reserve time for persistence.
+    const signal = AbortSignal.timeout(8500);
     const viewer = { kind: 'teacher' as const, userId: teacher.userId, classId };
     const windows = await this.profiles.readDraftWindows(viewer, childId, ageGroup);
     if (!windows || !windows.current.criteria.some((row) => row.evidenceSessionCount > 0)) {
-      return { created: [], skipped: [{
-        scope: 'OVERALL', criterionCode: '', label: 'Tổng quan',
-        reason: 'Chưa có phiên chơi hợp lệ trong kỳ cho nhóm tuổi này.',
-      }] };
+      return {
+        created: [],
+        skipped: [
+          {
+            scope: 'OVERALL',
+            criterionCode: '',
+            label: 'Tổng quan',
+            reason: 'Chưa có phiên chơi hợp lệ trong kỳ cho nhóm tuổi này.',
+          },
+        ],
+      };
     }
     const { current: profile, previous } = windows;
     const { periodStart, periodEnd } = profile;
-    const existing = (await this.notes.list(teacher, classId, childId))
-      .filter((note) => note.classId === classId && (!note.draftAgeGroup || note.draftAgeGroup === profile.ageGroup));
+    const existing = (await this.notes.list(teacher, classId, childId)).filter(
+      (note) => note.classId === classId && (!note.draftAgeGroup || note.draftAgeGroup === profile.ageGroup),
+    );
 
     if (mode === 'SUMMARY') {
       return this.createSummaryDrafts({
+        signal,
         teacher,
         classId,
         childId,
@@ -184,16 +214,32 @@ export class AssessmentDraftsService {
     }
 
     const skipped: DraftSkip[] = [];
-    const pending: { code: string; periodStart: string; periodEnd: string; ageGroup: string; evidence: DraftEvidence }[] = [];
+    const pending: {
+      code: string;
+      periodStart: string;
+      periodEnd: string;
+      ageGroup: string;
+      evidence: DraftEvidence;
+    }[] = [];
 
     for (const criterion of profile.criteria) {
       const code = criterion.criterionCode;
       if (!criterion.windowEnd) {
-        skipped.push({ scope: 'CRITERION', criterionCode: code, label: `CS ${code}`, reason: 'Chưa có kỳ bằng chứng.' });
+        skipped.push({
+          scope: 'CRITERION',
+          criterionCode: code,
+          label: `CS ${code}`,
+          reason: 'Chưa có kỳ bằng chứng.',
+        });
         continue;
       }
       if (criterion.level === 'LEVEL_0' || criterion.evidenceSessionCount === 0) {
-        skipped.push({ scope: 'CRITERION', criterionCode: code, label: `CS ${code}`, reason: 'Chưa đủ bằng chứng.' });
+        skipped.push({
+          scope: 'CRITERION',
+          criterionCode: code,
+          label: `CS ${code}`,
+          reason: 'Chưa đủ bằng chứng.',
+        });
         continue;
       }
       const duplicate = existing.some(
@@ -227,8 +273,13 @@ export class AssessmentDraftsService {
           periodEnd,
           ruleVersion: criterion.ruleVersion,
           trend: trendFrom(
-            previous.criteria.find((item) => item.criterionCode === code && item.level !== 'LEVEL_0'
-              && item.ruleVersion === criterion.ruleVersion && item.scopeVersion === criterion.scopeVersion)?.scoreCS ?? null,
+            previous.criteria.find(
+              (item) =>
+                item.criterionCode === code &&
+                item.level !== 'LEVEL_0' &&
+                item.ruleVersion === criterion.ruleVersion &&
+                item.scopeVersion === criterion.scopeVersion,
+            )?.scoreCS ?? null,
             criterion.scoreCS,
           ),
         },
@@ -237,20 +288,35 @@ export class AssessmentDraftsService {
 
     // Compose with bounded concurrency so the whole request stays inside the browser's wait.
     const contents = await mapWithConcurrency(pending, DRAFT_CONCURRENCY, (item) =>
-      this.composeContent(item.evidence, { userId: teacher.userId, ageGroup: item.ageGroup }),
+      this.composeContent(item.evidence, { userId: teacher.userId, ageGroup: item.ageGroup, signal }),
     );
     const created: TeacherAssessment[] = [];
     for (const [index, item] of pending.entries()) {
-      created.push(
-        await this.notes.create(teacher, classId, childId, {
+      try {
+        created.push(
+          await this.notes.create(teacher, classId, childId, {
+            scope: 'CRITERION',
+            criterionCode: item.code,
+            periodStart: item.periodStart,
+            periodEnd: item.periodEnd,
+            content: contents[index].content,
+            evidence: {
+              ...snapshotFor(windows, 'CRITERION', item.code),
+              source: contents[index].source === 'template' ? 'TEMPLATE' : this.writer.source,
+            },
+          }),
+        );
+      } catch (error) {
+        if (error instanceof HttpException) throw error;
+        this.logger.error('DRAFT_SAVE_FAILED');
+        skipped.push({
           scope: 'CRITERION',
           criterionCode: item.code,
-          periodStart: item.periodStart,
-          periodEnd: item.periodEnd,
-          content: contents[index].content,
-          evidence: snapshotFor(windows, 'CRITERION', item.code),
-        }),
-      );
+          label: 'CS ' + item.code,
+          failed: true,
+          reason: 'Chưa lưu được bản nháp. Hãy thử lại.',
+        });
+      }
     }
 
     // Counts only: no child name, no content (BR-07/BR-08).
@@ -261,6 +327,7 @@ export class AssessmentDraftsService {
   }
 
   private async createSummaryDrafts(params: {
+    signal: AbortSignal;
     teacher: Principal;
     classId: string;
     childId: string;
@@ -304,14 +371,16 @@ export class AssessmentDraftsService {
 
       for (const code of inScopeCodes) {
         const row = criteriaByCode.get(code);
-        if (row && row.level !== 'LEVEL_0' && row.evidenceSessionCount > 0) {
-          sufficient.push({ criterionCode: code, level: row.level, scoreCS: row.scoreCS });
+        if (row && row.evidenceSessionCount > 0) {
           skillSessions += row.evidenceSessionCount;
           for (const day of daysByCriterion.get(code) ?? []) {
             skillDays.add(day);
             grandDays.add(day);
           }
           skillTasks += row.evidenceTaskCount;
+        }
+        if (row && row.level !== 'LEVEL_0' && row.evidenceSessionCount > 0) {
+          sufficient.push({ criterionCode: code, level: row.level, scoreCS: row.scoreCS });
         } else {
           missingCodes.push(code);
         }
@@ -321,7 +390,7 @@ export class AssessmentDraftsService {
       grandTasks += skillTasks;
 
       const skillLevel = skillState?.level ?? 'LEVEL_0';
-      const computedScore = skillLevel === 'LEVEL_0' ? null : skillState?.scoreSS ?? null;
+      const computedScore = skillLevel === 'LEVEL_0' ? null : (skillState?.scoreSS ?? null);
       const skillLabel = assessmentSkillLabels[skillCode] ?? `Chuẩn ${skillCode}`;
 
       overallSkillBriefs.push({
@@ -352,9 +421,13 @@ export class AssessmentDraftsService {
       }
 
       const priorSkill = priorSkillsByCode.get(skillCode);
-      const priorScore = priorSkill && priorSkill.level !== 'LEVEL_0' &&
-        priorSkill.ruleVersion === skillState?.ruleVersion && priorSkill.scopeVersion === skillState?.scopeVersion
-        ? priorSkill.scoreSS : null;
+      const priorScore =
+        priorSkill &&
+        priorSkill.level !== 'LEVEL_0' &&
+        priorSkill.ruleVersion === skillState?.ruleVersion &&
+        priorSkill.scopeVersion === skillState?.scopeVersion
+          ? priorSkill.scoreSS
+          : null;
       const trend = trendFrom(priorScore, computedScore);
       const input: SkillDraftInput = {
         skillCode,
@@ -403,11 +476,14 @@ export class AssessmentDraftsService {
         reason: 'Đã có nhận xét gần đúng cho kỳ này.',
       });
     } else {
-      const scoreCDP = primary.level === 'LEVEL_0' ? null : primary.scoreCDP ?? null;
+      const scoreCDP = primary.level === 'LEVEL_0' ? null : (primary.scoreCDP ?? null);
       const levelCDP = primary.level ?? 'LEVEL_0';
-      const priorScoreCDP = priorProfile.level !== 'LEVEL_0' &&
-        priorProfile.ruleVersion === primary.ruleVersion && priorProfile.scopeVersion === primary.scopeVersion
-        ? priorProfile.scoreCDP ?? null : null;
+      const priorScoreCDP =
+        priorProfile.level !== 'LEVEL_0' &&
+        priorProfile.ruleVersion === primary.ruleVersion &&
+        priorProfile.scopeVersion === primary.scopeVersion
+          ? (priorProfile.scoreCDP ?? null)
+          : null;
       const trend = trendFrom(priorScoreCDP, scoreCDP);
       const overallInput: OverallDraftInput = {
         ageGroup: primary.ageGroup,
@@ -422,7 +498,9 @@ export class AssessmentDraftsService {
         trend,
       };
       const aiEvidence: DraftEvidence | null =
-        levelCDP !== 'LEVEL_0' && scoreCDP !== null && overallSkillBriefs.every((skill) => skill.level !== 'LEVEL_0')
+        levelCDP !== 'LEVEL_0' &&
+        scoreCDP !== null &&
+        overallSkillBriefs.every((skill) => skill.level !== 'LEVEL_0')
           ? {
               criterionLabel: `Tổng quan Nhận thức (${primary.ageGroup} tuổi)`,
               level: levelCDP,
@@ -441,27 +519,47 @@ export class AssessmentDraftsService {
 
     const rendered = await mapWithConcurrency(pending, DRAFT_CONCURRENCY, async (item) => {
       const fields = item.aiEvidence
-        ? await this.requestWriterFields(item.aiEvidence, { userId: teacher.userId, ageGroup: primary.ageGroup })
+        ? await this.requestWriterFields(item.aiEvidence, {
+            userId: teacher.userId,
+            ageGroup: primary.ageGroup,
+            signal: params.signal,
+          })
         : null;
       const content =
         item.kind === 'OVERALL'
           ? buildOverallDraftContent(item.input, fields ?? undefined)
           : buildSkillDraftContent(item.input, fields ?? undefined);
-      return { item, content };
+      return { item, content, source: fields ? this.writer.source : ('TEMPLATE' as const) };
     });
 
     const created: TeacherAssessment[] = [];
-    for (const { item, content } of rendered) {
-      created.push(
-        await this.notes.create(teacher, classId, childId, {
+    for (const { item, content, source } of rendered) {
+      try {
+        created.push(
+          await this.notes.create(teacher, classId, childId, {
+            scope: item.kind,
+            ...(item.kind === 'SKILL' ? { skillCode: item.skillCode } : {}),
+            periodStart,
+            periodEnd,
+            content,
+            evidence: {
+              ...snapshotFor(windows, item.kind, item.kind === 'SKILL' ? item.skillCode : null),
+              source,
+            },
+          }),
+        );
+      } catch (error) {
+        if (error instanceof HttpException) throw error;
+        this.logger.error('DRAFT_SAVE_FAILED');
+        skipped.push({
           scope: item.kind,
-          ...(item.kind === 'SKILL' ? { skillCode: item.skillCode } : {}),
-          periodStart,
-          periodEnd,
-          content,
-          evidence: snapshotFor(windows, item.kind, item.kind === 'SKILL' ? item.skillCode : null),
-        }),
-      );
+          criterionCode: '',
+          skillCode: item.kind === 'SKILL' ? item.skillCode : null,
+          label: item.kind === 'SKILL' ? 'Chuẩn ' + item.skillCode : 'Tổng quan',
+          failed: true,
+          reason: 'Chưa lưu được bản nháp. Hãy thử lại.',
+        });
+      }
     }
 
     this.logger.log(

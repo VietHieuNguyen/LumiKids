@@ -799,6 +799,18 @@ describe.skipIf(!testUrl)(
       ]);
     });
 
+    it('backs off a failed expiry refresh and resumes after the retry deadline',async()=>{
+      await submit(await start());
+      const now=new Date(+anchor+40*86400000);
+      const failed=new PrismaAssessmentSnapshots(prisma,{refresh:vi.fn().mockRejectedValue(new Error('fail'))} as never);
+      expect(await failed.refreshExpired(now)).toBe(0);
+      const row=await prisma.criterionState.findFirstOrThrow({where:{childId:ids!.childId}});
+      expect(row).toMatchObject({expiryAttempts:1,expiryError:'REFRESH_FAILED',expiryRetryAt:new Date(+now+60000)});
+      const writer=app.get(PrismaAssessmentSnapshots);
+      expect(await writer.refreshExpired(now)).toBe(0);
+      expect(await writer.refreshExpired(new Date(+now+60001))).toBe(1);
+    });
+
     it('keeps a retryable marker when aggregation fails and never logs the error payload', async () => {
       const { childId } = ids!;
       const writer = app.get(PrismaAssessmentSnapshots);

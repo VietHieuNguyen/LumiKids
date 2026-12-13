@@ -54,18 +54,28 @@ export class PendingAssessmentSweeper implements OnModuleInit, OnModuleDestroy {
       const pending = await this.prisma.playSession.findMany({
         where: {
           status: 'COMPLETED',
+          assessmentAttempts: { lt: 6 },
+          OR: [{ assessmentRetryAt: null }, { assessmentRetryAt: { lte: now } }],
           endedAt: { lt: new Date(+now - this.config.pendingGraceMs) },
           performance: { path: [ASSESSMENT_PROFILE_PENDING], equals: true },
         },
-        orderBy: { endedAt: 'asc' },
+        orderBy: [{ endedAt: 'asc' }, { sessionId: 'asc' }],
         take: this.config.pendingBatchSize,
-        select: { sessionId: true },
+        select: { sessionId: true, endedAt: true, assessmentAttempts: true },
       });
-      for (const { sessionId } of pending) {
+      if (pending[0]?.endedAt) this.logger.log(`ASSESSMENT_OLDEST_READY_MS=${+now - +pending[0].endedAt}`);
+      for (const { sessionId, assessmentAttempts } of pending) {
         try {
           await this.snapshots.refreshCompletedSession(sessionId);
           refreshed += 1;
-        } catch {
+        } catch (error) {
+          const attempts = assessmentAttempts + 1;
+          const reason = error instanceof Error && error.message === 'ASSESSMENT_SOURCE_UNSUPPORTED' ? error.message : 'REFRESH_FAILED';
+          await this.prisma.playSession.updateMany({
+            where: { sessionId, assessmentAttempts, performance: { path: [ASSESSMENT_PROFILE_PENDING], equals: true } },
+            data: { assessmentAttempts: attempts, assessmentError: attempts >= 6 ? 'MANUAL_REVIEW:' + reason : reason,
+              assessmentRetryAt: new Date(+now + 60000 * 2 ** attempts) },
+          }).catch(() => this.logger.error('ASSESSMENT_RETRY_SAVE_FAILED'));
           this.logger.error('ASSESSMENT_PROFILE_SWEEP_FAILED');
         }
       }

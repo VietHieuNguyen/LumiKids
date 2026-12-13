@@ -37,7 +37,16 @@ describe('HttpDraftWriter', () => {
     const sent = JSON.parse(String((fetchMock.mock.calls[0] as [string, RequestInit])[1].body));
     expect(sent).toEqual({ requestId: input.requestId, attempt: 1, evidence: { level: 'LEVEL_2', criterionLabel: 'Chỉ số 46', ageGroup: '5-6' } });
     expect(JSON.stringify(sent)).not.toContain('periodStart');
-    expect(usage.record).toHaveBeenCalledWith(input.userId, expect.objectContaining({ gameType: 'ASSESSMENT_DRAFT' }), 'OK', expect.anything(), 'gemini-test', expect.any(Number), 'gemini-test');
+    expect(usage.record).toHaveBeenCalledWith(input.userId, expect.objectContaining({ gameType: 'ASSESSMENT_DRAFT',promptVersion:'assessment-draft-v1' }), 'OK', expect.anything(), 'gemini-test', expect.any(Number), 'gemini-test');
+  });
+
+  it('records the shared deadline once even during response parsing',async()=>{
+    const controller=new AbortController();
+    vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,json:async()=>{controller.abort(); throw new Error('aborted');}}));
+    const usage={record:vi.fn()};
+    await expect(new HttpDraftWriter(config,usage as never).write({...input,signal:controller.signal})).rejects.toThrow('AI_TIMEOUT');
+    expect(usage.record).toHaveBeenCalledTimes(1);
+    expect(usage.record.mock.calls[0][2]).toBe('AI_TIMEOUT');
   });
 
   it('throws and records the provider code when the service rejects', async () => {

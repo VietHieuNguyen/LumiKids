@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   BadRequestException,
   Body,
@@ -17,6 +18,8 @@ import {
 import type { Principal } from '../../common/security/principal.js';
 import { CurrentUser, Permissions } from '../auth/decorators/auth.decorators.js';
 import { TeacherAssessmentsService } from './teacher-assessments.service.js';
+
+const publishVersion = z.object({ expectedUpdatedAt: z.iso.datetime() });
 
 /** FR-3.1: a teacher's notes on a child in their class. Same class-membership check as the rest of the teacher routes. */
 @Controller('teacher/classrooms/:classId/children/:childId/assessments')
@@ -75,8 +78,11 @@ export class TeacherAssessmentsController {
     @Param('classId', ParseUUIDPipe) classId: string,
     @Param('childId', ParseUUIDPipe) childId: string,
     @Param('assessmentId', ParseUUIDPipe) assessmentId: string,
+    @Body() body: unknown,
   ) {
-    return this.assessments.publish(teacher, classId, childId, assessmentId);
+    const parsed = publishVersion.safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Tải lại nhận xét trước khi duyệt.');
+    return this.assessments.publish(teacher, classId, childId, assessmentId, parsed.data.expectedUpdatedAt);
   }
 
   @Delete(':assessmentId')

@@ -149,7 +149,7 @@ async def run_lesson_call(kind: str, request_id: UUID, attempt: int,
     model_metadata: ModelMetadata = {}
     try:
         content = await call(usage, model_metadata)
-        return {'requestId': str(request_id), 'content': content, 'usage': usage or None, **model_metadata}
+        return {'requestId': str(request_id), 'content': content, 'promptVersion': LESSON_PROMPT_VERSION, 'usage': usage or None, **model_metadata}
     except AiFailure as error:
         status = error.code
         error.usage = usage or None

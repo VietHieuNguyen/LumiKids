@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { draftSnapshotSchema, type DraftSnapshot } from '@lumikids/shared';
-import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type {
   AssessmentSkillCode,
   CreateTeacherAssessmentInput,
@@ -13,7 +13,6 @@ import { ApiProblem } from '../../common/http/api-problem.js';
 import type { Principal } from '../../common/security/principal.js';
 import { ClassroomsRepository } from './classrooms.repository.js';
 import { ClassroomsService } from './classrooms.service.js';
-import { NotificationsService } from '../notifications/notifications.service.js';
 import {
   TeacherAssessmentsRepository,
   type AssessmentRow,
@@ -51,7 +50,7 @@ function view(row: AssessmentRow): TeacherAssessment {
     childId: row.childId,
     classId: row.classId,
     authorId: row.authorId,
-    authorName: row.author.fullName,
+    authorName: row.author.fullName, lastEditorName:row.lastEditor?.fullName??null, editedAt:row.editedAt?.toISOString()??null,
     scope,
     skillCode: (row.skillCode as AssessmentSkillCode | null) ?? null,
     criterionCode: row.criterionCode ?? null,
@@ -59,6 +58,8 @@ function view(row: AssessmentRow): TeacherAssessment {
     periodEnd: iso(row.periodEnd),
     content: row.content,
     status: row.status,
+    publishedBy: row.publishedBy,
+    publisherName: row.publisher?.fullName ?? null,
     publishedAt: row.publishedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -76,7 +77,6 @@ export class TeacherAssessmentsService {
     private readonly repository: TeacherAssessmentsRepository,
     private readonly classrooms: ClassroomsService,
     private readonly enrollments: ClassroomsRepository,
-    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   private async requireChildInClass(teacher: Principal, classId: string, childId: string, writing = false) {
@@ -97,7 +97,7 @@ export class TeacherAssessmentsService {
     await this.requireChildInClass(teacher, classId, childId);
     const rows = await this.repository.list(childId, classId);
     return rows.map((row) =>
-      row.classId === classId ? { ...view(row), draftAgeGroup: draftSnapshotSchema.safeParse(row.evidence).data?.ageGroup } : { ...view(row), revisionCount: 0 },
+      row.classId === classId ? { ...view(row), draftSource: draftSnapshotSchema.safeParse(row.evidence).data?.source, draftAgeGroup: draftSnapshotSchema.safeParse(row.evidence).data?.ageGroup } : { ...view(row), revisionCount: 0 },
     );
   }
 
@@ -181,6 +181,8 @@ export class TeacherAssessmentsService {
   ): Promise<TeacherAssessment> {
     await this.requireChildInClass(teacher, classId, childId, true);
     const current = await this.requireNote(classId, childId, assessmentId);
+    if (input.expectedUpdatedAt !== current.updatedAt.toISOString())
+      throw new ConflictException('Nhận xét đã thay đổi. Hãy tải lại trước khi sửa.');
     const reason = input.reason ?? null;
     if (current.status === 'PUBLISHED' && !reason) throw new ApiProblem('ASSESSMENT_REASON_REQUIRED');
 
@@ -206,7 +208,14 @@ export class TeacherAssessmentsService {
     if (start > end) throw new ApiProblem('ASSESSMENT_PERIOD_INVALID');
     if (Object.keys(patch).length === 0) return view(current);
 
+    if (current.evidence && (
+      +start !== +current.periodStart || +end !== +current.periodEnd ||
+      (patch.scope ?? currentScope) !== currentScope ||
+      (patch.skillCode !== undefined && patch.skillCode !== current.skillCode) ||
+      (patch.criterionCode !== undefined && patch.criterionCode !== current.criterionCode)
+    )) throw new BadRequestException('Kỳ và phạm vi gắn với bằng chứng. Hãy tạo nhận xét mới nếu cần đổi.');
     const row = await this.repository.update(assessmentId, patch, {
+      updatedAt: current.updatedAt,
       changedBy: teacher.userId,
       reason,
       previous: {
@@ -228,26 +237,21 @@ export class TeacherAssessmentsService {
     classId: string,
     childId: string,
     assessmentId: string,
+    expectedUpdatedAt: string,
   ): Promise<TeacherAssessment> {
     await this.requireChildInClass(teacher, classId, childId, true);
-    await this.requireNote(classId, childId, assessmentId);
-    if (!(await this.repository.publish(assessmentId, new Date())))
+    const draft = await this.requireNote(classId, childId, assessmentId);
+    if (draft.status !== 'DRAFT') throw new ApiProblem('ASSESSMENT_NOT_DRAFT');
+    if (expectedUpdatedAt !== draft.updatedAt.toISOString()) throw new ConflictException('Nhận xét đã thay đổi. Hãy tải lại trước khi duyệt.');
+    if (draft.evidence != null) {
+      const snapshot = draftSnapshotSchema.safeParse(draft.evidence).data;
+      if (!snapshot || snapshot.scope !== draft.scope || snapshot.code !== (draft.skillCode ?? draft.criterionCode ?? null)
+        || snapshot.current.periodStart !== iso(draft.periodStart) || snapshot.current.periodEnd !== iso(draft.periodEnd))
+        throw new BadRequestException('Bằng chứng không khớp. Hãy tạo lại nháp.');
+    }
+    if (!(await this.repository.publish(assessmentId, new Date(), new Date(expectedUpdatedAt), teacher.userId)))
       throw new ApiProblem('ASSESSMENT_NOT_DRAFT');
     const published = await this.requireNote(classId, childId, assessmentId);
-    const publishedScope: TeacherAssessmentScope =
-      published.scope ?? (published.criterionCode ? 'CRITERION' : published.skillCode ? 'SKILL' : 'OVERALL');
-    await this.notifications?.notifyTeacherAssessmentPublished({
-      assessmentId: published.assessmentId,
-      childId: published.childId,
-      classId: published.classId,
-      authorName: published.author.fullName,
-      scope: publishedScope,
-      skillCode: published.skillCode ?? null,
-      criterionCode: published.criterionCode ?? null,
-      periodStart: iso(published.periodStart),
-      periodEnd: iso(published.periodEnd),
-      content: published.content,
-    });
     return view(published);
   }
 
