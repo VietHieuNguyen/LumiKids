@@ -1,3 +1,5 @@
+import { exhausted } from './play-limit.js';
+import { type AssignmentPage, pageArgs, pageFilter } from './assignment-page.js';
 import { ApiProblem } from '../../common/http/api-problem.js';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -7,6 +9,7 @@ import type { AssignmentTargetType } from '../../generated/prisma/enums.js';
 
 const versionSelect = {
   versionId: true,
+  ageGroupId: true,
   gameType: true,
   difficulty: true,
   content: true,
@@ -46,8 +49,8 @@ const assignmentInclude = {
       childId: true,
       extendedUntil: true,
       replayRequests: {
-        where: { status: 'PENDING' },
-        select: { requestId: true, requestedAt: true },
+        where: { OR: [{ status: 'PENDING' }, { status: 'APPROVED', grantedPlays: { not: null } }] },
+        select: { requestId: true, requestedAt: true, versionId: true, status: true, grantedPlays: true },
       },
       games: { select: recipientGameSelect },
     },
@@ -129,6 +132,8 @@ export class AssignmentsRepository {
   }
 
   async create(data: {
+    expectedAges?: { versionId: string; ageGroupId: string }[];
+    maxPlays?: number;
     requestKey?: string;
     requestHash?: string;
     lesson?: { lessonPlanId: string; revision: number };
@@ -147,7 +152,7 @@ export class AssignmentsRepository {
     /** ADAPTIVE: the chosen activities and the version given to each child. */
     adaptive?: { activityIds: readonly string[]; allocations: readonly AllocationToStore[] };
   }): Promise<string> {
-    const { versionIds, childIds, adaptive, lesson, groupId, ...fields } = data;
+    const { versionIds, childIds, adaptive, lesson, groupId, expectedAges, ...fields } = data;
     return this.prisma.$transaction(async (tx) => {
       if (fields.requestKey) {
         // Serialize retries even when the first transaction has not committed yet.
@@ -161,42 +166,93 @@ export class AssignmentsRepository {
         }
       }
       if (fields.classId) {
-        const count = await tx.child.count({ where: {
-          status: 'ACTIVE',
-          enrollments: { some: { classId: fields.classId, endedAt: null } },
-          ...(fields.targetType === 'CHILDREN' ? { childId: { in: [...childIds] } } : {}),
-          ...(groupId ? { groupMemberships: { some: { groupId } } } : {}),
-        } });
+        const count = await tx.child.count({
+          where: {
+            status: 'ACTIVE',
+            enrollments: { some: { classId: fields.classId, endedAt: null } },
+            ...(fields.targetType === 'CHILDREN' ? { childId: { in: [...childIds] } } : {}),
+            ...(groupId ? { groupMemberships: { some: { groupId } } } : {}),
+          },
+        });
         if (count !== childIds.length) throw new ApiProblem('ASSIGNMENT_REVIEW_CHANGED');
       }
-      const eligible = await tx.child.count({ where: {
-        childId: { in: [...childIds] }, status: 'ACTIVE',
-        ...(fields.classId ? { enrollments: { some: { classId: fields.classId, endedAt: null } } } : {}),
-        ...(groupId ? { groupMemberships: { some: { groupId } } } : {}),
-      } });
-      if (eligible !== childIds.length) throw new ApiProblem('ASSIGNMENT_REVIEW_CHANGED');
-      const plan = lesson ? await tx.lessonPlan.findFirst({
-        where: { ...lesson, createdBy: fields.createdBy, status: 'COMPLETE' },
-        select: {
-          lessonPlanId: true, revision: true, title: true, objectives: true, durationMinutes: true,
-          blocks: { orderBy: { position: 'asc' }, select: {
-            position: true, title: true, instruction: true, durationMinutes: true, versionId: true,
-          } },
+      const eligible = await tx.child.count({
+        where: {
+          childId: { in: [...childIds] },
+          status: 'ACTIVE',
+          ...(fields.classId ? { enrollments: { some: { classId: fields.classId, endedAt: null } } } : {}),
+          ...(groupId ? { groupMemberships: { some: { groupId } } } : {}),
         },
-      }) : null;
+      });
+      if (eligible !== childIds.length) throw new ApiProblem('ASSIGNMENT_REVIEW_CHANGED');
+      const plan = lesson
+        ? await tx.lessonPlan.findFirst({
+            where: { ...lesson, createdBy: fields.createdBy, status: 'COMPLETE' },
+            select: {
+              lessonPlanId: true,
+              revision: true,
+              title: true,
+              objectives: true,
+              durationMinutes: true,
+              blocks: {
+                orderBy: { position: 'asc' },
+                select: {
+                  position: true,
+                  title: true,
+                  instruction: true,
+                  durationMinutes: true,
+                  versionId: true,
+                },
+              },
+            },
+          })
+        : null;
       if (lesson && !plan) throw new ApiProblem('ASSIGNMENT_REVIEW_CHANGED');
+      // Serialize the final age check with library edits. Lock versions in stable order.
+      const locked = await tx.$queryRaw<{ versionId: string; ageGroupId: string }[]>`
+        SELECT "versionId", "ageGroupId" FROM "ActivityVersion"
+        WHERE "versionId" = ANY(${[...versionIds]}::uuid[]) AND status='ACTIVE'
+        ORDER BY "versionId" FOR SHARE`;
+      const ages = new Map(locked.map((v) => [v.versionId, v.ageGroupId]));
+      if (ages.size !== versionIds.length || expectedAges?.some((v) => ages.get(v.versionId) !== v.ageGroupId))
+        throw new ApiProblem('ASSIGNMENT_REVIEW_CHANGED');
+      if (plan) {
+        const blockVersions = [...new Set(plan.blocks.flatMap((b) => (b.versionId ? [b.versionId] : [])))];
+        const planned = adaptive
+          ? (
+              await tx.activityVersion.findMany({
+                where: { versionId: { in: blockVersions } },
+                select: { activityId: true },
+              })
+            ).map((v) => v.activityId)
+          : blockVersions;
+        const actual = adaptive ? adaptive.activityIds : versionIds;
+        const expected = new Set(planned);
+        if (expected.size !== actual.length || actual.some((id) => !expected.has(id)))
+          throw new ApiProblem('LESSON_GAMES_MISMATCH');
+      }
+      const assigned = adaptive
+        ? new Set(adaptive.allocations.filter((a) => a.versionId).map((a) => a.childId))
+        : new Set(childIds);
+      const recipients = childIds.filter((id) => assigned.has(id));
+      if (!recipients.length) throw new ApiProblem('ADAPTIVE_NO_VERSION');
+      const skipped = childIds
+        .filter((id) => !assigned.has(id))
+        .map((childId) => ({ childId, reason: 'NO_MATCHING_VERSION' }));
       const row = await tx.activityAssignment.create({
         data: {
           ...fields,
+          skippedAllocations: skipped.length ? skipped : undefined,
           lessonSnapshot: plan ?? undefined,
           allocation: adaptive ? 'ADAPTIVE' : 'FIXED',
           items: {
             create: versionIds.map((versionId, position) => ({
               versionId,
               position,
+              assignedAgeGroupId: ages.get(versionId),
             })),
           },
-          recipients: { create: childIds.map((childId) => ({ childId })) },
+          recipients: { create: recipients.map((childId) => ({ childId })) },
           ...(adaptive
             ? {
                 activities: {
@@ -208,44 +264,79 @@ export class AssignmentsRepository {
               }
             : {}),
         },
-        select: { assignmentId: true },
+        select: { assignmentId: true, source: true },
       });
       if (adaptive)
         await tx.activityRecipientGame.createMany({
-          data: adaptive.allocations.map((allocation) => ({
-            assignmentId: row.assignmentId,
-            ...allocation,
-          })),
+          data: adaptive.allocations
+            .filter((a) => assigned.has(a.childId))
+            .map((allocation) => ({
+              assignmentId: row.assignmentId,
+              ...allocation,
+            })),
+        });
+      if (row.source === 'TEACHER')
+        await tx.notificationOutbox.create({
+          data: {
+            kind: 'assignment',
+            eventId: 'assignment:' + row.assignmentId,
+            payload: { assignmentId: row.assignmentId },
+          },
         });
       return row.assignmentId;
     });
   }
 
-  listForClass(classId: string, viewer: AssignmentViewer = 'teacher') {
+  listForClass(classId: string, viewer: AssignmentViewer = 'teacher', page?: AssignmentPage) {
     return this.prisma.activityAssignment.findMany({
-      where: { classId },
+      where: {
+        classId,
+        AND: [pageFilter(page)],
+        ...(page?.replay
+          ? {
+              recipients: {
+                some: {
+                  ...(viewer === 'teacher' ? visibleRecipient(classId) : {}),
+                  replayRequests: { some: { status: 'PENDING' } },
+                },
+              },
+            }
+          : {}),
+      },
       include: classAssignmentInclude(classId, viewer),
       orderBy: [{ opensAt: 'desc' }, { assignmentId: 'asc' }],
-      take: 100,
+      ...pageArgs(page),
     });
   }
   /** Guardian-visible activities for one child: family picks plus active teacher assignments in their current class. */
-  listFamilyPicks(childId: string) {
+  listFamilyPicks(childId: string, assignmentId?: string, page?: AssignmentPage) {
     return this.prisma.activityAssignment.findMany({
       where: {
+        assignmentId,
+        AND: [
+          pageFilter(page, childId),
+          {
+            OR: [
+              { allocation: 'FIXED', items: { some: {} } },
+              {
+                allocation: 'ADAPTIVE',
+                recipients: { some: { childId, games: { some: { versionId: { not: null } } } } },
+              },
+            ],
+          },
+        ],
         recipients: { some: { childId } },
         OR: [
           { source: 'GUARDIAN' },
           {
             source: 'TEACHER',
-            status: { not: 'CANCELLED' },
             classroom: { enrollments: { some: { childId, endedAt: null } } },
           },
         ],
       },
-      include: assignmentInclude,
+      include: { ...assignmentInclude, recipients: { ...assignmentInclude.recipients, where: { childId } } },
       orderBy: [{ opensAt: 'desc' }, { assignmentId: 'asc' }],
-      take: 50,
+      ...pageArgs(page),
     });
   }
   findFamilyPick(childId: string, assignmentId: string) {
@@ -278,27 +369,42 @@ export class AssignmentsRepository {
       data,
     });
   }
-  async extend(
-    assignmentId: string,
-    childIds: readonly string[],
-    until: Date,
-  ): Promise<number> {
-    const result = await this.prisma.activityRecipient.updateMany({
-      where: { assignmentId, childId: { in: [...childIds] } },
-      data: { extendedUntil: until },
+  async extend(assignmentId: string, childIds: readonly string[], until: Date, actor?: string): Promise<number> {
+    return this.prisma.$transaction(async (tx) => {
+      const recipients = await tx.activityRecipient.findMany({
+        where: { assignmentId, childId: { in: [...childIds] } },
+        select: { recipientId: true },
+        orderBy: { recipientId: 'asc' },
+      });
+      let changed = 0;
+      for (const { recipientId } of recipients) {
+        await tx.$queryRaw`SELECT "recipientId" FROM "ActivityRecipient" WHERE "recipientId"=${recipientId}::uuid FOR UPDATE`;
+        const result = await tx.activityRecipient.updateMany({
+          where: { recipientId, OR: [{ extendedUntil: null }, { extendedUntil: { lt: until } }] },
+          data: { extendedUntil: until },
+        });
+        changed += result.count;
+        if (result.count)
+          await tx.replayRequest.updateMany({
+            where: { recipientId, status: 'PENDING', versionId: null },
+            data: {
+              status: 'APPROVED',
+              decidedAt: new Date(),
+              decidedBy: actor,
+              decisionSource: 'EXTENSION',
+              grantedUntil: until,
+            },
+          });
+      }
+      return changed;
     });
-    return result.count;
   }
 
   /**
    * Play facts for progress. PlaySession belongs to gameplay; this read-only query stays here because
    * gameplay already depends on learning-content (a module back-reference would be circular).
    */
-  sessions(
-    childIds: readonly string[],
-    versionIds: readonly string[],
-    since: Date,
-  ): Promise<SessionFact[]> {
+  sessions(childIds: readonly string[], versionIds: readonly string[], since: Date): Promise<SessionFact[]> {
     if (!childIds.length || !versionIds.length) return Promise.resolve([]);
     return this.prisma.playSession.findMany({
       where: {
@@ -343,13 +449,13 @@ export class AssignmentsRepository {
         games: { where: { versionId: { not: null } }, select: { versionId: true } },
         replayRequests: {
           orderBy: { requestedAt: 'desc' },
-          take: 1,
-          select: { status: true, requestedAt: true, grantedUntil: true },
+          select: { status: true, requestedAt: true, grantedUntil: true, versionId: true, grantedPlays: true },
         },
         assignment: {
           select: {
             assignmentId: true,
             source: true,
+            maxPlays: true,
             allocation: true,
             title: true,
             note: true,
@@ -364,7 +470,6 @@ export class AssignmentsRepository {
         },
       },
       orderBy: { assignment: { opensAt: 'desc' } },
-      take: 60,
     });
   }
   findRecipient(childId: string, assignmentId: string) {
@@ -391,6 +496,7 @@ export class AssignmentsRepository {
           select: {
             classId: true,
             source: true,
+            maxPlays: true,
             allocation: true,
             status: true,
             opensAt: true,
@@ -405,43 +511,46 @@ export class AssignmentsRepository {
     });
   }
   /** Idempotent: a second request while one is pending returns the pending one (partial unique index). */
-  async requestReplay(recipientId: string) {
-    const pending = await this.prisma.replayRequest.findFirst({
-      where: { recipientId, status: 'PENDING' },
-      select: { status: true, requestedAt: true, grantedUntil: true },
-    });
-    if (pending) return pending;
-    try {
-      return await this.prisma.replayRequest.create({
-        data: { recipientId },
-        select: { status: true, requestedAt: true, grantedUntil: true },
+  async requestReplay(recipientId: string, versionId?: string, now?: Date) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "recipientId" FROM "ActivityRecipient" WHERE "recipientId"=${recipientId}::uuid FOR UPDATE`;
+      const pending = await tx.replayRequest.findFirst({ where: { recipientId, status: 'PENDING' } });
+      if (pending) return pending;
+      const recipient = await tx.activityRecipient.findUniqueOrThrow({
+        where: { recipientId },
+        include: { assignment: true },
       });
-    } catch (error) {
-      if (
-        typeof error === 'object' &&
-        error !== null &&
-        'code' in error &&
-        error.code === 'P2002'
-      ) {
-        const raced = await this.prisma.replayRequest.findFirst({
-          where: { recipientId, status: 'PENDING' },
-          select: { status: true, requestedAt: true, grantedUntil: true },
-        });
-        if (raced) return raced;
-      }
-      throw error;
-    }
+      const { assignment, assignmentId, childId, extendedUntil } = recipient;
+      if (versionId) {
+        const max = assignment.maxPlays;
+        const own =
+          assignment.allocation === 'FIXED'
+            ? await tx.activityAssignmentItem.count({ where: { assignmentId, versionId } })
+            : await tx.activityRecipientGame.count({ where: { assignmentId, childId, versionId } });
+        if (!max || !own || !(await exhausted(tx, childId, assignmentId, versionId, max)))
+          throw new ApiProblem('REPLAY_NOT_NEEDED');
+      } else if (now && (!assignment.dueAt || assignment.dueAt >= now || (extendedUntil && extendedUntil >= now)))
+        throw new ApiProblem('REPLAY_NOT_NEEDED');
+      return tx.replayRequest.create({ data: { recipientId, versionId } });
+    });
   }
   findRequest(classId: string, assignmentId: string, requestId: string) {
     return this.prisma.replayRequest.findFirst({
       where: { requestId, recipient: { assignmentId, ...visibleRecipient(classId) } },
-      select: { requestId: true, status: true, recipientId: true },
+      select: {
+        requestId: true,
+        status: true,
+        recipientId: true,
+        versionId: true,
+        recipient: { select: { extendedUntil: true, assignment: { select: { dueAt: true } } } },
+      },
     });
   }
   /** Decides a pending request; false when someone decided it first. Approval extends the child's deadline. */
   decide(
     request: { requestId: string; recipientId: string },
     decision: {
+      extraPlays?: number;
       approve: boolean;
       until: Date | null;
       decidedBy: string;
@@ -449,19 +558,25 @@ export class AssignmentsRepository {
     },
   ): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "recipientId" FROM "ActivityRecipient" WHERE "recipientId"=${request.recipientId}::uuid FOR UPDATE`;
       const updated = await tx.replayRequest.updateMany({
         where: { requestId: request.requestId, status: 'PENDING' },
         data: {
           status: decision.approve ? 'APPROVED' : 'REJECTED',
           decidedAt: decision.now,
           decidedBy: decision.decidedBy,
+          decisionSource: 'TEACHER',
+          grantedPlays: decision.approve ? decision.extraPlays : null,
           grantedUntil: decision.approve ? decision.until : null,
         },
       });
       if (updated.count !== 1) return false;
-      if (decision.approve)
-        await tx.activityRecipient.update({
-          where: { recipientId: request.recipientId },
+      if (decision.approve && decision.until)
+        await tx.activityRecipient.updateMany({
+          where: {
+            recipientId: request.recipientId,
+            OR: [{ extendedUntil: null }, { extendedUntil: { lt: decision.until } }],
+          },
           data: { extendedUntil: decision.until },
         });
       return true;

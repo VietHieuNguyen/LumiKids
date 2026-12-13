@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import {
   ageGroupAccepts,
   ageInMonths,
@@ -94,12 +94,9 @@ export class AdaptiveAssignmentsService {
       input.activityIds,
       opensAt,
     );
-    if (input.expectedRows) {
-      const fingerprint = (rows: typeof input.expectedRows) => rows.map((row) =>
-        [row.childId, row.activityId, row.versionId, row.targetDifficulty].join(':')).sort().join(',');
-      if (fingerprint(allocation.rows) !== fingerprint(input.expectedRows)) throw new ApiProblem('ASSIGNMENT_REVIEW_CHANGED');
-    }
+    if (input.expectedRows) this.verifyPreview(allocation, input.expectedRows);
     const assignmentId = await this.assignments.createAdaptive({
+      maxPlays:input.maxPlays,
       ...request, lesson: input.lesson,
       groupId: input.target.type === 'GROUP' ? input.target.groupId : undefined,
       source: 'TEACHER',
@@ -137,6 +134,8 @@ export class AdaptiveAssignmentsService {
     input: CreateAdaptiveFamilyActivityData,
   ): Promise<FamilyActivity> {
     await this.requireGuardianOf(guardian, childId);
+    const { previous, ...request } = await this.assignments.familyRequest(guardian, childId, input);
+    if (previous) return this.assignments.familyPick(childId, previous);
     const now = this.now();
     const allocation = await this.allocate(
       { kind: 'guardian', userId: guardian.userId },
@@ -144,7 +143,9 @@ export class AdaptiveAssignmentsService {
       input.activityIds,
       now,
     );
+    this.verifyPreview(allocation, input.expectedRows);
     const assignmentId = await this.assignments.createAdaptive({
+      ...request,
       source: 'GUARDIAN',
       classId: null,
       createdBy: guardian.userId,
@@ -158,11 +159,7 @@ export class AdaptiveAssignmentsService {
       activityIds: input.activityIds,
       allocations: this.withOverrides(allocation, input.overrides),
     });
-    const created = (await this.assignments.familyPicks(childId)).find(
-      (item) => item.assignmentId === assignmentId,
-    );
-    if (!created) throw new NotFoundException('Không tìm thấy lượt chơi.');
-    return created;
+    return this.assignments.familyPick(childId, assignmentId);
   }
 
   private async requireGuardianOf(guardian: Principal, childId: string) {
@@ -174,6 +171,12 @@ export class AdaptiveAssignmentsService {
   }
 
   // ---------- Allocation ----------
+
+  private verifyPreview(allocation: Allocation, expected: CreateAdaptiveFamilyActivityData['expectedRows']) {
+    const fingerprint = (rows: typeof expected) => rows.map(row =>
+      [row.childId, row.activityId, row.versionId, row.targetDifficulty].join(':')).sort().join(',');
+    if (fingerprint(allocation.rows) !== fingerprint(expected)) throw new ApiProblem('ASSIGNMENT_REVIEW_CHANGED');
+  }
 
   private present(allocation: Allocation): AllocationPreview {
     return { rows: allocation.rows, choices: allocation.choices };

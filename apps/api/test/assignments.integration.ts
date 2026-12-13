@@ -1,3 +1,4 @@
+import { GameLibraryRepository } from '../src/modules/learning-content/game-library.repository.js';
 import { catalogActivity } from '@lumikids/shared';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -141,8 +142,8 @@ describe.skipIf(!testUrl)(
       await prisma?.onModuleDestroy();
     });
 
-    const create = (dueAt: Date | null, childIds = ids.childIds) =>
-      assignments.create({
+    const create = (dueAt: Date | null, childIds = ids.childIds,maxPlays?:number) =>
+      assignments.create({maxPlays,
         classId: ids.classId,
         title: 'Bài',
         note: '',
@@ -154,6 +155,95 @@ describe.skipIf(!testUrl)(
         versionIds: [ids.versionId],
         childIds,
       });
+
+    it('serializes concurrent starts and spends only completed plays for the given assignment',async()=>{
+      const assignmentId=await create(null,ids.childIds,1);
+      const childId=ids.childIds[0];
+      const versionId=ids.versionId;
+      const games=new PrismaPlaySessionRepository(prisma,{} as never);
+      const start=()=>games.start({assignmentId,childId,versionId,startRequestId:randomUUID(),context:'SCHOOL',ageGroup:'5-6',difficulty:'EASY',hintLimitPerTask:1});
+      await Promise.all([start(),start()]);
+      expect(await prisma.playSession.count({where:{childId,status:'IN_PROGRESS'}})).toBe(1);
+      const recipient=await assignments.findRecipient(childId,assignmentId);
+      await expect(assignments.requestReplay(recipient!.recipientId,versionId)).rejects.toMatchObject({publicCode:'REPLAY_NOT_NEEDED'});
+      await prisma.playSession.updateMany({where:{childId,status:'IN_PROGRESS'},data:{status:'COMPLETED',endedAt:new Date()}});
+      await expect(start()).rejects.toMatchObject({publicCode:'PLAY_LIMIT_REACHED'});
+      const request=await assignments.requestReplay(recipient!.recipientId,versionId);
+      const approval={approve:true,extraPlays:1,until:null,decidedBy:ids.userId,now:new Date()};
+      expect(await assignments.decide(request,approval)).toBe(true);
+      expect(await assignments.decide(request,approval)).toBe(false);
+      await start();
+      const service=new AssignmentsService(assignments,{currentClassId:async()=>ids.classId} as unknown as ClassroomsService);
+      service.now=()=>new Date('2026-12-13');
+      expect(await service.forChild({childId} as never)).toMatchObject([{games:[{completedPlays:1,remainingPlays:1}]}]);
+      await expect(new GameLibraryRepository(prisma).setAgeGroup(versionId,'AGE_4_5')).rejects.toMatchObject({publicCode:'GAME_VERSION_IN_USE'});
+    });
+
+    it('requires time and plays together when both have expired',async()=>{
+      const assignmentId=await create(new Date('2026-11-20'),ids.childIds,1);
+      const childId=ids.childIds[0];
+      const {classId,versionId,userId}=ids;
+      const service=new AssignmentsService(assignments,{
+        currentClassId:async()=>classId,requireTeacherOf:async()=>{},requireTeacherOfActive:async()=>{},
+        currentChildren:()=>classrooms.currentChildren(classId),childNames:async()=>new Map([[childId,'An']]),
+      } as unknown as ClassroomsService);
+      service.now=()=>new Date('2026-11-21');
+      await prisma.playSession.create({data:{childId,assignmentId,versionId,startRequestId:randomUUID(),startedAt:new Date('2026-11-15'),endedAt:new Date('2026-11-16'),status:'COMPLETED'}});
+      await service.requestReplay({childId} as never,assignmentId,versionId);
+      const teacher={userId} as Principal;
+      const detail=await service.detail(teacher,classId,assignmentId);
+      const pending=detail.recipients.find(r=>r.childId===childId)!.pendingReplay!;
+      expect(pending).toMatchObject({versionId,completedPlays:1});
+      const approve=(until?:string)=>service.decideReplay(teacher,classId,assignmentId,pending.requestId,{approve:true,extraPlays:2,until});
+      await expect(approve()).rejects.toMatchObject({publicCode:'ASSIGNMENT_PERIOD_INVALID'});
+      expect((await approve('2026-11-24T00:00:00.000Z')).pendingReplayCount).toBe(0);
+      expect(await service.forChild({childId} as never)).toMatchObject([{state:'OPEN',games:[{remainingPlays:2}]}]);
+    });
+
+    it('settles pending time requests when extending the recipient deadline',async()=>{
+      const assignmentId=await create(new Date('2026-11-20'));
+      const recipient=await assignments.findRecipient(ids.childIds[0],assignmentId);
+      const request=await assignments.requestReplay(recipient!.recipientId,undefined,new Date('2026-11-21'));
+      await assignments.extend(assignmentId,ids.childIds,new Date('2026-12-31'),ids.userId);
+      expect(await prisma.replayRequest.findUnique({where:{requestId:request.requestId}})).toMatchObject({status:'APPROVED',decisionSource:'EXTENSION',decidedBy:ids.userId});
+    });
+
+    it('stores skipped children separately and preserves the longest extension', async () => {
+      const assignmentId = await assignments.create({
+        source: 'TEACHER', classId: ids.classId, title: 'Theo năng lực', note: '', createdBy: ids.userId,
+        opensAt: new Date('2026-01-01'), dueAt: new Date('2026-01-05'), targetType: 'CLASS', targetLabel: 'Lớp',
+        versionIds: [ids.versionId], childIds: ids.childIds,
+        adaptive: { activityIds: [ids.activityId], allocations: ids.childIds.map((childId, i) => ({
+          childId, activityId: ids.activityId, versionId: i ? null : ids.versionId,
+          targetDifficulty: i ? 'HARD' : 'EASY', chosenBy: 'SYSTEM', reason: '',
+        })) },
+      });
+      await Promise.all(['2026-01-25','2026-01-20'].map(day => assignments.extend(assignmentId, ids.childIds, new Date(day))));
+      const detail = await assignments.find(ids.classId, assignmentId, 'admin');
+      expect(detail?.recipients).toMatchObject([{ childId: ids.childIds[0], extendedUntil: new Date('2026-01-25') }]);
+      expect(detail?.skippedAllocations).toEqual([{ childId: ids.childIds[1], reason: 'NO_MATCHING_VERSION' }]);
+      expect(await prisma.notificationOutbox.count({ where: { eventId: 'assignment:' + assignmentId } })).toBe(1);
+    });
+
+    it('pages assignments with equal opening times and deduplicates family requests', async () => {
+      const first = await create(null);
+      const second = await create(null);
+      const page = await assignments.listForClass(ids.classId, 'teacher', { limit: 1 });
+      const rest = await assignments.listForClass(ids.classId, 'teacher', { limit: 1, after: page[0].assignmentId });
+      expect([...page,...rest].map(r => r.assignmentId).sort()).toEqual([first, second].sort());
+      const input = {
+        source: 'GUARDIAN' as const, classId: null, title: 'Nhà', note: '', createdBy: ids.userId,
+        opensAt: new Date(), dueAt: null, targetType: 'CHILDREN' as const, targetLabel: 'Nhà',
+        versionIds: [ids.versionId], childIds: [ids.childIds[0]], requestKey: randomUUID(), requestHash: 'a'.repeat(64),
+      };
+      const [a,b] = await Promise.all([assignments.create(input), assignments.create(input)]);
+      expect(a).toEqual(b);
+      expect(await assignments.listFamilyPicks(ids.childIds[0], a)).toHaveLength(1);
+      const open = await assignments.listFamilyPicks(ids.childIds[0], undefined, { limit: 50, state: 'OPEN' });
+      expect(open.map(r => r.assignmentId)).toContain(a);
+      expect(await prisma.notificationOutbox.count({ where: { eventId: 'assignment:' + a } })).toBe(0);
+      await expect(assignments.create({...input, requestHash: 'b'.repeat(64)})).rejects.toMatchObject({ publicCode: 'ASSIGNMENT_REVIEW_CHANGED' });
+    });
 
     it('serializes retries, checks the reviewed roster and keeps a stable lesson revision', async () => {
       const plan = await prisma.lessonPlan.create({ data: {
