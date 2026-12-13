@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Principal } from '../../common/security/principal.js';
 import type { AuditService } from '../audit/audit.service.js';
-import type { SupportAccessRepository } from './support-access.repository.js';
+import { SupportAccessRepository } from './support-access.repository.js';
 import { SupportAccessService } from './support-access.service.js';
 
 const now = new Date('2026-11-29T02:00:00.000Z');
@@ -46,7 +46,7 @@ describe('SupportAccessService (privacy)', () => {
     const granted = await service.grant(guardian, childId, { hours: 24 }, now);
     expect(granted.expiresAt).toBe(new Date(now.getTime() + 24 * 3600_000).toISOString());
     expect(granted.active).toBe(true);
-    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'SUPPORT_GRANT_CREATED', actorUserId: guardian.userId }));
+    expect(audit.record).not.toHaveBeenCalled();
   });
 
   it('refuses a guardian who is not linked to the child', async () => {
@@ -77,7 +77,7 @@ describe('SupportAccessService (privacy)', () => {
     const { service, audit, repository, childId, grantId } = setup({ grant: { expiresAt: new Date(now.getTime() + 3600_000), revokedAt: now } });
     const revoked = await service.revoke(guardian, childId, grantId, now);
     expect(repository.revokeGrant).toHaveBeenCalled();
-    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'SUPPORT_GRANT_REVOKED' }));
+    expect(audit.record).not.toHaveBeenCalled();
     expect(revoked.active).toBe(false);
   });
 
@@ -98,4 +98,13 @@ describe('SupportAccessService (privacy)', () => {
     expect(view.child.fullName).toBe('Bé An');
     expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'SUPPORT_DATA_VIEWED', detail: { grantId: null, devMode: true } }));
   });
+});
+
+it('fails both support mutations if the audit insert fails inside their transaction',async()=>{
+  const grantId=randomUUID(),childId=randomUUID();
+  const tx={supportGrant:{create:vi.fn(async()=>({grantId})),updateMany:vi.fn(async()=>({count:1}))},auditLog:{create:vi.fn().mockRejectedValue(new Error('audit unavailable'))}};
+  const repo=new SupportAccessRepository({$transaction:(fn:(t:typeof tx)=>unknown)=>fn(tx)} as never);
+  await expect(repo.createGrant(childId,guardian.userId,now,1)).rejects.toThrow('audit unavailable');
+  await expect(repo.revokeGrant(grantId,guardian.userId,childId,now)).rejects.toThrow('audit unavailable');
+  expect(tx.auditLog.create.mock.calls.map(([row])=>row.data.action)).toEqual(['SUPPORT_GRANT_CREATED','SUPPORT_GRANT_REVOKED']);
 });

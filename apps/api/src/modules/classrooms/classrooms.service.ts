@@ -1,8 +1,6 @@
-import { Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import appConfig from '../../common/config/app.config.js';
-import { AuditService } from '../audit/audit.service.js';
-import { NotificationsService } from '../notifications/notifications.service.js';
 import { criterionScore } from '../gameplay/domain/criterion-evaluation.js';
 import { ADMIN_CHILD_ID_LIMIT, sessionPerformanceSchema, versionLabel } from '@lumikids/shared';
 import type { CriterionEvaluationView } from '@lumikids/shared';
@@ -154,9 +152,7 @@ export class ClassroomsService {
   constructor(
     private readonly repository: ClassroomsRepository,
     private readonly childAuth: ChildAuthService,
-    private readonly audit: AuditService,
     @Inject(appConfig.KEY) private readonly config: ConfigType<typeof appConfig>,
-    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   // ---------- Admin: catalogues ----------
@@ -378,8 +374,7 @@ export class ClassroomsService {
     const child = await this.repository.findChild(childId);
     if (!child) throw new NotFoundException(CHILD_NOT_FOUND);
     if (child.status !== 'ACTIVE') throw new ApiProblem('CHILD_DISABLED');
-    const { code, issuedAt } = await this.childAuth.issueLoginCode(childId);
-    await this.audit.record({ actorUserId: admin.userId, action: 'CHILD_LOGIN_CODE_ISSUED', targetType: 'Child', targetId: childId, detail: { channel: 'ADMIN' } });
+    const { code, issuedAt } = await this.childAuth.issueLoginCode(childId, { actorUserId: admin.userId, detail: { channel: 'ADMIN' } });
     return { childId, code, issuedAt: issuedAt.toISOString() };
   }
 
@@ -449,7 +444,7 @@ export class ClassroomsService {
     await this.requireActiveClassroom(classId);
     const result: ClassroomBatchResult = { completedIds: [], skipped: [] };
     const now = new Date();
-    for (const id of childIds) {
+    for (const id of new Set(childIds)) {
       try {
         const current = await this.repository.findCurrentEnrollment(id);
         if (!current) {
@@ -460,23 +455,26 @@ export class ClassroomsService {
           result.skipped.push({ id, reason: 'SAME_CLASS' });
         } else if (await this.repository.transfer(current, id, classId, now)) {
           result.completedIds.push(id);
-          await this.notifyTransferred(current, id, classId);
         } else {
           result.skipped.push({ id, reason: 'NOT_ELIGIBLE' });
         }
       } catch (error) {
-        result.skipped.push({ id, reason: error instanceof ApiProblem && error.publicCode === 'TRANSFER_CONSENT_REQUIRED' ? 'CONSENT_REQUIRED' : isUniqueViolation(error) ? 'HAS_CLASS' : 'FAILED' });
+        const reason = error instanceof ApiProblem && error.publicCode === 'TRANSFER_CONSENT_REQUIRED'
+          ? 'CONSENT_REQUIRED'
+          : error instanceof ApiProblem && ['CLASSROOM_ARCHIVED', 'CHILD_DISABLED'].includes(error.publicCode)
+            ? 'NOT_ELIGIBLE'
+            : isUniqueViolation(error) ? 'HAS_CLASS' : 'FAILED';
+        result.skipped.push({ id, reason });
       }
     }
     return result;
   }
-  /** Locks or unlocks child profiles; a locked child is refused on the next request (checked per request). */
+  /** Disabling a profile revokes its sessions, independently of the login lock. */
   async setChildrenStatus(childIds: readonly string[], status: 'ACTIVE' | 'DISABLED', actorUserId: string, reason: string): Promise<ClassroomBatchResult> {
     const result: ClassroomBatchResult = { completedIds: [], skipped: [] };
-    for (const id of childIds) {
+    for (const id of new Set(childIds)) {
       try {
-        if (await this.repository.setChildStatus(id, status)) {
-          await this.audit.record({ actorUserId, action: 'CHILD_STATUS_CHANGED', targetType: 'Child', targetId: id, detail: { status, reason } });
+        if (await this.repository.setChildStatus(id, status, actorUserId, reason)) {
           result.completedIds.push(id);
         }
         else if (await this.repository.findChild(id)) result.skipped.push({ id, reason: 'UNCHANGED' });
@@ -505,7 +503,9 @@ export class ClassroomsService {
       if (await this.repository.countGuardians(childId))
         throw new ApiProblem('CHILD_FAMILY_MANAGED');
       try {
-        await this.repository.enroll(childId, classId, new Date());
+        const placed = await this.repository.placeSchoolChild(childId, classId, new Date());
+        if (placed === 'FAMILY_PROFILE') throw new ApiProblem('CHILD_FAMILY_MANAGED');
+        if (placed !== 'COMPLETED') throw new ApiProblem('ENROLLMENT_CHANGED');
       } catch (error) {
         if (isUniqueViolation(error))
           throw new ApiProblem('ENROLLMENT_CHANGED');
@@ -528,22 +528,8 @@ export class ClassroomsService {
       throw error;
     }
     if (!moved) throw new ApiProblem('ENROLLMENT_CHANGED');
-    await this.notifyTransferred(current, childId, classId);
     return this.classroom(classId);
   }
-  private async notifyTransferred(
-    from: { enrollmentId: string; classId: string },
-    childId: string,
-    toClassId: string,
-  ): Promise<void> {
-    await this.notifications?.notifyClassTransferred({
-      childId,
-      fromEnrollmentId: from.enrollmentId,
-      fromClassId: from.classId,
-      toClassId,
-    });
-  }
-
   // ---------- Teacher ----------
 
   /** A teacher sees only classes they belong to; anything else is reported as missing. */
@@ -812,6 +798,7 @@ export class ClassroomsService {
             row.dataCompleteness === null ? null : Math.round(row.activeMs / 1000),
           dataCompleteness: row.dataCompleteness,
           context: row.context,
+          assessmentExclusion: !row.context ? 'UNKNOWN_CONTEXT' : !row.difficulty ? 'UNKNOWN_DIFFICULTY' : undefined,
           difficulty: row.difficulty ?? row.version.difficulty ?? null,
           evaluation: rowScope === 'FAMILY' ? null : evaluationView(row),
           scope: rowScope,
@@ -835,12 +822,11 @@ export class ClassroomsService {
   async issueInitialCodes(teacher: Principal, classId: string, childIds: readonly string[]): Promise<InitialCodesResult> {
     await this.requireTeacherOfActive(teacher, classId);
     const result: InitialCodesResult = { issued: [], skipped: [] };
-    for (const id of childIds) {
+    for (const id of new Set(childIds)) {
       try {
         const issued = await this.childAuth.issueFirstCodeInClass(id, classId, teacher.userId);
         if (issued) {
           result.issued.push({ childId: id, code: issued.code, issuedAt: issued.issuedAt.toISOString() });
-          await this.audit.record({ actorUserId: teacher.userId, action: 'CHILD_LOGIN_CODE_ISSUED', targetType: 'Child', targetId: id, detail: { channel: 'CLASS_INITIAL', classId } });
         }
         else result.skipped.push({ id, reason: 'NOT_ELIGIBLE' });
       } catch {
@@ -867,8 +853,7 @@ export class ClassroomsService {
     const classroom = await this.repository.findClassroom(classId);
     if (classroom?.status !== 'ACTIVE')
       throw new ApiProblem('CLASSROOM_ARCHIVED');
-    const { code, issuedAt } = await this.childAuth.issueLoginCode(childId);
-    await this.audit.record({ actorUserId: teacher.userId, action: 'CHILD_LOGIN_CODE_ISSUED', targetType: 'Child', targetId: childId, detail: { channel: 'CLASS', classId } });
+    const { code, issuedAt } = await this.childAuth.issueLoginCode(childId, { actorUserId: teacher.userId, detail: { channel: 'CLASS', classId } });
     return { childId, code, issuedAt: issuedAt.toISOString() };
   }
 

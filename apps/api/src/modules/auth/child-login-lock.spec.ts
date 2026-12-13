@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import type { AuditService } from '../audit/audit.service.js';
 import { ChildAuthService } from './child-auth.service.js';
 import { generateLoginCode } from './child-login-code.js';
 import type { ChildAuthRepository } from './child-auth.repository.js';
@@ -17,23 +16,20 @@ function setup(options: { enrolled?: boolean; locked?: boolean; unlockCount?: nu
     findByCodeDigest: vi.fn(() => Promise.resolve({ childId, status: 'ACTIVE' })),
     hasCurrentClass: vi.fn(() => Promise.resolve(true)),
   };
-  const audit = { record: vi.fn(() => Promise.resolve()) };
   const service = new ChildAuthService(
     repository as unknown as ChildAuthRepository,
     {} as never,
     { codeSecret: 'x'.repeat(32) } as never,
     { codeSecret: 'x'.repeat(32) } as never,
-    audit as unknown as AuditService,
   );
-  return { service, repository, audit };
+  return { service, repository };
 }
 
 describe('child sign-in lock (FR-1.5)', () => {
   it('locks a child who is in a class, records the reason and audits it', async () => {
-    const { service, repository, audit } = setup({});
+    const { service, repository } = setup({});
     await service.lockLogin(adminId, childId, 'Quên mã, cần kiểm tra', now);
     expect(repository.createLoginLock).toHaveBeenCalledWith(childId, 'Quên mã, cần kiểm tra', adminId, now, false);
-    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'CHILD_LOGIN_LOCKED', actorUserId: adminId }));
   });
 
   it('locks a home profile and optionally invalidates its code', async () => {
@@ -56,7 +52,6 @@ describe('child sign-in lock (FR-1.5)', () => {
   it('unlocks a running lock, and reports when there is none', async () => {
     const ok = setup({ unlockCount: 1 });
     await ok.service.unlockLogin(adminId, childId, 'Đã xác minh', now);
-    expect(ok.audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'CHILD_LOGIN_UNLOCKED' }));
     const none = setup({ unlockCount: 0 });
     await expect(none.service.unlockLogin(adminId, childId, 'Đã xác minh')).rejects.toMatchObject({ publicCode: 'CHILD_LOGIN_NOT_LOCKED' });
   });

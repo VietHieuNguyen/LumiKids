@@ -13,10 +13,22 @@ export class SupportAccessRepository {
     });
   }
 
-  createGrant(childId: string, guardianId: string, expiresAt: Date) {
-    return this.prisma.supportGrant.create({
-      data: { childId, guardianId, expiresAt },
-      select: grantSelect,
+  createGrant(childId: string, guardianId: string, expiresAt: Date, hours: number) {
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.supportGrant.create({
+        data: { childId, guardianId, expiresAt },
+        select: grantSelect,
+      });
+      await tx.auditLog.create({
+        data: {
+          actorUserId: guardianId,
+          action: 'SUPPORT_GRANT_CREATED',
+          targetType: 'Child',
+          targetId: childId,
+          detail: { grantId: row.grantId, hours },
+        },
+      });
+      return row;
     });
   }
 
@@ -24,18 +36,30 @@ export class SupportAccessRepository {
     return this.prisma.supportGrant.findMany({
       where: { guardianId, childId },
       orderBy: { grantedAt: 'desc' },
-      take: 20,
+
       select: grantSelect,
     });
   }
 
   /** Revokes only a grant that is still running; a finished grant is left as it is. */
   async revokeGrant(grantId: string, guardianId: string, childId: string, now: Date) {
-    const result = await this.prisma.supportGrant.updateMany({
-      where: { grantId, guardianId, childId, revokedAt: null, expiresAt: { gt: now } },
-      data: { revokedAt: now },
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.supportGrant.updateMany({
+        where: { grantId, guardianId, childId, revokedAt: null, expiresAt: { gt: now } },
+        data: { revokedAt: now },
+      });
+      if (result.count)
+        await tx.auditLog.create({
+          data: {
+            actorUserId: guardianId,
+            action: 'SUPPORT_GRANT_REVOKED',
+            targetType: 'Child',
+            targetId: childId,
+            detail: { grantId },
+          },
+        });
+      return result.count === 1;
     });
-    return result.count === 1;
   }
 
   findGrant(grantId: string, guardianId: string, childId: string) {

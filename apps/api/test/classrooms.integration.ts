@@ -5,6 +5,7 @@ import { PrismaService } from '../src/prisma/prisma.service.js';
 import { ClassroomsRepository } from '../src/modules/classrooms/classrooms.repository.js';
 import { FamilyRepository } from '../src/modules/family/family.repository.js';
 import { NotificationsRepository } from '../src/modules/notifications/notifications.repository.js';
+import { NotificationOutbox } from '../src/modules/notifications/notification-outbox.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import { ChildAuthRepository } from '../src/modules/auth/child-auth.repository.js';
 import { newRefreshToken } from '../src/modules/auth/refresh-token.js';
@@ -96,6 +97,28 @@ describe.skipIf(!testUrl)(
       gender: 'FEMALE' as const,
     };
 
+    it('rolls back the child status when its mandatory audit cannot be written', async () => {
+      const { childId } = await classrooms.createChild(profile, classA, new Date());
+      await expect(classrooms.setChildStatus(childId, 'DISABLED', 'invalid-uuid', 'rollback')).rejects.toThrow();
+      expect(await classrooms.findChild(childId)).toMatchObject({ status: 'ACTIVE' });
+      expect(await prisma.auditLog.count({ where: { targetId: childId } })).toBe(0);
+    });
+
+    it('serializes an archive against a transfer and rejects disabled children', async () => {
+      const { childId } = await classrooms.createChild(profile, classA, new Date());
+      const current = (await classrooms.findCurrentEnrollment(childId))!;
+      const results = await Promise.allSettled([
+        classrooms.updateClassroom(classB, { status: 'ARCHIVED' }),
+        classrooms.transfer(current, childId, classB, new Date()),
+      ]);
+      expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+      const target = await classrooms.findClassroom(classB);
+      expect(await classrooms.countCurrentChildren(classB)).toBe(target?.status === 'ACTIVE' ? 1 : 0);
+      await classrooms.setChildStatus(childId, 'DISABLED', randomUUID(), 'test');
+      await expect(classrooms.placeSchoolChild(childId, classA, new Date())).rejects.toMatchObject({ publicCode: 'CHILD_DISABLED' });
+      expect(await prisma.auditLog.count({ where: { targetId: childId, action: 'CHILD_STATUS_CHANGED' } })).toBe(1);
+    });
+
     it('keeps one open enrollment per child and a closed history on transfer', async () => {
       const start = new Date();
       const { childId } = await classrooms.createChild(profile, classA, start);
@@ -165,7 +188,7 @@ describe.skipIf(!testUrl)(
         await prisma.child.delete({ where: { childId } });
         await prisma.user.delete({ where: { userId: guardianId } });
       });
-      return { childId, guardianId };
+      return { childId, guardianId, requestId };
     }
     async function moveToClassB(childId: string) {
       const current = await classrooms.findCurrentEnrollment(childId);
@@ -206,6 +229,23 @@ describe.skipIf(!testUrl)(
       expect(consents[0]).toMatchObject({ classId: classB, revokedAt: null });
     });
 
+    it('cannot approve a pending join while archiving the same class', async () => {
+      const { childId, guardianId, requestId } = await joinedThroughGuardian();
+      await prisma.sharingConsent.deleteMany({ where: { childId } });
+      await prisma.classroomEnrollment.deleteMany({ where: { childId } });
+      await prisma.classJoinRequest.update({ where: { requestId }, data: { status: 'PENDING', decidedBy: null, decidedAt: null } });
+      const family = new FamilyRepository(prisma);
+      const request = await family.findJoinRequest(classA, requestId);
+      const results = await Promise.allSettled([
+        family.approve(request!, guardianId, new Date()),
+        classrooms.updateClassroom(classA, { status: 'ARCHIVED' }),
+      ]);
+      expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+      const target = await classrooms.findClassroom(classA);
+      expect(await classrooms.countCurrentChildren(classA)).toBe(target?.status === 'ACTIVE' ? 1 : 0);
+      expect((await family.findJoinRequest(classA, requestId))?.status).toBe(target?.status === 'ACTIVE' ? 'APPROVED' : 'PENDING');
+    });
+
     it('lets the guardian leave the new class after a transfer', async () => {
       const { childId, guardianId } = await joinedThroughGuardian();
       await moveToClassB(childId);
@@ -223,7 +263,20 @@ describe.skipIf(!testUrl)(
       await moveToClassB(childId);
       const notifications = new NotificationsService(new NotificationsRepository(prisma));
       const transfer = { childId, fromEnrollmentId: from.enrollmentId, fromClassId: classA, toClassId: classB };
-      expect(await notifications.notifyClassTransferred(transfer)).toBe(1);
+      const eventId = 'transfer:' + from.enrollmentId;
+      const event = await prisma.notificationOutbox.findUniqueOrThrow({ where: { eventId } });
+      expect(event.payload).toEqual(transfer);
+      const outbox = new NotificationOutbox(prisma, notifications);
+      const deliver = vi.spyOn(notifications, 'notifyClassTransferred');
+      deliver.mockImplementationOnce(async () => { throw new Error('offline'); });
+      await prisma.notificationOutbox.update({ where: { eventId }, data: { availableAt: new Date(0) } });
+      await outbox.flush();
+      expect(await prisma.notificationOutbox.findUnique({ where: { eventId } })).toMatchObject({ attempts: 1, lastError: 'DELIVERY_FAILED' });
+      await prisma.notificationOutbox.update({ where: { eventId }, data: { availableAt: new Date(0) } });
+      await outbox.flush();
+      expect(await prisma.notificationOutbox.findUnique({ where: { eventId } })).toBeNull();
+      expect(await prisma.notificationDelivery.findUnique({where:{eventId}})).toMatchObject({attempts:2,latencyMs:expect.any(BigInt)});
+      await prisma.notificationDelivery.delete({where:{eventId}});
       expect(await notifications.notifyClassTransferred(transfer)).toBe(0);
       const rows = await prisma.notification.findMany({ where: { userId: guardianId } });
       expect(rows).toHaveLength(1);
@@ -317,10 +370,14 @@ describe.skipIf(!testUrl)(
         20,
         false,
       );
-      expect(page.total).toBe(3);
+      expect(page.total).toBe(1);
       expect(
         page.rows.map((row) => row.startedAt.toISOString().slice(0, 10)),
-      ).toEqual(['2026-10-15', '2026-10-10', '2026-09-10']);
+      ).toEqual(['2026-10-15']);
+      const all = await classrooms.listPlaySessions(childId, [
+        { startedAt: new Date('2026-09-01'), endedAt: new Date('2026-11-01') },
+      ], 1, 20, true);
+      expect(all.rows.filter(r => r.context === null)).toHaveLength(2);
     });
 
     it('places a child without a class and lists unassigned children', async () => {
@@ -331,12 +388,12 @@ describe.skipIf(!testUrl)(
       try {
         const before = await classrooms.listUnassignedChildren();
         expect(before.map((row) => row.childId)).toContain(childId);
-        await classrooms.enroll(childId, classA, new Date());
+        await classrooms.placeSchoolChild(childId, classA, new Date());
         const after = await classrooms.listUnassignedChildren();
         expect(after.map((row) => row.childId)).not.toContain(childId);
         await expect(
-          classrooms.enroll(childId, classB, new Date()),
-        ).rejects.toMatchObject({ code: 'P2002' });
+          classrooms.placeSchoolChild(childId, classB, new Date()),
+        ).resolves.toBe('HAS_CLASS');
       } finally {
         await prisma.classroomEnrollment.deleteMany({ where: { childId } });
         await prisma.child.delete({ where: { childId } });
@@ -408,14 +465,15 @@ describe.skipIf(!testUrl)(
         await prisma.user.delete({ where: { userId: admin.userId } });
       });
       const digest = 'b'.repeat(64);
-      await childAuth.replaceLoginCode(childId, digest, new Date());
+      await childAuth.replaceLoginCode(childId, digest, new Date(), { actorUserId: childId, detail: { channel: 'ADMIN' } });
       const session = await childAuth.createSession(childId, newRefreshToken(), new Date(Date.now() + 3600000));
       expect(await childAuth.isActiveSession(childId, session.sessionId)).toBe(true);
       await childAuth.createLoginLock(childId, 'Lộ mã', admin.userId, new Date(), true);
       expect(await childAuth.findByCodeDigest(digest)).toBeNull();
-      await classrooms.setChildStatus(childId, 'DISABLED');
-      await classrooms.setChildStatus(childId, 'ACTIVE');
+      await classrooms.setChildStatus(childId, 'DISABLED', admin.userId, 'test');
+      await classrooms.setChildStatus(childId, 'ACTIVE', admin.userId, 'test');
       expect(await childAuth.activeLoginLock(childId)).toBeTruthy();
+      expect(await prisma.auditLog.count({ where: { targetId: childId, action: 'CHILD_LOGIN_LOCKED' } })).toBe(1);
       await childAuth.unlockLoginLock(childId, admin.userId, new Date(), 'Đã xác minh');
       expect(await childAuth.isActiveSession(childId, session.sessionId)).toBe(false);
       expect(await childAuth.lockHistory(childId)).toMatchObject([{ unlockReason: 'Đã xác minh' }]);
@@ -435,7 +493,7 @@ describe.skipIf(!testUrl)(
       );
       const digest = 'a'.repeat(64);
       expect(
-        await childAuth.replaceLoginCode(childId, digest, new Date()),
+        await childAuth.replaceLoginCode(childId, digest, new Date(), { actorUserId: childId, detail: { channel: 'ADMIN' } }),
       ).toBe(true);
       expect(await childAuth.findByCodeDigest(digest)).toMatchObject({
         childId,
