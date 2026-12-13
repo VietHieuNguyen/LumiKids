@@ -234,6 +234,9 @@ const problems = {
     'Hạn phải sau ngày mở bài và sau thời điểm hiện tại.',
   ],
   ASSIGNMENT_CANCELLED: [409, 'Bài giao đã bị hủy.'],
+  PLAY_LIMIT_REACHED: [409, 'Con đã chơi hết lượt. Hãy xin cô thêm lượt nhé.'],
+  GAME_VERSION_IN_USE: [409, 'Trò đã được giao hoặc đã chơi. Hãy lưu phiên bản mới để đổi nhóm tuổi.'],
+  LESSON_GAMES_MISMATCH: [409, 'Trò đã chọn chưa khớp với giáo án. Hãy kiểm tra lại hoặc bỏ liên kết giáo án.'],
   REPLAY_NOT_NEEDED: [409, 'Bài vẫn đang mở, con vào chơi luôn nhé.'],
   REPLAY_ALREADY_DECIDED: [409, 'Yêu cầu chơi lại đã được xử lý.'],
   ACCOUNT_NOT_VERIFIED: [

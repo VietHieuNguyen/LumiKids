@@ -175,7 +175,7 @@ describe('Classrooms HTTP contract (offline; service mocked)', () => {
       .get(assigned)
       .auth(await token(), { type: 'bearer' })
       .expect(200);
-    expect(assignments.adminList).toHaveBeenCalledWith(classId);
+    expect(assignments.adminList).toHaveBeenCalledWith(classId, { limit: 50 });
     // Changing an assignment stays a teacher action.
     await request(app.getHttpServer())
       .patch(`${assigned}/${randomUUID()}`)
@@ -365,6 +365,11 @@ describe('Classrooms HTTP contract (offline; service mocked)', () => {
       .send({ criterionCode: '41', periodStart: '2026-11-01', periodEnd: '2026-11-30', content: 'x' })
       .expect(400);
     expect(assessments.create).not.toHaveBeenCalled();
+    const note = base + '/' + randomUUID();
+    await request(app.getHttpServer()).patch(note).auth(await token(), { type: 'bearer' }).send({ content: 'Cũ' }).expect(400);
+    await request(app.getHttpServer()).post(note + '/publish').auth(await token(), { type: 'bearer' }).send({}).expect(400);
+    await request(app.getHttpServer()).post(note + '/publish').auth(await token(), { type: 'bearer' })
+      .send({ expectedUpdatedAt: new Date().toISOString() }).expect(200);
     await request(app.getHttpServer())
       .post(base)
       .auth(await token(), { type: 'bearer' })

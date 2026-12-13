@@ -45,14 +45,14 @@ function GuardianNoteCard({
           <span aria-hidden="true" className="grid h-5 w-5 place-items-center rounded-full bg-leaf-soft text-[10px] font-bold text-leaf">
             {note.authorName.trim().split(/\s+/).pop()?.charAt(0).toUpperCase() || "G"}
           </span>
-          {note.authorName}
+          {note.authorName}{note.editedAt && <span className="block text-xs">Cập nhật gần nhất bởi {note.lastEditorName??"giáo viên"} · {new Date(note.editedAt).toLocaleString("vi-VN")}</span>}
         </span>
         <span aria-hidden="true" className="text-line">·</span>
         <span>Kỳ {formatDateOnly(note.periodStart)} – {formatDateOnly(note.periodEnd)}</span>
         {note.publishedAt && (
           <>
             <span aria-hidden="true" className="text-line">·</span>
-            <span>Phát hành {formatDate(note.publishedAt)}</span>
+            <span>{note.publisherName && `${note.publisherName} · `}Phát hành {formatDate(note.publishedAt)}</span>
           </>
         )}
       </div>

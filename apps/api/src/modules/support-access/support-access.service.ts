@@ -42,14 +42,7 @@ export class SupportAccessService {
   async grant(guardian: Principal, childId: string, input: CreateSupportGrantInput, now = new Date()) {
     await this.requireGuardianChild(guardian, childId);
     const expiresAt = new Date(now.getTime() + input.hours * HOUR_MS);
-    const row = await this.repository.createGrant(childId, guardian.userId, expiresAt);
-    await this.audit.record({
-      actorUserId: guardian.userId,
-      action: 'SUPPORT_GRANT_CREATED',
-      targetType: 'Child',
-      targetId: childId,
-      detail: { grantId: row.grantId, hours: input.hours },
-    });
+    const row = await this.repository.createGrant(childId, guardian.userId, expiresAt,input.hours);
     return view(row, now);
   }
 
@@ -62,15 +55,7 @@ export class SupportAccessService {
     await this.requireGuardianChild(guardian, childId);
     const existing = await this.repository.findGrant(grantId, guardian.userId, childId);
     if (!existing) throw new ApiProblem('SUPPORT_GRANT_NOT_FOUND');
-    if (await this.repository.revokeGrant(grantId, guardian.userId, childId, now)) {
-      await this.audit.record({
-        actorUserId: guardian.userId,
-        action: 'SUPPORT_GRANT_REVOKED',
-        targetType: 'Child',
-        targetId: childId,
-        detail: { grantId },
-      });
-    }
+    await this.repository.revokeGrant(grantId,guardian.userId,childId,now);
     const row = await this.repository.findGrant(grantId, guardian.userId, childId);
     if (!row) throw new NotFoundException();
     return view(row, now);

@@ -85,6 +85,7 @@ export const familyChildListSchema = z.array(familyChildSchema);
 
 export const createFamilyActivitySchema = z
   .object({
+    requestKey: z.uuid(),
     title: z.string().trim().min(1).max(200),
     versionIds: z
       .array(z.uuid())
@@ -103,9 +104,9 @@ export const familyActivitySchema = z.object({
   teacherName: z.string().nullable().default(null),
   opensAt: z.iso.datetime(),
   dueAt: z.iso.datetime().nullable(),
-  state: z.enum(["OPEN", "CLOSED", "CANCELLED"]),
+  state: z.enum(["UPCOMING", "OPEN", "CLOSED", "CANCELLED"]),
   games: z.array(
-    z.object({ versionId: z.uuid(), name: z.string(), completed: z.boolean(), available: z.boolean() }),
+    z.object({ versionId: z.uuid(), name: z.string(),completedPlays:z.number().optional(),remainingPlays:z.number().nullable().optional(), completed: z.boolean(), available: z.boolean() }),
   ),
 });
 export const familyActivityListSchema = z.array(familyActivitySchema);

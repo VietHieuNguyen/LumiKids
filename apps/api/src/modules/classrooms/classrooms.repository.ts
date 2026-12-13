@@ -1,3 +1,4 @@
+import { lockClass, lockForEnrollment } from './enrollment-lock.js';
 import { SHARING_CONSENT_VERSION } from '@lumikids/shared';
 import { ApiProblem } from '../../common/http/api-problem.js';
 import { Injectable } from '@nestjs/common';
@@ -284,7 +285,12 @@ export class ClassroomsRepository {
       status?: 'ACTIVE' | 'ARCHIVED';
     },
   ) {
-    return this.prisma.classroom.update({ where: { classId }, data });
+    return this.prisma.$transaction(async tx => {
+      await lockClass(tx, classId);
+      if (data.status === 'ARCHIVED' && await tx.classroomEnrollment.count({ where: { classId, endedAt: null } }))
+        throw new ApiProblem('CLASSROOM_NOT_EMPTY');
+      return tx.classroom.update({ where: { classId }, data });
+    });
   }
   countCurrentChildren(classId: string) {
     return this.prisma.classroomEnrollment.count({
@@ -353,12 +359,15 @@ export class ClassroomsRepository {
   }
   /** The child and the first enrollment, with one clock (the API's) for every period boundary. */
   createChild(profile: ChildProfileData, classId: string | null, now: Date) {
-    return this.prisma.child.create({
-      data: {
-        ...profile,
-        ...(classId ? { enrollments: { create: { classId, startedAt: now } } } : {}),
-      },
-      select: { childId: true },
+    return this.prisma.$transaction(async tx => {
+      if (classId) await lockForEnrollment(tx, classId);
+      return tx.child.create({
+        data: {
+          ...profile,
+          ...(classId ? { enrollments: { create: { classId, startedAt: now } } } : {}),
+        },
+        select: { childId: true },
+      });
     });
   }
   updateChild(
@@ -445,9 +454,12 @@ export class ClassroomsRepository {
     return this.prisma.guardianChild.count({ where: { childId } });
   }
   /** True when the status changed; a child already in that status is left alone. */
-  async setChildStatus(childId: string, status: 'ACTIVE' | 'DISABLED') {
+  async setChildStatus(childId: string, status: 'ACTIVE' | 'DISABLED', actorUserId: string, reason: string) {
     return this.prisma.$transaction(async (tx) => {
       const result = await tx.child.updateMany({ where: { childId, status: { not: status } }, data: { status } });
+      if (result.count) await tx.auditLog.create({ data: {
+        actorUserId, action: 'CHILD_STATUS_CHANGED', targetType: 'Child', targetId: childId, detail: { status, reason },
+      } });
       if (result.count && status === 'DISABLED') {
         await tx.childAuthSession.updateMany({ where: { childId, revokedAt: null }, data: { revokedAt: new Date() } });
       }
@@ -462,14 +474,9 @@ export class ClassroomsRepository {
       select: { ...childSelect, _count: { select: { guardians: true } } },
     });
   }
-  /** Opens the first enrollment of a child without a class; the partial unique index refuses a second one. */
-  async enroll(childId: string, classId: string, now: Date): Promise<void> {
-    await this.prisma.classroomEnrollment.create({
-      data: { classId, childId, startedAt: now },
-    });
-  }
   async placeSchoolChild(childId: string, classId: string, now: Date) {
     return this.prisma.$transaction(async (tx) => {
+      await lockForEnrollment(tx, classId, childId);
       const child = await tx.child.findUnique({
         where: { childId },
         select: {
@@ -484,7 +491,7 @@ export class ClassroomsRepository {
       if (!target) return 'NOT_ELIGIBLE' as const;
       await tx.classroomEnrollment.create({ data: { classId, childId, startedAt: now } });
       return 'COMPLETED' as const;
-    }, { isolationLevel: 'Serializable' });
+    });
   }
   findCurrentEnrollment(childId: string) {
     return this.prisma.classroomEnrollment.findFirst({
@@ -507,6 +514,8 @@ export class ClassroomsRepository {
       Math.max(now.getTime(), current.startedAt.getTime() + 1),
     );
     return this.prisma.$transaction(async (tx) => {
+      await lockForEnrollment(tx, classId, childId);
+      const from = await tx.classroomEnrollment.findUniqueOrThrow({ where: { enrollmentId: current.enrollmentId }, select: { classId: true } });
       const closed = await tx.classroomEnrollment.updateMany({
         where: { enrollmentId: current.enrollmentId, endedAt: null },
         data: { endedAt },
@@ -528,6 +537,10 @@ export class ClassroomsRepository {
         where: { enrollmentId: current.enrollmentId, revokedAt: null },
         data: { enrollmentId: opened.enrollmentId, classId },
       });
+      await tx.notificationOutbox.create({ data: {
+        eventId: 'transfer:' + current.enrollmentId, kind: 'transfer',
+        payload: { childId, fromEnrollmentId: current.enrollmentId, fromClassId: from.classId, toClassId: classId },
+      } });
       return true;
     });
   }
@@ -732,8 +745,8 @@ export class ClassroomsRepository {
     const andClauses: Prisma.PlaySessionWhereInput[] = [];
     if (filters.context === 'HOME') {
       andClauses.push({ context: 'HOME' });
-    } else if (!includeHome || filters.context === 'SCHOOL') {
-      andClauses.push({ OR: [{ context: null }, { context: 'SCHOOL' }] });
+    } else if (filters.context === 'SCHOOL' || !includeHome) {
+      andClauses.push({ context: 'SCHOOL' });
     }
     if (filters.difficulty) {
       andClauses.push({

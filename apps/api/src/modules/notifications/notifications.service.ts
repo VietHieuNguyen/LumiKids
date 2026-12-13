@@ -14,6 +14,7 @@ import {
 
 export interface NotifyActivityAssignedInput {
   assignmentId: string;
+  opensAt?:Date;
   title: string;
   dueAt: Date | null;
   /** Number of playable game versions assigned per childId; children with 0 are skipped. */
@@ -21,6 +22,7 @@ export interface NotifyActivityAssignedInput {
 }
 
 export interface NotifyTeacherAssessmentPublishedInput {
+  changed?:boolean;
   assessmentId: string;
   childId: string;
   classId: string;
@@ -113,7 +115,7 @@ export class NotificationsService {
 
   constructor(private readonly repository: NotificationsRepository) {}
 
-  async notifyActivityAssigned(input: NotifyActivityAssignedInput): Promise<number> {
+  async notifyActivityAssigned(input: NotifyActivityAssignedInput, retry = false): Promise<number> {
     const eligibleChildIds = [...input.childGameCounts.entries()]
       .filter(([, count]) => count > 0)
       .map(([childId]) => childId);
@@ -138,7 +140,7 @@ export class NotificationsService {
         assignmentId: input.assignmentId,
         type: 'ACTIVITY_ASSIGNED',
         title: titleText,
-        body: formatAssignmentBody({
+        body: (input.opensAt && input.opensAt>deliveredAt?'Mở ngày '+vietnamDateFormatter.format(input.opensAt)+' · ':'')+formatAssignmentBody({
           teacherName,
           className,
           gameCount: input.childGameCounts.get(childId) ?? 1,
@@ -158,12 +160,13 @@ export class NotificationsService {
           error instanceof Error ? error.message : String(error)
         }`,
       );
+      if (retry) throw error;
       return 0;
     }
   }
 
   async notifyTeacherAssessmentPublished(
-    input: NotifyTeacherAssessmentPublishedInput,
+    input: NotifyTeacherAssessmentPublishedInput, retry = false,
   ): Promise<number> {
     try {
       const [links, className] = await Promise.all([
@@ -173,8 +176,8 @@ export class NotificationsService {
       if (!links.length) return 0;
 
       const deliveredAt = this.now();
-      const titleText = formatAssessmentTitle(input);
-      const bodyText = formatAssessmentBody({
+      const titleText = input.changed?'Nhận xét mới từ giáo viên':formatAssessmentTitle(input);
+      const bodyText = input.changed?'Giáo viên đã phát hành nhận xét. Mở hồ sơ để xem nội dung hiện tại.':formatAssessmentBody({
         authorName: input.authorName,
         className,
         periodStart: input.periodStart,
@@ -203,12 +206,13 @@ export class NotificationsService {
           error instanceof Error ? error.message : String(error)
         }`,
       );
+      if (retry) throw error;
       return 0;
     }
   }
 
   /** Tells every linked guardian that the school moved the child. Never fails the transfer itself. */
-  async notifyClassTransferred(input: NotifyClassTransferredInput): Promise<number> {
+  async notifyClassTransferred(input: NotifyClassTransferredInput, retry = false): Promise<number> {
     try {
       const [links, fromName, toName, consented] = await Promise.all([
         this.repository.findActiveGuardianLinks([input.childId]),
@@ -245,6 +249,7 @@ export class NotificationsService {
           error instanceof Error ? error.message : String(error)
         }`,
       );
+      if (retry) throw error;
       return 0;
     }
   }

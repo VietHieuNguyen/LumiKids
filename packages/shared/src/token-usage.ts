@@ -64,6 +64,7 @@ export const tokenUsageReportSchema = z.object({
       requestId: z.string(),
       attempt: z.number(),
       gameType: z.string(),
+      promptVersion:z.string().nullable().optional(),
       model: z.string().nullable(),
       status: z.string(),
       inputTokens: z.number().nullable(),

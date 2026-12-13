@@ -1,3 +1,5 @@
+import { exhausted } from '../../learning-content/play-limit.js';
+import { ApiProblem } from '../../../common/http/api-problem.js';
 import { Injectable, Logger } from '@nestjs/common';
 import { gameInteractionSchema } from '@lumikids/shared';
 import type { GameInteraction, PlayPresence } from '@lumikids/shared';
@@ -202,6 +204,7 @@ export class PrismaPlaySessionRepository extends PlaySessionRepository {
   }
   async start(data: StartSessionData) {
     const row = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "childId" FROM "Child" WHERE "childId"=${data.childId}::uuid FOR UPDATE`;
       // A session left running is an abnormal end: its record is incomplete (FR-3.6 AC-05).
       await tx.playSession.updateMany({
         where: { childId: data.childId, status: 'IN_PROGRESS' },
@@ -211,6 +214,11 @@ export class PrismaPlaySessionRepository extends PlaySessionRepository {
           dataCompleteness: 'INTERRUPTED',
         },
       });
+      const { maxPlays } = await tx.activityAssignment.findUniqueOrThrow({
+        where: { assignmentId: data.assignmentId }, select: { maxPlays: true },
+      });
+      if (maxPlays && await exhausted(tx, data.childId, data.assignmentId, data.versionId, maxPlays))
+        throw new ApiProblem('PLAY_LIMIT_REACHED');
       return tx.playSession.create({ data, select: sessionSelect });
     });
     return toRecord(row);

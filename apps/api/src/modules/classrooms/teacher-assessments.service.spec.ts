@@ -3,7 +3,6 @@ import { NotFoundException } from '@nestjs/common';
 import type { Principal } from '../../common/security/principal.js';
 import type { ClassroomsRepository } from './classrooms.repository.js';
 import type { ClassroomsService } from './classrooms.service.js';
-import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { TeacherAssessmentsRepository } from './teacher-assessments.repository.js';
 import { TeacherAssessmentsService } from './teacher-assessments.service.js';
 
@@ -60,16 +59,12 @@ function setup(options: { disabled?: boolean; inClass?: boolean; enrolledIn?: st
     publish: vi.fn(() => Promise.resolve(true)),
     deleteDraft: vi.fn(() => Promise.resolve(true)),
   };
-  const notifications = {
-    notifyTeacherAssessmentPublished: vi.fn(() => Promise.resolve(1)),
-  };
   const service = new TeacherAssessmentsService(
     repository as unknown as TeacherAssessmentsRepository,
     classrooms as unknown as ClassroomsService,
     enrollments as unknown as ClassroomsRepository,
-    notifications as unknown as NotificationsService,
   );
-  return { service, repository, notifications, classId, childId, current };
+  return { service, repository, classId, childId, current };
 }
 
 describe('TeacherAssessmentsService (FR-3.1)', () => {
@@ -108,11 +103,11 @@ describe('TeacherAssessmentsService (FR-3.1)', () => {
   it('refuses an edit of a published note without a reason, and keeps the replaced values when given one', async () => {
     const published = row({ status: 'PUBLISHED', publishedAt: new Date() });
     const { service, repository, classId, childId } = setup({ note: published });
-    await expect(service.update(teacher, classId, childId, published.assessmentId, { content: 'Mới' }))
+    await expect(service.update(teacher, classId, childId, published.assessmentId, { expectedUpdatedAt: '2026-11-28T01:00:00.000Z', content: 'Mới' }))
       .rejects.toMatchObject({ publicCode: 'ASSESSMENT_REASON_REQUIRED' });
     expect(repository.update).not.toHaveBeenCalled();
 
-    await service.update(teacher, classId, childId, published.assessmentId, { content: 'Mới', reason: 'Bổ sung sau quan sát' });
+    await service.update(teacher, classId, childId, published.assessmentId, { expectedUpdatedAt: '2026-11-28T01:00:00.000Z', content: 'Mới', reason: 'Bổ sung sau quan sát' });
     expect(repository.update).toHaveBeenCalledWith(
       published.assessmentId,
       { content: 'Mới' },
@@ -122,35 +117,39 @@ describe('TeacherAssessmentsService (FR-3.1)', () => {
 
   it('edits a draft without a reason', async () => {
     const { service, repository, classId, childId, current } = setup({});
-    await service.update(teacher, classId, childId, current!.assessmentId, { content: 'Sửa nháp' });
+    await service.update(teacher, classId, childId, current!.assessmentId, { expectedUpdatedAt: '2026-11-28T01:00:00.000Z', content: 'Sửa nháp' });
     expect(repository.update).toHaveBeenCalledOnce();
   });
 
   it('rejects a period that ends before it starts', async () => {
     const { service, classId, childId, current } = setup({});
-    await expect(service.update(teacher, classId, childId, current!.assessmentId, { periodStart: '2026-12-02' }))
+    await expect(service.update(teacher, classId, childId, current!.assessmentId, { expectedUpdatedAt: '2026-11-28T01:00:00.000Z', periodStart: '2026-12-02' }))
       .rejects.toMatchObject({ publicCode: 'ASSESSMENT_PERIOD_INVALID' });
   });
 
-  it('publishes only a draft, once, and notifies linked guardians', async () => {
-    const { service, repository, notifications, classId, childId, current } = setup({});
+  it('locks evidence metadata and rejects an outdated review before writing', async () => {
+    const { service, classId, childId, current, repository } = setup({ note: row({ evidence: { invalid: true } }) });
+    const id = current!.assessmentId;
+    const expectedUpdatedAt = current!.updatedAt.toISOString();
+    await expect(service.update(teacher, classId, childId, id, { expectedUpdatedAt, criterionCode: '44' })).rejects.toThrow('phạm vi');
+    await expect(service.update(teacher, classId, childId, id, { expectedUpdatedAt, periodEnd: '2026-12-01' })).rejects.toThrow('phạm vi');
+    await expect(service.publish(teacher, classId, childId, id, expectedUpdatedAt)).rejects.toThrow('Bằng chứng');
+    await expect(service.update(teacher, classId, childId, id, { expectedUpdatedAt: new Date(0).toISOString(), content: 'X' })).rejects.toThrow('đã thay đổi');
+    expect(repository.update).not.toHaveBeenCalled();
+    expect(repository.publish).not.toHaveBeenCalled();
+  });
+
+  it('publishes only the reviewed draft version once', async () => {
+    const { service, repository, classId, childId, current } = setup({});
     repository.publish.mockResolvedValueOnce(false);
-    await expect(service.publish(teacher, classId, childId, current!.assessmentId))
+    await expect(service.publish(teacher, classId, childId, current!.assessmentId, '2026-11-28T01:00:00.000Z'))
       .rejects.toMatchObject({ publicCode: 'ASSESSMENT_NOT_DRAFT' });
-    expect(notifications.notifyTeacherAssessmentPublished).not.toHaveBeenCalled();
 
     const publishedRow = row({ ...current, status: 'PUBLISHED', publishedAt: new Date() });
     repository.find.mockResolvedValueOnce(current).mockResolvedValueOnce(publishedRow);
-    const result = await service.publish(teacher, classId, childId, current!.assessmentId);
+    const result = await service.publish(teacher, classId, childId, current!.assessmentId, '2026-11-28T01:00:00.000Z');
     expect(result.status).toBe('PUBLISHED');
-    expect(notifications.notifyTeacherAssessmentPublished).toHaveBeenCalledWith(
-      expect.objectContaining({
-        assessmentId: publishedRow.assessmentId,
-        childId: publishedRow.childId,
-        classId: publishedRow.classId,
-        criterionCode: publishedRow.criterionCode,
-      }),
-    );
+    expect(repository.publish).toHaveBeenCalledWith(current!.assessmentId, expect.any(Date), current!.updatedAt, teacher.userId);
   });
 
   it('deletes drafts only; a published note stays', async () => {
@@ -221,7 +220,7 @@ describe('TeacherAssessmentsService — note class scope (BR-03)', () => {
       content: current!.content, revisionCount: 0, revisions: [],
     });
     expect(repository.revisions).not.toHaveBeenCalled();
-    await expect(service.update(teacher, classId, childId, id, { content: 'x', reason: 'edit' })).rejects.toThrow(NotFoundException);
+    await expect(service.update(teacher, classId, childId, id, { expectedUpdatedAt: '2026-11-28T01:00:00.000Z', content: 'x', reason: 'edit' })).rejects.toThrow(NotFoundException);
   });
 
   it('refuses to edit, publish or delete a note written in a previous class of the same child', async () => {
@@ -232,8 +231,8 @@ describe('TeacherAssessmentsService — note class scope (BR-03)', () => {
     });
     const noteId = current!.assessmentId;
     await expect(service.detail(teacher, classId, childId, noteId)).rejects.toThrow(NotFoundException);
-    await expect(service.update(teacher, classId, childId, noteId, { content: 'x' })).rejects.toThrow(NotFoundException);
-    await expect(service.publish(teacher, classId, childId, noteId)).rejects.toThrow(NotFoundException);
+    await expect(service.update(teacher, classId, childId, noteId, { expectedUpdatedAt: '2026-11-28T01:00:00.000Z', content: 'x' })).rejects.toThrow(NotFoundException);
+    await expect(service.publish(teacher, classId, childId, noteId, '2026-11-28T01:00:00.000Z')).rejects.toThrow(NotFoundException);
     await expect(service.remove(teacher, classId, childId, noteId)).rejects.toThrow(NotFoundException);
     expect(repository.update).not.toHaveBeenCalled();
     expect(repository.publish).not.toHaveBeenCalled();

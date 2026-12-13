@@ -86,24 +86,45 @@ describe.skipIf(!testUrl)(
       content: 'Bé đếm đến 10 đúng.',
     });
 
+    it('allows exactly one writer for the version reviewed, even when publishing races editing', async () => {
+      const { teacherId, classId, childId } = await fixture();
+      const draft = await notes.create(base(childId, classId, teacherId));
+      const results = await Promise.allSettled([
+        notes.publish(draft.assessmentId, new Date(), draft.updatedAt, teacherId),
+        notes.update(draft.assessmentId, { content: 'Đã sửa' }, {
+          changedBy: teacherId, reason: null, previous: draft, updatedAt: draft.updatedAt,
+        }),
+      ]);
+      expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+      const updated = (await notes.find(childId, draft.assessmentId))!;
+      expect(updated._count.revisions).toBe(updated.status === 'DRAFT' ? 1 : 0);
+      expect(await prisma.notificationOutbox.count({ where: { eventId: 'assessment:' + draft.assessmentId } }))
+        .toBe(updated.status === 'PUBLISHED' ? 1 : 0);
+    });
+
     it('keeps a draft as draft until published; every edit of a published note is revisioned', async () => {
       const { teacherId, classId, childId } = await fixture();
       const created = await notes.create(base(childId, classId, teacherId));
       expect(created.status).toBe('DRAFT');
       expect(created._count.revisions).toBe(0);
 
-      expect(await notes.publish(created.assessmentId, new Date())).toBe(true);
-      expect(await notes.publish(created.assessmentId, new Date())).toBe(false);
+      expect(await notes.publish(created.assessmentId, new Date(), created.updatedAt, teacherId)).toBe(true);
+      await expect(notes.publish(created.assessmentId, new Date(), created.updatedAt, teacherId)).rejects.toThrow();
+      const approved = await notes.find(childId, created.assessmentId);
+      expect(approved?.publishedBy).toBe(teacherId);
 
       await notes.update(
         created.assessmentId,
         { content: 'Bé đếm đến 20 đúng.' },
         {
+          updatedAt: approved!.updatedAt,
           changedBy: teacherId,
           reason: 'Bổ sung sau buổi quan sát',
           previous: { criterionCode: '43', periodStart: created.periodStart, periodEnd: created.periodEnd, content: created.content, status: 'PUBLISHED' },
         },
       );
+      const edited=await notes.find(childId,created.assessmentId);
+      expect(edited).toMatchObject({status:'PUBLISHED',publishedBy:teacherId,editedAt:expect.any(Date),lastEditor:{fullName:expect.any(String)}});
       const history = await notes.revisions(created.assessmentId);
       expect(history).toHaveLength(1);
       expect(history[0]).toMatchObject({
@@ -117,7 +138,7 @@ describe.skipIf(!testUrl)(
       const { teacherId, classId, childId } = await fixture();
       const draft = await notes.create(base(childId, classId, teacherId));
       const published = await notes.create(base(childId, classId, teacherId));
-      await notes.publish(published.assessmentId, new Date());
+      await notes.publish(published.assessmentId, new Date(), published.updatedAt, teacherId);
       expect(await notes.list(childId, classId)).toHaveLength(2);
       for (const viewerClass of [randomUUID(), undefined]) {
         const visible = await notes.list(childId, viewerClass);
@@ -132,7 +153,7 @@ describe.skipIf(!testUrl)(
       expect(await notes.deleteDraft(draft.assessmentId)).toBe(true);
 
       const published = await notes.create(base(childId, classId, teacherId));
-      await notes.publish(published.assessmentId, new Date());
+      await notes.publish(published.assessmentId, new Date(), published.updatedAt, teacherId);
       expect(await notes.deleteDraft(published.assessmentId)).toBe(false);
       expect(await notes.find(childId, published.assessmentId)).not.toBeNull();
     });

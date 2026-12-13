@@ -8,11 +8,7 @@ import {
   calculateCriterionState,
   calculateSkillState,
 } from '../domain/assessment-profile.js';
-import {
-  ALL_CONTEXTS,
-  EXPIRED_EVIDENCE,
-  localDay,
-} from '../domain/assessment-profile.js';
+import { ALL_CONTEXTS, EXPIRED_EVIDENCE, localDay } from '../domain/assessment-profile.js';
 import type {
   AssessmentContext,
   AssessmentProfileTarget,
@@ -22,10 +18,7 @@ import type {
   SkillState,
   ChildDevelopmentProfile,
 } from '../domain/assessment-profile.js';
-import {
-  assessmentProfileRules as rules,
-  isAssessmentAgeGroup,
-} from '../domain/assessment-profile-rules.js';
+import { assessmentProfileRules as rules, isAssessmentAgeGroup } from '../domain/assessment-profile-rules.js';
 
 type Scope = Omit<AssessmentProfileTarget, 'computedAt'>;
 export const ASSESSMENT_PROFILE_PENDING = 'assessmentProfilePending';
@@ -43,8 +36,7 @@ type SnapshotBatch = {
 };
 
 function skillFor(scope: Scope, criterionCode: string) {
-  const bySkill: Readonly<Record<string, readonly string[]>> =
-    rules.criteriaByAgeGroup[scope.ageGroup];
+  const bySkill: Readonly<Record<string, readonly string[]>> = rules.criteriaByAgeGroup[scope.ageGroup];
   return rules.skillCodes.find((code) => bySkill[code].includes(criterionCode));
 }
 
@@ -76,7 +68,7 @@ const evidenceSelect = {
 function toEvidence(
   row: Prisma.PlaySessionGetPayload<{ select: typeof evidenceSelect }>,
 ): CriterionEvaluationEvidence[] {
-  if (!row.evaluation) return [];
+  if (!row.evaluation || !row.context || !row.difficulty) return [];
   const { performance, evaluation, endedAt, ...session } = row;
   const criterion = jsonField(performance, 'criterionPerformance');
   const total = jsonField(criterion, 'totalScoredItems');
@@ -91,9 +83,7 @@ function toEvidence(
 }
 
 function jsonField(value: Prisma.JsonValue | undefined, key: string) {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? value[key]
-    : undefined;
+  return value && typeof value === 'object' && !Array.isArray(value) ? value[key] : undefined;
 }
 
 function emptyBreakdown(): EvidenceBreakdown {
@@ -104,9 +94,7 @@ function emptyBreakdown(): EvidenceBreakdown {
 }
 
 /** Reads a stored breakdown; anything unexpected becomes zero counts (it is display-only). */
-export function readBreakdown(
-  value: Prisma.JsonValue | null,
-): EvidenceBreakdown {
+export function readBreakdown(value: Prisma.JsonValue | null): EvidenceBreakdown {
   const result = emptyBreakdown();
   for (const group of ['context', 'difficulty'] as const) {
     const stored = jsonField(value ?? undefined, group);
@@ -130,14 +118,14 @@ function snapshotData<T extends { windowEnd: string | null }>(snapshot: T) {
   };
 }
 
-function snapshotUnchanged<
-  T extends { computedAt: Date; windowEnd: string | null },
->(draft: T, current: Record<string, unknown> | null | undefined) {
+function snapshotUnchanged<T extends { computedAt: Date; windowEnd: string | null }>(
+  draft: T,
+  current: Record<string, unknown> | null | undefined,
+) {
   return (
     current != null &&
     Object.entries(snapshotData(draft)).every(
-      ([key, value]) =>
-        key === 'computedAt' || isDeepStrictEqual(current[key], value),
+      ([key, value]) => key === 'computedAt' || isDeepStrictEqual(current[key], value),
     )
   );
 }
@@ -157,14 +145,11 @@ export class PrismaAssessmentSnapshots {
       where,
       select: sessionSelect,
     });
-    if (
-      source?.status !== 'COMPLETED' ||
-      !source.evaluation ||
-      !rules.sourceCriterionRuleVersions.includes(source.evaluation.ruleVersion) ||
-      jsonField(source.performance, ASSESSMENT_PROFILE_PENDING) !== true
-    )
+    if (source?.status !== 'COMPLETED' || jsonField(source.performance, ASSESSMENT_PROFILE_PENDING) !== true)
       return;
 
+    if (!source.evaluation || !rules.sourceCriterionRuleVersions.includes(source.evaluation.ruleVersion))
+      throw new Error('ASSESSMENT_SOURCE_UNSUPPORTED');
     const { childId, ageGroup, context, difficulty } = source;
     if (!isAssessmentAgeGroup(ageGroup) || !context || !difficulty) {
       this.logger.warn(
@@ -186,14 +171,9 @@ export class PrismaAssessmentSnapshots {
           where,
           select: { performance: true },
         });
-        if (
-          jsonField(current?.performance, ASSESSMENT_PROFILE_PENDING) !== true
-        )
-          return;
+        if (jsonField(current?.performance, ASSESSMENT_PROFILE_PENDING) !== true) return;
         if (skillFor(scope, criterionCode)) {
-          const at = new Date(
-            Math.max(Date.now(), source.endedAt?.getTime() ?? 0),
-          );
+          const at = new Date(Math.max(Date.now(), source.endedAt?.getTime() ?? 0));
           const plan = await this.planScope(tx, scope, [criterionCode], at);
           await this.writeSnapshots(tx, plan.batch);
           // ADAPT-1 reads the same evidence; it commits or rolls back with the profile.
@@ -212,11 +192,11 @@ export class PrismaAssessmentSnapshots {
    */
   async refreshExpired(now = new Date(), limit = 50): Promise<number> {
     const rows = await this.prisma.$queryRaw<
-      { childId: string; ageGroup: string; criterionCode: string }[]
+      { criterionStateId: string; childId: string; ageGroup: string; criterionCode: string }[]
     >`
-      SELECT "childId", "ageGroup", "criterionCode" FROM (
+      SELECT "criterionStateId","childId", "ageGroup", "criterionCode" FROM (
         SELECT DISTINCT ON ("childId", "ageGroup", "criterionCode")
-               "childId", "ageGroup", "criterionCode", "windowEnd", "insufficientEvidenceReasons"
+               "criterionStateId","expiryRetryAt","expiryAttempts","childId", "ageGroup", "criterionCode", "windowEnd", "insufficientEvidenceReasons"
         FROM "CriterionState"
         WHERE "ruleVersion" = ${rules.ruleVersions.criterionState}
           AND "scopeVersion" = ${rules.scopeVersion}
@@ -224,38 +204,55 @@ export class PrismaAssessmentSnapshots {
       ) latest
       WHERE "windowEnd" < ${localDay(now)}::date
         AND NOT (${EXPIRED_EVIDENCE} = ANY ("insufficientEvidenceReasons"))
-      ORDER BY "windowEnd"
+      AND "expiryAttempts"<6 AND ("expiryRetryAt" IS NULL OR "expiryRetryAt"<=${now})
+      ORDER BY "windowEnd","criterionStateId"
       LIMIT ${limit}
     `;
-    const scopes = new Map<string, { scope: Scope; codes: string[] }>();
-    for (const { childId, ageGroup, criterionCode } of rows) {
+    const scopes = new Map<string, { scope: Scope; codes: string[]; ids: string[] }>();
+    for (const { criterionStateId, childId, ageGroup, criterionCode } of rows) {
       if (!isAssessmentAgeGroup(ageGroup)) continue;
       const key = `${childId}/${ageGroup}`;
       const entry = scopes.get(key) ?? {
         scope: { childId, ageGroup },
         codes: [],
+        ids: [],
       };
+      entry.ids.push(criterionStateId);
       entry.codes.push(criterionCode);
       scopes.set(key, entry);
     }
-    for (const { scope, codes } of scopes.values()) {
-      await this.prisma.$transaction(
-        async (tx) => {
-          await this.lockScope(tx, scope);
-          const plan = await this.planScope(tx, scope, codes.sort(), now);
-          await this.writeSnapshots(tx, plan.batch);
-          await this.adaptive.refresh(tx, scope, codes, now);
-        },
-        { isolationLevel: 'ReadCommitted' },
-      );
+    let refreshed = 0;
+    for (const { scope, codes, ids } of scopes.values()) {
+      try {
+        await this.prisma.$transaction(
+          async (tx) => {
+            await this.lockScope(tx, scope);
+            const plan = await this.planScope(tx, scope, codes.sort(), now);
+            await this.writeSnapshots(tx, plan.batch);
+            await this.adaptive.refresh(tx, scope, codes, now);
+          },
+          { isolationLevel: 'ReadCommitted' },
+        );
+        refreshed++;
+      } catch {
+        this.logger.warn('ASSESSMENT_EXPIRY_RETRY');
+        try {
+          await this.prisma.$executeRaw`UPDATE "CriterionState"
+            SET "expiryAttempts"="expiryAttempts"+1,
+            "expiryError"=CASE WHEN "expiryAttempts">=5 THEN 'MANUAL_REVIEW' ELSE 'REFRESH_FAILED' END,
+            "expiryRetryAt"=${now}::timestamptz + interval '1 minute' * power(2,"expiryAttempts")
+            WHERE "criterionStateId"=ANY(${ids}::uuid[]) AND "expiryAttempts"<6
+            AND ("expiryRetryAt" IS NULL OR "expiryRetryAt"<=${now})`;
+        } catch {
+          this.logger.error('ASSESSMENT_EXPIRY_RETRY_WRITE_FAILED');
+        }
+      }
     }
-    return scopes.size;
+    return refreshed;
   }
 
   private async lockScope(tx: Prisma.TransactionClient, scope: Scope) {
-    const key = ['assessment-profile-v2', scope.childId, scope.ageGroup].join(
-      '/',
-    );
+    const key = ['assessment-profile-v2', scope.childId, scope.ageGroup].join('/');
     // Acquire before reads so a waiting writer sees the previous transaction's committed snapshots.
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
   }
@@ -263,7 +260,7 @@ export class PrismaAssessmentSnapshots {
   private async clearPending(tx: Prisma.TransactionClient, sessionId: string) {
     await tx.$executeRaw`
       UPDATE "PlaySession"
-      SET "performance" = "performance" - ${ASSESSMENT_PROFILE_PENDING}::text
+      SET "assessmentAttempts" = 0, "assessmentRetryAt" = NULL, "assessmentError" = NULL, "performance" = "performance" - ${ASSESSMENT_PROFILE_PENDING}::text
       WHERE "sessionId" = ${sessionId}::uuid
         AND "performance" @> '{"assessmentProfilePending": true}'::jsonb
     `;
@@ -279,8 +276,7 @@ export class PrismaAssessmentSnapshots {
       return this.backfillGroups(tx, asOf);
     });
     const totals = {
-      children: new Set([...groups.values()].map(({ scope }) => scope.childId))
-        .size,
+      children: new Set([...groups.values()].map(({ scope }) => scope.childId)).size,
       sessions: 0,
       criterionStateSnapshots: 0,
       skillStateSnapshots: 0,
@@ -301,58 +297,41 @@ export class PrismaAssessmentSnapshots {
             [...criteria].sort(),
             asOf,
           );
-          const adaptive = await this.adaptive.plan(
-            tx,
-            scope,
-            [...criteria].sort(),
-            asOf,
-          );
+          const adaptive = await this.adaptive.plan(tx, scope, [...criteria].sort(), asOf);
           const changes = {
             criteria: batch.criteria.filter(
               (draft) =>
                 !snapshotUnchanged(
                   draft,
-                  current.criteria.find(
-                    (row) => row.criterionCode === draft.criterionCode,
-                  ),
+                  current.criteria.find((row) => row.criterionCode === draft.criterionCode),
                 ),
             ),
             skills: batch.skills.filter(
               (draft) =>
                 !snapshotUnchanged(
                   draft,
-                  current.skills.find(
-                    (row) => row.skillCode === draft.skillCode,
-                  ),
+                  current.skills.find((row) => row.skillCode === draft.skillCode),
                 ),
             ),
-            profile:
-              batch.profile &&
-              !snapshotUnchanged(batch.profile, current.profile)
-                ? batch.profile
-                : null,
+            profile: batch.profile && !snapshotUnchanged(batch.profile, current.profile) ? batch.profile : null,
           };
           if (mode === 'apply') {
             await this.writeSnapshots(tx, changes);
             await this.adaptive.write(tx, scope, adaptive);
             // Clear only requests observed during this calculation. A completion committed after
             // the evidence query still has its own pending marker and will refresh separately.
-            for (const sessionId of pendingSessionIds)
-              await this.clearPending(tx, sessionId);
+            for (const sessionId of pendingSessionIds) await this.clearPending(tx, sessionId);
           }
           return { ...changes, adaptive };
         },
         {
-          isolationLevel:
-            mode === 'dry-run' ? 'RepeatableRead' : 'ReadCommitted',
+          isolationLevel: mode === 'dry-run' ? 'RepeatableRead' : 'ReadCommitted',
         },
       );
       totals.sessions += sessions;
       totals.criterionStateSnapshots += planned.criteria.length;
       totals.skillStateSnapshots += planned.skills.length;
-      totals.childDevelopmentProfileSnapshots += Number(
-        planned.profile !== null,
-      );
+      totals.childDevelopmentProfileSnapshots += Number(planned.profile !== null);
       totals.adaptiveStateSnapshots += planned.adaptive.length;
     }
     return totals;
@@ -423,17 +402,8 @@ export class PrismaAssessmentSnapshots {
     };
     // All three layers share one timestamp. Once locked, advance at least 1 ms past
     // the newest snapshot even if the wall clock stalls or moves backward.
-    const previous = [
-      ...current.criteria,
-      ...current.skills,
-      ...(current.profile ? [current.profile] : []),
-    ];
-    const computedAt = new Date(
-      Math.max(
-        asOf.getTime(),
-        ...previous.map((row) => row.computedAt.getTime() + 1),
-      ),
-    );
+    const previous = [...current.criteria, ...current.skills, ...(current.profile ? [current.profile] : [])];
+    const computedAt = new Date(Math.max(asOf.getTime(), ...previous.map((row) => row.computedAt.getTime() + 1)));
     // Stored criteria whose oldest session has since left the window are recomputed as well, so a
     // standard or the profile is never built on expired evidence.
     const today = localDay(computedAt);
@@ -450,17 +420,11 @@ export class PrismaAssessmentSnapshots {
           .map((row) => row.criterionCode),
       ]),
     ].sort();
-    const evidenceRows = await this.evidenceRows(
-      tx,
-      scope,
-      criterionCodes,
-      computedAt,
-    );
+    const evidenceRows = await this.evidenceRows(tx, scope, criterionCodes, computedAt);
     const target = { ...scope, computedAt };
     const evidence = evidenceRows.flatMap(toEvidence);
     const criteria = criterionCodes.flatMap(
-      (criterionCode) =>
-        calculateCriterionState({ ...target, criterionCode }, evidence) ?? [],
+      (criterionCode) => calculateCriterionState({ ...target, criterionCode }, evidence) ?? [],
     );
     const allCriteria = [
       ...current.criteria
@@ -473,20 +437,13 @@ export class PrismaAssessmentSnapshots {
         })),
       ...criteria,
     ];
-    const affectedSkills = new Set(
-      criterionCodes.map((code) => skillFor(scope, code)),
-    );
+    const affectedSkills = new Set(criterionCodes.map((code) => skillFor(scope, code)));
     const skills = rules.skillCodes
       .filter((skillCode) => affectedSkills.has(skillCode))
-      .flatMap(
-        (skillCode) =>
-          calculateSkillState({ ...target, skillCode }, allCriteria) ?? [],
-      );
+      .flatMap((skillCode) => calculateSkillState({ ...target, skillCode }, allCriteria) ?? []);
     const profile = calculateChildDevelopmentProfile(target, [
       ...current.skills
-        .filter(
-          (row) => !skills.some(({ skillCode }) => skillCode === row.skillCode),
-        )
+        .filter((row) => !skills.some(({ skillCode }) => skillCode === row.skillCode))
         .map((row) => ({
           ...row,
           ageGroup: scope.ageGroup,
@@ -530,8 +487,7 @@ export class PrismaAssessmentSnapshots {
     asOf = new Date(),
     since?: Date,
   ): Promise<CriterionEvaluationEvidence[]> {
-    const bySkill: Readonly<Record<string, readonly string[]>> =
-      rules.criteriaByAgeGroup[scope.ageGroup];
+    const bySkill: Readonly<Record<string, readonly string[]>> = rules.criteriaByAgeGroup[scope.ageGroup];
     const codes = rules.skillCodes.flatMap((code) => bySkill[code]);
     return (await this.evidenceRows(tx, scope, codes, asOf, since)).flatMap(toEvidence);
   }
@@ -559,16 +515,10 @@ export class PrismaAssessmentSnapshots {
     const codes = rules.skillCodes.flatMap((code) => bySkill[code]);
     const target = { ...scope, computedAt: asOf };
     const criteria = codes.flatMap(
-      (criterionCode) =>
-        calculateCriterionState(
-          { ...target, criterionCode },
-          evidence,
-          contexts,
-        ) ?? [],
+      (criterionCode) => calculateCriterionState({ ...target, criterionCode }, evidence, contexts) ?? [],
     );
     const skills = rules.skillCodes.flatMap(
-      (skillCode) =>
-        calculateSkillState({ ...target, skillCode }, criteria) ?? [],
+      (skillCode) => calculateSkillState({ ...target, skillCode }, criteria) ?? [],
     );
     return {
       criteria,
@@ -577,14 +527,9 @@ export class PrismaAssessmentSnapshots {
     };
   }
 
-  private async writeSnapshots(
-    tx: Prisma.TransactionClient,
-    batch: SnapshotBatch,
-  ) {
-    for (const criterion of batch.criteria)
-      await tx.criterionState.create({ data: snapshotData(criterion) });
-    for (const skill of batch.skills)
-      await tx.skillState.create({ data: snapshotData(skill) });
+  private async writeSnapshots(tx: Prisma.TransactionClient, batch: SnapshotBatch) {
+    for (const criterion of batch.criteria) await tx.criterionState.create({ data: snapshotData(criterion) });
+    for (const skill of batch.skills) await tx.skillState.create({ data: snapshotData(skill) });
     if (batch.profile)
       await tx.childDevelopmentProfile.create({
         data: snapshotData(batch.profile),

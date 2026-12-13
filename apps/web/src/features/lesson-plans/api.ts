@@ -10,7 +10,18 @@ const id = (value: string) => encodeURIComponent(value);
 export class LessonPlanApi {
   constructor(private readonly api: ClassroomApi) {}
   async list(params: URLSearchParams, signal?: AbortSignal) {
-    return lessonPlanListSchema.parse(await this.api.raw(`/teacher/lesson-plans?${params}`, { signal }));
+    const query=new URLSearchParams(params);
+    const items=new Map<string,ReturnType<typeof lessonPlanListSchema.parse>[number]>();
+    const cursors=new Set<string>();
+    for(;;){
+      const page=lessonPlanListSchema.parse(await this.api.raw(`/teacher/lesson-plans?${query}`,{signal}));
+      for(const plan of page)items.set(plan.lessonPlanId,plan);
+      if(page.length<50)return Array.from(items.values());
+      const after=page[page.length-1].lessonPlanId;
+      if(cursors.has(after))throw new Error("Danh sách giáo án đã thay đổi. Vui lòng tải lại.");
+      cursors.add(after);
+      query.set("after",after);
+    }
   }
   async detail(lessonPlanId: string, signal?: AbortSignal) {
     return lessonPlanSchema.parse(await this.api.raw(`/teacher/lesson-plans/${id(lessonPlanId)}`, { signal }));

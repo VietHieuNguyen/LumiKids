@@ -74,8 +74,8 @@ export class GameplayService {
   listAssignments(child: ChildPrincipal) {
     return this.assignments.forChild(child);
   }
-  requestReplay(child: ChildPrincipal, assignmentId: string) {
-    return this.assignments.requestReplay(child, assignmentId);
+  requestReplay(child: ChildPrincipal, assignmentId: string,versionId?:string) {
+    return this.assignments.requestReplay(child, assignmentId,versionId);
   }
 
   listGames(child: ChildPrincipal, query: PlayableGameQuery) {

@@ -29,7 +29,8 @@ function criterion(code: string, overrides: Record<string, unknown> = {}) {
 
 /** The draft text passed to notes.create (argument index 3). */
 function savedContent(call: unknown[] | undefined): string {
-  return (call?.[3] as { content: string }).content;
+  if (!call) throw new Error('Expected a saved draft');
+  return (call[3] as { content: string }).content;
 }
 
 function setup(criteria: unknown[], existing: unknown[] = []) {
@@ -52,7 +53,7 @@ function setup(criteria: unknown[], existing: unknown[] = []) {
       }),
     ),
   };
-  const writer = { write: vi.fn().mockResolvedValue({ opener: 'Bé làm tốt hoạt động này.', hint: 'Cho bé chơi thêm.' }) };
+  const writer = { source: 'MOCK', write: vi.fn().mockResolvedValue({ opener: 'Bé làm tốt hoạt động này.', hint: 'Cho bé chơi thêm.' }) };
   const service = new AssessmentDraftsService(profiles as never, notes as never, writer as never);
   return { service, profiles, notes, writer };
 }
@@ -63,6 +64,29 @@ describe('AssessmentDraftsService', () => {
     vi.setSystemTime(new Date('2026-12-09T05:00:00Z'));
   });
   afterEach(() => { vi.useRealTimers(); });
+
+  it('uses one deadline for retries and queued items and labels the fallback', async () => {
+    const { service, writer, notes } = setup([criterion('42'), criterion('43')]);
+    const deadline = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(deadline.signal);
+    writer.write.mockImplementation(() => { deadline.abort(); return new Promise(() => {}); });
+    try {
+      await service.createDrafts(teacher, classId, childId, '5-6');
+      expect(writer.write).toHaveBeenCalledTimes(1);
+      expect(timeout).toHaveBeenCalledTimes(1);
+      expect(notes.create).toHaveBeenCalledTimes(2);
+      for (const call of notes.create.mock.calls)
+        expect(call[3]).toMatchObject({ evidence: { source: 'TEMPLATE' } });
+    } finally { timeout.mockRestore(); }
+  });
+
+  it('returns partial success when an individual draft cannot be stored',async()=>{
+    const {service,notes}=setup([criterion('42'),criterion('43')]);
+    notes.create.mockRejectedValueOnce(new Error('db'));
+    const result=await service.createDrafts(teacher,classId,childId,'5-6');
+    expect(result.created).toHaveLength(1);
+    expect(result.skipped).toMatchObject([{criterionCode:'42',failed:true}]);
+  });
 
   it('creates one draft per criterion with evidence, over the shared 30-day period ending today', async () => {
     const { service, notes } = setup([criterion('42')]);
@@ -122,6 +146,13 @@ describe('AssessmentDraftsService', () => {
     expect(writer.write).toHaveBeenNthCalledWith(2, expect.objectContaining({
       trend: { direction: 'UNKNOWN', previousScoreCS: null },
     }));
+  });
+
+  it.each(['MOCK', 'AI'])('records the accepted writer source %s', async source => {
+    const { service, notes, writer } = setup([criterion('42')]);
+    writer.source = source;
+    await service.createDrafts(teacher, classId, childId, '5-6');
+    expect(notes.create.mock.calls[0][3]).toMatchObject({ evidence: { source } });
   });
 
   it('uses the writer text when it passes the checks', async () => {

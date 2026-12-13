@@ -1,5 +1,5 @@
 import { teacherAssessmentConsent, teacherPlayEnrollment } from './teacher-play-access.js';
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
@@ -16,9 +16,13 @@ const assessmentSelect = {
   periodEnd: true,
   content: true,
   status: true,
+  publishedBy: true,
+  publisher: { select: { fullName: true } },
   publishedAt: true,
   createdAt: true,
   updatedAt: true,
+  editedAt: true,
+  lastEditor: { select: { fullName: true } },
   author: { select: { fullName: true } },
   _count: { select: { revisions: true } },
 } as const satisfies Prisma.TeacherAssessmentSelect;
@@ -46,11 +50,13 @@ export class TeacherAssessmentsRepository {
     return !!(await this.prisma.child.findFirst({
       where: {
         childId,
-        enrollments: { some: {
-          ...teacherPlayEnrollment(classId, true),
-          classroom: { teachers: { some: { userId } } },
-          ...(includesHome ? { consent: teacherAssessmentConsent } : {}),
-        } },
+        enrollments: {
+          some: {
+            ...teacherPlayEnrollment(classId, true),
+            classroom: { teachers: { some: { userId } } },
+            ...(includesHome ? { consent: teacherAssessmentConsent } : {}),
+          },
+        },
       },
       select: { childId: true },
     }));
@@ -60,10 +66,7 @@ export class TeacherAssessmentsRepository {
     return this.prisma.teacherAssessment.findMany({
       where: {
         childId,
-        OR: [
-          { status: 'PUBLISHED' },
-          ...(draftClassId ? [{ classId: draftClassId }] : []),
-        ],
+        OR: [{ status: 'PUBLISHED' }, ...(draftClassId ? [{ classId: draftClassId }] : [])],
       },
       select: assessmentSelect,
       orderBy: [{ periodEnd: 'desc' }, { createdAt: 'desc' }, { assessmentId: 'asc' }],
@@ -112,23 +115,26 @@ export class TeacherAssessmentsRepository {
   }) {
     const scope = data.scope ?? (data.criterionCode ? 'CRITERION' : data.skillCode ? 'SKILL' : 'OVERALL');
     const record = {
-        draftKey: data.draftKey,
-        childId: data.childId,
-        classId: data.classId,
-        authorId: data.authorId,
-        scope,
-        skillCode: scope === 'SKILL' ? (data.skillCode ?? null) : null,
-        criterionCode: scope === 'CRITERION' ? (data.criterionCode ?? null) : null,
-        periodStart: data.periodStart,
-        periodEnd: data.periodEnd,
-        content: data.content,
-        evidence: data.evidence,
+      draftKey: data.draftKey,
+      childId: data.childId,
+      classId: data.classId,
+      authorId: data.authorId,
+      scope,
+      skillCode: scope === 'SKILL' ? (data.skillCode ?? null) : null,
+      criterionCode: scope === 'CRITERION' ? (data.criterionCode ?? null) : null,
+      periodStart: data.periodStart,
+      periodEnd: data.periodEnd,
+      content: data.content,
+      evidence: data.evidence,
     };
     if (!data.draftKey) return this.prisma.teacherAssessment.create({ data: record, select: assessmentSelect });
     // A concurrent AI request must never overwrite a teacher's edits or publication.
     return this.prisma.$transaction(async (tx) => {
       await tx.teacherAssessment.createMany({ data: [record], skipDuplicates: true });
-      return tx.teacherAssessment.findUniqueOrThrow({ where: { draftKey: data.draftKey }, select: assessmentSelect });
+      return tx.teacherAssessment.findUniqueOrThrow({
+        where: { draftKey: data.draftKey },
+        select: assessmentSelect,
+      });
     });
   }
 
@@ -136,9 +142,19 @@ export class TeacherAssessmentsRepository {
   async update(
     assessmentId: string,
     patch: Partial<AssessmentSnapshot>,
-    revision: { changedBy: string; reason: string | null; previous: AssessmentSnapshot },
+    revision: { updatedAt: Date; changedBy: string; reason: string | null; previous: AssessmentSnapshot },
   ) {
     return this.prisma.$transaction(async (tx) => {
+      const editedAt = new Date(Math.max(Date.now(), +revision.updatedAt + 1));
+      const changed = await tx.teacherAssessment.updateMany({
+        where: { assessmentId, updatedAt: revision.updatedAt, status: revision.previous.status },
+        data: {
+          ...patch,
+          ...(revision.previous.status === 'PUBLISHED' ? { lastEditorId: revision.changedBy, editedAt } : {}),
+          updatedAt: editedAt,
+        },
+      });
+      if (!changed.count) throw new ConflictException('Nhận xét đã thay đổi. Hãy tải lại trước khi sửa.');
       const count = await tx.teacherAssessmentRevision.count({ where: { assessmentId } });
       await tx.teacherAssessmentRevision.create({
         data: {
@@ -147,7 +163,9 @@ export class TeacherAssessmentsRepository {
           changedBy: revision.changedBy,
           reason: revision.reason,
           previous: {
-            scope: revision.previous.scope ?? (revision.previous.criterionCode ? 'CRITERION' : revision.previous.skillCode ? 'SKILL' : 'OVERALL'),
+            scope:
+              revision.previous.scope ??
+              (revision.previous.criterionCode ? 'CRITERION' : revision.previous.skillCode ? 'SKILL' : 'OVERALL'),
             skillCode: revision.previous.skillCode ?? null,
             criterionCode: revision.previous.criterionCode,
             periodStart: revision.previous.periodStart.toISOString().slice(0, 10),
@@ -157,21 +175,44 @@ export class TeacherAssessmentsRepository {
           },
         },
       });
-      return tx.teacherAssessment.update({
+      return tx.teacherAssessment.findUniqueOrThrow({
         where: { assessmentId },
-        data: patch,
         select: assessmentSelect,
       });
     });
   }
 
   /** Only a draft moves to published; the status check is part of the write, so two publishes cannot both win. */
-  async publish(assessmentId: string, now: Date) {
-    const result = await this.prisma.teacherAssessment.updateMany({
-      where: { assessmentId, status: 'DRAFT' },
-      data: { status: 'PUBLISHED', publishedAt: now },
+  async publish(assessmentId: string, now: Date, updatedAt: Date, publishedBy: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.teacherAssessment.updateMany({
+        where: { assessmentId, status: 'DRAFT', updatedAt },
+        data: {
+          status: 'PUBLISHED',
+          publishedAt: now,
+          publishedBy,
+          updatedAt: new Date(Math.max(+now, +updatedAt + 1)),
+        },
+      });
+      if (!result.count) throw new ConflictException('Nhận xét đã thay đổi. Hãy đọc lại trước khi duyệt.');
+      await tx.auditLog.create({
+        data: {
+          actorUserId: publishedBy,
+          action: 'ASSESSMENT_PUBLISHED',
+          targetType: 'TeacherAssessment',
+          targetId: assessmentId,
+          detail: { approvedVersion: updatedAt.toISOString(), from: 'DRAFT', to: 'PUBLISHED' },
+        },
+      });
+      await tx.notificationOutbox.create({
+        data: {
+          eventId: 'assessment:' + assessmentId,
+          kind: 'assessment',
+          payload: { assessmentId, publishedVersion: new Date(Math.max(+now, +updatedAt + 1)).toISOString() },
+        },
+      });
+      return true;
     });
-    return result.count === 1;
   }
 
   async deleteDraft(assessmentId: string) {

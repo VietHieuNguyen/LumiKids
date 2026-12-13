@@ -1,4 +1,5 @@
-import { Controller, Get, Param, ParseUUIDPipe } from '@nestjs/common';
+import { parsePage } from '../learning-content/assignment-page.js';
+import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { Permissions } from '../auth/decorators/auth.decorators.js';
 import { AssignmentsService } from './assignments.service.js';
 
@@ -9,8 +10,8 @@ export class AdminAssignmentsController {
   constructor(private readonly assignments: AssignmentsService) {}
 
   @Get()
-  list(@Param('classId', ParseUUIDPipe) classId: string) {
-    return this.assignments.adminList(classId);
+  list(@Query() query: unknown, @Param('classId', ParseUUIDPipe) classId: string) {
+    return this.assignments.adminList(classId, parsePage(query));
   }
   @Get(':assignmentId')
   detail(

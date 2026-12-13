@@ -1,10 +1,11 @@
+import { parsePage } from '../learning-content/assignment-page.js';
 import {
   BadRequestException,
   Body,
   Controller,
   Get,
   Param,
-  ParseUUIDPipe,
+  ParseUUIDPipe, Query,
   Patch,
   Post,
 } from '@nestjs/common';
@@ -29,10 +30,11 @@ export class TeacherAssignmentsController {
 
   @Get()
   list(
+    @Query() query: unknown,
     @CurrentUser() teacher: Principal,
     @Param('classId', ParseUUIDPipe) classId: string,
   ) {
-    return this.assignments.list(teacher, classId);
+    return this.assignments.list(teacher, classId, parsePage(query));
   }
   @Post()
   @Permissions('READ_OWN_CLASSROOMS', 'ASSIGN_ACTIVITIES')

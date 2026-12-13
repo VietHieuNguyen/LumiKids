@@ -7,7 +7,6 @@ import childAuthConfig from '../../common/config/child-auth.config.js';
 import type { ChildPrincipal } from '../../common/security/principal.js';
 import { childPrincipalPermissions } from './child-permissions.js';
 import { ChildAuthRepository } from './child-auth.repository.js';
-import { AuditService } from '../audit/audit.service.js';
 import { ApiProblem } from '../../common/http/api-problem.js';
 import type { ChildAccount } from './child-auth.repository.js';
 import {
@@ -43,7 +42,6 @@ export class ChildAuthService {
     private readonly auth: ConfigType<typeof authConfig>,
     @Inject(childAuthConfig.KEY)
     private readonly config: ConfigType<typeof childAuthConfig>,
-    private readonly audit: AuditService,
   ) {}
 
   private accessToken(childId: string, sid: string): Promise<string> {
@@ -146,10 +144,11 @@ export class ChildAuthService {
    */
   async issueLoginCode(
     childId: string,
+    audit: import('./child-auth.repository.js').CodeAudit,
   ): Promise<{ code: string; issuedAt: Date }> {
     if (await this.children.activeLoginLock(childId)) throw new ApiProblem('CHILD_LOGIN_LOCKED');
     const issued = await this.generateAndStoreCode(async (digest, issuedAt) =>
-      await this.children.replaceLoginCode(childId, digest, issuedAt) ? 'SAVED' : 'COLLISION',
+      await this.children.replaceLoginCode(childId, digest, issuedAt, audit) ? 'SAVED' : 'COLLISION',
     );
     if (!issued) throw new Error('Could not issue a login code.');
     return issued;
@@ -194,26 +193,14 @@ export class ChildAuthService {
   ): Promise<void> {
     if (await this.children.activeLoginLock(childId))
       throw new ApiProblem('CHILD_LOGIN_ALREADY_LOCKED');
-    const lockId = await this.children.createLoginLock(childId, reason, actorId, now, invalidateCode);
-    await this.audit.record({
-      actorUserId: actorId,
-      action: 'CHILD_LOGIN_LOCKED',
-      targetType: 'Child',
-      targetId: childId,
-      detail: {
-        lockId,
-        channel: 'ADMIN', invalidateCode,
-      },
-    });
+    await this.children.createLoginLock(childId, reason, actorId, now, invalidateCode);
+
   }
 
   async unlockLogin(actorId: string, childId: string, reason: string, now = new Date()) {
     if (!(await this.children.unlockLoginLock(childId, actorId, now, reason)))
       throw new ApiProblem('CHILD_LOGIN_NOT_LOCKED');
-    await this.audit.record({
-      actorUserId: actorId, action: 'CHILD_LOGIN_UNLOCKED', targetType: 'Child',
-      targetId: childId, detail: { channel: 'ADMIN' },
-    });
+
   }
 
   async adminLoginLock(childId: string) {

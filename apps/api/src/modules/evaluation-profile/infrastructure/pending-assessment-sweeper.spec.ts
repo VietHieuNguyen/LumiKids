@@ -8,18 +8,19 @@ const now = new Date('2026-11-30T10:00:00Z');
 function fixture() {
   const findMany = vi
     .fn()
-    .mockResolvedValue([{ sessionId: 'a' }, { sessionId: 'b' }]);
+    .mockResolvedValue([{ sessionId: 'a', assessmentAttempts: 0 }, { sessionId: 'b', assessmentAttempts: 0 }]);
+  const updateMany = vi.fn().mockResolvedValue({ count: 1 });
   const refresh = vi.fn().mockResolvedValue(undefined);
   const refreshExpired = vi.fn().mockResolvedValue(0);
   const sweeper = new PendingAssessmentSweeper(
-    { playSession: { findMany } } as unknown as PrismaService,
+    { playSession: { findMany, updateMany } } as unknown as PrismaService,
     {
       refreshCompletedSession: refresh,
       refreshExpired,
     } as unknown as PrismaAssessmentSnapshots,
     config,
   );
-  return { findMany, refresh, refreshExpired, sweeper };
+  return { updateMany, findMany, refresh, refreshExpired, sweeper };
 }
 
 describe('Pending assessment sweeper', () => {
@@ -30,6 +31,8 @@ describe('Pending assessment sweeper', () => {
       expect.objectContaining({
         where: {
           status: 'COMPLETED',
+          assessmentAttempts: { lt: 6 },
+          OR: [{ assessmentRetryAt: null }, { assessmentRetryAt: { lte: now } }],
           endedAt: { lt: new Date('2026-11-30T09:59:00Z') },
           performance: { path: ['assessmentProfilePending'], equals: true },
         },
@@ -39,11 +42,24 @@ describe('Pending assessment sweeper', () => {
     expect(refresh.mock.calls).toEqual([['a'], ['b']]);
   });
 
+  it('sets aside a session after six failed attempts', async () => {
+    const { findMany, updateMany, refresh, sweeper } = fixture();
+    findMany.mockResolvedValueOnce([{ sessionId: 'bad', assessmentAttempts: 5 }]);
+    refresh.mockRejectedValueOnce(new Error('ASSESSMENT_SOURCE_UNSUPPORTED'));
+    await sweeper.sweep(now);
+    expect(updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ assessmentAttempts: 6, assessmentError: 'MANUAL_REVIEW:ASSESSMENT_SOURCE_UNSUPPORTED' }),
+    }));
+  });
+
   it('keeps going after one refresh fails and never throws', async () => {
-    const { refresh, sweeper } = fixture();
+    const { updateMany, refresh, sweeper } = fixture();
     refresh.mockRejectedValueOnce(new Error('lock timeout'));
     await expect(sweeper.sweep(now)).resolves.toBe(1);
     expect(refresh).toHaveBeenCalledTimes(2);
+    expect(updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: {
+      assessmentAttempts: 1, assessmentError: 'REFRESH_FAILED', assessmentRetryAt: new Date(+now + 120000),
+    } }));
   });
 
   it('then refreshes snapshots whose evidence window has moved on, even if pending work failed', async () => {

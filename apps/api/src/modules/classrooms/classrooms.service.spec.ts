@@ -1,5 +1,3 @@
-import type { NotificationsService } from '../notifications/notifications.service.js';
-import type { AuditService } from '../audit/audit.service.js';
 import { NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { ApiProblem } from '../../common/http/api-problem.js';
@@ -127,18 +125,14 @@ function setup() {
       }),
     ),
   };
-  const notifications = { notifyClassTransferred: vi.fn(() => Promise.resolve(1)) };
   const service = new ClassroomsService(
     repository as unknown as ClassroomsRepository,
     childAuth as unknown as ChildAuthService,
-    { record: vi.fn(() => Promise.resolve()) } as unknown as AuditService,
     { devMode: false } as never,
-    notifications as unknown as NotificationsService,
   );
   return {
     service,
     repository,
-    notifications,
     childAuth,
     classA,
     classB,
@@ -352,7 +346,7 @@ describe('ClassroomsService — teacher scope', () => {
       code: 'K7MQ-2HXA',
       issuedAt: '2026-11-16T08:00:00.000Z',
     });
-    expect(childAuth.issueLoginCode).toHaveBeenCalledWith(childId);
+    expect(childAuth.issueLoginCode).toHaveBeenCalledWith(childId, expect.objectContaining({ detail: { channel: 'CLASS', classId: classA } }));
   });
 });
 
@@ -384,31 +378,28 @@ describe('ClassroomsService — administration', () => {
     );
   });
 
-  it('notifies guardians once per completed transfer, single or bulk', async () => {
-    const { service, repository, notifications, classA, classB, childId } = setup();
+  it('routes single and bulk transfers through the same atomic operation', async () => {
+    const { service, repository, classA, classB, childId } = setup();
     const enrollmentId = randomUUID();
     repository.findCurrentEnrollment.mockResolvedValue({
       enrollmentId, classId: classA, startedAt: new Date('2026-09-05T00:00:00.000Z'),
     });
-    const expected = { childId, fromEnrollmentId: enrollmentId, fromClassId: classA, toClassId: classB };
+
 
     await service.transferChild(childId, classB);
-    expect(notifications.notifyClassTransferred.mock.calls).toEqual([[expected]]);
+    expect(repository.transfer).toHaveBeenCalledWith(expect.objectContaining({ enrollmentId }), childId, classB, expect.any(Date));
 
-    notifications.notifyClassTransferred.mockClear();
     await service.enrollSchoolChildren(classB, [childId]);
-    expect(notifications.notifyClassTransferred.mock.calls).toEqual([[expected]]);
+    expect(repository.transfer).toHaveBeenCalledWith(expect.objectContaining({ enrollmentId }), childId, classB, expect.any(Date));
 
-    notifications.notifyClassTransferred.mockClear();
     repository.transfer.mockResolvedValueOnce(false);
     await service.enrollSchoolChildren(classB, [childId]);
-    expect(notifications.notifyClassTransferred).not.toHaveBeenCalled();
   });
 
   it('places a child without a class instead of transferring', async () => {
     const { service, repository, classB, childId } = setup();
     await service.transferChild(childId, classB);
-    expect(repository.enroll).toHaveBeenCalledWith(
+    expect(repository.placeSchoolChild).toHaveBeenCalledWith(
       childId,
       classB,
       expect.any(Date),

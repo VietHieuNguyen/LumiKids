@@ -1,3 +1,4 @@
+import { lockForEnrollment } from '../classrooms/enrollment-lock.js';
 import { SHARING_CONSENT_SCOPE, SHARING_CONSENT_VERSION } from '@lumikids/shared';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -234,6 +235,7 @@ export class FamilyRepository {
     now: Date,
   ): Promise<'OK' | 'TAKEN' | 'HAS_CLASS'> {
     return this.prisma.$transaction(async (tx) => {
+      await lockForEnrollment(tx, request.classId, request.childId);
       const decided = await tx.classJoinRequest.updateMany({
         where: { requestId: request.requestId, status: 'PENDING' },
         data: { status: 'APPROVED', decidedAt: now, decidedBy },

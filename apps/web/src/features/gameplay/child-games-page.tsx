@@ -46,6 +46,23 @@ function ChildHome({ api, name }: { api: GameplayApi; name: string }) {
   const { canSpeak, speak } = useSpeech();
   const [items, setItems] = useState<ChildAssignment[] | null>(null);
   const [error, setError] = useState("");
+  const closed=items?.filter(a=>a.source==="TEACHER"&&a.state==="CLOSED")??[];
+  const [sending,setSending]=useState(false);
+  async function ask(assignmentId:string, versionId?:string){
+    setSending(true);
+    setError("");
+    try{
+      await api.requestReplay(assignmentId,versionId);
+      setItems(prev=>prev?.map(a=>a.assignmentId===assignmentId?{...a,replayRequest:{status:"PENDING",requestedAt:new Date().toISOString(),grantedUntil:null}}:a)??null);
+      setRetry(n=>n+1);
+    }catch{setError("Chưa gửi được. Con thử lại nhé!");}
+    finally{setSending(false);}
+  }
+  function replay(item:ChildAssignment,versionId?:string){
+    if(item.source!=="TEACHER")return null;
+    if(item.replayRequest?.status==="PENDING")return <span role="status">Đang chờ cô trả lời</span>;
+    return <>{item.replayRequest?.status==="REJECTED"&&<span>Cô chưa đồng ý. </span>}<button className="ck-retry" type="button" disabled={sending} onClick={()=>void ask(item.assignmentId,versionId)}>{versionId?(item.state==="CLOSED"?"Xin thêm lượt và thời gian":"Xin thêm lượt"):"Xin thêm thời gian"}</button></>;
+  }
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     const abort = new AbortController();
@@ -97,7 +114,7 @@ function ChildHome({ api, name }: { api: GameplayApi; name: string }) {
         </div>
       )}
 
-      {items && !hasAnyOpen && <Empty canSpeak={canSpeak} speak={speak} />}
+      {items && !hasAnyOpen && !closed.length && <Empty canSpeak={canSpeak} speak={speak} />}
 
       {open.length > 0 && (
         <section className="ck-section" aria-labelledby="open-heading">
@@ -106,7 +123,7 @@ function ChildHome({ api, name }: { api: GameplayApi; name: string }) {
           </h2>
           <div className="ck-stack">
             {open.map((item) => (
-              <OpenCard key={item.assignmentId} item={item} canSpeak={canSpeak} speak={speak} />
+              <OpenCard replay={replay} key={item.assignmentId} item={item} canSpeak={canSpeak} speak={speak} />
             ))}
           </div>
         </section>
@@ -119,11 +136,21 @@ function ChildHome({ api, name }: { api: GameplayApi; name: string }) {
           </h2>
           <div className="ck-stack">
             {home.map((item) => (
-              <OpenCard key={item.assignmentId} item={item} canSpeak={canSpeak} speak={speak} />
+              <OpenCard replay={replay} key={item.assignmentId} item={item} canSpeak={canSpeak} speak={speak} />
             ))}
           </div>
         </section>
       )}
+      {closed.length>0&&<details className="ck-section">
+        <summary className="ck-sectionTitle">Bài đã hết hạn ({closed.length})</summary>
+        {closed.map(item=><article className="ck-card p-4" key={item.assignmentId}>
+          <h3 className="font-bold">{item.title}</h3>
+          {item.replayRequest?.status==="PENDING"?replay(item):<>
+            {item.games.some(g=>g.remainingPlays!==0)&&replay(item)}
+            {item.games.filter(g=>g.remainingPlays===0).map(g=><div key={g.versionId}>{g.name} · {replay(item,g.versionId)}</div>)}
+          </>}
+        </article>)}
+      </details>}
     </main>
   );
 }
@@ -161,7 +188,7 @@ function Stars({ games }: { games: ChildAssignmentGame[] }) {
   );
 }
 
-function OpenCard({ item, canSpeak, speak }: { item: ChildAssignment; canSpeak: boolean; speak: (text: string) => void }) {
+function OpenCard({ item, canSpeak, speak,replay }: { replay:(item:ChildAssignment,versionId?:string)=>React.ReactNode; item: ChildAssignment; canSpeak: boolean; speak: (text: string) => void }) {
   const [now] = useState(() => new Date());
   const [expanded, setExpanded] = useState(false);
   const deadline = deadlineLabel(item.playableUntil, now);
@@ -215,7 +242,9 @@ function OpenCard({ item, canSpeak, speak }: { item: ChildAssignment; canSpeak: 
           <ul className="ck-games">
             {item.games.map((game) => (
               <li key={game.versionId}>
-                <GameTile assignmentId={item.assignmentId} game={game} />
+                {game.remainingPlays===0?<strong>{game.name}</strong>:<GameTile assignmentId={item.assignmentId} game={game} />}
+                {game.remainingPlays!=null&&<p>Đã chơi {game.completedPlays} lần · Còn {game.remainingPlays} lượt</p>}
+                {game.remainingPlays===0&&replay(item,game.versionId)}
               </li>
             ))}
           </ul>

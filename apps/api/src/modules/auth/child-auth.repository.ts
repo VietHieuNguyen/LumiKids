@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { Prisma } from '../../generated/prisma/client.js';
@@ -56,13 +57,15 @@ export class ChildAuthRepository {
 
   /** Locks the sign-in and signs the child out everywhere, in one transaction. */
   async createLoginLock(childId: string, reason: string, lockedById: string, now: Date, invalidateCode: boolean): Promise<string> {
-    const [, lock] = await this.prisma.$transaction([
+    const lockId = randomUUID();
+    await this.prisma.$transaction([
+      this.prisma.auditLog.create({ data: { actorUserId: lockedById, action: 'CHILD_LOGIN_LOCKED', targetType: 'Child', targetId: childId, detail: { lockId, channel: 'ADMIN', invalidateCode } } }),
       this.prisma.child.update({
         where: { childId },
         data: invalidateCode ? { loginCodeDigest: null, loginCodeIssuedAt: null } : { updatedAt: now },
       }),
       this.prisma.childLoginLock.create({
-        data: { childId, reason, lockedById, lockedAt: now },
+        data: { lockId, childId, reason, lockedById, lockedAt: now },
         select: { lockId: true },
       }),
       this.prisma.childAuthSession.updateMany({
@@ -70,15 +73,20 @@ export class ChildAuthRepository {
         data: { revokedAt: now },
       }),
     ]);
-    return lock.lockId;
+    return lockId;
   }
 
   async unlockLoginLock(childId: string, unlockedById: string, now: Date, unlockReason: string): Promise<boolean> {
-    const result = await this.prisma.childLoginLock.updateMany({
-      where: { childId, unlockedAt: null },
-      data: { unlockedAt: now, unlockedById, unlockReason },
+    return this.prisma.$transaction(async tx => {
+      const result = await tx.childLoginLock.updateMany({
+        where: { childId, unlockedAt: null },
+        data: { unlockedAt: now, unlockedById, unlockReason },
+      });
+      if (result.count) await tx.auditLog.create({ data: {
+        actorUserId: unlockedById, action: 'CHILD_LOGIN_UNLOCKED', targetType: 'Child', targetId: childId, detail: { channel: 'ADMIN' },
+      } });
+      return result.count > 0;
     });
-    return result.count > 0;
   }
 
   /** Running locks on children who are in this class now, for the class teacher. */
@@ -133,14 +141,19 @@ export class ChildAuthRepository {
   /** Atomically installs a first code only while the teacher still manages this active enrollment. */
   async insertFirstClassCode(childId: string, classId: string, teacherId: string, digest: string, issuedAt: Date) {
     try {
-      const result = await this.prisma.child.updateMany({
-        where: {
-          childId, status: 'ACTIVE', loginLocks: { none: { unlockedAt: null } }, loginCodeDigest: null, loginCodeIssuedAt: null,
-          enrollments: { some: { classId, endedAt: null, classroom: { status: 'ACTIVE', teachers: { some: { userId: teacherId } } } } },
-        },
-        data: { loginCodeDigest: digest, loginCodeIssuedAt: issuedAt },
+      return await this.prisma.$transaction(async tx => {
+        const result = await tx.child.updateMany({
+          where: {
+            childId, status: 'ACTIVE', loginLocks: { none: { unlockedAt: null } }, loginCodeDigest: null, loginCodeIssuedAt: null,
+            enrollments: { some: { classId, endedAt: null, classroom: { status: 'ACTIVE', teachers: { some: { userId: teacherId } } } } },
+          },
+          data: { loginCodeDigest: digest, loginCodeIssuedAt: issuedAt },
+        });
+        if (result.count) await tx.auditLog.create({ data: {
+          actorUserId: teacherId, action: 'CHILD_LOGIN_CODE_ISSUED', targetType: 'Child', targetId: childId, detail: { channel: 'CLASS_INITIAL', classId },
+        } });
+        return result.count ? 'SAVED' as const : 'NOT_ELIGIBLE' as const;
       });
-      return result.count ? 'SAVED' as const : 'NOT_ELIGIBLE' as const;
     } catch (error) {
       if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002')
         return 'COLLISION' as const;
@@ -156,9 +169,11 @@ export class ChildAuthRepository {
     childId: string,
     loginCodeDigest: string,
     issuedAt: Date,
+    audit: CodeAudit,
   ): Promise<boolean> {
     try {
       await this.prisma.$transaction([
+        this.prisma.auditLog.create({ data: { ...audit, action: 'CHILD_LOGIN_CODE_ISSUED', targetType: 'Child', targetId: childId } }),
         this.prisma.child.update({
           where: { childId, status: 'ACTIVE', loginLocks: { none: { unlockedAt: null } } },
           data: { loginCodeDigest, loginCodeIssuedAt: issuedAt },
@@ -284,3 +299,5 @@ export class ChildAuthRepository {
     );
   }
 }
+
+export type CodeAudit = { actorUserId: string; detail: { channel: 'CLASS' | 'ADMIN' | 'GUARDIAN'; classId?: string } };

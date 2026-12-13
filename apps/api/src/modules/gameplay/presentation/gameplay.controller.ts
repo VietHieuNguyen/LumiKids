@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   BadRequestException,
   Body,
@@ -54,8 +55,11 @@ export class GameplayController {
   requestReplay(
     @CurrentChild() child: ChildPrincipal,
     @Param('assignmentId', ParseUUIDPipe) assignmentId: string,
+    @Body() body:unknown,
   ) {
-    return this.gameplay.requestReplay(child, assignmentId);
+    const parsed=z.object({versionId:z.uuid().optional()}).safeParse(body??{});
+    if(!parsed.success) throw new BadRequestException();
+    return this.gameplay.requestReplay(child, assignmentId,parsed.data.versionId);
   }
 
   @Get('games')

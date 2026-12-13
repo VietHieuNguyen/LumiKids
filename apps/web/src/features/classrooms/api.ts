@@ -276,6 +276,7 @@ export class ClassroomApi {
       created: teacherAssessmentListSchema.parse(body.created ?? []),
       skipped: Array.isArray(body.skipped)
         ? (body.skipped as {
+            failed?:boolean;
             scope?: "CRITERION" | "SKILL" | "OVERALL";
             skillCode?: string | null;
             criterionCode: string;
@@ -293,9 +294,9 @@ export class ClassroomApi {
       await this.request(`${this.assessmentPath(classId, childId)}/${ClassroomApi.id(assessmentId)}`, { method: "PATCH", body: input }),
     );
   }
-  async publishAssessment(classId: string, childId: string, assessmentId: string) {
+  async publishAssessment(classId: string, childId: string, assessmentId: string, expectedUpdatedAt: string) {
     return teacherAssessmentSchema.parse(
-      await this.request(`${this.assessmentPath(classId, childId)}/${ClassroomApi.id(assessmentId)}/publish`, { method: "POST" }),
+      await this.request(`${this.assessmentPath(classId, childId)}/${ClassroomApi.id(assessmentId)}/publish`, { method: "POST", body: { expectedUpdatedAt } }),
     );
   }
   async deleteAssessment(classId: string, childId: string, assessmentId: string) {
@@ -402,8 +403,16 @@ export class AssignmentApi {
   async deleteGroup(groupId: string) {
     await this.classrooms.raw(this.path(`/groups/${encodeURIComponent(groupId)}`), { method: "DELETE" });
   }
-  async list(signal?: AbortSignal) {
-    return assignmentSummaryListSchema.parse(await this.classrooms.raw(this.path("/assignments"), { signal }));
+  async list(signal?: AbortSignal, filter = "all", after?: string, date = "") {
+    const query = new URLSearchParams({ limit: "21" });
+    if (after) query.set("after", after);
+    if (filter === "replay") query.set("replay", "pending");
+    else if (filter !== "all") query.set("state", filter);
+    if (date) {
+      query.set("from", new Date(date + "T00:00:00+07:00").toISOString());
+      query.set("to", new Date(date + "T23:59:59.999+07:00").toISOString());
+    }
+    return assignmentSummaryListSchema.parse(await this.classrooms.raw(this.path("/assignments") + "?" + query, { signal }));
   }
   async detail(assignmentId: string, signal?: AbortSignal) {
     return assignmentDetailSchema.parse(

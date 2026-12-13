@@ -1,10 +1,12 @@
+import type { AssignmentPage } from './assignment-page.js';
 import { createHash } from 'node:crypto';
-import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   versionLabel,
   ageGroupAccepts,
   ageInMonths,
   assignmentState,
+  recipientWindow,
   canStart,
   vietnamDate,
   gameContentSchema,
@@ -26,12 +28,8 @@ import type {
   UpdateAssignmentInput,
 } from '@lumikids/shared';
 import { ApiProblem } from '../../common/http/api-problem.js';
-import type {
-  ChildPrincipal,
-  Principal,
-} from '../../common/security/principal.js';
+import type { ChildPrincipal, Principal } from '../../common/security/principal.js';
 import { ClassroomsService } from '../classrooms/classrooms.service.js';
-import { NotificationsService } from '../notifications/notifications.service.js';
 import { recipientProgress, sessionsByChild } from './assignment-progress.js';
 import { AssignmentsRepository } from './assignments.repository.js';
 import type {
@@ -54,6 +52,26 @@ function isPlayableForAge(version: AssignmentVersion, months: number): boolean {
   return status === 'ACTIVE' && !!ageGroup && ageGroupAccepts(ageGroup, months);
 }
 
+function playBalance(
+  assignment: { assignmentId: string; maxPlays?: number | null },
+  versionId: string,
+  sessions: SessionFact[],
+  requests: readonly { status?: string; versionId?: string | null; grantedPlays?: number | null }[],
+) {
+  const completedPlays = sessions.filter(
+    (s) => s.assignmentId === assignment.assignmentId && s.versionId === versionId && s.status === 'COMPLETED',
+  ).length;
+  const granted = requests.reduce(
+    (n, r) => (r.versionId === versionId && r.status === 'APPROVED' ? n + (r.grantedPlays ?? 0) : n),
+    0,
+  );
+  return {
+    completedPlays,
+    remainingPlays:
+      assignment.maxPlays == null ? null : Math.max(0, assignment.maxPlays + granted - completedPlays),
+  };
+}
+
 function game(version: AssignmentVersion): AssignmentGame {
   return {
     versionId: version.versionId,
@@ -71,15 +89,14 @@ function recipientVersionIds(
   assignment: { allocation: 'FIXED' | 'ADAPTIVE'; items: { version: { versionId: string } }[] },
   games: readonly { versionId: string | null }[],
 ): string[] {
-  if (assignment.allocation === 'FIXED')
-    return assignment.items.map((item) => item.version.versionId);
+  if (assignment.allocation === 'FIXED') return assignment.items.map((item) => item.version.versionId);
   return games.flatMap((entry) => (entry.versionId ? [entry.versionId] : []));
 }
-function allocationRow(
-  childId: string,
-  fullName: string,
-  entry: RecipientGame,
-): AllocationRow {
+function withGames(row: AssignmentRow): AssignmentRow {
+  return { ...row, recipients: row.recipients.filter((r) => recipientVersionIds(row, r.games).length > 0) };
+}
+
+function allocationRow(childId: string, fullName: string, entry: RecipientGame): AllocationRow {
   return {
     childId,
     fullName,
@@ -87,9 +104,7 @@ function allocationRow(
     activityName: entry.activity.name,
     targetDifficulty: entry.targetDifficulty,
     versionId: entry.version?.versionId ?? null,
-    versionName: entry.version
-      ? versionLabel(entry.version.activity.name, entry.version.versionNumber)
-      : null,
+    versionName: entry.version ? versionLabel(entry.version.activity.name, entry.version.versionNumber) : null,
     difficulty: entry.version?.difficulty ?? null,
     chosenBy: entry.chosenBy,
     reason: entry.reason,
@@ -109,7 +124,6 @@ export class AssignmentsService {
   constructor(
     private readonly repository: AssignmentsRepository,
     private readonly classrooms: ClassroomsService,
-    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   /**
@@ -121,21 +135,25 @@ export class AssignmentsService {
     opensAt: Date,
     guardianUserId?: string,
   ): Promise<void> {
+    await this.checkedAges(versionIds, childIds, opensAt, guardianUserId);
+  }
+  private async checkedAges(
+    versionIds: readonly string[],
+    childIds: readonly string[],
+    opensAt: Date,
+    guardianUserId?: string,
+  ) {
     const versions = await this.repository.playableVersions(versionIds);
-    if (versions.length !== versionIds.length)
-      throw new ApiProblem('ASSIGNMENT_GAMES_INVALID');
+    if (versions.length !== versionIds.length) throw new ApiProblem('ASSIGNMENT_GAMES_INVALID');
     // FAMILY games are strictly private to the creating guardian; teachers can only assign LIBRARY games.
     if (
       versions.some((version) =>
-        version.scope === 'FAMILY'
-          ? !guardianUserId || version.createdBy !== guardianUserId
-          : false,
+        version.scope === 'FAMILY' ? !guardianUserId || version.createdBy !== guardianUserId : false,
       )
     )
       throw new ApiProblem('ASSIGNMENT_GAMES_INVALID');
     const groups = versions.map((version) => version.ageGroup);
-    if (groups.some((group) => group === null))
-      throw new ApiProblem('GAME_AGE_GROUP_MISSING');
+    if (groups.some((group) => group === null)) throw new ApiProblem('GAME_AGE_GROUP_MISSING');
     const children = await this.repository.childDobs(childIds);
     for (const child of children) {
       if (child.status === 'DISABLED') throw new ApiProblem('CHILD_DISABLED');
@@ -143,21 +161,33 @@ export class AssignmentsService {
       if (versions.some((version) => !isPlayableForAge(version, months)))
         throw new ApiProblem('ASSIGNMENT_AGE_MISMATCH');
     }
+    return versions.map((v) => ({ versionId: v.versionId, ageGroupId: v.ageGroupId! }));
   }
 
   // ---------- Guardian: family picks (home practice, with or without a class) ----------
 
   /** The caller (family service) has checked that the guardian manages this child. */
+  async familyRequest(guardian: Principal, childId: string, input: { requestKey: string }) {
+    const requestHash = createHash('sha256')
+      .update(JSON.stringify(['GUARDIAN', childId, input]))
+      .digest('hex');
+    const previous = await this.repository.previousRequest(guardian.userId, input.requestKey, requestHash);
+    return { previous, requestKey: input.requestKey, requestHash };
+  }
+
   async createFamilyPick(
     guardian: Principal,
     childId: string,
-    input: { title: string; versionIds: string[]; dueAt: string | null },
+    input: { requestKey: string; title: string; versionIds: string[]; dueAt: string | null },
   ): Promise<FamilyActivity> {
+    const { previous, ...request } = await this.familyRequest(guardian, childId, input);
+    if (previous) return this.familyPick(childId, previous);
     const now = this.now();
     const dueAt = input.dueAt ? new Date(input.dueAt) : null;
     if (dueAt && dueAt <= now) throw new ApiProblem('ASSIGNMENT_PERIOD_INVALID');
-    await this.requireAgeFit(input.versionIds, [childId], now, guardian.userId);
+    const expectedAges = await this.checkedAges(input.versionIds, [childId], now, guardian.userId);
     const assignmentId = await this.repository.create({
+      ...request,
       source: 'GUARDIAN',
       classId: null,
       title: input.title,
@@ -168,17 +198,22 @@ export class AssignmentsService {
       targetType: 'CHILDREN',
       targetLabel: 'Phụ huynh chọn',
       versionIds: input.versionIds,
+      expectedAges,
       childIds: [childId],
     });
-    const created = (await this.familyPicks(childId)).find(
+    return this.familyPick(childId, assignmentId);
+  }
+
+  async familyPick(childId: string, assignmentId: string) {
+    const created = (await this.familyPicks(childId, assignmentId)).find(
       (item) => item.assignmentId === assignmentId,
     );
     if (!created) throw new NotFoundException(NOT_FOUND);
     return created;
   }
 
-  async familyPicks(childId: string): Promise<FamilyActivity[]> {
-    const rows = await this.repository.listFamilyPicks(childId);
+  async familyPicks(childId: string, assignmentId?: string, page?: AssignmentPage): Promise<FamilyActivity[]> {
+    const rows = await this.repository.listFamilyPicks(childId, assignmentId, page);
     if (!rows.length) return [];
     const versionsForRow = (row: AssignmentRow): AssignmentVersion[] => {
       if (row.allocation === 'FIXED') return row.items.map((item) => item.version);
@@ -195,18 +230,15 @@ export class AssignmentsService {
       .map((row) => ({ row, versions: versionsForRow(row) }))
       .filter(({ versions }) => versions.length > 0);
     if (!rowGames.length) return [];
-    const versionIds = [
-      ...new Set(rowGames.flatMap(({ versions }) => versions.map((v) => v.versionId))),
-    ];
+    const versionIds = [...new Set(rowGames.flatMap(({ versions }) => versions.map((v) => v.versionId)))];
     const since = new Date(Math.min(...rowGames.map(({ row }) => row.opensAt.getTime())));
     const sessions = await this.repository.sessions([childId], versionIds, since);
     const now = this.now();
     return rowGames.map(({ row, versions }) => {
       const ids = versions.map((version) => version.versionId);
-      const done = new Set(
-        recipientProgress(ids, row.opensAt, sessions, row.assignmentId).completedVersionIds,
-      );
-      const state = assignmentState(row, now);
+      const done = new Set(recipientProgress(ids, row.opensAt, sessions, row.assignmentId).completedVersionIds);
+      const own = row.recipients.find((r) => r.childId === childId);
+      const { state, dueAt } = recipientWindow(row, own?.extendedUntil ?? null, now);
       return {
         assignmentId: row.assignmentId,
         source: row.source,
@@ -215,14 +247,18 @@ export class AssignmentsService {
         className: row.classroom?.className ?? null,
         teacherName: row.source === 'TEACHER' ? row.creator.fullName : null,
         opensAt: row.opensAt.toISOString(),
-        dueAt: row.dueAt?.toISOString() ?? null,
-        state: state === 'UPCOMING' ? 'OPEN' : state,
-        games: versions.map((version) => ({
-          versionId: version.versionId,
-          name: versionLabel(version.activity.name, version.versionNumber),
-          completed: done.has(version.versionId),
-          available: version.status === 'ACTIVE',
-        })),
+        dueAt: dueAt?.toISOString() ?? null,
+        state,
+        games: versions.map((version) => {
+          const counts = playBalance(row, version.versionId, sessions, own?.replayRequests ?? []);
+          return {
+            ...counts,
+            versionId: version.versionId,
+            name: versionLabel(version.activity.name, version.versionNumber),
+            completed: done.has(version.versionId),
+            available: version.status === 'ACTIVE' && counts.remainingPlays !== 0,
+          };
+        }),
       };
     });
   }
@@ -237,7 +273,9 @@ export class AssignmentsService {
   async reviewRequest(teacher: Principal, classId: string, input: { requestKey?: string }) {
     await this.classrooms.requireTeacherOfActive(teacher, classId);
     if (!input.requestKey) return {};
-    const requestHash = createHash('sha256').update(JSON.stringify([classId, input])).digest('hex');
+    const requestHash = createHash('sha256')
+      .update(JSON.stringify([classId, input]))
+      .digest('hex');
     const previous = await this.repository.previousRequest(teacher.userId, input.requestKey, requestHash);
     return { requestHash, requestKey: input.requestKey, previous };
   }
@@ -250,25 +288,23 @@ export class AssignmentsService {
 
   // ---------- Teacher ----------
 
-  async create(
-    teacher: Principal,
-    classId: string,
-    input: CreateAssignmentData,
-  ): Promise<AssignmentDetail> {
+  async create(teacher: Principal, classId: string, input: CreateAssignmentData): Promise<AssignmentDetail> {
     const { previous, ...request } = await this.reviewRequest(teacher, classId, input);
     if (previous) return this.detail(teacher, classId, previous);
     const now = this.now();
     const opensAt = input.opensAt ? new Date(input.opensAt) : now;
     const dueAt = input.dueAt ? new Date(input.dueAt) : null;
-    if (dueAt && (dueAt <= opensAt || dueAt <= now))
-      throw new ApiProblem('ASSIGNMENT_PERIOD_INVALID');
+    if (dueAt && (dueAt <= opensAt || dueAt <= now)) throw new ApiProblem('ASSIGNMENT_PERIOD_INVALID');
 
     const { childIds, targetLabel } = await this.recipients(classId, input.target);
     this.checkRecipients(childIds, input.expectedChildIds);
-    await this.requireAgeFit(input.versionIds, childIds, opensAt);
+    const expectedAges = await this.checkedAges(input.versionIds, childIds, opensAt);
 
     const assignmentId = await this.repository.create({
-      ...request, lesson: input.lesson,
+      source: 'TEACHER',
+      maxPlays: input.maxPlays,
+      ...request,
+      lesson: input.lesson,
       groupId: input.target.type === 'GROUP' ? input.target.groupId : undefined,
       classId,
       title: input.title,
@@ -279,13 +315,8 @@ export class AssignmentsService {
       targetType: input.target.type,
       targetLabel,
       versionIds: input.versionIds,
+      expectedAges,
       childIds,
-    });
-    await this.notifications?.notifyActivityAssigned({
-      assignmentId,
-      title: input.title,
-      dueAt,
-      childGameCounts: new Map(childIds.map((childId) => [childId, input.versionIds.length])),
     });
     return this.detail(teacher, classId, assignmentId);
   }
@@ -304,8 +335,7 @@ export class AssignmentsService {
       childIds = group.childIds.filter((id) => inClass.has(id));
       targetLabel = `Nhóm ${group.name}`.slice(0, 120);
     } else {
-      if (target.childIds.some((id) => !inClass.has(id)))
-        throw new ApiProblem('ASSIGNMENT_RECIPIENTS_INVALID');
+      if (target.childIds.some((id) => !inClass.has(id))) throw new ApiProblem('ASSIGNMENT_RECIPIENTS_INVALID');
       childIds = target.childIds;
       targetLabel = `${childIds.length} trẻ`;
     }
@@ -314,11 +344,7 @@ export class AssignmentsService {
   }
 
   /** ADAPTIVE: the teacher of an active class and the children who would receive the work. */
-  async adaptiveRecipients(
-    teacher: Principal,
-    classId: string,
-    target: AssignmentTarget,
-  ) {
+  async adaptiveRecipients(teacher: Principal, classId: string, target: AssignmentTarget) {
     await this.classrooms.requireTeacherOfActive(teacher, classId);
     return this.recipients(classId, target);
   }
@@ -328,6 +354,7 @@ export class AssignmentsService {
    * must be active and fit its own child's age on the opening day; a child may be given nothing.
    */
   async createAdaptive(input: {
+    maxPlays?: number;
     requestKey?: string;
     requestHash?: string;
     lesson?: { lessonPlanId: string; revision: number };
@@ -351,72 +378,49 @@ export class AssignmentsService {
       ...new Set(input.allocations.flatMap((entry) => (entry.versionId ? [entry.versionId] : []))),
     ];
     if (!versionIds.length) throw new ApiProblem('ADAPTIVE_NO_VERSION');
+    const expectedAges: { versionId: string; ageGroupId: string }[] = [];
     for (const childId of input.childIds) {
       const own = input.allocations.flatMap((entry) =>
         entry.childId === childId && entry.versionId ? [entry.versionId] : [],
       );
-      if (own.length) await this.requireAgeFit(own, [childId], input.opensAt);
+      if (own.length) expectedAges.push(...(await this.checkedAges(own, [childId], input.opensAt)));
     }
     const { allocations, activityIds, ...fields } = input;
     const assignmentId = await this.repository.create({
       ...fields,
+      expectedAges,
       versionIds,
       childIds: [...input.childIds],
       adaptive: { activityIds, allocations },
     });
-    if (input.source === 'TEACHER') {
-      const counts = new Map<string, number>();
-      for (const entry of allocations) {
-        if (entry.versionId) counts.set(entry.childId, (counts.get(entry.childId) ?? 0) + 1);
-      }
-      await this.notifications?.notifyActivityAssigned({
-        assignmentId,
-        title: input.title,
-        dueAt: input.dueAt,
-        childGameCounts: counts,
-      });
-    }
     return assignmentId;
   }
 
-  async list(
-    teacher: Principal,
-    classId: string,
-  ): Promise<AssignmentSummary[]> {
+  async list(teacher: Principal, classId: string, page?: AssignmentPage): Promise<AssignmentSummary[]> {
     await this.classrooms.requireTeacherOf(teacher, classId);
-    return this.listForClass(classId, 'teacher');
+    return this.listForClass(classId, 'teacher', page);
   }
   /** Admin, read-only: any class (404 when it does not exist). */
-  async adminList(classId: string): Promise<AssignmentSummary[]> {
+  async adminList(classId: string, page?: AssignmentPage): Promise<AssignmentSummary[]> {
     await this.classrooms.classroom(classId);
-    return this.listForClass(classId, 'admin');
+    return this.listForClass(classId, 'admin', page);
   }
-  private async listForClass(classId: string, viewer: AssignmentViewer): Promise<AssignmentSummary[]> {
-    const rows = await this.repository.listForClass(classId, viewer);
+  private async listForClass(
+    classId: string,
+    viewer: AssignmentViewer,
+    page?: AssignmentPage,
+  ): Promise<AssignmentSummary[]> {
+    const rows = (await this.repository.listForClass(classId, viewer, page)).map(withGames);
     if (!rows.length) return [];
-    const childIds = [
-      ...new Set(rows.flatMap((row) => row.recipients.map((r) => r.childId))),
-    ];
-    const versionIds = [
-      ...new Set(
-        rows.flatMap((row) => row.items.map((item) => item.version.versionId)),
-      ),
-    ];
-    const since = new Date(
-      Math.min(...rows.map((row) => row.opensAt.getTime())),
-    );
-    const byChild = sessionsByChild(
-      await this.repository.sessions(childIds, versionIds, since),
-    );
+    const childIds = [...new Set(rows.flatMap((row) => row.recipients.map((r) => r.childId)))];
+    const versionIds = [...new Set(rows.flatMap((row) => row.items.map((item) => item.version.versionId)))];
+    const since = new Date(Math.min(...rows.map((row) => row.opensAt.getTime())));
+    const byChild = sessionsByChild(await this.repository.sessions(childIds, versionIds, since));
     const now = this.now();
     return rows.map((row) => this.summary(row, byChild, now));
   }
 
-  private summary(
-    row: AssignmentRow,
-    byChild: Map<string, SessionFact[]>,
-    now: Date,
-  ): AssignmentSummary {
+  private summary(row: AssignmentRow, byChild: Map<string, SessionFact[]>, now: Date): AssignmentSummary {
     const completedCount = row.recipients.filter(
       (recipient) =>
         recipientProgress(
@@ -427,6 +431,7 @@ export class AssignmentsService {
         ).completionStatus === 'COMPLETED',
     ).length;
     return {
+      maxPlays: row.maxPlays,
       assignmentId: row.assignmentId,
       title: row.title,
       note: row.note,
@@ -440,25 +445,18 @@ export class AssignmentsService {
       gameCount: row.items.length,
       recipientCount: row.recipients.length,
       completedCount,
-      pendingReplayCount: row.recipients.filter(
-        (recipient) => recipient.replayRequests.length > 0,
+      pendingReplayCount: row.recipients.filter((recipient) =>
+        recipient.replayRequests.some((r) => !r.status || r.status === 'PENDING'),
       ).length,
     };
   }
 
-  async detail(
-    teacher: Principal,
-    classId: string,
-    assignmentId: string,
-  ): Promise<AssignmentDetail> {
+  async detail(teacher: Principal, classId: string, assignmentId: string): Promise<AssignmentDetail> {
     await this.classrooms.requireTeacherOf(teacher, classId);
     return this.detailForClass(classId, assignmentId, 'teacher');
   }
   /** Admin, read-only. find() is scoped to the class, so another class's assignment is a 404. */
-  adminDetail(
-    classId: string,
-    assignmentId: string,
-  ): Promise<AssignmentDetail> {
+  adminDetail(classId: string, assignmentId: string): Promise<AssignmentDetail> {
     return this.detailForClass(classId, assignmentId, 'admin');
   }
   private async detailForClass(
@@ -466,14 +464,13 @@ export class AssignmentsService {
     assignmentId: string,
     viewer: AssignmentViewer,
   ): Promise<AssignmentDetail> {
-    const row = await this.repository.find(classId, assignmentId, viewer);
-    if (!row) throw new NotFoundException(NOT_FOUND);
+    const found = await this.repository.find(classId, assignmentId, viewer);
+    if (!found) throw new NotFoundException(NOT_FOUND);
+    const row = withGames(found);
     const versionIds = row.items.map((item) => item.version.versionId);
     const childIds = row.recipients.map((recipient) => recipient.childId);
     const [byChild, names, current] = await Promise.all([
-      this.repository
-        .sessions(childIds, versionIds, row.opensAt)
-        .then(sessionsByChild),
+      this.repository.sessions(childIds, versionIds, row.opensAt).then(sessionsByChild),
       this.classrooms.childNames(childIds),
       this.classrooms.currentChildren(classId),
     ]);
@@ -488,7 +485,10 @@ export class AssignmentsService {
             allocationRow(recipient.childId, names.get(recipient.childId) ?? '', entry),
           ),
         )
-        .sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi') || a.activityName.localeCompare(b.activityName, 'vi')),
+        .sort(
+          (a, b) =>
+            a.fullName.localeCompare(b.fullName, 'vi') || a.activityName.localeCompare(b.activityName, 'vi'),
+        ),
       recipients: row.recipients
         .map((recipient) => {
           const own = recipientVersionIds(row, recipient.games);
@@ -498,17 +498,30 @@ export class AssignmentsService {
             byChild.get(recipient.childId) ?? [],
             row.assignmentId,
           );
-          const pending = recipient.replayRequests[0];
+          const pending = recipient.replayRequests.find((r) => !r.status || r.status === 'PENDING');
           return {
             childId: recipient.childId,
             fullName: names.get(recipient.childId) ?? '',
             inClass: inClass.has(recipient.childId),
+            state: recipientWindow(row, recipient.extendedUntil, this.now()).state,
+            playableUntil: playableUntil(row, recipient.extendedUntil)?.toISOString() ?? null,
             extendedUntil: recipient.extendedUntil?.toISOString() ?? null,
             versionIds: own,
+            playCounts: own.map((versionId) => ({
+              versionId,
+              ...playBalance(row, versionId, byChild.get(recipient.childId) ?? [], recipient.replayRequests),
+            })),
             ...progress,
             pendingReplay: pending
               ? {
                   requestId: pending.requestId,
+                  versionId: pending.versionId,
+                  completedPlays: (byChild.get(recipient.childId) ?? []).filter(
+                    (s) =>
+                      s.assignmentId === row.assignmentId &&
+                      s.versionId === pending.versionId &&
+                      s.status === 'COMPLETED',
+                  ).length,
                   requestedAt: pending.requestedAt.toISOString(),
                 }
               : null,
@@ -518,17 +531,12 @@ export class AssignmentsService {
     };
   }
 
-  private async requireOpenForChanges(
-    teacher: Principal,
-    classId: string,
-    assignmentId: string,
-  ) {
+  private async requireOpenForChanges(teacher: Principal, classId: string, assignmentId: string) {
     await this.classrooms.requireTeacherOfActive(teacher, classId);
     const row = await this.repository.find(classId, assignmentId);
     if (!row) throw new NotFoundException(NOT_FOUND);
-    if (row.status === 'CANCELLED')
-      throw new ApiProblem('ASSIGNMENT_CANCELLED');
-    return row;
+    if (row.status === 'CANCELLED') throw new ApiProblem('ASSIGNMENT_CANCELLED');
+    return withGames(row);
   }
 
   async update(
@@ -537,11 +545,7 @@ export class AssignmentsService {
     assignmentId: string,
     input: UpdateAssignmentInput,
   ): Promise<AssignmentDetail> {
-    const row = await this.requireOpenForChanges(
-      teacher,
-      classId,
-      assignmentId,
-    );
+    const row = await this.requireOpenForChanges(teacher, classId, assignmentId);
     let dueAt: Date | null | undefined;
     if (input.dueAt !== undefined) {
       dueAt = input.dueAt === null ? null : new Date(input.dueAt);
@@ -564,19 +568,12 @@ export class AssignmentsService {
     assignmentId: string,
     input: ExtendAssignmentInput,
   ): Promise<AssignmentDetail> {
-    const row = await this.requireOpenForChanges(
-      teacher,
-      classId,
-      assignmentId,
-    );
+    const row = await this.requireOpenForChanges(teacher, classId, assignmentId);
     const until = new Date(input.until);
     if (until <= this.now()) throw new ApiProblem('ASSIGNMENT_PERIOD_INVALID');
-    const recipients = new Set(
-      row.recipients.map((recipient) => recipient.childId),
-    );
-    if (input.childIds.some((id) => !recipients.has(id)))
-      throw new ApiProblem('ASSIGNMENT_RECIPIENTS_INVALID');
-    await this.repository.extend(assignmentId, input.childIds, until);
+    const recipients = new Set(row.recipients.map((recipient) => recipient.childId));
+    if (input.childIds.some((id) => !recipients.has(id))) throw new ApiProblem('ASSIGNMENT_RECIPIENTS_INVALID');
+    await this.repository.extend(assignmentId, input.childIds, until, teacher.userId);
     return this.detail(teacher, classId, assignmentId);
   }
 
@@ -589,16 +586,23 @@ export class AssignmentsService {
   ): Promise<AssignmentDetail> {
     await this.requireOpenForChanges(teacher, classId, assignmentId);
     const request = await this.repository.findRequest(classId, assignmentId, requestId);
-    if (!request)
-      throw new NotFoundException('Không tìm thấy yêu cầu chơi lại.');
-    if (request.status !== 'PENDING')
-      throw new ApiProblem('REPLAY_ALREADY_DECIDED');
+    if (!request) throw new NotFoundException('Không tìm thấy yêu cầu chơi lại.');
+    if (request.status !== 'PENDING') throw new ApiProblem('REPLAY_ALREADY_DECIDED');
     const now = this.now();
     const until = input.approve && input.until ? new Date(input.until) : null;
-    if (input.approve && (!until || until <= now))
+    const needsTime =
+      !request.versionId ||
+      (request.recipient.assignment.dueAt &&
+        request.recipient.assignment.dueAt < now &&
+        (!request.recipient.extendedUntil || request.recipient.extendedUntil < now));
+    if (
+      input.approve &&
+      ((needsTime && !until) || (until && until <= now) || (request.versionId && !input.extraPlays))
+    )
       throw new ApiProblem('ASSIGNMENT_PERIOD_INVALID');
     const decided = await this.repository.decide(request, {
       approve: input.approve,
+      extraPlays: input.approve && request.versionId ? input.extraPlays : undefined,
       until,
       decidedBy: teacher.userId,
       now,
@@ -613,30 +617,20 @@ export class AssignmentsService {
   async forChild(child: ChildPrincipal): Promise<ChildAssignment[]> {
     const classId = await this.classrooms.currentClassId(child.childId);
     const now = this.now();
-    const rows = await this.repository.forChild(child.childId, classId, now);
+    const rows = (await this.repository.forChild(child.childId, classId, now)).filter(
+      (r) => recipientVersionIds(r.assignment, r.games).length > 0,
+    );
     if (!rows.length) return [];
     const versionIds = [
-      ...new Set(
-        rows.flatMap((row) =>
-          row.assignment.items.map((item) => item.version.versionId),
-        ),
-      ),
+      ...new Set(rows.flatMap((row) => row.assignment.items.map((item) => item.version.versionId))),
     ];
-    const since = new Date(
-      Math.min(...rows.map((row) => row.assignment.opensAt.getTime())),
-    );
-    const sessions = await this.repository.sessions(
-      [child.childId],
-      versionIds,
-      since,
-    );
+    const since = new Date(Math.min(...rows.map((row) => row.assignment.opensAt.getTime())));
+    const sessions = await this.repository.sessions([child.childId], versionIds, since);
     const items = rows.map((row): ChildAssignment => {
       const assignment = row.assignment;
       const months = ageOnOpeningDay(row.child.dob, assignment.opensAt);
       const ids = recipientVersionIds(assignment, row.games);
-      const progress = recipientProgress(
-        ids, assignment.opensAt, sessions, assignment.assignmentId,
-      );
+      const progress = recipientProgress(ids, assignment.opensAt, sessions, assignment.assignmentId);
       const done = new Set(progress.completedVersionIds);
       const until = playableUntil(assignment, row.extendedUntil);
       const request = row.replayRequests[0];
@@ -651,15 +645,25 @@ export class AssignmentsService {
         completionStatus: progress.completionStatus,
         games: assignment.items
           .filter(({ version }) => ids.includes(version.versionId))
-          .map(({ version }) => ({
-          versionId: version.versionId,
-          name: versionLabel(version.activity.name, version.versionNumber),
-          gameType: version.gameType,
-          difficulty: version.difficulty,
-          coverAssetIds: coverAssetIds(version),
-          completed: done.has(version.versionId),
-          available: isPlayableForAge(version, months),
-        })),
+          .map(({ version }) => {
+            const { completedPlays, remainingPlays } = playBalance(
+              assignment,
+              version.versionId,
+              sessions,
+              row.replayRequests,
+            );
+            return {
+              completedPlays,
+              remainingPlays,
+              versionId: version.versionId,
+              name: versionLabel(version.activity.name, version.versionNumber),
+              gameType: version.gameType,
+              difficulty: version.difficulty,
+              coverAssetIds: coverAssetIds(version),
+              completed: done.has(version.versionId),
+              available: remainingPlays !== 0 && isPlayableForAge(version, months),
+            };
+          }),
         replayRequest: request
           ? {
               status: request.status,
@@ -670,21 +674,15 @@ export class AssignmentsService {
       };
     });
     // Open first (nearest deadline first, no deadline last), then closed (most recent first).
-    const deadline = (item: ChildAssignment) =>
-      item.playableUntil ? Date.parse(item.playableUntil) : Infinity;
+    const deadline = (item: ChildAssignment) => (item.playableUntil ? Date.parse(item.playableUntil) : Infinity);
     return [
-      ...items
-        .filter((item) => item.state === 'OPEN')
-        .sort((a, b) => deadline(a) - deadline(b)),
+      ...items.filter((item) => item.state === 'OPEN').sort((a, b) => deadline(a) - deadline(b)),
       ...items.filter((item) => item.state === 'CLOSED'),
     ];
   }
 
-  async requestReplay(child: ChildPrincipal, assignmentId: string) {
-    const recipient = await this.repository.findRecipient(
-      child.childId,
-      assignmentId,
-    );
+  async requestReplay(child: ChildPrincipal, assignmentId: string, versionId?: string) {
+    const recipient = await this.repository.findRecipient(child.childId, assignmentId);
     const classId = await this.classrooms.currentClassId(child.childId);
     const now = this.now();
     // Family picks have no teacher to ask: the guardian simply picks again.
@@ -696,9 +694,9 @@ export class AssignmentsService {
       recipient.assignment.opensAt > now
     )
       throw new NotFoundException(NOT_FOUND);
-    if (canStart(recipient.assignment, recipient.extendedUntil, now))
+    if (!versionId && canStart(recipient.assignment, recipient.extendedUntil, now))
       throw new ApiProblem('REPLAY_NOT_NEEDED');
-    const request = await this.repository.requestReplay(recipient.recipientId);
+    const request = await this.repository.requestReplay(recipient.recipientId, versionId, now);
     return {
       status: request.status,
       requestedAt: request.requestedAt.toISOString(),
@@ -706,11 +704,7 @@ export class AssignmentsService {
     };
   }
 
-  async requirePlayableAssignment(
-    childId: string,
-    assignmentId: string,
-    versionId: string,
-  ) {
+  async requirePlayableAssignment(childId: string, assignmentId: string, versionId: string) {
     const [recipient, classId] = await Promise.all([
       this.repository.findRecipientGame(childId, assignmentId, versionId),
       this.classrooms.currentClassId(childId),

@@ -1,5 +1,4 @@
 import { createClassroomSchema } from '@lumikids/shared';
-import type { AuditService } from '../audit/audit.service.js';
 import type { ChildAuthService } from '../auth/child-auth.service.js';
 import type { ClassroomsRepository } from './classrooms.repository.js';
 import { ClassroomsService } from './classrooms.service.js';
@@ -17,7 +16,6 @@ function setup(teachers: string[]) {
   const service = new ClassroomsService(
     repository as unknown as ClassroomsRepository,
     {} as unknown as ChildAuthService,
-    { record: vi.fn(() => Promise.resolve()) } as unknown as AuditService,
     { devMode: false } as never,
   );
   return { service, repository };

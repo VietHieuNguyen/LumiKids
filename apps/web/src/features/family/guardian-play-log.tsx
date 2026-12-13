@@ -115,7 +115,7 @@ export function GuardianPlayLogList({
                       ? " · Không tính chỉ số"
                       : item.context
                         ? ` · ${item.context === "HOME" ? "Ở nhà" : "Ở lớp"}`
-                        : ""}
+                        : " · Thiếu bối cảnh, không tính đánh giá"}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

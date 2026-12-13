@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { FamilyChild, GameDifficulty, GameType, Recommendation } from "@lumikids/shared";
 import { ActivityPicker, AllocationReview, overridesFor } from "../adaptive/adaptive-assignment";
 import type { AllocationOverrides } from "../adaptive/adaptive-assignment";
-import { classroomError } from "../classrooms/api";
+import { classroomError, ClassroomApiError } from "../classrooms/api";
 import { ErrorBanner } from "../classrooms/classroom-shell";
 import { useResource } from "../classrooms/use-resource";
 import type { GameLibraryApi } from "../game-library/api";
@@ -64,7 +64,7 @@ export function GuardianAdaptiveTab({
   }
 
   async function confirmAdaptive() {
-    if (busy || !preview.data || !given.length) return;
+    if (busy || preview.loading || !preview.data || !given.length) return;
     setBusy(true);
     setError("");
     const shortName = child.fullName.trim().split(/\s+/).pop() ?? "con";
@@ -73,6 +73,8 @@ export function GuardianAdaptiveTab({
       await family.createAdaptive(child.childId, {
         title,
         activityIds: selectedIds,
+        expectedRows: preview.data.rows.map(({childId, activityId, versionId, targetDifficulty}) =>
+          ({childId, activityId, versionId, targetDifficulty})),
         dueAt: null,
         overrides: overridesFor(preview.data, overrides),
       });
@@ -83,7 +85,11 @@ export function GuardianAdaptiveTab({
       onCreated();
       recs.reload();
     } catch (failure) {
-      setError(classroomError(failure));
+      if (failure instanceof ClassroomApiError && failure.code === "ASSIGNMENT_REVIEW_CHANGED") {
+        setOverrides({});
+        preview.reload();
+        setError("Phân bổ đã thay đổi. Hãy xem lại phiên bản mới trước khi giao.");
+      } else setError(classroomError(failure));
     } finally {
       setBusy(false);
     }
@@ -214,8 +220,8 @@ export function GuardianAdaptiveTab({
         ) : (
           <div className="space-y-4">
             {preview.error && <ErrorBanner message={preview.error} onRetry={preview.reload} />}
-            {!preview.data && !preview.error && <p role="status" className="text-sm text-ink-soft">Đang chọn phiên bản phù hợp…</p>}
-            {preview.data && (
+            {(!preview.data || preview.loading) && !preview.error && <p role="status" className="text-sm text-ink-soft">Đang chọn phiên bản phù hợp…</p>}
+            {preview.data && !preview.loading && (
               <AllocationReview
                 preview={preview.data}
                 overrides={overrides}
@@ -237,7 +243,7 @@ export function GuardianAdaptiveTab({
               </button>
               <button
                 type="button"
-                disabled={busy || !preview.data || !given.length}
+                disabled={busy || preview.loading || !preview.data || !given.length}
                 onClick={() => void confirmAdaptive()}
                 className="asset-button-primary"
               >

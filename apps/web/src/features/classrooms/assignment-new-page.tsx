@@ -34,6 +34,7 @@ type Draft = {
   mode: Mode;
   activityIds: string[];
   overrides: AllocationOverrides;
+  maxPlays?: number;
   requestKey?: string;
   lesson?: { lessonPlanId: string; revision: number };
   title: string;
@@ -104,6 +105,7 @@ function AssignmentForm({ api, libraryApi, classroom, focusedChild, initialActiv
   const groups = useResource(focusedChild ? null : (signal) => assignments.groups(signal), `${classroom.classId}:${Boolean(focusedChild)}`);
   const ageGroups = useResource((signal) => libraryApi.ageGroups(signal), "assignment-age-groups");
   const today = vietnamDate(new Date()).toISOString().slice(0, 10);
+  const [planSearch,setPlanSearch]=useState("");
   const memory = useNavigationMemory(drafts, draftKey, (): Draft => ({
     step: 0,
     // Suggested activities (FR-4.2) open an adaptive draft; the teacher still reviews and assigns.
@@ -180,7 +182,7 @@ function AssignmentForm({ api, libraryApi, classroom, focusedChild, initialActiv
     try {
       const requestKey = memory.value.requestKey ?? crypto.randomUUID();
       memory.update((previous) => ({ ...previous, requestKey }));
-      const review = { requestKey, expectedChildIds: recipients.map((child) => child.childId), lesson: memory.value.lesson };
+      const review = { requestKey, maxPlays:memory.value.maxPlays, expectedChildIds: recipients.map((child) => child.childId), lesson: memory.value.lesson };
       const created = adaptive && preview.data ? await assignments.createAdaptive({
         ...review,
         expectedRows: preview.data.rows.map(({ childId, activityId, versionId, targetDifficulty }) =>
@@ -296,6 +298,11 @@ function AssignmentForm({ api, libraryApi, classroom, focusedChild, initialActiv
             <label className="asset-label" htmlFor="note">Lời nhắn cho trẻ (không bắt buộc)</label>
             <textarea id="note" className="asset-input mt-1 min-h-20" maxLength={1000} disabled={busy} value={note} onChange={(event) => edit({ note: event.target.value })} />
           </div>
+          <label className="asset-label block">Số lượt tối đa cho mỗi trò của mỗi trẻ
+            <input className="asset-input mt-1" type="number" min={1} max={100} placeholder="Không giới hạn" disabled={busy} value={memory.value.maxPlays??""} onChange={e=>edit({maxPlays:e.target.value?Number(e.target.value):undefined})}/>
+            <span className="block text-xs text-ink-soft">Chỉ tính lượt hoàn thành. Để trống nếu không giới hạn.</span>
+          </label>
+          {!!plans.data?.length&&<input type="search" className="asset-input" aria-label="Tìm giáo án" placeholder="Tìm giáo án theo tên" value={planSearch} onChange={e=>setPlanSearch(e.target.value)}/>}
           {plans.error && <ErrorBanner message={plans.error} onRetry={plans.reload} />}
           {!!plans.data?.length && <label className="asset-label block">Giáo án kèm theo (không bắt buộc)
             <select className="asset-input mt-1 w-full" disabled={busy} value={memory.value.lesson?.lessonPlanId ?? ""}
@@ -304,8 +311,9 @@ function AssignmentForm({ api, libraryApi, classroom, focusedChild, initialActiv
                 edit({ lesson: plan ? { lessonPlanId: plan.lessonPlanId, revision: plan.revision } : undefined });
               }}>
               <option value="">Giao độc lập</option>
-              {plans.data.map((plan) => <option key={plan.lessonPlanId} value={plan.lessonPlanId}>{plan.title} · bản {plan.revision}</option>)}
+              {plans.data.filter(p=>p.lessonPlanId===memory.value.lesson?.lessonPlanId||p.title.toLowerCase().includes(planSearch.trim().toLowerCase())).map((plan) => <option key={plan.lessonPlanId} value={plan.lessonPlanId}>{plan.title} · bản {plan.revision}</option>)}
             </select>
+            Chọn đúng bộ trò trong giáo án hoặc giao độc lập.
           </label>}
           <dl className="grid gap-3 rounded-xl bg-leaf-soft/60 p-4 text-sm sm:grid-cols-3">
             <div><dt className="text-ink-soft">Người nhận</dt><dd className="font-semibold">{focusedChild ? focusedChild.fullName : `${targetLabel} · ${recipients.length} trẻ`}</dd></div>

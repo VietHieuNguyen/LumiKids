@@ -1,3 +1,4 @@
+import { ApiProblem } from '../../common/http/api-problem.js';
 import { Injectable } from '@nestjs/common';
 import type {
   GameLibraryQuery,
@@ -208,9 +209,14 @@ export class GameLibraryRepository {
     return this.prisma.ageGroup.count({ where: { ageGroupId } });
   }
   setAgeGroup(versionId: string, ageGroupId: string) {
-    return this.prisma.activityVersion.update({
-      where: { versionId },
-      data: { ageGroupId },
+    return this.prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT "versionId" FROM "ActivityVersion" WHERE "versionId"=${versionId}::uuid FOR UPDATE`;
+      const row = await tx.activityVersion.findUniqueOrThrow({
+        where: { versionId }, select: { ageGroupId: true, _count: { select: { assignments: true, playSessions: true } } },
+      });
+      if (row.ageGroupId !== ageGroupId && (row._count.assignments || row._count.playSessions))
+        throw new ApiProblem('GAME_VERSION_IN_USE');
+      return tx.activityVersion.update({ where: { versionId }, data: { ageGroupId } });
     });
   }
   setStatus(versionId: string, status: 'ACTIVE' | 'ARCHIVED') {

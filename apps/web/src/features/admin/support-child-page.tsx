@@ -63,7 +63,7 @@ function SupportView({ childId, load }: { childId: string; load: (signal: AbortS
                   {data.sessions.map((row) => (
                     <tr key={row.sessionId} className="border-t border-line">
                       <td className="py-2">{formatDateTime(row.startedAt)}</td>
-                      <td>{row.context === "HOME" ? "Ở nhà" : "Ở lớp"}</td>
+                      <td>{row.context === "HOME" ? "Ở nhà" : row.context === "SCHOOL" ? "Ở lớp" : "Chưa rõ"}</td>
                       <td>{playStatusLabels[row.status as keyof typeof playStatusLabels] ?? row.status}</td>
                       <td className="text-right tabular-nums">{row.eventCount}</td>
                     </tr>
