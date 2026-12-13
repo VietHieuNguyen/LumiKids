@@ -1,7 +1,7 @@
+import { assignmentPages } from '../classrooms/assignment-pages';
 import {
   allocationPreviewSchema,
   childLoginLockStateSchema,
-  createAdaptiveFamilyActivitySchema,
   assessmentProfileResponseSchema,
   assessmentTrendResponseSchema,
   recommendationsResponseSchema,
@@ -19,7 +19,7 @@ import {
   SHARING_CONSENT_VERSION,
 } from "@lumikids/shared";
 import { supportGrantListSchema, supportGrantSchema } from "@lumikids/shared";
-import type { AllocationOverride, CreateFamilyActivityInput, CreateFamilyChildInput, UpdateFamilyChildInput } from "@lumikids/shared";
+import type { CreateAdaptiveFamilyActivityData, CreateFamilyActivityInput, CreateFamilyChildInput, UpdateFamilyChildInput } from "@lumikids/shared";
 import type { ClassroomApi } from "../classrooms/api";
 import { playHistoryFilterParams } from "../classrooms/play-history-filter-bar";
 import type { PlayHistoryFilters } from "../classrooms/play-history-filter-bar";
@@ -86,10 +86,27 @@ export class FamilyApi {
     return supportGrantSchema.parse(await this.api.raw(`/family/children/${id(childId)}/support-grants/${id(grantId)}/revoke`, { method: "POST", body: {} }));
   }
   async activities(childId: string, signal?: AbortSignal) {
-    return familyActivityListSchema.parse(await this.api.raw(`/family/children/${id(childId)}/activities`, { signal }));
+    const load = (state: "OPEN" | "UPCOMING") =>
+      assignmentPages(async query => familyActivityListSchema.parse(
+        await this.api.raw(`/family/children/${id(childId)}/activities${query}&state=${state}`, { signal }),
+      ));
+    const [open, upcoming] = await Promise.all([load("OPEN"), load("UPCOMING")]);
+    const seen = new Set(open.map(row => row.assignmentId));
+    return [...open, ...upcoming.filter(row => !seen.has(row.assignmentId))];
   }
-  async createActivity(childId: string, input: CreateFamilyActivityInput) {
-    return familyActivitySchema.parse(await this.api.raw(`/family/children/${id(childId)}/activities`, { method: "POST", body: input }));
+  private async submitActivity(path: string, input: object) {
+    // Persist only a fingerprint and a random key, so a lost reply can be retried after reload.
+    const bytes = new TextEncoder().encode(JSON.stringify([path, input]));
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const key = "family-request:" + Array.from(digest).join("-");
+    const requestKey = sessionStorage.getItem(key) ?? crypto.randomUUID();
+    sessionStorage.setItem(key, requestKey);
+    const result = familyActivitySchema.parse(await this.api.raw(path, { method: "POST", body: { ...input, requestKey } }));
+    if (sessionStorage.getItem(key) === requestKey) sessionStorage.removeItem(key);
+    return result;
+  }
+  async createActivity(childId: string, input: Omit<CreateFamilyActivityInput, "requestKey">) {
+    return this.submitActivity(`/family/children/${id(childId)}/activities`, input);
   }
   /** The version the child would get for each activity, at their ADAPT-1 level (nothing is written). */
   async previewAdaptive(childId: string, activityIds: string[], signal?: AbortSignal) {
@@ -97,13 +114,8 @@ export class FamilyApi {
       await this.api.raw(`/family/children/${id(childId)}/adaptive-activities/preview`, { method: "POST", body: { activityIds }, signal }),
     );
   }
-  async createAdaptive(childId: string, input: { title: string; activityIds: string[]; dueAt: string | null; overrides: AllocationOverride[] }) {
-    return familyActivitySchema.parse(
-      await this.api.raw(`/family/children/${id(childId)}/adaptive-activities`, {
-        method: "POST",
-        body: createAdaptiveFamilyActivitySchema.parse(input),
-      }),
-    );
+  async createAdaptive(childId: string, input: Omit<CreateAdaptiveFamilyActivityData, "requestKey">) {
+    return this.submitActivity(`/family/children/${id(childId)}/adaptive-activities`, input);
   }
   async cancelActivity(childId: string, assignmentId: string) {
     await this.api.raw(`/family/children/${id(childId)}/activities/${id(assignmentId)}/cancel`, { method: "POST", body: {} });

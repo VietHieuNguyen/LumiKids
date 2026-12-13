@@ -114,8 +114,8 @@ export class GameplayApi {
   async assignments(signal?: AbortSignal) {
     return childAssignmentListSchema.parse(await this.request("/assignments", { signal }));
   }
-  async requestReplay(assignmentId: string) {
-    return this.request(`/assignments/${encodeURIComponent(assignmentId)}/replay-requests`, { post: true });
+  async requestReplay(assignmentId: string,versionId?:string) {
+    return this.request(`/assignments/${encodeURIComponent(assignmentId)}/replay-requests`, { body:{versionId} });
   }
   async list(params: URLSearchParams, signal?: AbortSignal) {
     return playableGamePageSchema.parse(

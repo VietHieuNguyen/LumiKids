@@ -153,7 +153,7 @@ export function GuardianGameCatalog({
   const openByVersion = new Map<string, string>();
   for (const act of [...teacherAssignments, ...openAssignments]) {
     for (const g of act.games) {
-      if (!openByVersion.has(g.versionId)) openByVersion.set(g.versionId, act.assignmentId);
+      if (g.available && !openByVersion.has(g.versionId)) openByVersion.set(g.versionId, act.assignmentId);
     }
   }
 
@@ -249,6 +249,10 @@ export function GuardianGameCatalog({
         </div>
       )}
 
+      {activities.filter(a=>a.state==="UPCOMING").map(a=><section key={a.assignmentId} className={"guardian-assigned-card p-4 "+(highlightAssignmentId===a.assignmentId?"ring-2 ring-leaf":"")}>
+        <strong>{a.title}</strong> · Sắp mở vào {new Date(a.opensAt).toLocaleString("vi-VN")}
+        <p>{a.games.map(g=>g.name).join(" · ")}</p>
+      </section>)}
       {/* Teacher assignments — all collapsed by default; click row or "Xem" to expand */}
       {teacherAssignments.length > 0 && (
         <section aria-label="Bài giáo viên giao" className="guardian-assigned-card space-y-2">
@@ -324,7 +328,7 @@ export function GuardianGameCatalog({
                           }`}
                         >
                           <span>{g.completed ? "✓" : "▶"}</span>
-                          <span>{g.name}</span>
+                          <span>{g.name}{g.remainingPlays!=null&&` · Còn ${g.remainingPlays} lượt`}</span>
                         </button>
                       ))}
                     </div>
