@@ -1,8 +1,8 @@
 .game-runtime-clock_time .game-forest-scene > fieldset { padding: 0; }
 .clock-game { flex: 1; height: 100%; min-height: 500px; width: min(1200px,94%); margin: auto; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 16px 0 24px; }
 .clock-progress { flex-shrink: 0; border: 2px solid #fff; border-radius: 30px; background: #fff8dbee; color: #466345; padding: 8px 22px; font-weight: 800; }
-.clock-dial-wrap { flex: 1; min-height: 0; width: 100%; position: relative; container-type: size; display: grid; place-items: center; }
-.clock-dial { display: block; height: min(100cqw, 100cqh, 640px); width: min(100cqw, 100cqh, 640px); aspect-ratio: 1; margin: auto; overflow: visible; filter: drop-shadow(0 8px 0 #805f3233); touch-action: none; }
+.clock-dial-wrap { flex: 1; min-height: 0; width: 100%; position: relative; display: grid; place-items: center; }
+.clock-dial { position: absolute; inset: 0; display: block; height: 100%; width: auto; max-width: 100%; max-height: 640px; aspect-ratio: 1; margin: auto; overflow: visible; filter: drop-shadow(0 8px 0 #805f3233); touch-action: none; }
 .clock-rim { fill: #ffdf92; stroke: #ba924f; stroke-width: 5; }
 .clock-face { fill: #fffdf4; stroke: #fff; stroke-width: 5; }
 .clock-major-tick { stroke: #715837; stroke-width: 4; stroke-linecap: round; }
@@ -37,3 +37,24 @@
 @keyframes clock-pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (max-width:600px) { .clock-game { gap: 12px; padding: 12px 0 20px; } .clock-controls { gap: 12px; } .clock-stepper { display: grid; grid-template-columns: 44px 44px; gap: 4px; padding: 6px; border-radius: 18px; } .clock-hand-symbol { grid-column: 1/-1; justify-self: center; height: 28px; width: 28px; } .clock-stepper button { width: 44px; height: 44px; font-size: 32px; border-radius: 12px; } .clock-confirm { width: 60px; height: 60px; border-radius: 18px; } .clock-confirm svg { width: 36px; height: 36px; } }
 @media (prefers-reduced-motion:reduce) { .clock-dial.is-incorrect, .clock-sparkle { animation: none; } }
+
+@media (max-width: 520px) {
+  .game-runtime-clock_time > header {
+    flex-direction: column;
+    height: auto;
+  }
+  .game-runtime-clock_time > header > div:first-child,
+  .game-runtime-clock_time > header > div:last-child {
+    width: 100%;
+    flex: none;
+  }
+  .game-runtime-clock_time > header > div:first-child {
+    justify-content: space-evenly;
+    gap: 4px;
+  }
+}
+@media (max-width: 360px) {
+  .clock-controls { gap: 6px; }
+  .clock-stepper { padding: 2px; }
+  .clock-confirm { width: 48px; height: 48px; }
+}

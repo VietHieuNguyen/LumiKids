@@ -12,7 +12,7 @@ export function ChildAssessmentProfilePage({ childId }: { childId: string }) {
     <ChildFrame childName={session ? givenName(session.child.fullName) : undefined} logout={logout}>
       <main className="ck-main min-w-0">
         <Link href="/child/me" className="ck-back min-h-11">Góc của con</Link>
-        <h1 className="ck-helloTitle mb-4">Hồ sơ của con</h1>
+        <h1 className="ck-helloTitle mt-6 mb-5">Hồ sơ của con</h1>
         {!session || !api ? <p role="status">Đang kiểm tra phiên đăng nhập…</p> :
           own ? <AssessmentProfilePanel key={childId} childId={childId} load={(signal) => api.assessmentProfile(childId, signal)} /> :
             <p role="alert">Con chỉ xem được hồ sơ của mình.</p>}
