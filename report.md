@@ -1,6 +1,6 @@
 # Báo cáo đánh giá tiến độ LumiKids
 
-**Cập nhật ngày 12/12/2026.** Xem [kết quả kiểm tra mới](#9-kết-quả-kiểm-tra-ngày-12122026) và [luồng đang áp dụng](flow.md). Các mục 1–7 là đánh giá tại mốc ghi trong từng mục. Giữ nguyên điểm số cũ để so sánh, chưa chấm lại sau thay đổi.
+**Cập nhật ngày 13/12/2026.** Xem [kết quả kiểm tra mới](#10-ba-giai-đoạn-kiểm-tra-dữ-liệu-và-phục-hồi) và [luồng đang áp dụng](flow.md). Các mục 1–7 là đánh giá tại mốc ghi trong từng mục. Giữ nguyên điểm số cũ để so sánh, chưa chấm lại sau thay đổi.
 
 **Ngày rà soát** 05/12/2026 · **Mã nguồn đối chiếu** cây làm việc tại commit `7abd088`, gồm các thay đổi cục bộ tại thời điểm chạy kiểm thử.
 
@@ -248,4 +248,57 @@ Kết quả cục bộ gồm 737 kiểm thử API, 91 HTTP, 38 tích hợp Postg
 
 - Kiểm tra ngôn ngữ theo mẫu chỉ chặn các nhóm diễn đạt đã nhận diện. Giáo viên vẫn duyệt nhận xét. Chưa xác nhận SLA 10 giây khi dùng Gemini thật (#10).
 - Chưa xác minh toàn bộ nhật ký người xác nhận riêng với tác giả (#14), toàn bộ luồng lưu trò chơi trên trình duyệt, tính năng AI tại nhà hoặc Hybrid RAG.
-- BR-19 đã có bản chụp giáo án tùy chọn. Cần tiếp tục đối chiếu các giới hạn lượt chơi và hỗ trợ riêng với FR-5.3.
+- BR-19 có bản chụp giáo án tùy chọn. Giới hạn lượt được bổ sung trong đợt 2 bên dưới. Các cấu hình hỗ trợ riêng ngoài giới hạn lượt cần nghiệm thu độc lập.
+
+## 10. Ba giai đoạn kiểm tra dữ liệu và phục hồi
+
+Ngày 13/12/2026. Mã số dưới đây thuộc đợt rà soát 18 phát hiện trên cây mã nguồn tương ứng với dev tại `f237c99`. Các số mục 7–9 thuộc các đợt rà soát trước.
+
+| Giai đoạn | Phát hiện | Kết quả triển khai |
+|---|---|---|
+| 1 | #02, #05, #13 | Nhận xét có bằng chứng giữ nguyên phạm vi và kỳ. Khi sửa hoặc duyệt, API đối chiếu trạng thái cùng phiên bản `expectedUpdatedAt`. Mỗi lần ghi tăng mốc phiên bản ít nhất 1 ms. Lưu người duyệt và phiên bản được duyệt trong giao dịch phát hành. Dữ liệu cũ thiếu người duyệt vẫn hiển thị chưa ghi nhận. |
+| 1 | #01 | Vẫn kiểm tra đủ danh sách xem trước. Chỉ tạo người nhận có trò. Lưu trẻ bỏ qua cùng lý do trong `skippedAllocations`. Loại người nhận rỗng cũ khỏi tiến độ và danh sách chơi. |
+| 1 | #03, #06, #12 | Dùng khóa chống trùng cho cả hai cách giao tại nhà. Đồng bộ lưu trữ và ghi danh bằng khóa dòng lớp. Kiểm tra trạng thái trẻ khi xếp đơn, xếp hàng loạt, chuyển lớp và duyệt yêu cầu. |
+| 2 | #04 | Giao bài của giáo viên, phát hành nhận xét và chuyển lớp ghi sự kiện vào `NotificationOutbox` cùng giao dịch. Worker nhận tối đa 50 sự kiện mỗi lượt, giữ quyền xử lý 60 giây và giãn khoảng thử lại. Theo dõi `attempts`, `lastError` và `availableAt`. Thông báo chống trùng theo người nhận. |
+| 2 | #11 | Đổi trạng thái trẻ, khóa hoặc mở đăng nhập và cấp mã ghi nhật ký trong giao dịch nghiệp vụ. Chỉ thêm mã vào danh sách đã cấp sau khi ghi thành công. |
+| 2 | #14, #15 | Dùng chung ngân sách 8,5 giây cho các lần gọi viết nháp, chuyển sang mẫu khi hết thời gian. Hàng đợi hồ sơ giãn thời gian thử theo từng phiên. Sau 6 lần lỗi, tách phiên ra để kiểm tra qua `assessmentError` có tiền tố `MANUAL_REVIEW`. Log `ASSESSMENT_OLDEST_READY_MS` đo tuổi phiên chờ đủ điều kiện lâu nhất. |
+| 3 | #07, #08, #09, #10 | Đối chiếu `expectedRows` khi giao thích ứng tại nhà. Tính trạng thái theo người nhận, giữ hạn muộn nhất. Đọc trực tiếp theo mã bài sau khi tạo. Phân trang theo `after`, hỗ trợ lọc trạng thái, khoảng ngày mở và năm học. Mỗi trang lớp hiển thị 20 bài. |
+| 3 | #16, #17, #18 | Không suy diễn bối cảnh phiên cũ. Phiên thiếu bối cảnh hoặc độ khó bị loại khỏi bằng chứng. Tính tuổi tại ngày mở bài theo giờ Việt Nam. Phân biệt nguồn viết nháp AI, mô phỏng và mẫu. |
+
+### Kiểm tra ngày 13/12/2026
+
+Đã qua 743 kiểm thử đơn vị API, 91 kiểm thử HTTP, 44 kiểm thử tích hợp trên PostgreSQL 16 tạm, 108 kiểm thử hợp đồng dùng chung và 53 kiểm thử Web chọn lọc. TypeScript API và Web cùng kiểm tra schema Prisma đã qua.
+
+Các ca tích hợp gồm tranh chấp sửa với duyệt nhận xét, lưu trữ với chuyển lớp hoặc duyệt vào lớp, hai yêu cầu giao bài cùng khóa, gia hạn đồng thời, thử lại thông báo và hoàn tác trạng thái khi ghi audit lỗi.
+
+### Điều kiện triển khai và giới hạn
+
+Áp dụng hai migration `20261213000000_data_consistency` và `20261213000001_assessment_publisher` trước khi chạy API mới. Phát hành Web đồng bộ vì API yêu cầu khóa và phiên bản mới. Kiểm tra hàng đợi khi triển khai. Các sự kiện chưa từng được lưu trước migration không được tái tạo tự động.
+
+Chưa đo thời gian toàn luồng với Gemini thật và tải thực tế. Chưa nghiệm thu thao tác trình duyệt trên staging. RAG được hoãn đến sau nghiệm thu.
+
+## Rà soát lần hai ngày 13/12/2026
+
+Bảng này cập nhật các nhận định cũ về cùng chức năng. Số thứ tự áp dụng riêng cho đợt 2.
+
+| Mục | Thay đổi | Kết quả cần nghiệm thu |
+|---|---|---|
+| 01 | Giới hạn lượt tùy chọn | Mỗi trò của mỗi trẻ có số lượt riêng trong bài. Mặc định không giới hạn. Chỉ trừ lượt hoàn thành. |
+| 02 | Sửa bản đã phát hành | Giáo viên phụ trách ghi lý do, lưu trực tiếp. Giữ người phát hành ban đầu và lịch sử. |
+| 03 | Đồng bộ bằng chứng | Tổng số phiên, ngày và nhiệm vụ gồm cả chỉ số có dữ liệu nhưng chưa đủ xếp mức. Giữ LEVEL_0. |
+| 04 | Trẻ xin chơi lại | Xin lượt, thời gian hoặc cả hai. Gia hạn riêng giải quyết yêu cầu chỉ xin thời gian. |
+| 05 | Bài hẹn giờ | Gia đình xem được bài sắp mở từ thông báo, chưa chơi được. |
+| 06 | Mở trò đồng thời | Khóa theo trẻ khi mở phiên. Không sửa hàng loạt các phiên cũ. |
+| 07 | Tuổi phiên bản | Chụp nhóm tuổi khi giao, từ chối đổi tuổi phiên bản đã giao hoặc đã chơi. |
+| 08 | Giáo án kèm bài | Xác minh bộ phiên bản cố định hoặc bộ hoạt động thích ứng khi tạo bài. |
+| 09 | Hồ sơ hết hạn | Tách lỗi theo trẻ và nhóm tuổi, giãn lần thử lại, chuyển kiểm tra thủ công sau sáu lỗi. |
+| 10 | Lưu nháp từng phần | Báo mục chưa lưu, hỗ trợ thử lại và dò trùng. Lỗi quyền vẫn dừng yêu cầu. |
+| 11 | Quyền hỗ trợ | Cấp, thu hồi và ghi nhật ký trong cùng giao dịch. Không cắt danh sách gia đình ở 20 quyền. |
+| 12 | Người sửa nhận xét | Phụ huynh thấy tác giả và người cập nhật gần nhất cùng thời điểm sửa. Khi thông báo gửi trễ, dẫn đến bản hiện tại. Không công khai lý do hoặc bản cũ. |
+| 13 | Nhật ký AI | Phân biệt hết thời gian với lỗi kết nối. Lưu phiên bản prompt nếu dịch vụ nhận xét hoặc giáo án trả về. |
+| 14 | Danh sách giáo án | Phân trang 50 mục bằng con trỏ. Web tải các trang và cho tìm theo tên khi giao bài. |
+| 15 | Vận hành thông báo | Ghi số chờ, tuổi hàng đợi, số thử lại và P95 một giờ. Sau 10 lần thử, sự kiện chưa xử lý vẫn nằm trong outbox để kiểm tra. |
+
+Áp dụng migration `20261213000002_review_followup` sau hai migration đợt 1. Triển khai đồng bộ shared, API, Web và dịch vụ AI. Với nhận xét cũ chỉ khôi phục thông tin cập nhật nếu lịch sử chứng minh bản trước đã phát hành. Không suy đoán với dữ liệu còn thiếu.
+
+Giám sát `NOTIFICATION_QUEUE` và `CriterionState.expiryError`. Sau khi khắc phục nguyên nhân, người vận hành có thể đưa đúng sự kiện hoặc bản ghi lỗi trở lại hàng chờ bằng cách đặt lại số lần thử và mốc thử tiếp. P95 đo đến khi worker xử lý xong, chưa chứng minh người dùng nhận thông báo trong 5 phút ở tải thực. Hybrid RAG vẫn để sau nghiệm thu.

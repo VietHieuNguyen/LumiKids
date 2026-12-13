@@ -89,7 +89,7 @@ Luồng liên kết lớp: Quản trị viên tạo lớp và phân công giáo 
 Mã	Quy tắc nghiệp vụ
 BR-01	Một trẻ có một childId chuẩn; có thể không thuộc lớp hoặc thuộc tối đa một lớp đang hoạt động tại một thời điểm. Lịch sử chuyển lớp được bảo toàn.
 BR-02	Giáo án tạo thủ công, nhập từ nguồn có sẵn hoặc sinh bằng AI đều bắt đầu ở trạng thái “Nháp”. Chỉ giáo viên sở hữu mới được xác nhận chuyển sang “Hoàn chỉnh” sau khi kiểm tra đủ bốn phần và liên kết khối hợp lệ; sửa sau khi phát hành không được làm thay đổi phiên bản đã giao.
-BR-03	Chỉ giáo viên đang phụ trách lớp và có quyền truy cập hồ sơ mới được lập, sửa và phát hành nhận xét chuyên môn cho trẻ thuộc lớp đó.
+BR-03	Chỉ giáo viên đang phụ trách lớp và có quyền truy cập hồ sơ mới được lập, sửa và phát hành nhận xét chuyên môn cho trẻ thuộc lớp đó. Giáo viên tự kiểm tra nháp trước khi phát hành. Khi sửa bản đã phát hành, giáo viên ghi lý do và lưu trực tiếp. Phụ huynh thấy tác giả, người phát hành, người cập nhật gần nhất và thời điểm sửa. Lý do và lịch sử sửa nằm trong hồ sơ nội bộ.
 BR-04	Phụ huynh chỉ được truy cập hồ sơ trẻ thuộc quan hệ chăm sóc đã xác nhận; quan hệ chờ hoặc bị từ chối không cấp quyền.
 BR-05	Một tiêu chí đánh giá chỉ áp dụng cho đúng nhóm độ tuổi đã được cấu hình khi tạo tiêu chí.
 BR-06	Nội dung AI dùng trong giáo án, hoạt động của lớp và nhận xét mang tên giáo viên phải được giáo viên xem xét trước phát hành. Nội dung gia đình tự tạo do phụ huynh xem trước, xác nhận. Khi tạo phiên bản trò chơi, giao diện chỉ cho duyệt và lưu sau khi bản xem trước đã tải đủ hình ảnh cần thiết và có nhóm tuổi hợp lệ. Cập nhật thích ứng từ log không chờ duyệt.
@@ -112,7 +112,7 @@ BR-19	Giáo án có mục tiêu chung cho lớp, cấu hình độ khó riêng t
 BR-20	Gửi lại thông báo, sự kiện hoặc yêu cầu duyệt không được tạo lượt giao, log hay kết quả trùng; thông báo đã gửi không đồng nghĩa trẻ đã hoàn thành.
 Khi giao bài, Web gửi requestKey và danh sách đã xem trước. Với ADAPTIVE, gửi thêm các cặp trẻ và hoạt động, mức mục tiêu và phiên bản trước khi áp dụng lựa chọn thay thế. Đổi người nhận, phân bổ hoặc phiên bản giáo án phải yêu cầu xem lại. Cùng người tạo và cùng khóa chỉ tạo một bài. Khóa đã dùng cho nội dung khác phải bị từ chối.
 3.3 Quy tắc dữ liệu và tính kết quả
-Nhóm tuổi: Tuổi tính theo tháng tròn tại ngày giao hoạt động. Quy ước phân nhóm trong bản SRS này: 3-4 tuổi từ 36 đến dưới 48 tháng; 4-5 tuổi từ 48 đến dưới 60 tháng; 5-6 tuổi từ 60 đến dưới 72 tháng. Các khoảng không chồng lấn. Trẻ đủ 72 tháng trở lên không tự động được gán vào nhóm 5-6 tuổi.
+Nhóm tuổi: Tuổi tính theo tháng tròn tại ngày mở bài (opensAt, múi giờ Việt Nam). Nếu giao ngay, lấy ngày hiện tại. Ví dụ trẻ 47 tháng lúc soạn bài và đủ 48 tháng vào ngày mở được xét vào nhóm 4–5 tuổi. Quy ước phân nhóm trong bản SRS này: 3-4 tuổi từ 36 đến dưới 48 tháng; 4-5 tuổi từ 48 đến dưới 60 tháng; 5-6 tuổi từ 60 đến dưới 72 tháng. Các khoảng không chồng lấn. Trẻ đủ 72 tháng trở lên không tự động được gán vào nhóm 5-6 tuổi.
 Kỹ năng và lĩnh vực (quy chiếu chuẩn 3-6 tuổi): Hệ thống đánh giá theo chuỗi từ dưới lên: SessionPerformance → CriterionEvaluation (ScoreCE) → CriterionState (ScoreCS) → SkillState (ScoreSS) → ChildDevelopmentProfile (ScoreCDP), quy đổi sang thang mức LEVEL_0 đến LEVEL_4 theo từng nhóm tuổi (ageGroup: 3-4, 4-5, 5-6). Chỉ tính trung bình trên các chỉ số thuộc phạm vi chấm tự động của nhóm tuổi tương ứng; thiếu bằng chứng hợp lệ trả LEVEL_0 (không hiểu là Score = 0%). Quan sát và nhận xét của giáo viên lưu riêng, không trộn tùy ý với điểm trò chơi tự động (chi tiết công thức và ma trận phân tầng xem tại Chương 6).
 Xác nhận và lịch sử: Kết quả tự động (ScoreCE, CriterionState, SkillState, CDP) được hiển thị ngay sau khi tổng hợp, không chờ giáo viên xác nhận (FR-4.1 AC-01); đây là chỉ số theo quy tắc của hệ thống, không phải kết luận chuyên môn. Nhận xét của giáo viên là bản riêng (FR-3.1): sửa nhận xét cần lý do, người sửa và thời gian, giữ bản trước; phụ huynh chỉ xem nhận xét đã phát hành, còn kết quả tự động của con thì xem được ngay. Thay đổi cấu hình không tự tính lại dữ liệu cũ; nếu tính lại phải tạo phiên bản và ghi lý do.
 
@@ -299,9 +299,11 @@ AC-01: Bản đánh giá có mã trẻ, kỹ năng/tiêu chí Nhận thức, kho
 AC-02: Kết quả lưu thành công xuất hiện trong lịch sử; phân biệt bản nháp và bản đã phát hành. Chỉ giáo viên đang phụ trách trẻ có quyền tạo, sửa và xác nhận.
 AC-03: Sửa hoặc hủy bản nháp nhận xét không thay đổi SkillState hoặc quyết định thích ứng; nội dung chưa được giáo viên duyệt không hiển thị như nhận xét chính thức.
 AC-04: Sửa kết quả giữ lịch sử và lý do, không xóa dấu vết giá trị trước.
+Bản có bằng chứng chỉ cho sửa nội dung. Đổi kỳ, tuổi hoặc phạm vi cần tạo nhận xét mới. Khi sửa hoặc duyệt, kiểm tra phiên bản updatedAt và trạng thái ngay trong giao dịch. Khi duyệt, lưu riêng người xác nhận, thời điểm, phiên bản được duyệt và nhật ký. Bản cũ thiếu người duyệt được ghi là chưa xác định.
 FR-3.2 AI hỗ trợ viết nhận xét
 AI gợi ý đoạn nhận xét dựa trên log, số liệu Nhận thức và căn cứ được phép truy cập; giáo viên xem xét và chỉnh sửa trước khi phát hành.
 AC-01: Gợi ý nhận xét trả trong ≤10 giây.
+Các mục và mọi lần thử dùng chung ngân sách 8,5 giây kể từ đầu yêu cầu. Phần còn lại dành cho việc lưu. Khi hết ngân sách, mục chưa có kết quả hợp lệ dùng mẫu. Phải đo thời gian toàn luồng khi nghiệm thu với dịch vụ thật.
 AC-02: Giáo viên sửa/từ chối trước khi lưu chính thức.
 AC-03: Chỉ dựa trên kết quả được phép truy cập; thiếu dữ liệu phải nói rõ.
 AC-04: Lỗi AI không làm mất kết quả đánh giá và có thể viết nhận xét thủ công.
@@ -375,10 +377,14 @@ AC-03: Gắn nhãn AI và lưu người duyệt trước phát hành; mẫu, k�
 AC-04: Đến 30 giây chưa có kết quả hợp lệ: thông báo, thử lại hoặc tạo thủ công.
 FR-5.3 Giao hoạt động cho trẻ
 Giáo viên chọn hoạt động từ kho, gắn vào các khối giáo án và giao cho lớp/nhóm/trẻ. Phụ huynh có thể mở hoạt động gia đình cho trẻ thuộc quyền. Hệ thống lưu mục tiêu, thời lượng khuyến nghị, thời hạn, số lượt tối đa khi có và giới hạn độ khó/hỗ trợ.
-AC-01: Hoạt động đã duyệt được giao đúng lớp/trẻ thuộc quyền và đúng nhóm tuổi; mỗi trẻ nhận cấu hình riêng theo độ khó mục tiêu ADAPT-1 (BR-18, BR-19) trong giới hạn các hoạt động được giao dù dùng chung giáo án. Lượt giao lưu phiên bản giáo án cùng bản chụp khối, hoạt động và giới hạn tại thời điểm phát hành. Thời lượng khuyến nghị được phân biệt với hạn mở và giới hạn lượt.
-AC-02: Mỗi lần chơi mới tạo sessionId mới và log theo FR-3.6.
+AC-01: Hoạt động đã duyệt được giao đúng lớp/trẻ thuộc quyền và đúng nhóm tuổi tại ngày mở bài; mỗi trẻ nhận cấu hình riêng theo độ khó mục tiêu ADAPT-1 (BR-18, BR-19) trong giới hạn các hoạt động được giao dù dùng chung giáo án. Lượt giao lưu phiên bản giáo án cùng bản chụp khối, hoạt động và giới hạn tại thời điểm phát hành. Thời lượng khuyến nghị được phân biệt với hạn mở và giới hạn lượt.
+AC-02: Mỗi lần chơi mới tạo sessionId mới và log theo FR-3.6. Giáo viên có thể đặt mức 1–100 lượt áp dụng riêng cho từng trẻ, từng phiên bản trò trong một bài. Mặc định không giới hạn. Chỉ phiên hoàn thành trừ lượt. Trẻ xin thêm lượt cho trò đã hết lượt, xin gia hạn cho bài đã đóng hoặc xin cả hai. Gia hạn không tự cộng lượt. Cấp thêm lượt không làm ngắn hạn cũ.
 AC-03: Sai tuổi, ngoài phạm vi quyền hoặc chưa duyệt bị từ chối; không tạo bản giao một phần khi kiểm tra cấu hình chung thất bại (riêng lượt giao theo năng lực xử lý từng trẻ như câu sau). Riêng lượt giao theo năng lực: trẻ chưa có phiên bản phù hợp được liệt kê trước khi giao và không nhận hoạt động đó, các trẻ khác vẫn được giao; nếu không trẻ nào có phiên bản thì từ chối cả lượt giao. Phụ huynh tự chọn hoạt động tại nhà tạo ActivityAssignment riêng có source GUARDIAN, không bắt buộc classId hay lessonPlanId; một PlaySession luôn tham chiếu lượt giao đã được ghi nhận.
 AC-04: Hoạt động được phép tiếp tục tại nhà xuất hiện qua thông báo trong web trong ≤5 phút sau phát hành. Chọn trò khác tạo lượt gia đình riêng; chỉ tính cho bài giáo viên giao khi thỏa chính sách tương đương đã xác định.
+Quy tắc thực thi FR-5.3
+- Lưu riêng trẻ được xem xét nhưng không có trò kèm lý do. Mẫu số tiến độ chỉ tính người nhận có trò.
+- Lượt giao của gia đình phải có requestKey. Với lượt thích ứng, đối chiếu cả bản xem trước. Hạn riêng chỉ được kéo dài. Không có hạn chung thì bài vẫn không giới hạn thời gian.
+- Ghi sự kiện giao bài của giáo viên, chuyển lớp và phát hành nhận xét cùng giao dịch với thay đổi gốc. Thử lại thông báo theo sự kiện và dùng khóa chống trùng theo người nhận.
 FR-5.4 Xem dashboard hoạt động của trẻ
 Giáo viên và phụ huynh xem tổng quan trong phạm vi được phép: lượt đã làm/chưa làm, kết quả từng câu, thử lại, gợi ý, thời gian tương tác và trạng thái hoàn thành/bỏ dở.
 AC-01: Dashboard cập nhật trong ≤30 giây từ khi server nhận sự kiện hoàn thành hợp lệ; có thời điểm cập nhật gần nhất.
