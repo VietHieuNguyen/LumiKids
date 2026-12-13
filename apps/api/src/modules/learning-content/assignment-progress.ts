@@ -7,8 +7,7 @@ export interface RecipientProgress {
 }
 
 /**
- * Completion requires a completed play of every assigned version. For historical sessions without
- * an assignment link, retain the version and opening-time rule.
+ * An unlinked historical play is evidence of play, never evidence of an assignment.
  */
 export function recipientProgress(
   versionIds: readonly string[],
@@ -19,9 +18,8 @@ export function recipientProgress(
   const relevant = sessions.filter(
     (session) =>
       versionIds.includes(session.versionId) &&
-      (session.assignmentId === null
-        ? session.startedAt >= opensAt
-        : session.assignmentId === assignmentId),
+      session.assignmentId === assignmentId &&
+      session.startedAt >= opensAt,
   );
   const done = new Set(
     relevant

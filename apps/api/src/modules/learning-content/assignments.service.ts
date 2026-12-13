@@ -53,13 +53,14 @@ function isPlayableForAge(version: AssignmentVersion, months: number): boolean {
 }
 
 function playBalance(
-  assignment: { assignmentId: string; maxPlays?: number | null },
+  assignment: { assignmentId: string; opensAt: Date; maxPlays?: number | null },
   versionId: string,
   sessions: SessionFact[],
   requests: readonly { status?: string; versionId?: string | null; grantedPlays?: number | null }[],
 ) {
   const completedPlays = sessions.filter(
-    (s) => s.assignmentId === assignment.assignmentId && s.versionId === versionId && s.status === 'COMPLETED',
+    (s) => s.assignmentId === assignment.assignmentId && s.startedAt >= assignment.opensAt &&
+      s.versionId === versionId && s.status === 'COMPLETED',
   ).length;
   const granted = requests.reduce(
     (n, r) => (r.versionId === versionId && r.status === 'APPROVED' ? n + (r.grantedPlays ?? 0) : n),
@@ -445,9 +446,8 @@ export class AssignmentsService {
       gameCount: row.items.length,
       recipientCount: row.recipients.length,
       completedCount,
-      pendingReplayCount: row.recipients.filter((recipient) =>
-        recipient.replayRequests.some((r) => !r.status || r.status === 'PENDING'),
-      ).length,
+      pendingReplayCount: row.recipients.reduce((count, recipient) =>
+        count + recipient.replayRequests.filter(r => r.status === 'PENDING').length, 0),
     };
   }
 
@@ -498,7 +498,18 @@ export class AssignmentsService {
             byChild.get(recipient.childId) ?? [],
             row.assignmentId,
           );
-          const pending = recipient.replayRequests.find((r) => !r.status || r.status === 'PENDING');
+          const playCounts = own.map((versionId) => ({
+            versionId,
+            ...playBalance(row, versionId, byChild.get(recipient.childId) ?? [], recipient.replayRequests),
+          }));
+          const pendingReplays = recipient.replayRequests
+            .filter(r => r.status === 'PENDING')
+            .map(r => ({
+              requestId: r.requestId,
+              versionId: r.versionId,
+              completedPlays: playCounts.find(game => game.versionId === r.versionId)?.completedPlays ?? 0,
+              requestedAt: r.requestedAt.toISOString(),
+            }));
           return {
             childId: recipient.childId,
             fullName: names.get(recipient.childId) ?? '',
@@ -507,24 +518,10 @@ export class AssignmentsService {
             playableUntil: playableUntil(row, recipient.extendedUntil)?.toISOString() ?? null,
             extendedUntil: recipient.extendedUntil?.toISOString() ?? null,
             versionIds: own,
-            playCounts: own.map((versionId) => ({
-              versionId,
-              ...playBalance(row, versionId, byChild.get(recipient.childId) ?? [], recipient.replayRequests),
-            })),
+            playCounts,
             ...progress,
-            pendingReplay: pending
-              ? {
-                  requestId: pending.requestId,
-                  versionId: pending.versionId,
-                  completedPlays: (byChild.get(recipient.childId) ?? []).filter(
-                    (s) =>
-                      s.assignmentId === row.assignmentId &&
-                      s.versionId === pending.versionId &&
-                      s.status === 'COMPLETED',
-                  ).length,
-                  requestedAt: pending.requestedAt.toISOString(),
-                }
-              : null,
+            pendingReplays,
+            pendingReplay: pendingReplays[0] ?? null,
           };
         })
         .sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi')),
@@ -557,7 +554,7 @@ export class AssignmentsService {
       note: input.note,
       dueAt,
       status: input.status,
-    });
+    }, teacher.userId, this.now());
     return this.detail(teacher, classId, assignmentId);
   }
 
@@ -633,7 +630,19 @@ export class AssignmentsService {
       const progress = recipientProgress(ids, assignment.opensAt, sessions, assignment.assignmentId);
       const done = new Set(progress.completedVersionIds);
       const until = playableUntil(assignment, row.extendedUntil);
-      const request = row.replayRequests[0];
+      // The query orders newest first. Keep the latest decision for each game and for time.
+      const seen = new Set<string | null>();
+      const replayRequests = row.replayRequests.filter(request => {
+        if (seen.has(request.versionId)) return false;
+        seen.add(request.versionId);
+        return true;
+      }).map(request => ({
+        requestId: request.requestId,
+        versionId: request.versionId,
+        status: request.status,
+        requestedAt: request.requestedAt.toISOString(),
+        grantedUntil: request.grantedUntil?.toISOString() ?? null,
+      }));
       return {
         assignmentId: assignment.assignmentId,
         source: assignment.source,
@@ -664,13 +673,8 @@ export class AssignmentsService {
               available: remainingPlays !== 0 && isPlayableForAge(version, months),
             };
           }),
-        replayRequest: request
-          ? {
-              status: request.status,
-              requestedAt: request.requestedAt.toISOString(),
-              grantedUntil: request.grantedUntil?.toISOString() ?? null,
-            }
-          : null,
+        replayRequests,
+        replayRequest: replayRequests.find(r => r.status === 'PENDING') ?? replayRequests[0] ?? null,
       };
     });
     // Open first (nearest deadline first, no deadline last), then closed (most recent first).
@@ -681,7 +685,18 @@ export class AssignmentsService {
     ];
   }
 
-  async requestReplay(child: ChildPrincipal, assignmentId: string, versionId?: string) {
+  async pendingReplays(child: ChildPrincipal) {
+    const classId = await this.classrooms.currentClassId(child.childId);
+    if (!classId) return [];
+    const pending = await this.repository.pendingReplays(child.childId, classId, this.now());
+    return pending.map(({ recipient, requestedAt, requestId, versionId }) => ({
+      requestId, versionId,
+      assignmentId: recipient.assignmentId,
+      requestedAt: requestedAt.toISOString(),
+    }));
+  }
+
+  async requestReplay(child: ChildPrincipal, assignmentId: string, versionId?: string, requestKey?: string) {
     const recipient = await this.repository.findRecipient(child.childId, assignmentId);
     const classId = await this.classrooms.currentClassId(child.childId);
     const now = this.now();
@@ -694,10 +709,12 @@ export class AssignmentsService {
       recipient.assignment.opensAt > now
     )
       throw new NotFoundException(NOT_FOUND);
-    if (!versionId && canStart(recipient.assignment, recipient.extendedUntil, now))
+    if (!requestKey && !versionId && canStart(recipient.assignment, recipient.extendedUntil, now))
       throw new ApiProblem('REPLAY_NOT_NEEDED');
-    const request = await this.repository.requestReplay(recipient.recipientId, versionId, now);
+    const request = await this.repository.requestReplay(recipient.recipientId, versionId, now, requestKey);
     return {
+      requestId: request.requestId,
+      versionId: request.versionId,
       status: request.status,
       requestedAt: request.requestedAt.toISOString(),
       grantedUntil: request.grantedUntil?.toISOString() ?? null,
