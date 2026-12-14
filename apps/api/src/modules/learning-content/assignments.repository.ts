@@ -363,10 +363,22 @@ export class AssignmentsRepository {
       dueAt?: Date | null;
       status?: 'CANCELLED';
     },
+    actor?: string,
+    now = new Date(),
   ): Promise<void> {
-    await this.prisma.activityAssignment.update({
-      where: { assignmentId },
-      data,
+    await this.prisma.$transaction(async (tx) => {
+      const row = await tx.activityAssignment.update({
+        where: { assignmentId },
+        data,
+        select: { status: true, opensAt: true, dueAt: true },
+      });
+      if (data.dueAt === undefined || row.status !== 'ACTIVE' || row.opensAt > now ||
+          (row.dueAt && row.dueAt < now)) return;
+      await tx.replayRequest.updateMany({
+        where: { recipient: { assignmentId }, versionId: null, status: 'PENDING' },
+        data: { status: 'APPROVED', decidedBy: actor, decidedAt: now,
+          decisionSource: 'COMMON_DEADLINE', grantedUntil: row.dueAt },
+      });
     });
   }
   async extend(assignmentId: string, childIds: readonly string[], until: Date, actor?: string): Promise<number> {
@@ -410,6 +422,7 @@ export class AssignmentsRepository {
       where: {
         childId: { in: [...childIds] },
         versionId: { in: [...versionIds] },
+        assignmentId: { not: null },
         startedAt: { gte: since },
       },
       select: {
@@ -449,7 +462,7 @@ export class AssignmentsRepository {
         games: { where: { versionId: { not: null } }, select: { versionId: true } },
         replayRequests: {
           orderBy: { requestedAt: 'desc' },
-          select: { status: true, requestedAt: true, grantedUntil: true, versionId: true, grantedPlays: true },
+          select: { requestId: true, status: true, requestedAt: true, grantedUntil: true, versionId: true, grantedPlays: true },
         },
         assignment: {
           select: {
@@ -472,6 +485,19 @@ export class AssignmentsRepository {
       orderBy: { assignment: { opensAt: 'desc' } },
     });
   }
+  pendingReplays(childId: string, classId: string, now: Date) {
+    return this.prisma.replayRequest.findMany({
+      where: {
+        status: 'PENDING',
+        recipient: {
+          childId,
+          assignment: { classId, source: 'TEACHER', status: 'ACTIVE', opensAt: { lte: now } },
+        },
+      },
+      select: { requestId: true, versionId: true, requestedAt: true, recipient: { select: { assignmentId: true } } },
+    });
+  }
+
   findRecipient(childId: string, assignmentId: string) {
     return this.prisma.activityRecipient.findUnique({
       where: { assignmentId_childId: { assignmentId, childId } },
@@ -511,16 +537,31 @@ export class AssignmentsRepository {
     });
   }
   /** Idempotent: a second request while one is pending returns the pending one (partial unique index). */
-  async requestReplay(recipientId: string, versionId?: string, now?: Date) {
+  async requestReplay(recipientId: string, versionId?: string, now?: Date, requestKey?: string) {
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "recipientId" FROM "ActivityRecipient" WHERE "recipientId"=${recipientId}::uuid FOR UPDATE`;
-      const pending = await tx.replayRequest.findFirst({ where: { recipientId, status: 'PENDING' } });
+      if (requestKey) {
+        const prior = await tx.replayRequest.findUnique({
+          where: { recipientId_requestKey: { recipientId, requestKey } },
+        });
+        if (prior && prior.versionId !== (versionId ?? null)) throw new ApiProblem('REPLAY_NOT_NEEDED');
+        if (prior) return prior;
+      }
+      // Serialize with common deadline edits before reading availability.
+      await tx.$queryRaw`SELECT a."assignmentId" FROM "ActivityAssignment" a
+        JOIN "ActivityRecipient" c USING ("assignmentId")
+        WHERE c."recipientId"=${recipientId}::uuid FOR SHARE OF a`;
+      const pending = await tx.replayRequest.findFirst({
+        where: { recipientId, versionId: versionId ?? null, status: 'PENDING' },
+      });
       if (pending) return pending;
       const recipient = await tx.activityRecipient.findUniqueOrThrow({
         where: { recipientId },
         include: { assignment: true },
       });
       const { assignment, assignmentId, childId, extendedUntil } = recipient;
+      if (assignment.status !== 'ACTIVE' || (now && assignment.opensAt > now))
+        throw new ApiProblem('REPLAY_NOT_NEEDED');
       if (versionId) {
         const max = assignment.maxPlays;
         const own =
@@ -531,7 +572,7 @@ export class AssignmentsRepository {
           throw new ApiProblem('REPLAY_NOT_NEEDED');
       } else if (now && (!assignment.dueAt || assignment.dueAt >= now || (extendedUntil && extendedUntil >= now)))
         throw new ApiProblem('REPLAY_NOT_NEEDED');
-      return tx.replayRequest.create({ data: { recipientId, versionId } });
+      return tx.replayRequest.create({ data: { recipientId, versionId, requestKey } });
     });
   }
   findRequest(classId: string, assignmentId: string, requestId: string) {
@@ -571,7 +612,7 @@ export class AssignmentsRepository {
         },
       });
       if (updated.count !== 1) return false;
-      if (decision.approve && decision.until)
+      if (decision.approve && decision.until) {
         await tx.activityRecipient.updateMany({
           where: {
             recipientId: request.recipientId,
@@ -579,6 +620,12 @@ export class AssignmentsRepository {
           },
           data: { extendedUntil: decision.until },
         });
+        await tx.replayRequest.updateMany({
+          where: { recipientId: request.recipientId, status: 'PENDING', versionId: null },
+          data: { status: 'APPROVED', decidedAt: decision.now, decidedBy: decision.decidedBy,
+            decisionSource: 'EXTENSION', grantedUntil: decision.until },
+        });
+      }
       return true;
     });
   }

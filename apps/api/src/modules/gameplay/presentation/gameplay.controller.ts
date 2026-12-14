@@ -46,6 +46,12 @@ export class GameplayController {
     return this.gameplay.listAssignments(child);
   }
 
+  @Get('assignments/pending-replays')
+  @Permissions('PLAY_GAMES')
+  pendingReplays(@CurrentChild() child: ChildPrincipal) {
+    return this.gameplay.pendingReplays(child);
+  }
+
   /** After the deadline the child asks the teacher to play again; idempotent while pending. */
   @Post('assignments/:assignmentId/replay-requests')
   @Permissions('PLAY_GAMES')
@@ -57,9 +63,9 @@ export class GameplayController {
     @Param('assignmentId', ParseUUIDPipe) assignmentId: string,
     @Body() body:unknown,
   ) {
-    const parsed=z.object({versionId:z.uuid().optional()}).safeParse(body??{});
+    const parsed = z.object({ versionId: z.uuid().optional(), requestKey: z.uuid().optional() }).safeParse(body ?? {});
     if(!parsed.success) throw new BadRequestException();
-    return this.gameplay.requestReplay(child, assignmentId,parsed.data.versionId);
+    return this.gameplay.requestReplay(child, assignmentId, parsed.data.versionId, parsed.data.requestKey);
   }
 
   @Get('games')

@@ -1040,6 +1040,8 @@ model ActivityRecipientGame {
 
 /// A child asks to play an assignment again after its deadline; a teacher approves (new deadline) or rejects.
 model ReplayRequest {
+  requestKey String? @db.Uuid
+  @@unique([recipientId, requestKey])
   versionId String? @db.Uuid
   grantedPlays Int?
   decisionSource String?

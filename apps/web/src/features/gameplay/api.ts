@@ -1,6 +1,8 @@
 import {
   assessmentProfileResponseSchema,
   childAssignmentListSchema,
+  childAssignmentSchema,
+  pendingReplaysSchema,
   childCornerSchema,
   playableGameDetailSchema,
   playableGamePageSchema,
@@ -114,8 +116,13 @@ export class GameplayApi {
   async assignments(signal?: AbortSignal) {
     return childAssignmentListSchema.parse(await this.request("/assignments", { signal }));
   }
-  async requestReplay(assignmentId: string,versionId?:string) {
-    return this.request(`/assignments/${encodeURIComponent(assignmentId)}/replay-requests`, { body:{versionId} });
+  async pendingReplays(signal: AbortSignal) {
+    return pendingReplaysSchema.parse(await this.request("/assignments/pending-replays", { signal }));
+  }
+  async requestReplay(assignmentId: string, versionId?: string, requestKey?: string) {
+    return childAssignmentSchema.shape.replayRequest.unwrap().parse(
+      await this.request(`/assignments/${encodeURIComponent(assignmentId)}/replay-requests`, { body: { versionId, requestKey } }),
+    );
   }
   async list(params: URLSearchParams, signal?: AbortSignal) {
     return playableGamePageSchema.parse(

@@ -172,7 +172,7 @@ describe('recipientProgress', () => {
     day: number,
   ): SessionFact => ({
     childId: 'c',
-    assignmentId: null,
+    assignmentId: assignment.assignmentId,
     versionId,
     status,
     startedAt: at(day),
@@ -204,6 +204,14 @@ describe('recipientProgress', () => {
         .completionStatus,
     ).toBe('NOT_STARTED');
   });
+  it('never credits an unlinked historical session to either assignment sharing the game', () => {
+    const legacy = { ...fact(v1, 'COMPLETED', 11), assignmentId: null };
+    for (const id of [assignment.assignmentId, randomUUID()]) {
+      expect(recipientProgress([v1], assignment.opensAt, [legacy], id)).toEqual({
+        completedVersionIds: [], completionStatus: 'NOT_STARTED',
+      });
+    }
+  });
   it('credits a linked play only to its own assignment when two assignments share a game', () => {
     const otherAssignment = { ...assignment, assignmentId: randomUUID() };
     const sessions = [{
@@ -213,6 +221,24 @@ describe('recipientProgress', () => {
     expect(recipientProgress([v1], assignment.opensAt, sessions, assignment.assignmentId).completionStatus).toBe('COMPLETED');
     expect(recipientProgress([v1], otherAssignment.opensAt, sessions, otherAssignment.assignmentId).completionStatus).toBe('NOT_STARTED');
   });
+});
+
+it('keeps completion and play counts aligned for two assignments with a shared version', async () => {
+  const { service, child, an, v1, sessions, recipientRow, forChildRows } = setup();
+  const first = recipientRow({});
+  const second = recipientRow({});
+  for (const row of [first, second]) {
+    forChildRows.push({ ...row, assignment: { ...row.assignment, maxPlays: 3 } });
+  }
+  const legacy = { childId: an, assignmentId: null, versionId: v1, status: 'COMPLETED' as const, startedAt: at(11) };
+  sessions.push(legacy);
+  const untouched = { completionStatus: 'NOT_STARTED', games: [{ completed: false, completedPlays: 0, remainingPlays: 3 }] };
+  expect(await service.forChild(child)).toMatchObject([untouched, untouched]);
+  sessions.push({ ...legacy, assignmentId: first.assignment.assignmentId });
+  expect(await service.forChild(child)).toMatchObject([
+    { completionStatus: 'COMPLETED', games: [{ completed: true, completedPlays: 1, remainingPlays: 2 }] },
+    untouched,
+  ]);
 });
 
 describe('AssignmentsService — teacher', () => {

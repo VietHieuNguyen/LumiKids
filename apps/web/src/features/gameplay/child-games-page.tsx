@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { requestsOf, watchReplays } from "./replay-watch";
+import { useEffect, useRef, useState } from "react";
 import type { ChildAssignment, ChildAssignmentGame } from "@lumikids/shared";
 import { GameSymbol } from "../game-runtime/components/game-symbol";
 import { gameTypeLabels } from "../game-library/library-page";
 import type { GameplayApi } from "./api";
-import { gameplayError } from "./api";
+import { GameplayApiError, gameplayError } from "./api";
 import { ChildFrame, SayButton, Star } from "./child-frame";
 import { deadlineLabel, givenName, progressSentence } from "./child-format";
 import { useGameplaySession } from "./use-gameplay-session";
@@ -47,28 +48,73 @@ function ChildHome({ api, name }: { api: GameplayApi; name: string }) {
   const [items, setItems] = useState<ChildAssignment[] | null>(null);
   const [error, setError] = useState("");
   const closed=items?.filter(a=>a.source==="TEACHER"&&a.state==="CLOSED")??[];
-  const [sending,setSending]=useState(false);
-  async function ask(assignmentId:string, versionId?:string){
+  const [sending, setSending] = useState(false);
+  const [notice, setNotice] = useState("");
+  const watcher = useRef<ReturnType<typeof watchReplays> | null>(null);
+  const [failed, setFailed] = useState<Record<string, string>>({});
+  const hasPending = items?.some(item => requestsOf(item).some(r => r.status === "PENDING"));
+  useEffect(() => {
+    if (!items || !hasPending || sending) return;
+    const subscription = watchReplays(api, items, setItems, setNotice);
+    watcher.current = subscription;
+    return () => {
+      subscription.stop();
+      watcher.current = null;
+    };
+  }, [api, items, hasPending, sending]);
+
+  async function ask(assignmentId: string, versionId?: string) {
+    watcher.current?.stop();
     setSending(true);
+    setNotice("");
     setError("");
-    try{
-      await api.requestReplay(assignmentId,versionId);
-      setItems(prev=>prev?.map(a=>a.assignmentId===assignmentId?{...a,replayRequest:{status:"PENDING",requestedAt:new Date().toISOString(),grantedUntil:null}}:a)??null);
-      setRetry(n=>n+1);
-    }catch{setError("Chưa gửi được. Con thử lại nhé!");}
-    finally{setSending(false);}
+    const key = assignmentId + "/" + (versionId ?? "time");
+    const requestKey = failed[key] ?? crypto.randomUUID();
+    function clearFailure() {
+      setFailed(previous => {
+        const next = { ...previous };
+        delete next[key];
+        return next;
+      });
+    }
+    try {
+      const replayRequest = await api.requestReplay(assignmentId, versionId, requestKey);
+      if (replayRequest.status !== "PENDING") {
+        // Keep the same request key until the updated balance is visible.
+        setItems(await api.assignments());
+      } else {
+        setItems(prev => prev?.map(item => {
+          if (item.assignmentId !== assignmentId) return item;
+          const others = requestsOf(item).filter(r => (r.versionId ?? null) !== (versionId ?? null));
+          return { ...item, replayRequest, replayRequests: [replayRequest, ...others] };
+        }) ?? null);
+      }
+      clearFailure();
+    } catch (failure) {
+      if (failure instanceof GameplayApiError && (failure.code === "REPLAY_NOT_NEEDED" || failure.status === 404)) {
+        clearFailure();
+        setRetry(n => n + 1);
+      } else {
+        setFailed(previous => ({ ...previous, [key]: requestKey }));
+      }
+    } finally {
+      setSending(false);
+    }
   }
   function replay(item: ChildAssignment, versionId?: string) {
     if (item.source !== "TEACHER") return null;
-    if (item.replayRequest?.status === "PENDING")
+    const request = requestsOf(item).find(r => (r.versionId ?? null) === (versionId ?? null));
+    const retryKey = failed[item.assignmentId + "/" + (versionId ?? "time")];
+    if (request?.status === "PENDING")
       return <span className="ck-sent" role="status">Đang chờ cô trả lời</span>;
     const label = !versionId ? "Xin thêm thời gian"
       : item.state === "CLOSED" ? "Xin thêm lượt và thời gian" : "Xin thêm lượt";
     return (
       <div className="ck-replay">
-        {item.replayRequest?.status === "REJECTED" && <span>Cô chưa đồng ý.</span>}
+        {retryKey ? <span role="alert">Chưa gửi được. Con thử lại nhé!</span>
+          : request?.status === "REJECTED" && <span>Cô chưa đồng ý.</span>}
         <button className="ck-ask" type="button" disabled={sending} onClick={() => void ask(item.assignmentId, versionId)}>
-          {label}
+          {retryKey ? "Thử lại" : label}
         </button>
       </div>
     );
@@ -110,10 +156,21 @@ function ChildHome({ api, name }: { api: GameplayApi; name: string }) {
         {canSpeak && <SayButton text={`${greeting} ${lead}`} speak={speak} />}
       </div>
 
+      {(hasPending || notice) && (
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <span role="status">{notice || "Con đang chờ cô trả lời."}</span>
+          {hasPending && (
+            <button type="button" className="ck-ask" disabled={sending} onClick={() => watcher.current?.check()}>
+              Kiểm tra ngay
+            </button>
+          )}
+        </div>
+      )}
+
       {error && (
         <div className="ck-error" role="alert">
           <span>{error}</span>
-          <button type="button" className="ck-retry" onClick={() => setRetry((n) => n + 1)}>Thử lại</button>
+          <button type="button" className="ck-retry" onClick={() => setRetry((n) => n + 1)}>Tải lại</button>
         </div>
       )}
 
@@ -156,14 +213,14 @@ function ChildHome({ api, name }: { api: GameplayApi; name: string }) {
           <summary className="ck-sectionTitle">Bài đã hết hạn ({closed.length})</summary>
           <div className="ck-stack">
             {closed.map((item) => {
-              const pending = item.replayRequest?.status === "PENDING";
+              const pending = requestsOf(item).some(r => !r.versionId && r.status === "PENDING");
               return (
                 <article key={item.assignmentId} className="ck-card ck-closed">
                   <div className="ck-closedRow">
                     <h3 className="ck-cardTitle">{item.title}</h3>
                     {(pending || item.games.some(g => g.remainingPlays !== 0)) && replay(item)}
                   </div>
-                  {!pending && item.games.filter(g => g.remainingPlays === 0).map(g => (
+                  {item.games.filter(g => g.remainingPlays === 0).map(g => (
                     <div key={g.versionId} className="ck-closedRow ck-cardBody">
                       <strong>{g.name}</strong>
                       {replay(item, g.versionId)}

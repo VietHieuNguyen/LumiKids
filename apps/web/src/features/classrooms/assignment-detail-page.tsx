@@ -165,46 +165,89 @@ function Summary({ detail }: { detail: AssignmentDetail }) {
   );
 }
 
+type ReplayRecipient = AssignmentDetail["recipients"][number];
+type PendingReplay = NonNullable<ReplayRecipient["pendingReplay"]>;
+
 function ReplayRequests({ api, detail, editable, onChange }: { api: AssignmentApi; detail: AssignmentDetail; editable: boolean; onChange: (value: AssignmentDetail) => void }) {
-  const [extra,setExtra]=useState(1);
-  const needsDate=(r:AssignmentDetail["recipients"][number])=>!r.pendingReplay?.versionId||!!detail.dueAt&&Math.max(Date.parse(detail.dueAt),r.extendedUntil?Date.parse(r.extendedUntil):0)<Date.now();
-  const pending = detail.recipients.filter((recipient) => recipient.pendingReplay);
-  const [until, setUntil] = useState(() => addDays(localToday(), 3));
   const mutation = useMutation();
+  const pending = detail.recipients.flatMap(recipient =>
+    (recipient.pendingReplays ?? (recipient.pendingReplay ? [recipient.pendingReplay] : []))
+      .map(request => ({ recipient, request })),
+  );
   if (!pending.length) return null;
   return (
     <section className="rounded-3xl border border-sun-edge/40 bg-sun-soft p-4 sm:p-6">
-      <h2 className="font-display text-lg font-bold">Trẻ xin chơi lại ({pending.length})</h2>
-      <p className="mt-0.5 text-xs text-ink-soft">Hạn mới chỉ áp dụng cho yêu cầu gia hạn. Mỗi lượt bổ sung chỉ áp dụng cho trò được chọn.</p>
-      {editable && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          {pending.some(r=>r.pendingReplay?.versionId)&&<label>Lượt bổ sung <input className="asset-input w-20" type="number" min={1} max={100} value={extra} onChange={e=>setExtra(Number(e.target.value))}/></label>}
-          {pending.some(needsDate)&&<><label className="font-semibold" htmlFor="replay-until">Cho chơi đến hết ngày</label>
-          <input id="replay-until" type="date" className="asset-input w-auto" min={localToday()} value={until} onChange={(event) => setUntil(event.target.value)} /></>}
-        </div>
-      )}
-      <ul className="mt-3 grid gap-2">
-        {pending.map((recipient) => (
-          <li key={recipient.childId} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-3">
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold">{recipient.fullName}</span>
-              <span className="block text-xs text-ink-soft">{recipient.pendingReplay?.versionId&&<>Xin thêm lượt · {detail.games.find(g=>g.versionId===recipient.pendingReplay?.versionId)?.name} · Đã chơi {recipient.pendingReplay.completedPlays} lần · </>}{needsDate(recipient)&&"Xin gia hạn · "}Gửi lúc {formatDateTime(recipient.pendingReplay?.requestedAt ?? "")} · {completionLabels[recipient.completionStatus]}</span>
-            </span>
-            {editable && (
-              <div className="flex gap-2">
-                <button type="button" className="asset-button-secondary" disabled={mutation.busy} onClick={() => void mutation.run(async () => onChange(await api.decide(detail.assignmentId, recipient.pendingReplay?.requestId ?? "", { approve: false })))}>
-                  Từ chối
-                </button>
-                <button type="button" className="asset-button-primary" disabled={mutation.busy || (needsDate(recipient)&&!until)|| (!!recipient.pendingReplay?.versionId&&(!Number.isInteger(extra)||extra<1||extra>100))} onClick={() => void mutation.run(async () => onChange(await api.decide(detail.assignmentId, recipient.pendingReplay?.requestId ?? "", { approve: true, extraPlays:recipient.pendingReplay?.versionId?extra:undefined, until:needsDate(recipient)?endOfLocalDay(until):undefined })))}>
-                  Đồng ý
-                </button>
-              </div>
-            )}
-          </li>
+      <h2 className="font-display text-lg font-bold">Yêu cầu chơi lại ({pending.length})</h2>
+      <p className="mt-1 text-sm text-ink-soft">Số lượt áp dụng cho từng trò. Gia hạn áp dụng cho cả bài của trẻ.</p>
+      <ul className="mt-3 grid gap-3">
+        {pending.map(({ recipient, request }) => (
+          <ReplayRow
+            key={request.requestId}
+            detail={detail}
+            recipient={recipient}
+            request={request}
+            editable={editable}
+            busy={mutation.busy}
+            decide={input => void mutation.run(async () =>
+              onChange(await api.decide(detail.assignmentId, request.requestId, input)))}
+          />
         ))}
       </ul>
       {mutation.error && <p role="alert" className="asset-error mt-3">{mutation.error}</p>}
     </section>
+  );
+}
+
+function ReplayRow({ detail, recipient, request, editable, busy, decide }: {
+  detail: AssignmentDetail;
+  recipient: ReplayRecipient;
+  request: PendingReplay;
+  editable: boolean;
+  busy: boolean;
+  decide: (input: Parameters<AssignmentApi["decide"]>[2]) => void;
+}) {
+  const [extra, setExtra] = useState("1");
+  const [until, setUntil] = useState(() => addDays(localToday(), 3));
+  const game = detail.games.find(item => item.versionId === request.versionId);
+  const needsDate = !request.versionId || (!!detail.dueAt &&
+    Math.max(Date.parse(detail.dueAt), recipient.extendedUntil ? Date.parse(recipient.extendedUntil) : 0) < Date.now());
+  const count = Number(extra);
+  const invalid = (needsDate && (!until || until < localToday())) ||
+    (!!request.versionId && (!Number.isInteger(count) || count < 1 || count > 100));
+  return (
+    <li className="flex flex-wrap items-center gap-4 rounded-2xl bg-white p-4">
+      <div className="min-w-0 flex-[1_1_14rem]">
+        <p className="font-semibold">{recipient.fullName}</p>
+        {request.versionId && <p className="text-sm">{game?.name} · Đã chơi {request.completedPlays} lần</p>}
+        <p className="text-xs leading-5 text-ink-soft">
+          {request.versionId && "Xin thêm lượt · "}{needsDate && "Xin gia hạn · "}
+          {formatDateTime(request.requestedAt)} · {completionLabels[recipient.completionStatus]}
+        </p>
+      </div>
+      {editable && (
+        <div className="flex flex-wrap items-end gap-3">
+          {request.versionId && (
+            <label className="grid gap-1 text-sm">Lượt bổ sung
+              <input className="asset-input w-24" type="number" min={1} max={100} value={extra}
+                onChange={event => setExtra(event.target.value)} />
+            </label>
+          )}
+          {needsDate && (
+            <label className="grid gap-1 text-sm">Cho chơi đến hết ngày
+              <input type="date" className="asset-input w-auto" min={localToday()} value={until}
+                onChange={event => setUntil(event.target.value)} />
+            </label>
+          )}
+          <div className="flex gap-2">
+            <button type="button" className="asset-button-secondary" disabled={busy}
+              onClick={() => decide({ approve: false })}>Từ chối</button>
+            <button type="button" className="asset-button-primary" disabled={busy || invalid}
+              onClick={() => decide({ approve: true, extraPlays: request.versionId ? count : undefined,
+                until: needsDate ? endOfLocalDay(until) : undefined })}>Đồng ý</button>
+          </div>
+        </div>
+      )}
+    </li>
   );
 }
 
