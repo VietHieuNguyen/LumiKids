@@ -12,7 +12,15 @@ pnpm test:ui
 
 Chọn từng test trong UI để chạy và xem thao tác. Dùng `pnpm test:browser` để chạy toàn bộ hoặc `pnpm test:browser --headed` để xem trình duyệt. Sau khi chạy, mở báo cáo bằng `pnpm test:report`.
 
-Playwright dùng web ở localhost:3000 nếu có, hoặc tự chạy Next.js dev. CI dùng bản build production trên 127.0.0.1:3415. Hai kịch bản kiểm tra chuyển vai trò, mã trẻ chưa đủ ký tự và nút hiện/ẩn mật khẩu trên Chromium ở 360×800, 768×1024 và 1280×720. Đây là kiểm tra một phần NFR-8. Chưa kiểm tra đăng nhập thành công, toàn bộ ứng dụng hay Chrome, Edge và Firefox theo SRS.
+Playwright dùng web ở localhost:3000 nếu có, hoặc tự chạy Next.js dev. CI chạy bản build production trên 127.0.0.1:3415. Hai kịch bản kiểm tra chuyển vai trò, mã trẻ thiếu ký tự và nút hiện/ẩn mật khẩu ở 360×800, 768×1024 và 1280×720. Mặc định local dùng Chromium. CI dùng Chrome, Edge và Firefox. Để chạy ma trận này trên máy đã có Chrome và Edge, cài thêm Firefox bằng `pnpm exec playwright install firefox` rồi chạy `PLAYWRIGHT_MATRIX=1 pnpm test:browser`. Phạm vi NFR-8 mới bao gồm màn hình đăng nhập.
+
+## Giao bài và xem kết quả
+
+Dừng web dev trước khi build hoặc dùng một checkout riêng. Chạy `pnpm test:journey` để build web và API, tạo PostgreSQL tạm, chạy migration, tạo tài khoản mẫu và mở hai phiên trình duyệt riêng. Giáo viên giao bài xem giờ, trẻ đăng nhập và hoàn thành hai câu, giáo viên xem trạng thái sau khi tải lại. Chạy `pnpm test:journey --headed` để xem trực tiếp hoặc `pnpm test:journey --ui` để mở Playwright UI. Mỗi lần chạy script tạo dữ liệu mới. Chạy lại cả script nếu cần bắt đầu từ đầu.
+
+- Cần Docker, OpenSSL và cổng 3415, 4415 trống. Bản web build này dùng API ở 127.0.0.1:4415. Khi chuyển lại môi trường thường cần build lại với URL phù hợp.
+- Mở báo cáo bằng `pnpm exec playwright show-report playwright-report-classroom`. Luồng đăng nhập thật bằng tài khoản mẫu tắt trace để tránh lưu thông tin phiên.
+- Bài chơi dùng nội dung mẫu cố định. Luồng này chưa kiểm chứng dịch vụ AI bên ngoài, đánh giá thích ứng hoặc mọi dạng trò chơi.
 
 ## k6
 
@@ -24,7 +32,24 @@ Mỗi mức yêu cầu phản hồi thành công và p95 ≤ 2 giây. Nếu cả
 
 Xem [workflow](../.github/workflows/ci.yml) trên PR, khi push main/dev hoặc khi chạy thủ công. Các job kiểm tra lịch sử Git, AI và ứng dụng chạy độc lập. Mỗi lần chạy có PostgreSQL 16 riêng. Không đặt TEST_DATABASE_URL trỏ vào cơ sở dữ liệu đang sử dụng.
 
-- AI dùng Python 3.13. Trong services/ai, cài `python -m pip install -r requirements-dev.txt`, chạy `ruff check app tests` và `python -m pytest -q`.
+- AI dùng Python 3.13. Chạy `pnpm --filter "@lumikids/ai-client..." run build` ở root trước để có schema. Trong services/ai, cài `python -m pip install -r requirements-dev.txt`, chạy `ruff check app tests` và `python -m pytest -q`.
 - Tải artifact ai-results để xem JUnit và quality-reports để xem coverage API, Playwright HTML và trace nếu test trình duyệt lỗi. Coverage theo cấu hình Vitest hiện tại, chưa xác nhận phạm vi core.
 - Gitleaks dùng các ngoại lệ cụ thể trong .gitleaks.toml. Kiểm tra nguồn từng cảnh báo trước khi thêm ngoại lệ.
 - Không đính kèm dữ liệu khảo sát gốc, phiên đăng nhập hoặc dữ liệu trẻ thật vào issue, trace hay log.
+
+## SonarQube
+
+Chạy `docker compose -f infra/compose.sonar.yml up -d` và truy cập [dashboard local](http://127.0.0.1:19000/dashboard?id=lumikids). Máy mới cần đổi mật khẩu quản trị khi đăng nhập lần đầu, tạo project key `lumikids` và tạo project analysis token. Đặt token trong biến môi trường SONAR_TOKEN. Không dùng token local cho Cloud.
+
+Từ checkout sạch, sau khi build API, chạy các lệnh sau. Script dùng mã đã commit ở HEAD và báo cáo coverage của lần chạy hiện tại. Chỉ gửi bản chụp mã vào SonarQube local.
+
+```bash
+pnpm --filter api exec vitest run --coverage --coverage.reporter=lcov
+bash qa/sonar.sh
+```
+
+Dashboard local dùng cơ sở dữ liệu tích hợp cho phát triển. Dừng bằng `docker compose -f infra/compose.sonar.yml stop`. Giữ volume để bảo toàn tài khoản và lịch sử.
+
+CI mặc định tạo SonarQube Community mới trên runner, công bố số liệu trong Step Summary và artifact sonar-metrics. Job thất bại nếu có Blocker, Critical hoặc trùng lặp vượt 3%. Coverage toàn repo hiện chỉ nhận LCOV của API, nên không thể dùng để kết luận độ phủ từng mô-đun theo rubric.
+
+Nếu chuyển sang SonarQube Cloud, cấu hình secret SONAR_TOKEN cùng hai repository variables SONAR_ORGANIZATION và SONAR_PROJECT_KEY. Khi đó job sử dụng quality gate của Cloud. PR từ fork tiếp tục chạy Community.
