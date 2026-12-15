@@ -282,7 +282,8 @@ export class AssignmentsService {
   }
 
   checkRecipients(childIds: string[], expected?: string[]) {
-    if (expected && [...childIds].sort().join(',') !== [...expected].sort().join(',')) {
+    const signature = (ids: string[]) => [...ids].sort((a, b) => a.localeCompare(b, 'en')).join(',');
+    if (expected && signature(childIds) !== signature(expected)) {
       throw new ApiProblem('ASSIGNMENT_REVIEW_CHANGED');
     }
   }

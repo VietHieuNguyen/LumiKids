@@ -85,7 +85,7 @@ function scoreBarColor(score: number): string {
 
 /** Profile, standards and criteria that appear in the trend, in curriculum order. */
 export function trendSeries(points: readonly AssessmentTrendPoint[]): Series[] {
-  const skills = [...new Set(points.flatMap((point) => point.skills.map((row) => row.skillCode)))].sort();
+  const skills = [...new Set(points.flatMap((point) => point.skills.map((row) => row.skillCode)))].sort((a, b) => a.localeCompare(b, "en"));
   const criteria = [...new Set(points.flatMap((point) => point.criteria.map((row) => row.criterionCode)))]
     .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
   return [
@@ -356,7 +356,6 @@ export function AssessmentTrend({ data }: { data: AssessmentTrendResponse }) {
   const statsMap = new Map(series.map((item) => [item.key, seriesStats(item, points)]));
   const chosenStats = statsMap.get(chosen.key)!;
   const days = chosenStats.days;
-  const scoredSeries = series.filter((item) => (statsMap.get(item.key)?.scored.length ?? 0) > 0);
 
   // Keep selectedDay synced to an existing day in the current series; default to the newest day.
   const matchedIdx = selectedDay ? days.findIndex((entry) => entry.point.day === selectedDay) : -1;

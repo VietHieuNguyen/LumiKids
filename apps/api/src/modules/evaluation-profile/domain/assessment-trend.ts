@@ -89,7 +89,7 @@ export function assessmentTrend(
     rules.criteriaByAgeGroup[scope.ageGroup];
   const codes = rules.skillCodes.flatMap((code) => bySkill[code]);
   return [...perDay.keys()]
-    .sort()
+    .sort((a, b) => a.localeCompare(b, 'en'))
     .slice(-trendRules.maxPoints)
     .map((day) => {
       const end = endOfDay(day);

@@ -276,7 +276,7 @@ export function calculateCriterionState(
     evidenceDayCount: days.size,
     evidenceContentSetCount: contentSets.size,
     evidenceTaskCount: taskCount,
-    sessionIds: [...sessionIds].sort(),
+    sessionIds: [...sessionIds].sort((a, b) => a.localeCompare(b, 'en')),
     scoreCS,
     level: scoreLevel(scoreCS),
     insufficientEvidenceReasons,

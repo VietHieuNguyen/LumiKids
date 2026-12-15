@@ -37,7 +37,7 @@ export function buildSavannaTemplate(source: THREE.Object3D, rig?: SavannaRig): 
       loose.push({ part, mesh: new THREE.Mesh(geometry, node.material) });
       return;
     }
-    const signature = [part, node.material.uuid, geometry.index ? "indexed" : "flat", Object.keys(geometry.attributes).sort().join(",")].join("|");
+    const signature = [part, node.material.uuid, geometry.index ? "indexed" : "flat", Object.keys(geometry.attributes).sort((a, b) => a.localeCompare(b, "en")).join(",")].join("|");
     const bucket: Bucket = buckets.get(signature) ?? { part, material: node.material, geometries: [] };
     bucket.geometries.push(geometry);
     buckets.set(signature, bucket);
