@@ -1,0 +1,32 @@
+[extend]
+useDefault = true
+
+# Exact non-secret lines only. A change to any value must be scanned again.
+[[allowlists]]
+description = "S3 environment reference in asset import scripts"
+condition = "AND"
+paths = ['''^apps/api/src/scripts/(replace-asset-images|enrich-assets|enrich-measurement-assets)\.ts$''']
+regexTarget = "line"
+regexes = ['''^\s*secretAccessKey: env\.S3_SECRET_KEY \?\? '',\s*$''']
+
+[[allowlists]]
+description = "Offline E2E fixture, sequential bytes 0 to 31"
+condition = "AND"
+paths = ['''^apps/api/vitest\.config\.e2e\.ts$''']
+regexTarget = "line"
+regexes = ['''^\s*env: \{ CHILD_DATA_KEY: 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=' \},\s*$''']
+
+[[allowlists]]
+description = "Example asset identifier"
+condition = "AND"
+paths = ['''^docs/ASSET_METADATA\.md$''']
+regexTarget = "line"
+regexes = [
+  '''^\s*"matchKey": "LION_ADULT_POSE_01",\s*$''',
+]
+
+[[allowlists]]
+description = "Original Nest badge placeholder"
+condition = "AND"
+paths = ['''^apps/api/README\.md$''']
+regexes = ['''^abc123def456$''']
