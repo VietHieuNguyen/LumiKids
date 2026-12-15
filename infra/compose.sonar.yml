@@ -1,0 +1,13 @@
+# Local quality dashboard only. The embedded DB is for development.
+name: lumikids-quality
+services:
+  sonar:
+    image: docker.io/library/sonarqube@sha256:3716d75ab09e213b7147a5cf672e6a47e754aa9d10bcd4f30c6a6af24c1687ac
+    ports:
+      - "127.0.0.1:19000:9000"
+    volumes:
+      - sonar-data:/opt/sonarqube/data
+      - sonar-extensions:/opt/sonarqube/extensions
+volumes:
+  sonar-data:
+  sonar-extensions:
