@@ -14,10 +14,10 @@ concurrency:
 
 jobs:
   secrets:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -28,14 +28,24 @@ jobs:
             zricethezav/gitleaks:v8.28.0 git --redact --log-opts=--all .
 
   ai:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
         working-directory: services/ai
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.23.4'
+          cache: pnpm
+      - name: Build the TypeScript schemas imported by Pytest
+        working-directory: .
+        run: |
+          pnpm install --frozen-lockfile --filter '@lumikids/ai-client...'
+          pnpm --filter '@lumikids/ai-client...' run build
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
           cache: pip
@@ -43,14 +53,14 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: ruff check app tests
       - run: python -m pytest -q --junitxml=results.xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: ai-results
           path: services/ai/results.xml
 
   application:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
       postgres:
@@ -61,9 +71,9 @@ jobs:
         ports: ['5432:5432']
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '22.23.4'
           cache: pnpm
@@ -84,9 +94,13 @@ jobs:
         run: |
           pnpm --filter api exec prisma migrate deploy
           TEST_DATABASE_URL="$DATABASE_URL" pnpm --filter api exec vitest run --config vitest.config.integration.ts
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:browser
-      - uses: actions/upload-artifact@v4
+      - name: Run Playwright with the hosted runner's Chrome
+        env:
+          PLAYWRIGHT_CHANNEL: chrome
+        run: |
+          google-chrome --version
+          pnpm test:browser
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: quality-reports
