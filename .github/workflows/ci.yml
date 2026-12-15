@@ -1,0 +1,97 @@
+name: LumiKids CI
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan Git history
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            zricethezav/gitleaks:v8.28.0 git --redact --log-opts=--all .
+
+  ai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services/ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: services/ai/requirements*.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: ruff check app tests
+      - run: python -m pytest -q --junitxml=results.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-results
+          path: services/ai/results.xml
+
+  application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: lumikids_test
+          POSTGRES_PASSWORD: ci-local-only
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.4'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm --filter @lumikids/shared test
+      - run: pnpm --filter @lumikids/ai-client test
+      - run: pnpm --filter web test
+      - name: Vitest and line coverage
+        run: pnpm --filter api exec vitest run --coverage --coverage.reporter=text --coverage.reporter=html --coverage.reporter=lcov
+      - name: HTTP tests
+        run: pnpm --filter api exec vitest run --config vitest.config.e2e.ts
+      - name: Apply migrations and test PostgreSQL
+        env:
+          DATABASE_URL: postgresql://postgres:ci-local-only@127.0.0.1:5432/lumikids_test
+        run: |
+          pnpm --filter api exec prisma migrate deploy
+          TEST_DATABASE_URL="$DATABASE_URL" pnpm --filter api exec vitest run --config vitest.config.integration.ts
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-reports
+          retention-days: 14
+          path: |
+            apps/api/coverage/
+            playwright-report/
+            test-results/

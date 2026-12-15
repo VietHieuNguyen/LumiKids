@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { vietnamDate } from "@lumikids/shared";
 import type { AssignmentDetail } from "@lumikids/shared";
 import { GameSymbol } from "../game-runtime/components/game-symbol";
@@ -209,8 +209,18 @@ function ReplayRow({ detail, recipient, request, editable, busy, decide }: {
   const [extra, setExtra] = useState("1");
   const [until, setUntil] = useState(() => addDays(localToday(), 3));
   const game = detail.games.find(item => item.versionId === request.versionId);
-  const needsDate = !request.versionId || (!!detail.dueAt &&
-    Math.max(Date.parse(detail.dueAt), recipient.extendedUntil ? Date.parse(recipient.extendedUntil) : 0) < Date.now());
+  const deadline = detail.dueAt
+    ? Math.max(Date.parse(detail.dueAt), recipient.extendedUntil ? Date.parse(recipient.extendedUntil) : 0)
+    : null;
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (deadline === null || deadline < now) return;
+    // Timers above the signed 32-bit limit fire immediately in browsers.
+    const delay = Math.min(2_147_483_647, Math.max(1, deadline - Date.now() + 1));
+    const timer = window.setTimeout(() => setNow(Date.now()), delay);
+    return () => window.clearTimeout(timer);
+  }, [deadline, now]);
+  const needsDate = !request.versionId || (deadline !== null && deadline < now);
   const count = Number(extra);
   const invalid = (needsDate && (!until || until < localToday())) ||
     (!!request.versionId && (!Number.isInteger(count) || count < 1 || count > 100));
