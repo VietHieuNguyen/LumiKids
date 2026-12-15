@@ -47,12 +47,16 @@ test("renderer starts empty, uses MATCHING forest and exposes all stage controls
   const horizontal = render(h(MeasurementGame, { content, state, assetUrls: {}, onAction() {} }));
   assert.match(horizontal, /Màn 1\/3/);
   assert.match(horizontal, /aria-label="Thêm một khối"/);
-  assert.match(horizontal, /aria-label="Xác nhận số đo"/);
+  assert.doesNotMatch(horizontal, /aria-label="Xác nhận số đo"/);
+  assert.match(horizontal, /aria-label="Chọn số /);
   assert.doesNotMatch(horizontal, /class="measurement-block /);
   const vertical = render(h(MeasurementGame, { content, state: { ...state, solvedStageIds: [content.stages[0].id] }, assetUrls: {}, onAction() {} }));
   assert.match(vertical, /aria-label="Đo chiều cao"/);
+  assert.doesNotMatch(vertical, /aria-label="Xác nhận số đo"/);
   const capacity = render(h(MeasurementGame, { content, state: { ...state, solvedStageIds: content.stages.slice(0, 2).map(s => s.id) }, assetUrls: {}, onAction() {} }));
-  for (const text of ["Đã rót 0 cốc", "Rót một cốc", "Bớt một cốc nước", "Đổ hết nước"]) assert.ok(capacity.includes(text), text);
+  for (const text of ["measurement-cup-svg", "measurement-vessel-svg", "Rót một cốc", "Bớt một cốc nước", "Đổ hết nước"]) assert.ok(capacity.includes(text), text);
+  assert.doesNotMatch(capacity, /measurement-cup-count/);
+  assert.doesNotMatch(capacity, /aria-label="Xác nhận số đo"/);
   assert.equal(gameSceneTheme(content.gameType), gameSceneTheme("MATCHING"));
 });
 test("cropped picture uses exact bounds; absent bounds use contain", () => {

@@ -223,9 +223,10 @@
 .comparison-spawner:not(:disabled):hover { transform:translateY(-2px); box-shadow:0 8px 0 #7bbca9, 0 14px 26px #18577729; }
 .comparison-spawner:not(:disabled):active { transform:translateY(2px); box-shadow:0 3px 0 #7bbca9; }
 .comparison-spawner:disabled { opacity:.48; cursor:not-allowed; }
-.comparison-spawner .comparison-object { width:72px; height:68px; }
+.comparison-spawner .comparison-object, .comparison-trash .comparison-object { width:72px; height:68px; }
 .comparison-spawner-badge { position:absolute; top:-9px; right:-9px; width:30px; height:30px; display:grid; place-items:center; border-radius:999px; background:#2e9e6d; color:#fff; border:3px solid #fff; box-shadow:0 3px 0 #1f744e; pointer-events:none; }
-.comparison-trash { background:linear-gradient(180deg,#fff9f7eb,#ffe9e4eb); color:#b93b32; border-style:dashed; border-color:#f2a8a0; box-shadow:0 6px 0 #d99188, 0 12px 24px #7718181c; }
+.comparison-trash-badge { position:absolute; top:-9px; right:-9px; width:30px; height:30px; display:grid; place-items:center; border-radius:999px; background:#d9534f; color:#fff; border:3px solid #fff; box-shadow:0 3px 0 #a8322e; pointer-events:none; }
+.comparison-trash { background:linear-gradient(180deg,#fff9f7eb,#ffe9e4eb); color:#b93b32; border-style:dashed; border-color:#f2a8a0; box-shadow:0 6px 0 #d99188, 0 12px 24px #7718181c; padding:10px; }
 .comparison-trash:not(:disabled):hover { transform:translateY(-2px); background:#ffe2dc; border-color:#e26d61; }
 .comparison-trash:not(:disabled):active { transform:translateY(2px); box-shadow:0 3px 0 #d99188; }
 .comparison-trash[data-hovered] { transform:scale(1.09); border-style:solid; border-color:#e04f44; background:#ffd9d1; color:#9e231a; box-shadow:0 8px 0 #c95f55, 0 0 0 6px #ff7b7040; }
@@ -248,7 +249,7 @@
  .comparison-editing .comparison-object { width:clamp(36px,10vw,58px); height:clamp(48px,13vw,68px); }
  .comparison-tray { gap:16px; }
  .comparison-spawner, .comparison-trash { width:92px; height:80px; border-radius:22px; }
- .comparison-spawner .comparison-object { width:58px; height:54px; }
+ .comparison-spawner .comparison-object, .comparison-trash .comparison-object { width:58px; height:54px; }
  .comparison-objects { gap:10px; }
  .comparison-actions button { width:56px; height:56px; min-height:56px; }
  .comparison-symbols .comparison-draggable { width:72px; height:68px; font-size:42px; }
@@ -261,7 +262,7 @@
  .comparison-group { min-height:210px; }
  .comparison-object { height:72px; width:66px; }
  .comparison-spawner, .comparison-trash { width:98px; height:84px; }
- .comparison-spawner .comparison-object { width:60px; height:58px; }
+ .comparison-spawner .comparison-object, .comparison-trash .comparison-object { width:60px; height:58px; }
  .comparison-actions button { height:54px; min-height:54px; }
 }
 .game-picture-only:has(> [data-scene-theme="ocean"]) { background:#307b9e; box-shadow:0 5px 0 #235e7c; }
