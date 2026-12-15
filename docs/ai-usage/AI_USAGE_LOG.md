@@ -1,0 +1,61 @@
+# Nhật ký sử dụng AI · LumiKids
+
+**Phạm vi** — Phiên Codex ngày 15–16/12/2026 theo giờ Việt Nam, từ rà soát rubric đến thiết lập tiến độ. Đây là bản tổng hợp từ hội thoại, Git và GitHub Actions của một phiên. Các phiên trước đó trong kỳ chưa được kiểm kê. Sinh viên cần đối chiếu trước khi nộp.
+
+**Nguồn** — [Rubric TC2.3](../Rubric.md#L110) · [Báo cáo tuần](../progress/2026-W51.md) · [Lịch sử dev](https://github.com/VietHieuNguyen/LumiKids/commits/dev/) · Phụ lục riêng `LumiKids-evidence/2026-12-15_16-Codex.md` bên cạnh thư mục repo. Mã T01–T11 chỉ các lượt trao đổi trong phụ lục.
+
+Công cụ hỗ trợ là Codex. Graphify hỗ trợ tìm quan hệ trong mã nguồn. SonarQube, Vitest, Playwright, Pytest và GitHub Actions cung cấp kết quả kiểm chứng. Gemini trong sản phẩm là một thành phần nghiệp vụ riêng. Không suy luận công cụ sinh mã từ tên tác giả Git.
+
+## Nhật ký theo nhiệm vụ
+
+| Ngày và lượt | Prompt chính, trích hoặc tóm tắt | Đầu ra của Codex | Phần sinh viên thực hiện hoặc quyết định trong hội thoại | Minh chứng |
+|---|---|---|---|---|
+| 15/12 · T01–T03 | Đọc rubric, đánh giá hiện trạng và lập kế hoạch Mức 5 | Đối chiếu SRS, test, Git và rubric. Đề xuất công cụ, ước tính điểm theo giả định | Xác nhận đã có SRS, GitHub, Vitest. Đặt mục tiêu Mức 5, đề xuất Playwright có UI | [SRS](../../system.md), [rubric](../Rubric.md). Chưa có chấm điểm chính thức |
+| 15/12 · T04 | “giờ trước mắt bổ sung các công nghệ bạn có thể trước đi” | Viết mẫu GitHub, thiết lập Ruff, Gitleaks, workflow CI, Playwright và k6. Sửa hai lỗi lint giao diện | Bổ sung file khảo sát và yêu cầu thực hiện. Chưa có căn cứ ghi nhận sinh viên tự sửa các file trên | [PR #38](https://github.com/VietHieuNguyen/LumiKids/pull/38), nhóm commit A. Bản CI đầu lỗi ở hai job |
+| 15/12 · T05–T07 | “commit đi chi nhỏ đi” | Tách một commit local thành 10 commit theo chức năng, kiểm tra hai cây Git giống nhau | Yêu cầu chia nhỏ và kiểm tra tên nhánh | Nhóm A. Commit tạm `d9f9f2d` trong hội thoại đã được thay thế, không dùng làm bằng chứng trên dev |
+| 15/12 · T08 | Người dùng báo hai job lỗi sau khi push, yêu cầu sửa CI và mở rộng Playwright | Tái hiện lỗi trong môi trường sạch, sửa job AI, đổi runner, viết test lớp học và cấu hình SonarQube | Tự báo đã push và phát hiện hai job đỏ. Chọn ưu tiên CI, SonarQube và Playwright, hoãn Cloudflare, đồng ý mở PR vào dev | [PR #39](https://github.com/VietHieuNguyen/LumiKids/pull/39), nhóm B, [CI sau sửa](https://github.com/VietHieuNguyen/LumiKids/actions/runs/49596431699) |
+| 16/12 · T08 | Tiếp tục hoàn thiện Playwright và SonarQube | Mở rộng 3 trình duyệt × 3 kích thước, sửa cảnh báo tĩnh, thiết lập quét Community trên runner | Tiếp tục phạm vi đã chọn tại T08. Chưa có đoạn mã sinh viên tự sửa được xác nhận | [PR #40](https://github.com/VietHieuNguyen/LumiKids/pull/40), nhóm C, [CI dev](https://github.com/VietHieuNguyen/LumiKids/actions/runs/49597499655) |
+| 16/12 · T09–T10 | Phân biệt Graphify và SonarQube, kiểm tra tiến độ | Giải thích mục đích từng công cụ, kiểm tra GitHub Actions và dịch vụ local | Yêu cầu đối chiếu giá trị minh chứng theo rubric | Không đổi mã sản phẩm. [Run #40](https://github.com/VietHieuNguyen/LumiKids/actions/runs/49597393282) có artifact sonar-metrics và quality-reports |
+| 16/12 · T11 | “Thêm quản lí tiến độ được không, ghi AI usage log lại cho tôi” | Tạo 4 mốc, 10 issue, báo cáo tuần, mẫu theo dõi, nhật ký và phụ lục | Chọn GitHub Milestones và Issues, giữ báo cáo và nhật ký ở máy local | [Milestones](https://github.com/VietHieuNguyen/LumiKids/milestones), [bảng theo dõi](../progress/README.md). Hồ sơ local chưa commit hoặc gửi GVHD |
+
+### Đối chiếu mã do Codex viết
+
+| Nhóm | Commit | Phạm vi |
+|---|---|---|
+| A | `a16c1f4`, `89679b8` | Mẫu issue, PR và quy tắc bỏ qua file khảo sát |
+| A | `45223ff`, `79b5f00` | Hạn yêu cầu chơi lại và phân trang lịch sử AI |
+| A | `d93e20f`, `71c1e70` | Ruff và ngoại lệ Gitleaks cho dữ liệu mẫu đã đối chiếu |
+| A | `ddb0b35`, `c9c531a`, `7d9957f`, `c9243d6` | Playwright, k6, CI và tài liệu QA |
+| B | `d5f0734`, `d6b4e8a`, `0a97562` | Khắc phục CI, test giao bài với PostgreSQL tạm và cấu hình SonarQube |
+| C | `1facb76`, `a1adf35` | Giữ phản hồi chung khi khôi phục mật khẩu và chỉ định thứ tự sắp xếp |
+| C | `c019731`, `9632723`, `03b5cdb` | Kiểm tra trình duyệt, job Community và hướng dẫn vận hành |
+
+Dùng `git show <SHA>` để mở diff. Các thay đổi có sẵn ở `assessment-note-body.tsx`, file test liên quan, thư mục `qa/lumikids-review` và các dòng riêng của người dùng trong `.gitignore` không được quy cho Codex trong bảng này.
+
+## Hai sự cố có bằng chứng
+
+Cả hai sự cố cùng xuất hiện trong [lần chạy lỗi](https://github.com/VietHieuNguyen/LumiKids/actions/runs/49593317239) và cùng được sửa trong [d5f0734](https://github.com/VietHieuNguyen/LumiKids/commit/d5f0734). Sinh viên báo hai job thất bại. Codex đọc log, xác định nguyên nhân và viết bản sửa. Việc công nhận hai trường hợp này theo tiêu chí “tự phát hiện” cần dựa trên giải trình của sinh viên.
+
+| Sự cố | Nguyên nhân trong phần AI tạo | Sửa và kiểm chứng |
+|---|---|---|
+| Job AI lỗi ở Pytest | Workflow chỉ cài Python. Test sinh game gọi Node để đọc schema trong dist của shared và ai-client. Bản local trước đó đã có dist nên bỏ sót phụ thuộc | Cài Node và pnpm, build hai package trước Pytest. Tái hiện bằng Python 3.13 trong thư mục sạch, sau sửa đạt 53 test và job AI xanh |
+| Job ứng dụng dừng trước khi chạy Playwright | Workflow dùng ubuntu-latest. Runner chuyển sang Ubuntu 26.04 mà Playwright 1.56.1 chưa hỗ trợ cài Chromium | Cố định Ubuntu 24.04 và dùng Chrome có sẵn. Sau đó mở rộng Edge và Firefox. GitHub ghi nhận 18 lượt đăng nhập cùng 1 luồng giao bài thành công |
+
+**Chưa đủ cơ sở xác nhận 5 lỗi AI do sinh viên tự phát hiện.** Không đếm các cảnh báo SonarQube là lỗi AI nếu chưa xác minh nguồn gốc. Không dùng bản chat để suy ra sinh viên tự viết đoạn mã chưa đối chiếu.
+
+## Quy trình rà soát mỗi lần dùng AI
+
+- [ ] Trước khi gửi prompt, loại thông tin trẻ, dữ liệu khảo sát có thể nhận dạng, token và cấu hình bí mật.
+- [ ] Ghi công cụ, prompt, mục tiêu, FR/AC hoặc issue. Đánh dấu file và đoạn do AI tạo.
+- [ ] Sinh viên đọc diff, ghi phần giữ, bỏ hoặc tự sửa, lý do và phương án thay thế. Gắn SHA hoặc dòng mã.
+- [ ] Kiểm tra tài liệu chính thức, nguồn mã, giấy phép thư viện và tài sản liên quan. Lưu đường dẫn cùng kết luận.
+- [ ] Chạy test phù hợp, gồm ca lỗi và trường hợp biên. Lưu kết quả, CI, báo cáo và người kiểm tra.
+- [ ] Tự giải thích tối thiểu 5 vị trí ngẫu nhiên về mục đích, phụ thuộc, cách kiểm chứng và ảnh hưởng nếu bỏ.
+
+Đây là checklist cho lần rà soát, không tự xác nhận các bước đã hoàn tất. Tài liệu tham khảo cho đợt này gồm [Playwright CI](https://playwright.dev/docs/ci), [runner Ubuntu 24.04](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md) và [SonarQube Scan Action](https://github.com/SonarSource/sonarqube-scan-action).
+
+## Mẫu bổ sung
+
+| Ngày, công cụ, issue | Prompt đã làm sạch | File và đoạn AI tạo | Phần sinh viên giữ, sửa hoặc bỏ và lý do | Lỗi do ai phát hiện, nguyên nhân | Commit sửa, test, kết quả và người kiểm tra |
+|---|---|---|---|---|---|
+| | | | | | |
