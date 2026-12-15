@@ -96,11 +96,13 @@ jobs:
         run: |
           pnpm --filter api exec prisma migrate deploy
           TEST_DATABASE_URL="$DATABASE_URL" pnpm --filter api exec vitest run --config vitest.config.integration.ts
-      - name: Run Playwright with the hosted runner's Chrome
+      - name: Login on Chrome, Edge and Playwright Firefox
         env:
-          PLAYWRIGHT_CHANNEL: chrome
+          PLAYWRIGHT_MATRIX: '1'
         run: |
           google-chrome --version
+          microsoft-edge --version
+          pnpm exec playwright install firefox
           pnpm test:browser
       - name: Teacher and child journey with isolated PostgreSQL
         env:
@@ -118,11 +120,12 @@ jobs:
             test-results/
 
   sonar:
-    name: SonarQube Cloud
+    name: SonarQube
     needs: [application, ai]
-    if: >-
-      vars.SONAR_ORGANIZATION != '' && vars.SONAR_PROJECT_KEY != '' &&
-      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    env:
+      USE_CLOUD: >-
+        ${{ vars.SONAR_ORGANIZATION != '' && vars.SONAR_PROJECT_KEY != '' &&
+        (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -133,9 +136,21 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: quality-reports
+      - name: Run isolated Community analysis without Cloud credentials
+        if: env.USE_CLOUD != 'true'
+        run: |
+          docker compose -f infra/compose.sonar.yml up -d
+          python3 qa/sonar-ci.py
+      - uses: actions/upload-artifact@v6
+        if: always() && env.USE_CLOUD != 'true'
+        with:
+          name: sonar-metrics
+          path: sonar-results.json
       - name: Resolve LCOV files relative to the repository
+        if: env.USE_CLOUD == 'true'
         run: sed -i 's|^SF:src/|SF:apps/api/src/|' apps/api/coverage/lcov.info
       - uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        if: env.USE_CLOUD == 'true'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: https://sonarcloud.io

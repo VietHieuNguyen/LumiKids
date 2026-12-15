@@ -227,7 +227,7 @@ export class PrismaAssessmentSnapshots {
         await this.prisma.$transaction(
           async (tx) => {
             await this.lockScope(tx, scope);
-            const plan = await this.planScope(tx, scope, codes.sort(), now);
+            const plan = await this.planScope(tx, scope, codes.sort((a, b) => a.localeCompare(b, 'en')), now);
             await this.writeSnapshots(tx, plan.batch);
             await this.adaptive.refresh(tx, scope, codes, now);
           },
@@ -291,13 +291,14 @@ export class PrismaAssessmentSnapshots {
           } else {
             await this.lockScope(tx, scope);
           }
+          const sortedCriteria = [...criteria].sort((a, b) => a.localeCompare(b, 'en'));
           const { batch, current, pendingSessionIds } = await this.planScope(
             tx,
             scope,
-            [...criteria].sort(),
+            sortedCriteria,
             asOf,
           );
-          const adaptive = await this.adaptive.plan(tx, scope, [...criteria].sort(), asOf);
+          const adaptive = await this.adaptive.plan(tx, scope, sortedCriteria, asOf);
           const changes = {
             criteria: batch.criteria.filter(
               (draft) =>
@@ -419,7 +420,7 @@ export class PrismaAssessmentSnapshots {
           )
           .map((row) => row.criterionCode),
       ]),
-    ].sort();
+    ].sort((a, b) => a.localeCompare(b, 'en'));
     const evidenceRows = await this.evidenceRows(tx, scope, criterionCodes, computedAt);
     const target = { ...scope, computedAt };
     const evidence = evidenceRows.flatMap(toEvidence);

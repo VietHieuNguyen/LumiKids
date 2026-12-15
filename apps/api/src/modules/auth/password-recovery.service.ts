@@ -26,10 +26,13 @@ export class PasswordRecoveryService {
   }
 
   async request(email: string) {
-    const accepted = { accepted: true, expiresInMinutes: this.config.ttlMinutes };
-    if (!this.perEmail.take(email)) return accepted;
-    setImmediate(() => { void this.deliverRequest(email).catch(() => this.logger.error('Không xử lý được yêu cầu khôi phục mật khẩu.')); });
-    return accepted;
+    // Public responses stay identical whether delivery is queued or rate limited.
+    if (this.perEmail.take(email)) {
+      setImmediate(() => {
+        void this.deliverRequest(email).catch(() => this.logger.error('Không xử lý được yêu cầu khôi phục mật khẩu.'));
+      });
+    }
+    return { accepted: true, expiresInMinutes: this.config.ttlMinutes };
   }
 
   private async deliverRequest(email: string): Promise<void> {
