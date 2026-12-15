@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { aiHistoryPageSchema, aiHistoryStatusText } from "@lumikids/shared";
 import type { AiHistoryPage } from "@lumikids/shared";
 import { AdminDateRange, daysThroughToday } from "../admin/date-range";
@@ -45,9 +45,8 @@ function History({ api }: { api: ClassroomApi }) {
   const data = result.data;
   const total = data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / size));
-  useEffect(() => {
-    if (!result.loading && !result.error && page > pages) setPage(pages);
-  }, [result.loading, result.error, page, pages]);
+  // Clamp only after the server has returned a smaller result set.
+  if (data && !result.loading && !result.error && page > pages) setPage(pages);
 
   function changeSort(field: string, dir: SortDir) {
     setSort({ field, dir });
