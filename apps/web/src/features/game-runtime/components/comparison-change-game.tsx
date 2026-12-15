@@ -270,8 +270,8 @@ function QuestionBoard({
                 data-game-target-id="outside"
                 data-comparison-trash="true"
                 data-hovered={pairing.hoverId === "outside" || undefined}
-                aria-label={`Thùng rác để bỏ ${q.label ?? "đồ vật"}`}
-                title="Kéo vào thùng rác hoặc bấm để bỏ bớt"
+                aria-label={`Bớt ${q.label ?? "đồ vật"}`}
+                title="Kéo vào đây hoặc bấm để bớt đi một"
                 disabled={lastRemovableToken === null}
                 onClick={() => {
                   if (pairing.selectedId?.startsWith("token-")) {
@@ -281,22 +281,21 @@ function QuestionBoard({
                   }
                 }}
               >
-                <svg
-                  width="42"
-                  height="42"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M3 6h18" />
-                  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                  <path d="M10 11v6M14 11v6" />
-                </svg>
+                {picture("remove")}
+                <span className="comparison-trash-badge" aria-hidden="true">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h14" />
+                  </svg>
+                </span>
               </button>
             </div>
           </div>
