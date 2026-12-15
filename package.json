@@ -17,7 +17,8 @@
     "test": "turbo run test",
     "test:browser": "playwright test",
     "test:ui": "playwright test --ui",
-    "test:report": "playwright show-report"
+    "test:report": "playwright show-report",
+    "test:load": "bash qa/performance/run.sh"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1",
