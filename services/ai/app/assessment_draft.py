@@ -7,7 +7,6 @@ label only (BR-08, minimum data). The reply is a fixed JSON object checked again
 import asyncio
 import logging
 import re
-import time
 from typing import Literal
 from uuid import UUID
 
