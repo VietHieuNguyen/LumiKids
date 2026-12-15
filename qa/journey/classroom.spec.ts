@@ -1,0 +1,46 @@
+import { test, expect } from '@playwright/test';
+
+test('Giáo viên giao bài, bé hoàn thành và giáo viên xem kết quả', async ({ page, browser, baseURL }) => {
+  test.setTimeout(60000);
+  page.setDefaultTimeout(9000);
+  await page.goto('/login');
+  await page.locator('#email').fill('teacher1@lumikids.local');
+  await page.locator('#password').fill(process.env.SEED_TEACHER_PASSWORD!);
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await expect(page).toHaveURL(/\/teacher\/classrooms/);
+  await page.getByText('Lớp Hoa Nắng', { exact: true }).first().click();
+  await page.waitForURL(/classrooms\/[^/]+/);
+  await page.goto(page.url().split('?')[0] + '/assignments/new');
+  await page.getByRole('button', { name: 'Tiếp tục chọn trò' }).click();
+  await page.getByRole('button', { name: /Xem giờ/ }).click();
+  await page.getByRole('button', { name: 'Kiểm tra bài' }).click();
+  const title = 'Thử thách đồng hồ';
+  await page.locator('#title').fill(title);
+  await page.getByRole('button', { name: 'Giao bài', exact: true }).click();
+  await expect(page).toHaveURL(/assignments\/[a-f0-9-]{36}/);
+  await expect(page.getByText('Bé Mây', { exact: true }).first()).toBeVisible();
+
+  const child = await browser.newPage({ baseURL });
+  child.setDefaultTimeout(9000);
+  await child.goto('/login?mode=child');
+  await child.getByLabel('Mã của con').fill('ANAB2342');
+  await child.getByRole('button', { name: 'Vào chơi', exact: true }).click();
+  const card = child.getByRole('article', { name: title });
+  await card.getByRole('heading', { name: title }).click();
+  await card.getByRole('link').click();
+  await child.getByText('Bắt đầu', { exact: true }).first().click();
+  await child.getByRole('button', { name: 'Kim giờ: lùi một nấc' }).press('Enter');
+  const confirm = child.getByRole('button', { name: 'Xác nhận giờ' });
+  await confirm.press('Enter');
+  await expect(child.locator('.clock-dial')).toHaveAttribute('aria-label', /Kim giờ chỉ số 9/);
+  await child.getByRole('button', { name: 'Kim phút: tiến một nấc' }).press('Enter');
+  const saved = child.waitForResponse(r => r.url().endsWith('/events') && r.request().method() === 'POST');
+  await confirm.press('Enter');
+  const response = await saved;
+  expect(response.ok()).toBe(true);
+  expect((await response.json()).data.status).toBe('COMPLETED');
+  await child.close();
+  await page.reload();
+  await expect(page.getByText('Hoàn thành', { exact: true })).toBeVisible();
+  await expect(page.getByText(/1\/1 trò đã xong/)).toBeVisible();
+});

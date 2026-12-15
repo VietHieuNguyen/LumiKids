@@ -18,6 +18,7 @@
     "test:browser": "playwright test",
     "test:ui": "playwright test --ui",
     "test:report": "playwright show-report",
+    "test:journey": "bash qa/journey/run.sh",
     "test:load": "bash qa/performance/run.sh"
   },
   "devDependencies": {
