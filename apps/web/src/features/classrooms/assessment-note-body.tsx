@@ -64,6 +64,56 @@ function isDisclaimerBullet(text: string): boolean {
   return /^Bản nháp tự động từ số liệu/i.test(text);
 }
 
+// Keep codes together without changing the persisted assessment.
+function criterionText(text: string) {
+  return text.split(/(\bCS\s+\d+\b)/g).map((part, index) =>
+    index % 2 === 1 ? (
+      <span key={index} className="inline-block whitespace-nowrap rounded bg-white/80 px-1.5 font-medium tabular-nums ring-1 ring-inset ring-current/15">
+        {part}
+      </span>
+    ) : part,
+  );
+}
+
+function AssessmentDetail({ label, body }: { label: string; body: string }) {
+  const summary = label === "Tổng hợp theo chuẩn:" || label === "Chỉ số đã đủ dữ liệu:";
+  if (summary) {
+    const rows = body.split(/(?<=;)\s+(?=(?:Chuẩn|CS)\s+\d+\b)/);
+    return (
+      <ul className="mt-1.5 divide-y divide-line rounded-lg border border-line bg-paper px-3">
+        {rows.map((row, index) => {
+          const match = /^((?:Chuẩn|CS)\s+\d+)\s+\((.+)\)[;.]?$/.exec(row);
+          return (
+            <li key={index} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2">
+              {match && <strong className="w-20 shrink-0 whitespace-nowrap font-semibold text-ink">{match[1]}</strong>}
+              <span className="min-w-0 flex-[1_1_15rem] leading-7">{criterionText(match?.[2] ?? row)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+  if (isMissingBullet(label)) {
+    const codes = /^(CS \d+(?:, CS \d+)+)(.*)$/.exec(body);
+    if (codes) {
+      return (
+        <>
+          <ul className="my-1.5 grid max-w-sm grid-cols-3 gap-1.5 sm:grid-cols-5">
+            {codes[1].split(", ").map((code, index) => (
+              <li key={index} className="rounded-md bg-white/80 py-0.5 text-center font-medium tabular-nums ring-1 ring-inset ring-current/15">
+                {code}
+              </li>
+            ))}
+          </ul>
+          {codes[2] !== "." && codes[2]}
+        </>
+      );
+    }
+    return <span className="mt-1 block leading-7">{criterionText(body)}</span>;
+  }
+  return label === "Gợi ý:" ? <span className="leading-7">{criterionText(body)}</span> : body;
+}
+
 /**
  * Renders teacher assessment content cleanly:
  * - Structured AI drafts (opening paragraph + `- Label: detail` lines) show as crisp lead text + scannable bullets.
@@ -109,7 +159,7 @@ export function AssessmentNoteBody({
         </p>
       )}
       {bullets.length > 0 && (
-        <ul className="space-y-1.5 text-[13.5px] leading-5 text-ink">
+        <ul className="space-y-2.5 text-sm leading-6 text-ink">
           {bullets.map((item, index) => {
             const colonIndex = item.indexOf(":");
             const hasLabel = colonIndex > 0 && colonIndex <= 38;
@@ -134,14 +184,16 @@ export function AssessmentNoteBody({
                     warn ? "bg-[#c68a1a]" : hint ? "bg-leaf" : "bg-leaf/60"
                   }`}
                 />
-                <span className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 break-words">
                   {label && (
                     <strong className={`font-semibold ${hint ? "text-leaf" : ""}`}>
                       {label}{" "}
                     </strong>
                   )}
-                  <span className={warn || hint ? "" : "text-ink-soft"}>{body}</span>
-                </span>
+                  <div className={warn || hint ? "inline" : "inline text-ink-soft"}>
+                    <AssessmentDetail label={label} body={body} />
+                  </div>
+                </div>
               </li>
             );
           })}
