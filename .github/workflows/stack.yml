@@ -7,6 +7,8 @@ on:
       - .github/workflows/stack.yml
       - .dockerignore
       - infra/stack/**
+      - infra/deploy/**
+      - .github/workflows/ci.yml
       - infra/minio/**
       - apps/**
       - packages/**
@@ -32,6 +34,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Validate production configuration and simulate rollback
+        run: ../deploy/check.sh
+      - name: Validate Nginx configuration with temporary TLS certificate
+        run: ../deploy/nginx-test.sh
       - name: Generate disposable local credentials
         run: ./init.sh
       - name: Build and start isolated services
