@@ -122,83 +122,135 @@ API là một ứng dụng NestJS chia module. CRUD chủ yếu theo controller�
 | BR-17 | Nội dung ActivityVersion đã lưu không sửa tại chỗ. Metadata tuổi/trạng thái có thao tác quản lý theo quyền. Lượt giao và phiên chơi chốt cấu hình liên quan theo code |
 | BR-18 | ADAPT-1 dùng phiên hoàn thành cùng tuổi/chỉ số, ở mức mục tiêu, sau lần đổi gần nhất, trong 30 ngày. Xét giảm trước tăng, tối đa một cấp |
 | BR-19 | ADAPTIVE chọn Activity, hệ thống phân bổ phiên bản đúng mức/tuổi. Thiếu bản thì báo thiếu, người lớn có thể chọn bản khác cùng Activity trước khi xác nhận |
-| BR-20 | Giao bài kiểm tra lại danh sách/tuổi/phân bổ và revision giáo án khi các thông tin đối chiếu được cung cấp. Cùng người tạo/requestKey/nội dung trả bài đã tạo, đổi nội dung với khóa cũ bị từ chối |
+| BR-20 | API giao bài giáo viên bắt buộc requestKey và expectedChildIds; ADAPTIVE còn bắt buộc expectedRows. Kiểm tra lại người nhận, tuổi và phân bổ; nếu gắn giáo án thì kiểm tra revision. Cùng người tạo/requestKey/nội dung trả bài đã tạo, đổi nội dung với khóa cũ bị từ chối |
 | BR-21 | Khóa đăng nhập và DISABLED là hai trạng thái độc lập. Khóa thu hồi phiên, chặn đăng nhập/cấp mã. DISABLED thu hồi phiên, chặn các luồng giao mới và ghi nhận xét được kiểm tra; kích hoạt lại không tự mở khóa |
 | BR-22 | Lượt giao TEACHER có thể đặt maxPlays từ 1–100, đếm theo phiên COMPLETED của từng trẻ/bài/phiên bản. Gia hạn thời gian và cấp thêm lượt là hai quyền bổ sung riêng |
 | BR-23 | Snapshot nháp nhận xét giữ hai kỳ, tuổi, phạm vi, phiên bản và phiên bằng chứng. Nguồn tạo phân biệt AI, MOCK, TEMPLATE. Không suy mức tổng quan/chuẩn từ một phần chỉ số |
 | BR-24 | Giao bài giáo viên, phát hành nhận xét và chuyển lớp ghi sự kiện outbox trong giao dịch tương ứng. Thông báo có khóa chống trùng riêng |
 
-## 4. Yêu cầu chức năng TLCN
+### 4. Yêu cầu chức năng TLCN
 
-Các AC có định danh ghép, ví dụ FR-1.5/AC-01. Toàn bộ mục 4 mô tả hành vi có đường triển khai. Kết quả nghiệm thu và giới hạn kiểm chứng được ghi riêng ở mục 9.
+Các AC có định danh ghép, ví dụ FR-1.5/AC-01. Toàn bộ Chương 4 mô tả hành vi có hướng triển khai. Các tiêu chí chấp nhận không đồng nghĩa với kết quả nghiệm thu đã đạt.
+
+| **Nhóm yêu cầu** | **Mã yêu cầu** | **Số yêu cầu** | **Số AC** |
+| --- | --- | --- | --- |
+| Người dùng, lớp và quyền dữ liệu | FR-1.1 – FR-1.9 | 9 | 30 |
+| Soạn và quản lý giáo án | UC-AI-01 – UC-AI-07 | 4 | 14 |
+| Chơi, ghi log và nhận xét | FR-3.1 – FR-3.6 | 6 | 29 |
+| Tổng hợp, thích ứng và chia sẻ | FR-4.1 – FR-4.4 | 4 | 17 |
+| Kho trò chơi và giao bài | FR-5.1 – FR-5.5 | 5 | 24 |
+| **Tổng cộng** |  | **28** | **114** |
+
+Bảng 4.1. Tổng hợp các nhóm yêu cầu chức năng
+
+### 4.0. Baseline nghiệm thu theo cam kết
+
+**Phiên bản SRS-114AC-2026-12-19, ngày 19/12/2026.** Theo yêu cầu người dùng, tổ chức lại phạm vi thành **16 chức năng cốt lõi, 28 FR/UC và 114 AC**. Mười lăm cặp AC được gộp thành AC có các điều kiện con (a), (b); giữ nguyên toàn bộ 129 nội dung điều kiện trước đây. Đây là thay đổi cấu trúc tài liệu, không phải giảm chức năng hoặc xác nhận nghiệm thu.
+
+Một AC chỉ đạt khi **mọi** điều kiện con và mọi điều kiện trong nội dung của nó đều đạt, có bằng chứng. Không lấy kết quả của một điều kiện con đại diện cho cả AC. Các mã AC cũ chỉ có ý nghĩa khi đi kèm baseline cũ; dùng bảng ánh xạ để đọc test/log lịch sử.
+
+Bảng CF dưới đây là cách nhóm biên tập ngày 19/12/2026 để đối chiếu mẫu số 16 trong ảnh cam kết; không phải bản sao một danh mục CF đã ký trước đó. Việc xác nhận hồ sơ cam kết Bước 3 và chữ ký/ngày ký là công việc riêng, không được hồi tố từ lần chỉnh tài liệu này.
+
+| Chức năng cốt lõi | Nội dung | FR/UC thuộc phạm vi | Số AC |
+|---|---|---|---:|
+| CF-01 | Xác thực, phân quyền và tài khoản người lớn | FR-1.1, FR-1.4 | 6 |
+| CF-02 | Hồ sơ trẻ, mã đăng nhập và khóa trẻ | FR-1.2, FR-1.5 | 8 |
+| CF-03 | Lớp, nhóm trẻ, tham gia, consent và chuyển/rời lớp | FR-1.3, FR-1.8, FR-1.9 | 10 |
+| CF-04 | Danh mục, học liệu và cấu hình | FR-1.6 | 3 |
+| CF-05 | Dashboard, thống kê AI và hỗ trợ có thời hạn | FR-1.7 | 3 |
+| CF-06 | Tạo, biên tập và viết lại giáo án với AI hỗ trợ | UC-AI-01, UC-AI-02 | 7 |
+| CF-07 | Thư viện, trình chiếu, nhân bản và nhập giáo án | UC-AI-04, UC-AI-07 | 7 |
+| CF-08 | Nhận xét chuyên môn và vòng đời phát hành | FR-3.1 | 5 |
+| CF-09 | Nháp nhận xét AI gắn bằng chứng | FR-3.2 | 8 |
+| CF-10 | Trẻ chơi bài và thu thập/xác minh tương tác | FR-3.5, FR-3.6 | 10 |
+| CF-11 | Nội dung cần luyện thêm, lịch sử và bằng chứng | FR-3.3, FR-3.4 | 6 |
+| CF-12 | Hồ sơ Nhận thức và tổng hợp điểm | FR-4.1 | 5 |
+| CF-13 | Thích ứng ADAPT-1 và gợi ý | FR-4.2 | 3 |
+| CF-14 | Báo cáo/thông báo phụ huynh và gia đình độc lập | FR-4.3, FR-4.4 | 9 |
+| CF-15 | Kho, phiên bản và tạo trò LIBRARY/FAMILY | FR-5.1, FR-5.2, FR-5.5 | 13 |
+| CF-16 | Giao bài, gia hạn/chơi lại và theo dõi tiến độ | FR-5.3, FR-5.4 | 11 |
+| **Tổng** | **16 chức năng** | **28 FR/UC, không trùng nhóm** | **114** |
+
+Bản 129 AC được bảo toàn ở [nguồn lịch sử](docs/nguon/lich-su/LumiKids_SRS-129AC-2026-12-19.md). [Bảng đối chiếu 129→114](docs/ke-hoach-chuong-6/DOI_CHIEU_129_114_AC.md) giữ nguyên từng nội dung, baseline và định danh mới.
+
+**Mục tiêu nghiệm thu đi kèm:** đủ 11 mẫu trò chơi; phủ 96/96 tổ hợp phục vụ giao thích ứng thuộc LIBRARY/ACTIVE. Tập kỳ vọng được xác định theo phạm vi đánh giá: 10 mẫu ngoài CLOCK_TIME × 3 nhóm tuổi × 3 mức, cộng CLOCK_TIME × 2 nhóm 4–5/5–6 × 3 mức = 96. CLOCK_TIME/3–4 nằm ngoài mẫu số KPI này vì CS49 ngoài phạm vi điểm nhóm đó; đây không phải quy tắc mới cấm chơi trò ở tầng API. Phải đối chiếu từng tổ hợp, schema/học liệu hợp lệ và phiên bản truy cập được; số tổng phiên bản không thay thế phép kiểm tra này. Việc đạt 96/96 cần truy vấn/kiểm thử DB, chưa được xác nhận chỉ bằng tài liệu.
 
 ### 4.1. Người dùng, lớp và quyền dữ liệu
 
 #### FR-1.1. Xác thực và phân quyền
 
-- **AC-01.** Người lớn đăng nhập hợp lệ nhận phiên và giao diện theo quyền; token sai loại không dùng thay phiên trẻ.
-- **AC-02.** Sai mật khẩu 5 lần trong 15 phút khóa tạm 15 phút theo AuthService.
-- **AC-03.** Kiểm tra sid và trạng thái phiên ở tài nguyên bảo vệ. Đăng xuất/thu hồi phiên làm phiên đó mất hiệu lực.
-- **AC-04.** Refresh token xử lý qua luồng và cookie HttpOnly riêng. Guard và service từ chối truy cập ngoài quyền.
+* **AC-01.** Người lớn đăng nhập hợp lệ nhận phiên và giao diện theo quyền; token sai loại không dùng thay phiên trẻ.
+* **AC-02.** Mỗi lần sai mật khẩu của tài khoản đã tồn tại làm tăng bộ đếm failedLoginCount. Khi đủ 5 lần, tài khoản bị khóa tạm 15 phút và bộ đếm được đặt lại về 0; đăng nhập đúng mật khẩu khi không còn bị khóa xóa bộ đếm và mốc khóa. Hiện chưa áp dụng cửa sổ 15 phút để đếm các lần sai.
+* **AC-03.** Đạt khi đồng thời thỏa tất cả điều kiện sau:
+  * **(a)** Kiểm tra sid (mã định danh phiên đăng nhập) và trạng thái phiên ở tài nguyên bảo vệ. Đăng xuất/thu hồi phiên làm phiên đó mất hiệu lực.
+  * **(b)** Refresh token (mã làm mới phiên truy cập) xử lý qua luồng và cookie HttpOnly (cookie không cho mã JavaScript đọc trực tiếp) riêng. Guard (bộ kiểm tra quyền truy cập) và service từ chối truy cập ngoài quyền.
 
 #### FR-1.2. Quản lý hồ sơ trẻ
 
-- **AC-01.** Hồ sơ có tên, ngày sinh, giới tính và trạng thái hợp lệ; lớp có thể chưa được gán.
-- **AC-02.** Phụ huynh tạo/xem/sửa trẻ thuộc quyền. Admin quản lý dữ liệu trường và hỗ trợ gia đình theo phạm vi được cấp.
-- **AC-03.** Liên kết/rời/chuyển lớp giữ childId và lịch sử. Không tự hợp nhất theo trùng tên/ngày sinh.
-- **AC-04.** Admin thay ACTIVE/DISABLED có lý do, audit và xử lý phiên. Trạng thái này độc lập với khóa đăng nhập.
+* **AC-01.** Hồ sơ có tên, ngày sinh, giới tính và trạng thái hợp lệ; lớp có thể chưa được gán.
+* **AC-02.** Phụ huynh tạo/xem/sửa trẻ thuộc quyền. Admin quản lý dữ liệu trường và hỗ trợ gia đình theo phạm vi được cấp.
+* **AC-03.** Đạt khi đồng thời thỏa tất cả điều kiện sau:
+  * **(a)** Liên kết/rời/chuyển lớp giữ childId (mã định danh trẻ) và lịch sử. Không tự hợp nhất theo trùng tên/ngày sinh.
+  * **(b)** Admin thay ACTIVE/DISABLED (đang hoạt động/ngừng hoạt động) có lý do, audit (nhật ký kiểm toán) và xử lý phiên. Trạng thái này độc lập với khóa đăng nhập.
 
 #### FR-1.3. Quản lý lớp, phân công và nhóm trẻ
 
-- **AC-01.** Admin tạo lớp với năm học, tuổi và ít nhất một giáo viên hợp lệ. Không gỡ giáo viên cuối cùng.
-- **AC-02.** Giáo viên chỉ quản lý lớp được phân công. Nhóm gồm trẻ thuộc lớp, thành viên đã chuyển đi không hiển thị như trẻ hiện tại.
-- **AC-03.** Xếp/chuyển lớp kiểm tra trạng thái, liên kết hiện hành và điều kiện chia sẻ. Các thao tác cạnh tranh được bảo vệ bằng giao dịch/khóa và ràng buộc dữ liệu.
-- **AC-04.** Thao tác hàng loạt báo kết quả từng hồ sơ. Lớp còn trẻ không được chuyển sang lưu trữ trái điều kiện của code.
+* **AC-01.** Admin tạo lớp với năm học, tuổi và ít nhất một giáo viên hợp lệ. Không gỡ giáo viên cuối cùng.
+* **AC-02.** Giáo viên chỉ quản lý lớp được phân công. Nhóm gồm trẻ thuộc lớp, thành viên đã chuyển đi không hiển thị như trẻ hiện tại.
+* **AC-03.** Đạt khi đồng thời thỏa tất cả điều kiện sau:
+  * **(a)** Xếp/chuyển lớp kiểm tra trạng thái, liên kết hiện hành và điều kiện chia sẻ. Các thao tác cạnh tranh được bảo vệ bằng giao dịch/khóa và ràng buộc dữ liệu.
+  * **(b)** Thao tác hàng loạt báo kết quả từng hồ sơ. Lớp còn trẻ không được chuyển sang lưu trữ trái điều kiện của code.
 
 #### FR-1.4. Tài khoản người lớn
 
-- **AC-01.** Phụ huynh đăng ký với dữ liệu hợp lệ, chờ xác minh email. Mã xác minh hợp lệ, còn hạn và chưa vượt số lần thử mới kích hoạt tài khoản.
-- **AC-02.** Phản hồi đăng ký không tiết lộ tài khoản đã tồn tại. Gửi lại mã có kiểm soát tần suất.
-- **AC-03.** Admin quản lý giáo viên/phụ huynh theo permission, có luồng đặt lại mật khẩu và trạng thái tài khoản.
-- **AC-04.** Có đổi mật khẩu bản thân và khôi phục mật khẩu phụ huynh qua email, kiểm tra mã và thu hồi phiên theo luồng tương ứng.
+* **AC-01.** Phụ huynh đăng ký với dữ liệu hợp lệ, chờ xác minh email. Mã xác minh hợp lệ, còn hạn và chưa vượt số lần thử mới kích hoạt tài khoản.
+* **AC-02.** Phản hồi đăng ký không tiết lộ tài khoản đã tồn tại. Gửi lại mã có kiểm soát tần suất.
+* **AC-03.** Đạt khi đồng thời thỏa tất cả điều kiện sau:
+  * **(a)** Admin quản lý giáo viên/phụ huynh theo permission (quyền thao tác), có luồng đặt lại mật khẩu và trạng thái tài khoản.
+  * **(b)** Có đổi mật khẩu bản thân và khôi phục mật khẩu phụ huynh qua email, kiểm tra mã và thu hồi phiên theo luồng tương ứng.
 
 #### FR-1.5. Mã đăng nhập và khóa trẻ
 
-- **AC-01.** Admin cấp/cấp lại mã; giáo viên cấp cho trẻ thuộc lớp hiện tại đang hoạt động; phụ huynh cấp cho trẻ thuộc quyền khi trẻ chưa có lớp. Chỉ lưu digest, mã nguyên văn trả lúc cấp.
-- **AC-02.** Cấp lại thu hồi mã và phiên cũ. Trẻ DISABLED hoặc đang khóa không được cấp mã/đăng nhập. Đăng nhập còn cần lớp hoạt động hoặc người chăm sóc hoạt động theo kiểm tra repository.
-- **AC-03.** Chỉ Admin khóa/mở khóa qua API quản trị, có lý do và audit. Khi khóa có thể chọn hủy mã, đồng thời thu hồi các phiên trẻ.
-- **AC-04.** Khóa giữ theo childId qua chuyển/rời lớp và thay trạng thái. Mở khóa không khôi phục phiên cũ; mã đã hủy cần cấp lại.
-- **AC-05.** Admin xem lý do và lịch sử. Giáo viên/phụ huynh chỉ xem trạng thái khóa qua luồng công khai theo quyền, không nhận lý do quản trị.
-- **AC-06.** Có cấp mã lần đầu hàng loạt cho giáo viên, kiểm tra điều kiện từng trẻ. Phiên trẻ chỉ có quyền của trẻ đó, không vào chức năng quản lý.
+* **AC-01.** Admin cấp/cấp lại mã; giáo viên cấp cho trẻ thuộc lớp hiện tại đang hoạt động; phụ huynh cấp cho trẻ thuộc quyền khi trẻ chưa có lớp. Chỉ lưu digest (giá trị băm của mã), mã nguyên văn trả lúc cấp.
+* **AC-02.** Cấp lại thu hồi mã và phiên cũ. Trẻ DISABLED hoặc đang khóa không được cấp mã/đăng nhập. Đăng nhập còn cần lớp hoạt động hoặc người chăm sóc hoạt động theo kiểm tra repository (lớp truy cập dữ liệu).
+* **AC-03.** Đạt khi đồng thời thỏa tất cả điều kiện sau:
+  * **(a)** Chỉ Admin khóa/mở khóa qua API quản trị, có lý do và audit. Khi khóa có thể chọn hủy mã, đồng thời thu hồi các phiên trẻ.
+  * **(b)** Khóa giữ theo childId qua chuyển/rời lớp và thay trạng thái. Mở khóa không khôi phục phiên cũ; mã đã hủy cần cấp lại.
+* **AC-04.** Admin xem lý do và lịch sử. Giáo viên/phụ huynh chỉ xem trạng thái khóa qua luồng công khai theo quyền, không nhận lý do quản trị.
+* **AC-05.** Có cấp mã lần đầu hàng loạt cho giáo viên, kiểm tra điều kiện từng trẻ. Phiên trẻ chỉ có quyền của trẻ đó, không vào chức năng quản lý.
 
 #### FR-1.6. Danh mục, học liệu và cấu hình
 
-- **AC-01.** Admin quản lý năm học, nhóm tuổi, chuẩn, chỉ số, chủ đề và cấu hình theo schema; trùng mã hoặc dữ liệu sai bị từ chối.
-- **AC-02.** Chỉ kích hoạt danh mục lĩnh vực Nhận thức; ngừng dùng/xóa phải tuân kiểm tra tham chiếu và giữ lịch sử.
-- **AC-03.** Upload học liệu ảnh PNG/JPEG/WebP hợp lệ vào MinIO, lưu metadata và trạng thái. Truy cập ảnh kiểm tra theo quyền kho/preview/lượt chơi.
-- **AC-04.** SiteSetting phục vụ tên, logo, khẩu hiệu và cảnh giao diện. Thay danh mục không tự tạo renderer hay công thức mới.
+* **AC-01.** Đạt khi đồng thời thỏa tất cả điều kiện sau:
+  * **(a)** Admin quản lý năm học, nhóm tuổi, chuẩn, chỉ số, chủ đề và cấu hình theo schema (cấu trúc và quy tắc kiểm tra dữ liệu); trùng mã hoặc dữ liệu sai bị từ chối.
+  * **(b)** Chỉ kích hoạt danh mục lĩnh vực Nhận thức; ngừng dùng/xóa phải tuân kiểm tra tham chiếu và giữ lịch sử.
+* **AC-02.** Upload học liệu ảnh PNG/JPEG/WebP hợp lệ vào MinIO, lưu metadata (thông tin mô tả kèm theo) và trạng thái. Truy cập ảnh kiểm tra theo quyền kho/preview/lượt chơi.
+* **AC-03.** SiteSetting (cấu hình giao diện hệ thống) phục vụ tên, logo, khẩu hiệu và cảnh giao diện. Thay danh mục không tự tạo renderer (bộ hiển thị trò chơi) hay công thức mới.
 
 #### FR-1.7. Dashboard, thống kê AI và hỗ trợ
 
-- **AC-01.** Dashboard Admin lấy dữ liệu thực từ database, có trạng thái rỗng, không đưa gia đình độc lập vào số liệu trường trái phạm vi.
-- **AC-02.** Admin xem lịch sử AI với bộ lọc/phân trang theo quyền; người dùng xem thống kê bản thân. Số token, giá và tỉ giá thiếu phải giữ trạng thái chưa xác định phù hợp.
-- **AC-03.** Phụ huynh cấp SupportGrant 1–72 giờ và thu hồi. Kiểm tra hạn/quyền ở mỗi lần xem hỗ trợ, audit thao tác tương ứng.
-- **AC-04.** Dev mode có ngoại lệ hỗ trợ local theo cấu hình và audit. Không xem ngoại lệ đó là quyền mặc định khi vận hành.
+* **AC-01.** Dashboard Admin lấy dữ liệu thực từ database, có trạng thái rỗng, không đưa gia đình độc lập vào số liệu trường trái phạm vi.
+* **AC-02.** Admin xem lịch sử AI với bộ lọc/phân trang theo quyền; người dùng xem thống kê bản thân. Số token, giá và tỉ giá thiếu phải giữ trạng thái chưa xác định phù hợp.
+* **AC-03.** Đạt khi đồng thời thỏa tất cả điều kiện sau:
+  * **(a)** Phụ huynh cấp SupportGrant (quyền hỗ trợ có thời hạn) 1–72 giờ và thu hồi. Kiểm tra hạn/quyền ở mỗi lần xem hỗ trợ, audit thao tác tương ứng.
+  * **(b)** Dev mode có ngoại lệ hỗ trợ local theo cấu hình và audit. Không xem ngoại lệ đó là quyền mặc định khi vận hành.
 
 #### FR-1.8. Xin vào lớp và xác nhận chia sẻ
 
-- **AC-01.** Giáo viên tạo/thu hồi mã mời có hạn và giới hạn lượt. Mã không hợp lệ, hết hạn, hết lượt hoặc thu hồi bị từ chối.
-- **AC-02.** Phụ huynh chọn trẻ thuộc quyền, xác nhận consent-v2 và phạm vi PROFILE/PLAY_RESULTS/ASSESSMENT. Mở lời mời chưa cấp quyền dữ liệu.
-- **AC-03.** Giáo viên duyệt/từ chối đơn lẻ hoặc hàng loạt của lớp mình. Duyệt hợp lệ tạo enrollment và consent trong giao dịch, gửi/duyệt lại không tạo liên kết trùng.
-- **AC-04.** Danh sách duyệt chỉ cung cấp dữ liệu theo hợp đồng của trạng thái, không đưa email phụ huynh vào dữ liệu nhận diện cần thiết. Yêu cầu đã xử lý có thông tin lịch sử rút gọn.
-- **AC-05.** Phụ huynh có luồng xác nhận lại consent-v1 thành phiên bản hiện tại. Yêu cầu tham gia ban đầu giữ nguyên dấu vết, không bị viết lại như một lần tham gia mới.
+* **AC-01.** Giáo viên tạo/thu hồi mã mời có hạn và giới hạn lượt. Mã không hợp lệ, hết hạn, hết lượt hoặc thu hồi bị từ chối.
+* **AC-02.** Đạt khi đồng thời thỏa tất cả điều kiện sau:
+  * **(a)** Phụ huynh chọn trẻ thuộc quyền, xác nhận consent-v2 (xác nhận chia sẻ dữ liệu phiên bản 2) và phạm vi PROFILE/PLAY\_RESULTS/ASSESSMENT (hồ sơ, kết quả chơi, nhận xét). Mở lời mời chưa cấp quyền dữ liệu.
+  * **(b)** Phụ huynh có luồng xác nhận lại consent-v1 (xác nhận chia sẻ dữ liệu phiên bản 1) thành phiên bản hiện tại. Yêu cầu tham gia ban đầu giữ nguyên dấu vết, không bị viết lại như một lần tham gia mới.
+* **AC-03.** Giáo viên duyệt/từ chối đơn lẻ hoặc hàng loạt của lớp mình. Duyệt hợp lệ tạo enrollment (bản ghi trẻ tham gia lớp) và consent (xác nhận chia sẻ dữ liệu) trong giao dịch, gửi/duyệt lại không tạo liên kết trùng.
+* **AC-04.** Danh sách duyệt chỉ cung cấp dữ liệu theo hợp đồng của trạng thái, không đưa email phụ huynh vào dữ liệu nhận diện cần thiết. Yêu cầu đã xử lý có thông tin lịch sử rút gọn.
 
 #### FR-1.9. Rời/chuyển lớp và bảo toàn dữ liệu
 
-- **AC-01.** Chuyển lớp đóng enrollment cũ, mở enrollment mới, giữ childId và lịch sử. Consent còn hiệu lực phiên bản hiện tại được chuyển theo liên kết mới.
-- **AC-02.** Chuyển khi còn consent cũ chưa xác nhận lại bị từ chối với điều kiện yêu cầu đồng ý lại. Không tự nâng consent trong thao tác chuyển.
-- **AC-03.** Phụ huynh rời lớp qua luồng gia đình kết thúc enrollment và thu hồi consent. Hồ sơ do trường xếp trực tiếp được xử lý theo luồng quản trị.
-- **AC-04.** Giáo viên lớp cũ mất quyền trực tiếp. Lớp tiếp nhận được đọc nhận xét lịch sử đã phát hành nhưng không được xem nháp, lịch sử sửa hoặc bằng chứng riêng của lớp cũ.
+* **AC-01.** Đạt khi đồng thời thỏa tất cả điều kiện sau:
+  * **(a)** Chuyển lớp đóng enrollment cũ, mở enrollment mới, giữ childId và lịch sử. Consent còn hiệu lực phiên bản hiện tại được chuyển theo liên kết mới.
+  * **(b)** Chuyển khi còn consent cũ chưa xác nhận lại bị từ chối với điều kiện yêu cầu đồng ý lại. Không tự nâng consent trong thao tác chuyển.
+* **AC-02.** Phụ huynh rời lớp qua luồng gia đình kết thúc enrollment và thu hồi consent. Hồ sơ do trường xếp trực tiếp được xử lý theo luồng quản trị.
+* **AC-03.** Giáo viên lớp cũ mất quyền trực tiếp. Lớp tiếp nhận được đọc nhận xét lịch sử đã phát hành nhưng không được xem nháp, lịch sử sửa hoặc bằng chứng riêng của lớp cũ.
 
 ### 4.2. Soạn và quản lý giáo án
 
@@ -208,157 +260,165 @@ Các AC có định danh ghép, ví dụ FR-1.5/AC-01. Toàn bộ mục 4 mô t�
 
 **Luồng chính** là nhập yêu cầu → API kiểm tra và lọc văn bản → gửi chủ đề/tuổi/chuẩn/thời lượng/các loại trò phù hợp tới AI → hậu kiểm nháp → giáo viên xem, chỉnh và chọn lưu.
 
-- **AC-01.** Nháp có tiêu đề, mục tiêu, chuẩn bị, đánh giá và 1–8 khối. Thiếu dữ liệu/tuổi/chuẩn không hợp lệ bị từ chối.
-- **AC-02.** GameType gợi ý thuộc danh sách của chuẩn được chọn. Gợi ý loại trò chưa phải trò đã lưu hoặc lượt giao.
-- **AC-03.** Lời gọi tạo nháp không tự ghi LessonPlan. Khi giáo viên nhận và lưu, tạo DRAFT để tiếp tục biên tập.
-- **AC-04.** Có nhãn AI cần xem xét, tối đa 2 lần gọi trong hạn yêu cầu 30 giây của API. Lỗi không tạo giáo án hoàn chỉnh giả, giáo viên có thể tiếp tục soạn thủ công.
+* **AC-01.** Đạt khi đồng thời thỏa tất cả điều kiện sau:
+  * **(a)** Nháp có tiêu đề, mục tiêu, chuẩn bị, đánh giá và 1–8 khối. Thiếu dữ liệu/tuổi/chuẩn không hợp lệ bị từ chối.
+  * **(b)** GameType (loại trò chơi) gợi ý thuộc danh sách của chuẩn được chọn. Gợi ý loại trò chưa phải trò đã lưu hoặc lượt giao.
+* **AC-02.** Lời gọi tạo nháp không tự ghi LessonPlan (giáo án). Khi giáo viên nhận và lưu, tạo DRAFT (bản nháp) để tiếp tục biên tập.
+* **AC-03.** Có nhãn AI cần xem xét, tối đa 2 lần gọi trong hạn yêu cầu 30 giây của API. Lỗi không tạo giáo án hoàn chỉnh giả, giáo viên có thể tiếp tục soạn thủ công.
 
 #### UC-AI-02. Biên tập và viết lại một phần
 
-- **AC-01.** Chủ sở hữu lưu mục tiêu, chuẩn bị, đánh giá và tiến trình tối đa 30 khối có thứ tự, thời lượng, trò liên kết.
-- **AC-02.** Chuyển COMPLETE kiểm tra đủ nội dung theo BR-02. Trò mới gắn phải ACTIVE trong kho LIBRARY.
-- **AC-03.** AI viết lại phần được chọn từ nội dung đang soạn; trả văn bản để người dùng nhận, không tự lưu hay sửa các phần khác.
-- **AC-04.** Lưu kiểm tra revision; phiên bản sửa cũ bị báo xung đột. Ngoài quyền bị từ chối, lỗi AI không thay nội dung đã lưu.
-- **AC-05.** Bản chụp giáo án đã gắn vào lượt giao được giữ. Sửa giáo án nguồn không sửa bản chụp lượt giao đó.
+* **AC-01.** Chủ sở hữu lưu mục tiêu, chuẩn bị, đánh giá và tiến trình tối đa 30 khối có thứ tự, thời lượng, trò liên kết.
+* **AC-02.** Chuyển COMPLETE (đã hoàn thiện) kiểm tra đủ nội dung theo BR-02. Trò mới gắn phải ACTIVE trong kho LIBRARY (kho trò chung).
+* **AC-03.** AI viết lại phần được chọn từ nội dung đang soạn; trả văn bản để người dùng nhận, không tự lưu hay sửa các phần khác.
+* **AC-04.** Đạt khi đồng thời thỏa tất cả điều kiện sau:
+  * **(a)** Lưu kiểm tra revision (số phiên bản chỉnh sửa); phiên bản sửa cũ bị báo xung đột. Ngoài quyền bị từ chối, lỗi AI không thay nội dung đã lưu.
+  * **(b)** Bản chụp giáo án đã gắn vào lượt giao được giữ. Sửa giáo án nguồn không sửa bản chụp lượt giao đó.
 
 #### UC-AI-04. Thư viện, trình chiếu và nhân bản giáo án
 
-- **AC-01.** Danh sách thuộc giáo viên tạo, có tìm tiêu đề/chủ đề, lọc trạng thái, tuổi, chuẩn và trạng thái rỗng.
-- **AC-02.** Chi tiết/trình bày tiến trình giữ thứ tự khối và liên kết đúng phiên bản trò. Trò đã lưu trữ được hiển thị không khả dụng.
-- **AC-03.** Nhân bản tạo DRAFT độc lập, có sourceLessonPlanId, sửa bản sao không thay bản gốc.
-- **AC-04.** Có xóa giáo án theo quyền. Việc chọn giáo án cho lượt giao kiểm tra revision và nội dung theo FR-5.3. Chưa có chức năng lịch dạy riêng gắn giáo án vào ngày học.
+* **AC-01.** Danh sách thuộc giáo viên tạo, có tìm tiêu đề/chủ đề, lọc trạng thái, tuổi, chuẩn và trạng thái rỗng.
+* **AC-02.** Chi tiết/trình bày tiến trình giữ thứ tự khối và liên kết đúng phiên bản trò. Trò đã lưu trữ được hiển thị không khả dụng.
+* **AC-03.** Nhân bản tạo DRAFT độc lập, có sourceLessonPlanId (mã giáo án gốc), sửa bản sao không thay bản gốc.
+* **AC-04.** Có xóa giáo án theo quyền. Việc chọn giáo án cho lượt giao kiểm tra revision và nội dung theo FR-5.3. Chưa có chức năng lịch dạy riêng gắn giáo án vào ngày học.
 
 #### UC-AI-07. Nhập giáo án từ tệp hoặc văn bản
 
-- **AC-01.** Nhận PDF/DOCX/MD/TXT tối đa 10 MB, kiểm tra loại và nội dung theo luồng. Văn bản UTF-8, không rỗng, không vượt 50.000 ký tự.
-- **AC-02.** PDF/DOCX kiểm tra chữ ký và đuôi tương ứng; tệp hỏng/không đọc được chữ bị báo lỗi. Chưa có OCR cho PDF scan.
-- **AC-03.** Bộ tách xác định bốn phần và các bước, trả danh sách phần thiếu để giáo viên đối chiếu. Không tự khẳng định phần thiếu có trong tài liệu nguồn.
-- **AC-04.** Luồng nhập/tách không gọi LLM. Phần văn bản tối đa 4.000 ký tự, tối đa 30 khối theo bộ tách; giáo viên rà lại nguồn trước khi lưu.
+* **AC-01.** Đạt khi đồng thời thỏa tất cả điều kiện sau:
+  * **(a)** Nhận PDF/DOCX/MD/TXT tối đa 10 MB, kiểm tra loại và nội dung theo luồng. Văn bản UTF-8, không rỗng, không vượt 50.000 ký tự.
+  * **(b)** PDF/DOCX kiểm tra chữ ký và đuôi tương ứng; tệp hỏng/không đọc được chữ bị báo lỗi. Chưa có OCR cho PDF scan.
+* **AC-02.** Bộ tách xác định bốn phần và các bước, trả danh sách phần thiếu để giáo viên đối chiếu. Không tự khẳng định phần thiếu có trong tài liệu nguồn.
+* **AC-03.** Luồng nhập/tách không gọi LLM (mô hình ngôn ngữ lớn). Phần văn bản tối đa 4.000 ký tự, tối đa 30 khối theo bộ tách; giáo viên rà lại nguồn trước khi lưu.
 
 Các mã UC-AI-03 (gợi ý học liệu riêng), UC-AI-05 (chấm sao phản hồi AI), UC-AI-06 (chatbot) không nằm trong use case TLCN được xác nhận có triển khai của bản này.
+
 ### 4.3. Chơi, ghi log và nhận xét
 
 #### FR-3.1. Nhận xét chuyên môn
 
-- **AC-01.** Giáo viên lớp hiện tại tạo nhận xét DRAFT với kỳ, nội dung và đích OVERALL/SKILL/CRITERION hợp lệ. Trẻ DISABLED bị chặn luồng ghi.
-- **AC-02.** Sửa/phát hành kiểm tra expectedUpdatedAt để phát hiện bản đã thay đổi. Phát hành ghi người duyệt và thời điểm, phụ huynh chỉ xem PUBLISHED.
-- **AC-03.** Sửa giữ TeacherAssessmentRevision. Sửa bản đã phát hành cần lý do và lưu người sửa gần nhất/thời điểm.
-- **AC-04.** Nháp tự động đã gắn bằng chứng không cho đổi kỳ hoặc đích sang phạm vi khác. Phải tạo nháp mới nếu thay các thông tin đó.
-- **AC-05.** Chỉ xóa DRAFT. Nhận xét lớp trước chỉ đọc nội dung đã phát hành theo quyền, không nhận lịch sử sửa/bằng chứng riêng. Mọi thao tác nhận xét không ghi đè điểm trò chơi.
+* **AC-01.** Giáo viên lớp hiện tại tạo nhận xét DRAFT với kỳ, nội dung và đích OVERALL/SKILL/CRITERION (tổng quan, chuẩn, chỉ số) hợp lệ. Trẻ DISABLED bị chặn luồng ghi.
+* **AC-02.** Sửa/phát hành kiểm tra expectedUpdatedAt (thời điểm cập nhật dùng để đối chiếu) để phát hiện bản đã thay đổi. Phát hành ghi người duyệt và thời điểm, phụ huynh chỉ xem PUBLISHED (đã phát hành).
+* **AC-03.** Sửa giữ TeacherAssessmentRevision (lịch sử phiên bản nhận xét). Sửa bản đã phát hành cần lý do và lưu người sửa gần nhất/thời điểm.
+* **AC-04.** Nháp tự động đã gắn bằng chứng không cho đổi kỳ hoặc đích sang phạm vi khác. Phải tạo nháp mới nếu thay các thông tin đó.
+* **AC-05.** Chỉ xóa DRAFT. Nhận xét lớp trước chỉ đọc nội dung đã phát hành theo quyền, không nhận lịch sử sửa/bằng chứng riêng. Mọi thao tác nhận xét không ghi đè điểm trò chơi.
 
 #### FR-3.2. Nháp nhận xét có AI hỗ trợ
 
-- **AC-01.** Giáo viên chọn CRITERIA hoặc SUMMARY. Mặc định nhóm tuổi theo ngày Việt Nam của trẻ; có thể chỉ định nhóm khác được hệ thống hỗ trợ.
-- **AC-02.** Dùng hai kỳ liên tiếp cùng nhóm tuổi/phạm vi để đối chiếu. Chỉ so mức/điểm khi bằng chứng và ruleVersion phù hợp; thiếu kỳ trước ghi chưa đủ dữ liệu.
-- **AC-03.** CRITERIA bỏ qua chỉ số chưa đủ bằng chứng. SUMMARY tạo theo các chuẩn 15–17 và tổng quan, thể hiện nội dung thiếu. Không suy mức chuẩn/tổng quan từ một phần chỉ số khi tầng đó LEVEL_0.
-- **AC-04.** Model chỉ viết opener/hint, API ghép kỳ, số liệu và kết quả. Chặn trường rỗng, quá dài, chứa chữ số hoặc khen mạnh không phù hợp theo bộ kiểm tra.
-- **AC-05.** Mỗi phần có tối đa 2 lần gọi writer trong ngân sách hủy chung 8.500 ms, xử lý tối đa 3 phần đồng thời. Có nhánh mẫu xác định khi hết hạn/đầu ra không dùng được. Đây là cơ chế hạn lời gọi, không phải minh chứng tổng request luôn ≤10 giây.
-- **AC-06.** Lưu snapshot bằng chứng hai kỳ, tuổi, contexts, scope/ruleVersion, LEVEL/điểm và phiên nguồn. Ghi source AI/MOCK/TEMPLATE khi tạo nháp.
-- **AC-07.** Kiểm tra nháp gần trùng trong kỳ và draftKey khi lưu, trả rõ phần tạo được/bỏ qua. Không ghi nháp thành công giả nếu thao tác lưu lỗi.
-- **AC-08.** Chỉ giáo viên lớp tạo nhận xét và còn quyền với nguồn mới xem bằng chứng chi tiết. Nháp không tự gửi như nhận xét chính thức.
+* **AC-01.** Giáo viên chọn CRITERIA (nhận xét theo chỉ số) hoặc SUMMARY (nhận xét chuẩn và tổng quan). Mặc định nhóm tuổi theo ngày Việt Nam của trẻ; có thể chỉ định nhóm khác được hệ thống hỗ trợ.
+* **AC-02.** Dùng hai kỳ liên tiếp cùng nhóm tuổi/phạm vi để đối chiếu. Chỉ so mức/điểm khi bằng chứng và ruleVersion (phiên bản quy tắc đánh giá) phù hợp; thiếu kỳ trước ghi chưa đủ dữ liệu.
+* **AC-03.** CRITERIA bỏ qua chỉ số chưa đủ bằng chứng. SUMMARY tạo theo các chuẩn 15–17 và tổng quan, thể hiện nội dung thiếu. Không suy mức chuẩn/tổng quan từ một phần chỉ số khi tầng đó LEVEL\_0 (chưa đủ bằng chứng).
+* **AC-04.** Model chỉ viết opener/hint (câu mở đầu và gợi ý), API ghép kỳ, số liệu và kết quả. Chặn trường rỗng, quá dài, chứa chữ số hoặc khen mạnh không phù hợp theo bộ kiểm tra.
+* **AC-05.** Mỗi phần có tối đa 2 lần gọi writer (bộ sinh văn bản nhận xét) trong ngân sách hủy chung 8.500 ms, xử lý tối đa 3 phần đồng thời. Có nhánh mẫu xác định khi hết hạn/đầu ra không dùng được. Đây là cơ chế hạn lời gọi, không phải minh chứng tổng request luôn ≤10 giây.
+* **AC-06.** Lưu snapshot (bản ghi tại một thời điểm) bằng chứng hai kỳ, tuổi, contexts (các bối cảnh chơi), scope/ruleVersion, LEVEL/điểm và phiên nguồn. Ghi source (nguồn tạo hoặc nguồn giao bài) AI/MOCK/TEMPLATE (AI thực, mô phỏng, mẫu có sẵn) khi tạo nháp.
+* **AC-07.** Kiểm tra nháp gần trùng trong kỳ và draftKey (khóa nhận diện bản nháp) khi lưu, trả rõ phần tạo được/bỏ qua. Không ghi nháp thành công giả nếu thao tác lưu lỗi.
+* **AC-08.** Chỉ giáo viên lớp tạo nhận xét và còn quyền với nguồn mới xem bằng chứng chi tiết. Nháp không tự gửi như nhận xét chính thức.
 
 #### FR-3.3. Nội dung cần luyện thêm
 
-- **AC-01.** Chỉ số đủ cửa sổ bằng chứng và ở LEVEL_1/2 được dùng làm căn cứ cần luyện thêm.
-- **AC-02.** LEVEL_0 ghi lý do thiếu bằng chứng; null không đổi thành điểm 0.
-- **AC-03.** Kết quả có mã chỉ số và thông tin phiên/quy tắc để đối chiếu. Không suy chẩn đoán, cảm xúc hoặc tương tác xã hội từ điểm trò chơi.
+* **AC-01.** Đạt khi đồng thời thỏa tất cả điều kiện sau:
+  * **(a)** Chỉ số đủ cửa sổ bằng chứng và ở LEVEL\_1/2 (mức đánh giá 1 hoặc 2) được dùng làm căn cứ cần luyện thêm.
+  * **(b)** LEVEL\_0 ghi lý do thiếu bằng chứng; null (chưa có giá trị) không đổi thành điểm 0.
+* **AC-02.** Kết quả có mã chỉ số và thông tin phiên/quy tắc để đối chiếu. Không suy chẩn đoán, cảm xúc hoặc tương tác xã hội từ điểm trò chơi.
 
 #### FR-3.4. Lịch sử và bằng chứng
 
-- **AC-01.** Phụ huynh xem trẻ thuộc quyền, giáo viên/Admin xem theo phạm vi lớp/chia sẻ/hỗ trợ. Lọc/phân trang theo hợp đồng lịch sử tương ứng.
-- **AC-02.** Lượt chơi giữ phiên bản trò, bối cảnh, tuổi, mức khó, sự kiện và performance. Dữ liệu rỗng hoặc dữ liệu cũ thiếu cấu hình được thể hiện theo khả năng truy vết.
-- **AC-03.** Snapshot nháp được đọc từ bằng chứng lúc tạo, không thay bằng kết quả tính ở thời điểm mở xem.
-- **AC-04.** Quyền với bằng chứng và lịch sử sửa được kiểm tra riêng với quyền xem nội dung nhận xét PUBLISHED.
+* **AC-01.** Phụ huynh xem trẻ thuộc quyền, giáo viên/Admin xem theo phạm vi lớp/chia sẻ/hỗ trợ. Lọc/phân trang theo hợp đồng lịch sử tương ứng.
+* **AC-02.** Lượt chơi giữ phiên bản trò, bối cảnh, tuổi, mức khó, sự kiện và performance (kết quả thực hiện lượt chơi). Dữ liệu rỗng hoặc dữ liệu cũ thiếu cấu hình được thể hiện theo khả năng truy vết.
+* **AC-03.** Snapshot nháp được đọc từ bằng chứng lúc tạo, không thay bằng kết quả tính ở thời điểm mở xem.
+* **AC-04.** Quyền với bằng chứng và lịch sử sửa được kiểm tra riêng với quyền xem nội dung nhận xét PUBLISHED.
 
 #### FR-3.5. Trẻ chơi bài thuộc quyền
 
-- **AC-01.** Đăng nhập bằng mã riêng, trẻ chỉ mở bài của mình, không có giao diện/quyền quản trị hoặc soạn nội dung.
-- **AC-02.** Bắt đầu kiểm tra người nhận, phân bổ, phiên bản, tuổi theo metadata đang được luồng đọc sử dụng, thời gian mở/hạn/gia hạn, số lượt còn lại và trạng thái trẻ.
-- **AC-03.** Lượt mới tạo PlaySession với assignmentId/versionId; cùng startRequestId và cùng đầu vào trả lượt đã tạo. Phiên cũ đang dang dở được xử lý khi mở lượt mới.
-- **AC-04.** Khóa theo trẻ khi tạo phiên và kiểm tra số lượt trong giao dịch để bảo vệ trường hợp nhiều tab. Chỉ phiên COMPLETED tiêu hao số lượt theo cơ chế maxPlays hiện tại.
-- **AC-05.** TEACHER gán context SCHOOL, GUARDIAN gán HOME. Phiên đã mở trong hạn được xử lý hoàn tất theo cơ chế phiên, không suy rằng ở nhà vật lý thì luôn là HOME. Preview không ghi phiên/điểm nghiệp vụ.
+* **AC-01.** Đăng nhập bằng mã riêng, trẻ chỉ mở bài của mình, không có giao diện/quyền quản trị hoặc soạn nội dung.
+* **AC-02.** Bắt đầu kiểm tra người nhận, phân bổ, phiên bản, tuổi theo metadata đang được luồng đọc sử dụng, thời gian mở/hạn/gia hạn, số lượt còn lại và trạng thái trẻ.
+* **AC-03.** Lượt mới tạo PlaySession (phiên chơi của trẻ) với assignmentId/versionId (mã lượt giao và mã phiên bản trò); cùng startRequestId (mã yêu cầu bắt đầu chơi) và cùng đầu vào trả lượt đã tạo. Phiên cũ đang dang dở được xử lý khi mở lượt mới.
+* **AC-04.** Khóa theo trẻ khi tạo phiên và kiểm tra số lượt trong giao dịch để bảo vệ trường hợp nhiều tab. Chỉ phiên COMPLETED (đã hoàn thành lượt chơi) tiêu hao số lượt theo cơ chế maxPlays (số lượt chơi tối đa) hiện tại.
+* **AC-05.** TEACHER (nguồn giao từ giáo viên) gán context (bối cảnh chơi) SCHOOL (bối cảnh hoạt động tại lớp), GUARDIAN (nguồn giao từ phụ huynh) gán HOME (bối cảnh hoạt động gia đình). Phiên đã mở trong hạn được xử lý hoàn tất theo cơ chế phiên, không suy rằng ở nhà vật lý thì luôn là HOME. Preview (bản xem trước) không ghi phiên/điểm nghiệp vụ.
 
 #### FR-3.6. Thu thập và xác minh tương tác
 
-- **AC-01.** Theo hợp đồng, lô gửi tối đa 50 sự kiện, phiên tối đa 500. Kiểm tra schema, thứ tự và quyền sở hữu.
-- **AC-02.** Máy chủ phát lại bằng shared runtime theo nội dung lưu, từ chối kết quả không khớp. eventId lặp cùng payload không tính lại; đổi payload với mã cũ là xung đột.
-- **AC-03.** sequenceNo được ghi theo attemptIndex đã chấp nhận. durationMs tính từ timestamp sự kiện trước, sự kiện đầu so với thời điểm bắt đầu; giá trị âm hoặc ngoài miền lưu được ghi null.
-- **AC-04.** Web gửi ACTIVE mỗi 10 giây khi hoạt động, PAUSED khi ẩn/tạm dừng. Máy chủ tính activeMs, im lặng ACTIVE trên 30 giây ghi đứt nhịp.
-- **AC-05.** Lưu trạng thái IN_PROGRESS/COMPLETED/ABANDONED, dataCompleteness và performance. Khoảng giữa sự kiện không thay thời gian hoạt động; không tự coi phiên bỏ dở là hoàn thành.
+* **AC-01.** Theo hợp đồng, lô gửi tối đa 50 sự kiện, phiên tối đa 500. Kiểm tra schema, thứ tự và quyền sở hữu.
+* **AC-02.** Máy chủ phát lại bằng shared runtime (bộ xử lý logic trò chơi dùng chung) theo nội dung lưu, từ chối kết quả không khớp. eventId (mã định danh sự kiện) lặp cùng payload (nội dung dữ liệu gửi) không tính lại; đổi payload với mã cũ là xung đột.
+* **AC-03.** sequenceNo (số thứ tự sự kiện) được ghi theo attemptIndex (chỉ số lần thực hiện) đã chấp nhận. durationMs (thời lượng tính bằng mili giây) tính từ timestamp (mốc thời gian) sự kiện trước, sự kiện đầu so với thời điểm bắt đầu; giá trị âm hoặc ngoài miền lưu được ghi null.
+* **AC-04.** Web gửi ACTIVE mỗi 10 giây khi hoạt động, PAUSED (đang tạm dừng) khi ẩn/tạm dừng. Máy chủ tính activeMs (thời gian hoạt động tính bằng mili giây), im lặng ACTIVE trên 30 giây ghi đứt nhịp.
+* **AC-05.** Lưu trạng thái IN\_PROGRESS/COMPLETED/ABANDONED (đang chơi, hoàn thành, bỏ dở), dataCompleteness (mức độ đầy đủ của dữ liệu phiên) và performance. Khoảng giữa sự kiện không thay thời gian hoạt động; không tự coi phiên bỏ dở là hoàn thành.
 
 ### 4.4. Tổng hợp, thích ứng và chia sẻ
 
 #### FR-4.1. Hồ sơ Nhận thức
 
-- **AC-01.** Phiên hoàn thành hợp lệ được chấm và kích hoạt cập nhật snapshot. Lỗi tổng hợp giữ dấu chờ để bộ quét thử lại.
-- **AC-02.** ScoreCS/ScoreSS/ScoreCDP và LEVEL khớp công thức/phạm vi mục 5; giữ ruleVersion/scopeVersion và bằng chứng.
-- **AC-03.** Thiếu dữ liệu trả LEVEL_0/null và lý do. Có trạng thái hết cửa sổ, không hiển thị kết quả cũ đủ bằng chứng như kết quả hiện tại.
-- **AC-04.** Hồ sơ gộp SCHOOL/HOME và mức khó trong cùng tuổi, nhưng bộ đọc chỉ sử dụng contexts người xem được phép thấy.
-- **AC-05.** Xu hướng tính theo ngày trong luồng 90 ngày hiện có, giữ phạm vi truy cập. Kết quả tự động không chờ giáo viên phát hành nhận xét.
+* **AC-01.** Phiên hoàn thành hợp lệ được chấm và kích hoạt cập nhật snapshot. Lỗi tổng hợp giữ dấu chờ để bộ quét thử lại.
+* **AC-02.** ScoreCS/ScoreSS/ScoreCDP (điểm chỉ số, chuẩn và tổng quan) và LEVEL (mức đánh giá) khớp công thức/phạm vi Chương 5; giữ ruleVersion/scopeVersion và bằng chứng.
+* **AC-03.** Thiếu dữ liệu trả LEVEL\_0/null (chưa đủ bằng chứng và chưa có điểm) và lý do. Có trạng thái hết cửa sổ, không hiển thị kết quả cũ đủ bằng chứng như kết quả hiện tại.
+* **AC-04.** Hồ sơ gộp SCHOOL/HOME và mức khó trong cùng tuổi, nhưng bộ đọc chỉ sử dụng contexts người xem được phép thấy.
+* **AC-05.** Xu hướng tính theo ngày trong luồng 90 ngày hiện có, giữ phạm vi truy cập. Kết quả tự động không chờ giáo viên phát hành nhận xét.
 
 #### FR-4.2. Thích ứng và gợi ý
 
-- **AC-01.** Mức đích tuân ADAPT-1, tách theo trẻ, nhóm tuổi và chỉ số; không dùng nhận xét giáo viên làm đầu vào.
-- **AC-02.** Trả tối đa 3 Activity có bản hợp tuổi/đúng mức đích, kèm reason, evidenceSessionIds và versionCount. Phiên bản được chọn khi phân bổ giao bài.
-- **AC-03.** Ưu tiên LEVEL_1, LEVEL_2 rồi điểm các mức khác; LEVEL_0 xếp sau. Đồng hạng xét lần luyện xa nhất rồi mã chỉ số, các lựa chọn trò có quy tắc ưu tiên ổn định.
-- **AC-04.** Người lớn xem và xác nhận giao; cập nhật hồ sơ hoặc mức đích không tự sửa lượt chơi/lượt giao đã có.
+* **AC-01.** Mức đích tuân ADAPT-1 (quy tắc điều chỉnh độ khó), tách theo trẻ, nhóm tuổi và chỉ số; không dùng nhận xét giáo viên làm đầu vào.
+* **AC-02.** Đạt khi đồng thời thỏa tất cả điều kiện sau:
+  * **(a)** Trả tối đa 3 Activity (loại hoạt động gắn với chỉ số) có bản hợp tuổi/đúng mức đích, kèm reason (lý do đề xuất), evidenceSessionIds (danh sách mã phiên làm bằng chứng) và versionCount (số phiên bản trò phù hợp). Phiên bản được chọn khi phân bổ giao bài.
+  * **(b)** Ưu tiên LEVEL\_1, LEVEL\_2 rồi điểm các mức khác; LEVEL\_0 xếp sau. Đồng hạng xét lần luyện xa nhất rồi mã chỉ số, các lựa chọn trò có quy tắc ưu tiên ổn định.
+* **AC-03.** Người lớn xem và xác nhận giao; cập nhật hồ sơ hoặc mức đích không tự sửa lượt chơi/lượt giao đã có.
 
 #### FR-4.3. Báo cáo và thông báo phụ huynh
 
-- **AC-01.** Phụ huynh xem kết quả tự động và nội dung nhận xét PUBLISHED của trẻ thuộc quyền; không xem nháp/lịch sử sửa/bằng chứng riêng dành cho giáo viên.
-- **AC-02.** Giao bài giáo viên, phát hành nhận xét và chuyển lớp tạo outbox trong các giao dịch tương ứng.
-- **AC-03.** Bộ xử lý outbox chạy mỗi 3 giây, lấy tối đa 50 sự kiện đến hạn, nhận quyền xử lý bằng cập nhật có điều kiện, dùng thời gian giữ 60 giây.
-- **AC-04.** Lỗi giao có thử lại và lưu attempts/lastError; đủ 10 lần thì chờ xem xét thủ công. Thành công xóa outbox và ghi NotificationDelivery để thống kê độ trễ.
-- **AC-05.** Notification có dedupeKey, danh sách/đánh dấu đã đọc chỉ thuộc người nhận. Thông báo là trong web, chưa có push/email báo cáo và chưa có tự tạo nhận xét định kỳ.
+* **AC-01.** Phụ huynh xem kết quả tự động và nội dung nhận xét PUBLISHED của trẻ thuộc quyền; không xem nháp/lịch sử sửa/bằng chứng riêng dành cho giáo viên.
+* **AC-02.** Giao bài giáo viên, phát hành nhận xét và chuyển lớp tạo outbox (hàng chờ thông báo) trong các giao dịch tương ứng.
+* **AC-03.** Bộ xử lý outbox chạy mỗi 3 giây, lấy tối đa 50 sự kiện đến hạn, nhận quyền xử lý bằng cập nhật có điều kiện, dùng thời gian giữ 60 giây.
+* **AC-04.** Lỗi giao có thử lại và lưu attempts/lastError (số lần thử và lỗi gần nhất); đủ 10 lần thì chờ xem xét thủ công. Thành công xóa outbox và ghi NotificationDelivery (bản ghi kết quả gửi thông báo) để thống kê độ trễ.
+* **AC-05.** Notification (thông báo trong hệ thống) có dedupeKey (khóa chống trùng thông báo), danh sách/đánh dấu đã đọc chỉ thuộc người nhận. Thông báo là trong web, chưa có push/email báo cáo và chưa có tự tạo nhận xét định kỳ.
 
 #### FR-4.4. Gia đình độc lập
 
-- **AC-01.** Phụ huynh đăng ký và tạo hồ sơ không bắt buộc lớp, tự cấp mã khi con chưa có lớp.
-- **AC-02.** Chọn bài cố định hoặc thích ứng tạo ActivityAssignment source GUARDIAN, classId null, có requestKey chống gửi lặp.
-- **AC-03.** Trẻ đã có lớp vẫn được phụ huynh chọn hoạt động tại nhà. Quyền giáo viên đối với HOME phụ thuộc consent.
-- **AC-04.** Tham gia/rời lớp giữ childId và lịch sử. Trẻ không lớp vẫn đăng nhập được nếu có người chăm sóc hoạt động và đủ điều kiện tài khoản/mã.
+* **AC-01.** Phụ huynh đăng ký và tạo hồ sơ không bắt buộc lớp, tự cấp mã khi con chưa có lớp.
+* **AC-02.** Chọn bài cố định hoặc thích ứng tạo ActivityAssignment (lượt giao bài) source GUARDIAN, classId (mã lớp học) null, có requestKey (khóa chống gửi lặp) chống gửi lặp.
+* **AC-03.** Trẻ đã có lớp vẫn được phụ huynh chọn hoạt động tại nhà. Quyền giáo viên đối với HOME phụ thuộc consent.
+* **AC-04.** Tham gia/rời lớp giữ childId và lịch sử. Trẻ không lớp vẫn đăng nhập được nếu có người chăm sóc hoạt động và đủ điều kiện tài khoản/mã.
 
 ### 4.5. Kho trò chơi và giao bài
 
 #### FR-5.1. Kho và phiên bản trò
 
-- **AC-01.** Activity cố định ánh xạ 11 GameType với chỉ số tại mục 5. Khi lưu không nhận tên Activity/chỉ số tùy ý từ client.
-- **AC-02.** Lưu kiểm tra GameContent, tuổi tồn tại, độ khó, previewToken gắn nội dung và reviewConfirmed=true. Web chỉ mở duyệt khi preview đã sẵn sàng.
-- **AC-03.** Kiểm tra lại học liệu khi lưu. Cùng saveRequestId và fingerprint trả trò đã lưu; cùng mã nhưng nội dung khác bị xung đột.
-- **AC-04.** Kho có tìm/lọc/phân trang. Người tạo quản lý tuổi/trạng thái bản của mình, Admin quản lý kho chung; quyền FAMILY vẫn riêng theo người tạo.
-- **AC-05.** Không sửa nội dung phiên bản tại chỗ. Mẫu dựng theo độ khó/tuổi có kiểm tra khớp cấu hình khi lưu.
+* **AC-01.** Activity cố định ánh xạ 11 GameType với chỉ số tại Chương 5. Khi lưu không nhận tên Activity/chỉ số tùy ý từ client (ứng dụng gửi yêu cầu).
+* **AC-02.** Lưu kiểm tra GameContent (cấu trúc nội dung trò chơi), tuổi tồn tại, độ khó, previewToken (mã xác nhận nội dung đã xem trước) gắn nội dung và reviewConfirmed=true (cờ xác nhận đã duyệt). Web chỉ mở duyệt khi preview đã sẵn sàng.
+* **AC-03.** Kiểm tra lại học liệu khi lưu. Cùng saveRequestId (mã yêu cầu lưu trò) và fingerprint (dấu nhận diện nội dung) trả trò đã lưu; cùng mã nhưng nội dung khác bị xung đột.
+* **AC-04.** Kho có tìm/lọc/phân trang. Người tạo quản lý tuổi/trạng thái bản của mình, Admin quản lý kho chung; quyền FAMILY (kho trò riêng của phụ huynh) vẫn riêng theo người tạo.
+* **AC-05.** Không sửa nội dung phiên bản tại chỗ. Mẫu dựng theo độ khó/tuổi có kiểm tra khớp cấu hình khi lưu.
 
 #### FR-5.2. Tạo nội dung trò chơi
 
-- **AC-01.** Admin/giáo viên tạo theo mẫu có schema/renderer. COUNTING hiện đi qua LLM, các nhánh còn lại dựng từ cấu hình và quy tắc.
-- **AC-02.** Nội dung do LLM sinh chỉ được chấp nhận khi học liệu thuộc danh sách ứng viên. API kiểm tra schema, metadata/đáp án theo quy tắc mẫu, rồi đọc lại học liệu để phát hiện thay đổi/ngừng sử dụng sau lời gọi.
-- **AC-03.** Tối đa 2 lần gọi model trong hạn yêu cầu sinh trò 30 giây. Chỉ thử lại lỗi được cho phép; sai cấu hình/quyền/hạn mức không được tự gọi lặp vô hạn.
-- **AC-04.** Sinh xong chưa tự lưu hoặc giao trẻ. Người lớn xem trước, duyệt và lưu bằng luồng kho.
-- **AC-05.** Phụ huynh chỉ dùng nhánh không gọi LLM để tạo FAMILY, nhánh COUNTING bị chặn trong luồng đó.
+* **AC-01.** Admin/giáo viên tạo theo mẫu có schema/renderer. COUNTING (trò đếm số lượng) hiện đi qua LLM, các nhánh còn lại dựng từ cấu hình và quy tắc.
+* **AC-02.** Nội dung do LLM sinh chỉ được chấp nhận khi học liệu thuộc danh sách ứng viên. API kiểm tra schema, metadata/đáp án theo quy tắc mẫu, rồi đọc lại học liệu để phát hiện thay đổi/ngừng sử dụng sau lời gọi.
+* **AC-03.** Tối đa 2 lần gọi model trong hạn yêu cầu sinh trò 30 giây. Chỉ thử lại lỗi được cho phép; sai cấu hình/quyền/hạn mức không được tự gọi lặp vô hạn.
+* **AC-04.** Sinh xong chưa tự lưu hoặc giao trẻ. Người lớn xem trước, duyệt và lưu bằng luồng kho.
+* **AC-05.** Phụ huynh chỉ dùng nhánh không gọi LLM để tạo FAMILY, nhánh COUNTING bị chặn trong luồng đó.
 
 #### FR-5.3. Giao bài, đối chiếu và chơi lại
 
-- **AC-01.** Giáo viên giao cả lớp, nhóm hoặc danh sách trẻ ACTIVE trong lớp mình. FIXED chọn versionId, ADAPTIVE chọn Activity và bảng phân bổ.
-- **AC-02.** Kiểm tra lại tuổi và ACTIVE của bản trò, membership người nhận, bảng phân bổ đã preview khi được gửi, trước khi áp overrides của người lớn. Thay đổi làm bản xem trước không còn khớp được báo để xem lại.
-- **AC-03.** Giao có thể gắn giáo án COMPLETE của người tạo cùng revision. Giao dịch kiểm tra tập trò/Activity khớp khối giáo án và lưu lessonSnapshot gồm các trường được chọn trong repository.
-- **AC-04.** requestKey/requestHash bảo vệ yêu cầu gửi lặp. Hợp đồng giáo viên hiện để một số trường đối chiếu là tùy chọn; luồng web chuẩn gửi các trường này. Không khẳng định API bắt buộc mọi client đều cung cấp chúng.
-- **AC-05.** ADAPTIVE thiếu bản đúng mức không tự chọn khó hơn/dễ hơn; người lớn có thể thay bản cùng Activity. Trẻ không nhận được bản nào được ghi bỏ qua, không tạo recipient rỗng; không ai nhận được thì từ chối cả lượt.
-- **AC-06.** Lượt giao lưu người nhận, phiên bản và tuổi khi giao. maxPlays tùy chọn 1–100; completion lấy từ phiên COMPLETED đúng lượt giao, dữ liệu cũ theo cơ chế tương thích của code.
-- **AC-07.** Có cập nhật/hủy bài, gia hạn, xin chơi lại theo trò và duyệt/từ chối. Duyệt có thể thêm hạn hoặc thêm lượt. Có luồng gia hạn thủ công, nguồn quyết định được lưu.
-- **AC-08.** Danh sách bài có phân trang theo hợp đồng. Trẻ không mở được bài ngoài quyền, chưa mở, hủy, quá hạn chưa gia hạn hoặc hết lượt chưa được cấp thêm.
+* **AC-01.** Giáo viên giao cả lớp, nhóm hoặc danh sách trẻ ACTIVE trong lớp mình. FIXED (giao phiên bản cố định) chọn versionId, ADAPTIVE (giao theo độ khó phù hợp từng trẻ) chọn Activity và bảng phân bổ.
+* **AC-02.** Kiểm tra lại tuổi và ACTIVE của bản trò, membership (quan hệ trẻ thuộc lớp) người nhận; với ADAPTIVE, kiểm tra bảng phân bổ đã preview được gửi qua expectedRows trước khi áp overrides (lựa chọn thay thế do người lớn xác nhận). Thay đổi làm bản xem trước không còn khớp được báo để xem lại.
+* **AC-03.** Giao có thể gắn giáo án COMPLETE của người tạo cùng revision. Giao dịch kiểm tra tập trò/Activity khớp khối giáo án và lưu lessonSnapshot (bản chụp giáo án khi giao bài) gồm các trường được chọn trong repository.
+* **AC-04.** requestKey/requestHash (khóa yêu cầu và dấu kiểm tra nội dung) bảo vệ yêu cầu gửi lặp. Controller giao FIXED bắt buộc requestKey và expectedChildIds; controller giao ADAPTIVE còn bắt buộc expectedRows. Các trường này tuy tùy chọn ở schema dùng chung nhưng được chuyển thành bắt buộc khi kiểm tra request HTTP. Gắn giáo án là tùy chọn; khi gắn phải gửi lessonPlanId và revision hợp lệ.
+* **AC-05.** ADAPTIVE thiếu bản đúng mức không tự chọn khó hơn/dễ hơn; người lớn có thể thay bản cùng Activity. Trẻ không nhận được bản nào được ghi bỏ qua, không tạo recipient (bản ghi người nhận bài) rỗng; không ai nhận được thì từ chối cả lượt.
+* **AC-06.** Lượt giao lưu người nhận, phiên bản và tuổi khi giao. maxPlays tùy chọn 1–100; completion (kết quả hoàn thành) lấy từ phiên COMPLETED đúng lượt giao, dữ liệu cũ theo cơ chế tương thích của code.
+* **AC-07.** Có cập nhật/hủy bài, gia hạn, xin chơi lại theo trò và duyệt/từ chối. Duyệt có thể thêm hạn hoặc thêm lượt. Có luồng gia hạn thủ công, nguồn quyết định được lưu.
+* **AC-08.** Danh sách bài có phân trang theo hợp đồng. Trẻ không mở được bài ngoài quyền, chưa mở, hủy, quá hạn chưa gia hạn hoặc hết lượt chưa được cấp thêm.
 
 #### FR-5.4. Theo dõi hoạt động
 
-- **AC-01.** Giáo viên/phụ huynh xem bài, số lượt và tiến độ từ dữ liệu máy chủ của trẻ thuộc quyền.
-- **AC-02.** Danh sách/chi tiết giữ sự phân biệt trạng thái bài, trạng thái phiên và trạng thái hoàn thành; lượt chưa ghi hoàn thành không tính là COMPLETED.
-- **AC-03.** Các bộ lọc lịch sử và dữ liệu rỗng tuân hợp đồng hiện có, cùng giới hạn chia sẻ với trường/nhà.
+* **AC-01.** Giáo viên/phụ huynh xem bài, số lượt và tiến độ từ dữ liệu máy chủ của trẻ thuộc quyền.
+* **AC-02.** Danh sách/chi tiết giữ sự phân biệt trạng thái bài, trạng thái phiên và trạng thái hoàn thành; lượt chưa ghi hoàn thành không tính là COMPLETED.
+* **AC-03.** Các bộ lọc lịch sử và dữ liệu rỗng tuân hợp đồng hiện có, cùng giới hạn chia sẻ với trường/nhà.
 
 #### FR-5.5. Kho trò gia đình
 
-- **AC-01.** Tài khoản chỉ có vai trò phụ huynh lưu trò scope FAMILY với createdBy. Trò không vào kho chung/lớp/gợi ý thích ứng.
-- **AC-02.** Chỉ dùng mẫu không gọi LLM, kiểm tra học liệu/schema và duyệt trước khi lưu.
-- **AC-03.** Phụ huynh tạo trò mới được truy cập/giao cho trẻ thuộc quyền. Tài khoản khác, kể cả Admin qua luồng kho, không xem/giao trò FAMILY đó.
-- **AC-04.** Lượt chơi lưu lịch sử và kết quả luyện tập nhưng không tạo CriterionEvaluation, không cập nhật điểm hồ sơ hoặc ADAPT-1.
+* **AC-01.** Đạt khi đồng thời thỏa tất cả điều kiện sau:
+  * **(a)** Tài khoản chỉ có vai trò phụ huynh lưu trò scope (phạm vi dữ liệu) FAMILY với createdBy (người tạo). Trò không vào kho chung/lớp/gợi ý thích ứng.
+  * **(b)** Phụ huynh tạo trò mới được truy cập/giao cho trẻ thuộc quyền. Tài khoản khác, kể cả Admin qua luồng kho, không xem/giao trò FAMILY đó.
+* **AC-02.** Chỉ dùng mẫu không gọi LLM, kiểm tra học liệu/schema và duyệt trước khi lưu.
+* **AC-03.** Lượt chơi lưu lịch sử và kết quả luyện tập nhưng không tạo CriterionEvaluation (kết quả đánh giá chỉ số của một phiên), không cập nhật điểm hồ sơ hoặc ADAPT-1.
+
 ## 5. Trò chơi, đánh giá và cá nhân hóa
 
 ### 5.1. Danh mục mẫu đã có
@@ -831,7 +891,7 @@ Chưa đặt ngưỡng đạt hoặc báo số liệu thực nghiệm cho các m
 
 Khi thay đổi chức năng, dữ liệu, quyền hoặc công thức, cần cập nhật commit tham chiếu, nội dung yêu cầu, AC và nguồn kiểm thử. Không tự thay trạng thái dự kiến thành đã có hoặc lấy số liệu từ phiên bản khác để báo hoàn thành.
 
-Mục 4 có 24 FR, 4 UC và 129 AC. Không dùng lại mẫu số của bản SRS cũ. Bản cam kết metric hoặc hồ sơ đã ký cần được nhóm đối chiếu lại nếu trước đó dùng phạm vi khác.
+Mục 4 hiện theo SRS-114AC-2026-12-19: 16 chức năng cốt lõi, 24 FR, 4 UC và 114 AC; bảo toàn 129 nội dung điều kiện cũ qua AC có điều kiện con. Bản nguồn đầy đủ tại docs/nguon/LumiKids_SRS.md; ánh xạ cũ–mới tại docs/ke-hoach-chuong-6/DOI_CHIEU_129_114_AC.md. Đây là thay đổi được người dùng yêu cầu ngày 19/12/2026, không thay ngày ký cam kết hoặc kết quả nghiệm thu.
 
 | Phiên bản | Ngày | Căn cứ |
 |---|---|---|

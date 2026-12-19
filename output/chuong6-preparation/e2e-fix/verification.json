@@ -1,0 +1,51 @@
+{
+  "rootCauseReproducedHTTP429": true,
+  "afterFixRefreshHTTP200": true,
+  "browserMatrixProjects": [
+    "chrome-mobile",
+    "chrome-tablet",
+    "chrome-desktop",
+    "edge-mobile",
+    "edge-tablet",
+    "edge-desktop",
+    "firefox-mobile",
+    "firefox-tablet",
+    "firefox-desktop"
+  ],
+  "browserMainRunPassed": 25,
+  "apiHTTPPassed": 91,
+  "allEightHTTPFilesExecuted": true,
+  "existingRateLimitTestStillPasses": true,
+  "independentJourneyPassesIncludingMain": 3,
+  "additionalRepeatRuns": [
+    {
+      "run": "classroom-fresh-fix-repeat-01",
+      "passed": 1
+    },
+    {
+      "run": "classroom-fresh-fix-repeat-02",
+      "passed": 1
+    }
+  ],
+  "unchangedFiles": [
+    "qa/journey/classroom.spec.ts",
+    "playwright.config.ts",
+    "apps/api/src/common/config/auth.config.ts",
+    "apps/api/src/modules/auth/auth.module.ts",
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "testSourceHashes": {
+    "qa/e2e/login.spec.ts": "62fe3a2442d353e93aaf0628dd99c4c56c5045655a8bac1505c708a2008e5acf",
+    "qa/journey/classroom.spec.ts": "4c3111f7a9a48dd54780f5b1997731e3af59ec3f270ea2156be49a9fada45937",
+    "playwright.config.ts": "91856a6255660036997f3603752bc3b245924988ce2dff1cf951ffda17b3176e"
+  },
+  "noSkippedOrRetriesInSelectedRuns": true,
+  "temporaryPortsStillListening": {
+    "3415": false,
+    "4415": false,
+    "8000": false
+  },
+  "temporaryContainersRemaining": 0,
+  "scope": "Local verification of existing E2E suites, not full acceptance or final CI"
+}

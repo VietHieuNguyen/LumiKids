@@ -1,0 +1,90 @@
+# Hướng dẫn chạy lại và trình bày minh chứng
+
+## Mở hồ sơ
+
+Mở [phụ lục Excel](../../outputs/01a28c7e-bcd3-70e2-b0b7-d7d127b0435c/LumiKids-Chuong-6.xlsx) ở Test Summary để xem tổng số ca. Mở Commitment Metrics và lọc cột H để xem ngưỡng chưa đạt, chưa đo hoặc chỉ đạt trên mẫu. Trong Requirements, cột I là kết luận của người duyệt, cột J dành cho người duyệt và mã biên bản. Chỉ ghi Đạt khi đã xem đủ điều kiện và có căn cứ. Không dùng biên bản cam kết ngưỡng làm kết quả nghiệm thu.
+
+Khi có câu hỏi về một chức năng, tìm mã AC trong Requirements, chuyển sang Traceability Matrix và tìm theo cột C. Tra một mã ca ở cột G trong Test Cases, mở đường dẫn tại cột H và tìm tên ca hoặc mô tả nhóm. Dùng chính mã ca đó lọc cột C của Test Execution, mở tệp ở cột G. Nhật ký của lượt chạy là ảnh chụp dữ liệu tại một thời điểm. Sau khi chạy lại phải tổng hợp từ báo cáo mới, không sửa riêng một ô trạng thái để thay đổi lịch sử.
+
+## Lệnh chạy trên PowerShell
+
+Thực hiện từ thư mục gốc LumiKids, với Docker đang chạy, ảnh postgres:16, k6, trình duyệt và môi trường Python sẵn có. Không cần khai báo mật khẩu thật. Nếu chỉ chạy lại một bài unit thì chỉ cần các gói đã cài và thư viện dùng chung đã build.
+
+```powershell
+pnpm install --frozen-lockfile
+$env:NEXT_PUBLIC_API_URL='http://127.0.0.1:4415'
+pnpm build
+pnpm typecheck
+pnpm lint
+pnpm --filter @lumikids/shared test
+pnpm --filter @lumikids/ai-client test
+pnpm --filter web test
+Push-Location services/ai
+.venv/Scripts/python.exe -m pytest -q
+Pop-Location
+```
+
+### Unit, service và độ phủ
+
+```powershell
+pnpm --filter api exec vitest run --maxWorkers=2 --coverage `
+  '--coverage.include=src/modules/gameplay/**/*.ts' `
+  '--coverage.include=src/modules/evaluation-profile/**/*.ts' `
+  '--coverage.include=src/modules/adaptive/**/*.ts' `
+  --coverage.thresholds.lines=70 --coverage.reporter=text `
+  --coverage.reporter=html --coverage.reporter=json-summary `
+  --coverage.reportsDirectory=coverage-core
+pnpm --filter api exec vitest run src/modules/evaluation-profile/domain/assessment-profile.spec.ts -t 'KPI-01 golden'
+pnpm --filter api exec vitest run src/modules/adaptive/domain/adaptive-state.spec.ts
+pnpm --filter api exec vitest run src/modules/notifications/notification-outbox.spec.ts
+```
+
+Mở [báo cáo HTML](../../output/c6-run/core/index.html). Chọn thư mục và tệp để xem dòng đã thực thi. Kết quả ba thư mục gồm gameplay 316/424, evaluation-profile 703/857, adaptive 246/291. Cộng ba tử và mẫu số trước khi chia. Phần giao diện, dịch vụ Python và các mô-đun API khác nằm ngoài mẫu số này.
+
+### API và PostgreSQL
+
+```powershell
+pnpm --filter api exec vitest run --config vitest.config.e2e.ts --maxWorkers=1
+pnpm --filter api exec vitest run --config vitest.config.e2e.ts test/classrooms.e2e-spec.ts -t 'BR-20/22'
+services/ai/.venv/Scripts/python.exe output/chuong6-preparation/run_c6_db.py
+```
+
+Lệnh cuối tạo container tạm và một thư mục kết quả mới dưới output. Mở readiness.json và kiểm tra integrationExit, numPendingTests, numPassedTests, temporaryContainerStopped. Không dùng trực tiếp cơ sở dữ liệu phát triển. Với Vitest tích hợp, thiếu TEST_DATABASE_URL có thể dẫn tới bỏ qua các bài thử.
+
+### Trình duyệt và tải
+
+Dừng dịch vụ khác đang chiếm 3415, 4415 hoặc 8000 trước khi chạy. Chạy tuần tự. Để tránh ảnh hưởng số đo, không chạy đồng thời với build hoặc kiểm thử khác.
+
+```powershell
+$tag=Get-Date -Format 'yyyyMMdd-HHmmss'
+$env:E2E_RUN_SUFFIX="full-matrix-c6-$tag"
+services/ai/.venv/Scripts/python.exe output/chuong6-preparation/run_local_e2e.py
+$env:E2E_RUN_SUFFIX="teachers-$tag"
+services/ai/.venv/Scripts/python.exe output/chuong6-preparation/run_local_e2e.py
+node qa/metrics/check-load.mjs "output/chuong6-preparation/e2e-local-teachers-$tag/k6-teachers.log"
+```
+
+Kiểm tra results.json trong từng thư mục theo hậu tố. Tìm error, failedRuns, exitCode của từng bước và temporaryContainerStopped. Kịch bản tải dùng tài khoản giả tạo ở DB tạm, không đo chi phí đăng nhập. Lệnh check-load trả mã 1 nếu vi phạm một trong hai ngưỡng. Với log gốc, k6 riêng từng mức tải trả 0, phép so sánh liên mức trả 1. Hai kết quả này cùng đúng vì kiểm tra hai điều kiện khác nhau.
+
+### Mở nhanh đúng tệp kiểm tra mới
+
+| Chủ đề | Tệp cần mở | Điểm trình bày |
+|---|---|---|
+| Quyền và đồng ý | [FamilyService](../../apps/api/src/modules/family/family.service.spec.ts), [hợp đồng HTTP](../../apps/api/test/family-lesson.e2e-spec.ts) | Khác chủ sở hữu, thiếu quyền, hết lượt, sai phiên bản đồng ý |
+| Giáo án | [Unit](../../apps/api/src/modules/lesson-plans/lesson-plans.service.spec.ts), [giao dịch](../../apps/api/test/lesson-plans.integration.ts) | Thiếu dữ liệu COMPLETE, tranh chấp revision, mở lại và bản sao |
+| Giao bài | [HTTP](../../apps/api/test/classrooms.e2e-spec.ts), [DB](../../apps/api/test/assignments.integration.ts) | requestKey, danh sách trẻ đã duyệt, biên 1 và 100, bản chụp giáo án |
+| Điểm và độ khó | [Tính điểm](../../apps/api/src/modules/evaluation-profile/domain/assessment-profile.spec.ts), [ADAPT-1](../../apps/api/src/modules/adaptive/domain/adaptive-state.spec.ts) | Tính tay và so ngưỡng chính xác |
+| Nhật ký, cô lập điểm | [Ghi tương tác](../../apps/api/src/modules/gameplay/infrastructure/prisma-play-session.repository.spec.ts), [PostgreSQL](../../apps/api/test/assessment-profile.integration.ts) | Tách 14 kiểu lưu trữ, 3 lượt qua HTTP và 1 ca cô lập FAMILY |
+| Hàng chờ thông báo | [Đồng hồ giả lập](../../apps/api/src/modules/notifications/notification-outbox.spec.ts), [giao dịch thật](../../apps/api/test/lesson-plans.integration.ts) | Cạnh tranh, rollback và giới hạn thử 10 lần |
+| UI | [Giáo án và gia đình](../../qa/journey/lesson-family.spec.ts), [giao bài](../../qa/journey/classroom.spec.ts) | Cơ sở dữ liệu riêng, không gọi AI thật |
+| Kho và tải | [Tổ hợp](../../qa/metrics/library.mjs), [k6](../../qa/performance/teacher.js), [ngưỡng](../../qa/metrics/check-load.mjs) | Một bản hợp lệ cho một tổ hợp. Tách p95 tuyệt đối và tỷ lệ tăng |
+
+## Việc cần hoàn tất trong thời gian còn lại
+
+1. Ngày 1–2, xác nhận mẫu số kế hoạch với người duyệt. Chốt tài khoản, nhóm dữ liệu và các bản trò hợp lệ. Dùng 96 dòng kiểm kê trong library.log để xác định đúng tổ hợp còn thiếu.
+2. Ngày 3–5, chạy vòng đời của 11 mẫu trò từ tạo đến báo cáo, bổ sung biên và quyền còn thiếu khi duyệt 129 dòng, lưu ảnh chụp đã ẩn dữ liệu. Đặc biệt kiểm tra chuyển lớp, hỗ trợ có thời hạn, tệp PDF/DOCX, học liệu MinIO và giao diện từng vai trò.
+3. Ngày 6–7, tách phép đo hiệu năng theo API, đo thời gian truy vấn và tài nguyên. Kiểm tra lại hai ngưỡng với cùng cấu hình sau khi sửa. Chưa xác định được nguyên nhân tăng p95 chỉ từ hai báo cáo k6.
+4. Ngày 8–10, đóng danh mục ca, lưu bằng chứng kiểm tra lại từng lỗi, chạy CI ở commit chốt, gắn mã lần chạy và bản xuất tracker. Không tuyên bố CI đạt khi mới có workflow trong kho.
+5. Các mục ngoài đợt local gồm AI thật, staging và thực nghiệm người dùng. Không tạo số liệu thay thế. Dữ liệu theo dõi mới trong 10 ngày không thể tự đáp ứng cửa sổ 14 ngày.
+
+Lệnh graphify update . không chạy được do máy thiếu CLI graphify. Kho chưa có graphify-out/graph.json tại lần kiểm tra này. Các tệp và báo cáo đã được kiểm tra trực tiếp.

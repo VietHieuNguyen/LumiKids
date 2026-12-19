@@ -1,0 +1,101 @@
+{
+  "startedAt": "2026-12-19T13:17:39.482596+07:00",
+  "runs": [
+    {
+      "name": "migration",
+      "command": [
+        "pnpm.cmd",
+        "--filter",
+        "api",
+        "exec",
+        "prisma",
+        "migrate",
+        "deploy"
+      ],
+      "cwd": "D:\\Mobile_dev\\TLCN-KLTN\\LumiKids",
+      "startedAt": "2026-12-19T13:17:41.340853+07:00",
+      "finishedAt": "2026-12-19T13:17:48.027260+07:00",
+      "exitCode": 0
+    },
+    {
+      "name": "seed-accounts",
+      "command": [
+        "node",
+        "dist/modules/auth/seed-development.js"
+      ],
+      "cwd": "D:\\Mobile_dev\\TLCN-KLTN\\LumiKids\\apps\\api",
+      "startedAt": "2026-12-19T13:17:48.027260+07:00",
+      "finishedAt": "2026-12-19T13:17:49.693673+07:00",
+      "exitCode": 0
+    },
+    {
+      "name": "seed-classroom",
+      "command": [
+        "node",
+        "qa/journey/seed.mjs"
+      ],
+      "cwd": "D:\\Mobile_dev\\TLCN-KLTN\\LumiKids",
+      "startedAt": "2026-12-19T13:17:49.693673+07:00",
+      "finishedAt": "2026-12-19T13:17:51.157388+07:00",
+      "exitCode": 0
+    },
+    {
+      "name": "k6-1",
+      "command": [
+        "k6",
+        "run",
+        "--quiet",
+        "qa/performance/teacher.js"
+      ],
+      "cwd": "D:\\Mobile_dev\\TLCN-KLTN\\LumiKids",
+      "startedAt": "2026-12-19T13:17:56.322192+07:00",
+      "finishedAt": "2026-12-19T13:18:01.933878+07:00",
+      "exitCode": 0
+    },
+    {
+      "name": "k6-10",
+      "command": [
+        "k6",
+        "run",
+        "--quiet",
+        "qa/performance/teacher.js"
+      ],
+      "cwd": "D:\\Mobile_dev\\TLCN-KLTN\\LumiKids",
+      "startedAt": "2026-12-19T13:18:01.933878+07:00",
+      "finishedAt": "2026-12-19T13:19:03.078908+07:00",
+      "exitCode": 99
+    },
+    {
+      "name": "k6-50",
+      "command": [
+        "k6",
+        "run",
+        "--quiet",
+        "qa/performance/teacher.js"
+      ],
+      "cwd": "D:\\Mobile_dev\\TLCN-KLTN\\LumiKids",
+      "startedAt": "2026-12-19T13:19:03.078908+07:00",
+      "finishedAt": "2026-12-19T13:20:04.232948+07:00",
+      "exitCode": 99
+    }
+  ],
+  "scope": "Local k6. Three read endpoints, shared synthetic teacher",
+  "commit": "bd8a1c66b8b882db1b5010f35a041f289fbe33a3",
+  "testSourceHashes": {
+    "qa/e2e/login.spec.ts": "62fe3a2442d353e93aaf0628dd99c4c56c5045655a8bac1505c708a2008e5acf",
+    "qa/journey/classroom.spec.ts": "4c3111f7a9a48dd54780f5b1997731e3af59ec3f270ea2156be49a9fada45937",
+    "playwright.config.ts": "91856a6255660036997f3603752bc3b245924988ce2dff1cf951ffda17b3176e"
+  },
+  "servicesReady": {
+    "fastapi": true,
+    "nestjs": true,
+    "web": "Managed by original Playwright webServer config per run",
+    "isolatedDB": true
+  },
+  "failedRuns": [
+    "10",
+    "50"
+  ],
+  "temporaryContainerStopped": true,
+  "finishedAt": "2026-12-19T13:20:05.541040+07:00"
+}

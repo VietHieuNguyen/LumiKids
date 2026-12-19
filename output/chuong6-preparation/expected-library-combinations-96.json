@@ -1,0 +1,966 @@
+{
+  "baseline": "SRS-114AC-2026-12-19",
+  "policy": "Expected KPI-03 combinations from SRS section 4.0, not proof that the DB has versions; CLOCK_TIME/3-4 excluded only from this KPI scope.",
+  "combinations": [
+    {
+      "gameType": "COUNTING",
+      "ageGroup": "3-4",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "COUNTING",
+      "ageGroup": "3-4",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "COUNTING",
+      "ageGroup": "3-4",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "COUNTING",
+      "ageGroup": "4-5",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "COUNTING",
+      "ageGroup": "4-5",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "COUNTING",
+      "ageGroup": "4-5",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "COUNTING",
+      "ageGroup": "5-6",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "COUNTING",
+      "ageGroup": "5-6",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "COUNTING",
+      "ageGroup": "5-6",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY",
+      "ageGroup": "3-4",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY",
+      "ageGroup": "3-4",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY",
+      "ageGroup": "3-4",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY",
+      "ageGroup": "4-5",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY",
+      "ageGroup": "4-5",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY",
+      "ageGroup": "4-5",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY",
+      "ageGroup": "5-6",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY",
+      "ageGroup": "5-6",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY",
+      "ageGroup": "5-6",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY_COMPARISON_CHANGE",
+      "ageGroup": "3-4",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY_COMPARISON_CHANGE",
+      "ageGroup": "3-4",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY_COMPARISON_CHANGE",
+      "ageGroup": "3-4",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY_COMPARISON_CHANGE",
+      "ageGroup": "4-5",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY_COMPARISON_CHANGE",
+      "ageGroup": "4-5",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY_COMPARISON_CHANGE",
+      "ageGroup": "4-5",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY_COMPARISON_CHANGE",
+      "ageGroup": "5-6",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY_COMPARISON_CHANGE",
+      "ageGroup": "5-6",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "QUANTITY_COMPARISON_CHANGE",
+      "ageGroup": "5-6",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "NON_STANDARD_MEASUREMENT",
+      "ageGroup": "3-4",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "NON_STANDARD_MEASUREMENT",
+      "ageGroup": "3-4",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "NON_STANDARD_MEASUREMENT",
+      "ageGroup": "3-4",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "NON_STANDARD_MEASUREMENT",
+      "ageGroup": "4-5",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "NON_STANDARD_MEASUREMENT",
+      "ageGroup": "4-5",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "NON_STANDARD_MEASUREMENT",
+      "ageGroup": "4-5",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "NON_STANDARD_MEASUREMENT",
+      "ageGroup": "5-6",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "NON_STANDARD_MEASUREMENT",
+      "ageGroup": "5-6",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "NON_STANDARD_MEASUREMENT",
+      "ageGroup": "5-6",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SHAPE_RECOGNITION",
+      "ageGroup": "3-4",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SHAPE_RECOGNITION",
+      "ageGroup": "3-4",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SHAPE_RECOGNITION",
+      "ageGroup": "3-4",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SHAPE_RECOGNITION",
+      "ageGroup": "4-5",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SHAPE_RECOGNITION",
+      "ageGroup": "4-5",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SHAPE_RECOGNITION",
+      "ageGroup": "4-5",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SHAPE_RECOGNITION",
+      "ageGroup": "5-6",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SHAPE_RECOGNITION",
+      "ageGroup": "5-6",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SHAPE_RECOGNITION",
+      "ageGroup": "5-6",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "PATTERN",
+      "ageGroup": "3-4",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "PATTERN",
+      "ageGroup": "3-4",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "PATTERN",
+      "ageGroup": "3-4",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "PATTERN",
+      "ageGroup": "4-5",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "PATTERN",
+      "ageGroup": "4-5",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "PATTERN",
+      "ageGroup": "4-5",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "PATTERN",
+      "ageGroup": "5-6",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "PATTERN",
+      "ageGroup": "5-6",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "PATTERN",
+      "ageGroup": "5-6",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "TIME_SEQUENCE",
+      "ageGroup": "3-4",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "TIME_SEQUENCE",
+      "ageGroup": "3-4",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "TIME_SEQUENCE",
+      "ageGroup": "3-4",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "TIME_SEQUENCE",
+      "ageGroup": "4-5",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "TIME_SEQUENCE",
+      "ageGroup": "4-5",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "TIME_SEQUENCE",
+      "ageGroup": "4-5",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "TIME_SEQUENCE",
+      "ageGroup": "5-6",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "TIME_SEQUENCE",
+      "ageGroup": "5-6",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "TIME_SEQUENCE",
+      "ageGroup": "5-6",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "CLOCK_TIME",
+      "ageGroup": "4-5",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "CLOCK_TIME",
+      "ageGroup": "4-5",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "CLOCK_TIME",
+      "ageGroup": "4-5",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "CLOCK_TIME",
+      "ageGroup": "5-6",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "CLOCK_TIME",
+      "ageGroup": "5-6",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "CLOCK_TIME",
+      "ageGroup": "5-6",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "MATCHING",
+      "ageGroup": "3-4",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "MATCHING",
+      "ageGroup": "3-4",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "MATCHING",
+      "ageGroup": "3-4",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "MATCHING",
+      "ageGroup": "4-5",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "MATCHING",
+      "ageGroup": "4-5",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "MATCHING",
+      "ageGroup": "4-5",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "MATCHING",
+      "ageGroup": "5-6",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "MATCHING",
+      "ageGroup": "5-6",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "MATCHING",
+      "ageGroup": "5-6",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "CLASSIFICATION",
+      "ageGroup": "3-4",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "CLASSIFICATION",
+      "ageGroup": "3-4",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "CLASSIFICATION",
+      "ageGroup": "3-4",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "CLASSIFICATION",
+      "ageGroup": "4-5",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "CLASSIFICATION",
+      "ageGroup": "4-5",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "CLASSIFICATION",
+      "ageGroup": "4-5",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "CLASSIFICATION",
+      "ageGroup": "5-6",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "CLASSIFICATION",
+      "ageGroup": "5-6",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "CLASSIFICATION",
+      "ageGroup": "5-6",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SPATIAL_POSITION",
+      "ageGroup": "3-4",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SPATIAL_POSITION",
+      "ageGroup": "3-4",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SPATIAL_POSITION",
+      "ageGroup": "3-4",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SPATIAL_POSITION",
+      "ageGroup": "4-5",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SPATIAL_POSITION",
+      "ageGroup": "4-5",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SPATIAL_POSITION",
+      "ageGroup": "4-5",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SPATIAL_POSITION",
+      "ageGroup": "5-6",
+      "difficulty": "EASY",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SPATIAL_POSITION",
+      "ageGroup": "5-6",
+      "difficulty": "MEDIUM",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    },
+    {
+      "gameType": "SPATIAL_POSITION",
+      "ageGroup": "5-6",
+      "difficulty": "HARD",
+      "scope": "LIBRARY",
+      "requiredStatus": "ACTIVE",
+      "validationRequired": true,
+      "foundVersionIds": null,
+      "result": "Not measured"
+    }
+  ]
+}
