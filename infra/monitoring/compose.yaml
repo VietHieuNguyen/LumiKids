@@ -1,0 +1,90 @@
+name: lumikids-monitoring
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging:
+    driver: json-file
+    options: {max-size: "5m", max-file: "2"}
+
+services:
+  prometheus:
+    <<: *service
+    image: docker.io/prom/prometheus:v3.5.1
+    mem_limit: 256m
+    cpus: 0.5
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=512MB
+    ports: ["127.0.0.1:19090:9090"]
+    volumes:
+      - ./prometheus:/etc/prometheus:ro,Z
+      - metrics:/prometheus
+
+  probe:
+    <<: *service
+    image: docker.io/prom/blackbox-exporter:v0.27.0
+    mem_limit: 64m
+    cpus: 0.2
+    networks: [default, application]
+    command: ["--config.file=/etc/blackbox.yml"]
+    volumes: ["./blackbox.yml:/etc/blackbox.yml:ro,Z"]
+
+  node:
+    <<: *service
+    image: docker.io/prom/node-exporter:v1.9.1
+    mem_limit: 64m
+    cpus: 0.2
+    command:
+      - --collector.disable-defaults
+      - --collector.cpu
+      - --collector.meminfo
+      - --collector.loadavg
+      - --collector.stat
+
+  alertmanager:
+    <<: *service
+    image: docker.io/prom/alertmanager:v0.28.1
+    mem_limit: 64m
+    cpus: 0.2
+    command:
+      - --config.file=/etc/lumi/${ALERT_CONFIG:-alertmanager.yml}
+      - --storage.path=/alertmanager
+      - --cluster.listen-address=
+    ports: ["127.0.0.1:19093:9093"]
+    volumes:
+      - ./alerts:/etc/lumi:ro,Z
+      - notifications:/alertmanager
+
+  grafana:
+    <<: *service
+    image: docker.io/grafana/grafana:12.3.1
+    mem_limit: 256m
+    cpus: 0.5
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Run init.sh}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_UNIFIED_ALERTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/lumi.json
+    ports: ["127.0.0.1:13001:3000"]
+    volumes:
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources:ro,Z
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards:ro,Z
+      - dashboard:/var/lib/grafana
+
+networks:
+  application:
+    external: true
+    name: ${APP_NETWORK:-lumikids-stack_default}
+
+volumes:
+  metrics:
+  notifications:
+  dashboard:
