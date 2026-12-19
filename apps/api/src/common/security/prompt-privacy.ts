@@ -16,7 +16,9 @@ export class PromptRoster {
 }
 
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
-const PHONE = /(?<!\d)(?:\+?84|0)(?:[\s.-]?\d){8,10}(?!\d)/g;
+const PHONE = /(?<!\d)(?:(?:\+?84|0)(?:[\s.-]?\d){8,10}|\(0\d{2,3}\)(?:[\s.-]?\d){6,8})(?!\d)/g;
+const BIRTH_DATE = /((?:ngày\s+sinh|sinh\s+ngày|dob)\s*:?\s*)(?:\d{4}[./-]\d{1,2}[./-]\d{1,2}|\d{1,2}[./-]\d{1,2}[./-]\d{4})(?!\d)/giu;
+const normalize = (text: string) => text.replace(/[\u200B-\u200D\u2060\uFEFF]/gu, '').normalize('NFC');
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
@@ -24,8 +26,11 @@ const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * matched: a one-word name such as "An" is also an ordinary word, so the form asks not to type names.
  */
 export function redactIdentifiers(text: string, names: readonly string[]): string {
-  let result = text.normalize('NFC').replace(EMAIL, '[đã ẩn]').replace(PHONE, '[đã ẩn]');
-  const full = [...new Set(names.map((name) => name.normalize('NFC').trim().replace(/\s+/g, ' ')))]
+  let result = normalize(text)
+    .replace(EMAIL, '[đã ẩn]')
+    .replace(BIRTH_DATE, '$1[đã ẩn]')
+    .replace(PHONE, '[đã ẩn]');
+  const full = [...new Set(names.map((name) => normalize(name).trim().replace(/\s+/g, ' ')))]
     .filter((name) => name.includes(' '))
     .sort((a, b) => b.length - a.length);
   for (const name of full)

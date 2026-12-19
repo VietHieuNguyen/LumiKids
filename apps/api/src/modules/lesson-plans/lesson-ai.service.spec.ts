@@ -1,3 +1,4 @@
+import { promptCases } from '../../../test/prompt-privacy.fixtures.js';
 import { describe, expect, it, vi } from 'vitest';
 import type { Principal } from '../../common/security/principal.js';
 import { LessonAiCallError } from './lesson-ai.writer.js';
@@ -46,6 +47,18 @@ function setup() {
 }
 
 describe('LessonAiService draft (UC-AI-01)', () => {
+  it.each(promptCases)('filters draft and rewrite fields for %s', async (raw, expected) => {
+    const { service, writer } = setup();
+    await service.draft(teacher, { ...input, topic: raw, notes: raw });
+    expect(writer.draft.mock.calls[0][0]).toMatchObject({ topic: expected, notes: expected });
+    await service.rewrite(teacher, planId, {
+      ...rewriteInput, text: raw, instruction: raw, title: raw, topic: raw, activityTitle: raw,
+    });
+    expect(writer.rewrite.mock.calls[0][0]).toMatchObject({
+      text: expected, instruction: expected, title: expected, topic: expected, activityTitle: expected,
+    });
+  });
+
   it('returns four sections whose minutes fit the lesson, without saving anything', async () => {
     const { service, writer } = setup();
     const draft = await service.draft(teacher, input);

@@ -1,3 +1,4 @@
+import { promptCases } from '../../../test/prompt-privacy.fixtures.js';
 import { Logger } from '@nestjs/common';
 import {
   AiClient,
@@ -329,6 +330,11 @@ describe('GameGenerationService (no DB, storage or Gemini calls)', () => {
     );
   });
   afterEach(() => vi.restoreAllMocks());
+  it.each(promptCases)('filters game prompt %s', async (raw, expected) => {
+    await service.generate(user, { gameType: 'COUNTING', prompt: 'Đếm bóng ' + raw });
+    expect(ai.generate.mock.calls[0][0].prompt).toBe('Đếm bóng ' + expected);
+  });
+
   it('filters the prompt before both AI attempts and usage tracking', async () => {
     ai.generate.mockResolvedValueOnce({ gameContent: {}, model: 'fixture' });
     const prompt = 'Đếm bóng Nguyễn  Minh An 0912.345.678 an@example.test'.normalize('NFD');
