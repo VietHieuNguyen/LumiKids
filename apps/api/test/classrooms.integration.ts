@@ -1,3 +1,4 @@
+import { PromptRoster } from '../src/common/security/prompt-privacy.js';
 import { catalogActivity } from '@lumikids/shared';
 import { adminChildQuerySchema } from '@lumikids/shared';
 import { randomUUID } from 'node:crypto';
@@ -420,6 +421,22 @@ describe.skipIf(!testUrl)(
         await prisma.classroomEnrollment.deleteMany({ where: { childId } });
         await prisma.child.delete({ where: { childId } });
       }
+    });
+
+    it('only opens enrolled names from the requesting teacher’s classes for prompt filtering', async () => {
+      await classrooms.createChild(profile, classA, new Date());
+      await classrooms.createChild({ ...profile, fullName: 'Other class' }, classB, new Date());
+      const teacher = await prisma.user.create({
+        data: { fullName: 'Teacher', email: `${randomUUID()}@example.test`, address: '', passwordHash: 'fixture', phone: '' },
+      });
+      fixtures.push(async () => {
+        await prisma.classroomTeacher.deleteMany({ where: { userId: teacher.userId } });
+        await prisma.user.delete({ where: { userId: teacher.userId } });
+      });
+      await prisma.classroomTeacher.create({ data: { classId: classA, userId: teacher.userId } });
+      const roster = new PromptRoster(prisma);
+      expect(await roster.childNamesOfTeacher(teacher.userId)).toEqual([profile.fullName]);
+      expect(await roster.childNamesOfTeacher(randomUUID())).toEqual([]);
     });
 
     it('issues a first login code once under concurrent requests and checks the class and teacher', async () => {
