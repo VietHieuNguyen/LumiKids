@@ -83,7 +83,9 @@ Cả hai sự cố cùng xuất hiện trong [lần chạy lỗi](https://github
 | `95f4201` | Gitleaks nhận nhầm tham chiếu biến môi trường. Đã đọc dòng 16 của smoke.sh tại commit gốc, giới hạn ngoại lệ đúng biểu thức và đường dẫn rồi quét lại lịch sử |
 | `ac7ab03`, `cafdba6` | Codex tạo [bộ triển khai](../../infra/deploy/README.md), [CI](../../.github/workflows/ci.yml), kiểm thử cấu hình và phục hồi. [Báo cáo tuần](../progress/2026-W51.md) phân biệt phép thử local với staging |
 
-Hai sự cố do Codex phát hiện, chưa ghi nhận vào chỉ tiêu sinh viên tự phát hiện. Sinh viên cần tự kiểm tra điều kiện publish, quyền SSH, sự khác nhau giữa rollback image với phục hồi dữ liệu và quyền truy cập object qua Nginx.
+Lần chạy tiếp theo quét thêm nhánh test/gameplay/offline-catalog-and-performance. Codex tính lại SHA-256 của file test tại commit tương ứng, đối chiếu đủ 16 cảnh báo ở hai registry. [Ngoại lệ lịch sử](../../.gitleaksignore) chỉ ghi fingerprint tại `861ca683` và `4f671e42`, không loại cả thư mục khỏi lần quét sau.
+
+Các sự cố do Codex phát hiện, chưa ghi nhận vào chỉ tiêu sinh viên tự phát hiện. Sinh viên cần tự kiểm tra điều kiện publish, quyền SSH, sự khác nhau giữa rollback image với phục hồi dữ liệu và quyền truy cập object qua Nginx.
 
 ## Quy trình rà soát mỗi lần dùng AI
 
