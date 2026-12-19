@@ -97,6 +97,28 @@ describe.skipIf(!testUrl)(
       gender: 'FEMALE' as const,
     };
 
+    it.each(['update', 'createManyAndReturn', 'updateManyAndReturn'])(
+      'seals child fields at rest for %s and returns readable values',
+      async (operation) => {
+        const childId = randomUUID();
+        const where = { childId };
+        fixtures.push(async () => { await prisma.child.deleteMany({ where }); });
+        if (operation === 'createManyAndReturn') {
+          await prisma.child.createManyAndReturn({ data: [{ childId, ...profile }] });
+        } else {
+          await prisma.child.create({ data: { ...profile, childId, fullName: 'Old', dob: '2020-01-01' } });
+          const data = { fullName: { set: profile.fullName }, dob: { set: profile.dob } };
+          if (operation === 'update') await prisma.child.update({ where, data });
+          else await prisma.child.updateManyAndReturn({ where, data });
+        }
+        const [raw] = await prisma.$queryRaw<{ fullName: string; dob: string }[]>
+          `SELECT "fullName", dob FROM "Child" WHERE "childId" = ${childId}::uuid`;
+        expect(raw.fullName).toMatch(/^v1:/);
+        expect(raw.dob).toMatch(/^v1:/);
+        expect(await prisma.child.findUniqueOrThrow({ where })).toMatchObject(profile);
+      },
+    );
+
     it('rolls back the child status when its mandatory audit cannot be written', async () => {
       const { childId } = await classrooms.createChild(profile, classA, new Date());
       await expect(classrooms.setChildStatus(childId, 'DISABLED', 'invalid-uuid', 'rollback')).rejects.toThrow();
