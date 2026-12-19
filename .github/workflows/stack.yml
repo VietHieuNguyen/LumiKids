@@ -52,6 +52,7 @@ jobs:
           docker compose up -d
           ./check.sh --fresh
           python3 test-webhook.py
+          python3 -B test-logs.py
       - name: Show service states
         if: always()
         run: docker compose ps --all

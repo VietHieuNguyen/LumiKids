@@ -8,10 +8,12 @@ docker compose exec -T alertmanager amtool check-config /etc/lumi/alertmanager.y
 curl -fsS --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:13001/api/health >/dev/null
 curl -fsS http://127.0.0.1:19093/-/ready >/dev/null
 
+docker compose exec -T grafana curl -fsS --retry 25 --retry-delay 2 --retry-connrefused http://loki:3100/ready
+docker compose exec -T vector vector validate --no-environment /etc/vector/lumi.yml
 # Only use the bootstrap password inside the fresh Grafana container on CI.
 if [[ ${1:-} == --fresh ]]; then
   docker compose exec -T grafana sh -ec '
-    for path in dashboards/uid/lumikids datasources/uid/lumi-prom/health; do
+    for path in dashboards/uid/lumikids datasources/uid/lumi-prom/health datasources/uid/lumi-logs/health; do
       printf "user = \"admin:%s\"\n" "$GF_SECURITY_ADMIN_PASSWORD" |
         curl --config - -fsS "http://127.0.0.1:3000/api/$path" >/dev/null
     done'
@@ -30,7 +32,8 @@ def query(expression):
 with open("grafana/dashboards/lumi.json", encoding="utf-8") as dashboard:
     for panel in json.load(dashboard)["panels"]:
         for target in panel["targets"]:
-            query(target["expr"])
+            if panel["datasource"]["type"] == "prometheus":
+                query(target["expr"])
 
 expected = {"web", "api", "ai", "postgres", "minio"}
 for _ in range(20):
