@@ -12,6 +12,15 @@
       "env": ["NODE_ENV", "NEXT_PUBLIC_API_URL"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
+    "build:app": {
+      "dependsOn": ["^build"],
+      "env": ["NODE_ENV", "NEXT_PUBLIC_API_URL"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+    },
+    "typecheck:app": {
+      "dependsOn": ["^build", "^typecheck"],
+      "outputs": []
+    },
     "lint": {
       "outputs": []
     },
