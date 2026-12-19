@@ -15,8 +15,12 @@ function sealChildFields(key: Buffer, data: unknown): unknown {
     return data.map((item) => sealChildFields(key, item));
   if (!data || typeof data !== 'object') return data;
   const row: Record<string, unknown> = { ...(data as Record<string, unknown>) };
-  for (const field of CHILD_PERSONAL_FIELDS)
-    if (typeof row[field] === 'string') row[field] = sealText(key, row[field]);
+  for (const field of CHILD_PERSONAL_FIELDS) {
+    const value = row[field];
+    if (typeof value === 'string') row[field] = sealText(key, value);
+    else if (value && typeof value === 'object' && 'set' in value && typeof value.set === 'string')
+      row[field] = { ...value, set: sealText(key, value.set) };
+  }
   return row;
 }
 
@@ -59,9 +63,13 @@ export class PrismaService
       query: {
         child: {
           create: ({ args, query }) => query(sealChildArgs(key, args) as never),
+          createManyAndReturn: ({ args, query }) =>
+            query(sealChildArgs(key, args) as never),
           createMany: ({ args, query }) =>
             query(sealChildArgs(key, args) as never),
           update: ({ args, query }) => query(sealChildArgs(key, args) as never),
+          updateManyAndReturn: ({ args, query }) =>
+            query(sealChildArgs(key, args) as never),
           updateMany: ({ args, query }) =>
             query(sealChildArgs(key, args) as never),
           upsert: ({ args, query }) => query(sealChildArgs(key, args) as never),

@@ -3,7 +3,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 export NEXT_PUBLIC_API_URL=http://127.0.0.1:4415
-if [[ "${1:-}" != --built ]]; then
+if [[ "${1:-}" == --teacher-load ]]; then
+  export DATABASE_POOL_MAX="${DATABASE_POOL_MAX:-10}"
+  pnpm --filter api build
+  if (exec 3<>/dev/tcp/127.0.0.1/4415) 2>/dev/null; then
+    echo 'Port 4415 is already in use' >&2
+    exit 1
+  fi
+elif [[ "${1:-}" != --built ]]; then
   pnpm build
 else
   shift
@@ -48,4 +55,13 @@ for i in {1..40}; do
   sleep 1
 done
 curl -fsS "$NEXT_PUBLIC_API_URL/api/v1" >/dev/null
-LUMI_JOURNEY=1 pnpm exec playwright test "$@"
+kill -0 "$api_pid"
+if [[ "${1:-}" == --teacher-load ]]; then
+  mkdir -p test-results/k6
+  log=$(mktemp test-results/k6/teachers.XXXXXXXX)
+  echo "k6 report $log"
+  NODE_ENV=test DISPOSABLE_C6=1 node qa/performance/teachers.mjs --container | tee "$log"
+  node qa/metrics/check-load.mjs "$log"
+else
+  LUMI_JOURNEY=1 pnpm exec playwright test "$@"
+fi

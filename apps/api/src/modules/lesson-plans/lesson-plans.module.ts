@@ -1,3 +1,4 @@
+import { PromptRoster } from '../../common/security/prompt-privacy.js';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import type { ConfigType } from '@nestjs/config';
@@ -19,6 +20,7 @@ import { LessonPlansService } from './lesson-plans.service.js';
   providers: [
     LessonPlansRepository,
     LessonPlansService,
+    PromptRoster,
     LessonAiService,
     {
       provide: LESSON_AI_WRITER,

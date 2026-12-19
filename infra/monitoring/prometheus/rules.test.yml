@@ -1,0 +1,54 @@
+rule_files: [rules.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'probe_success{job="lumi",instance="api",service="api"}'
+        values: '0x4 1x2'
+      - series: 'probe_success{job="lumi",instance="web",service="web"}'
+        values: '1x6'
+      - series: 'probe_duration_seconds{job="lumi",instance="web",service="web"}'
+        values: '3x6'
+      - series: 'up{job="node",instance="node:9100"}'
+        values: '0x6'
+    alert_rule_test:
+      - eval_time: 90s
+        alertname: LumiServiceDown
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: LumiServiceDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: lumi, instance: api, service: api}
+            exp_annotations: {summary: 'Không kết nối được api trong 2 phút'}
+      - eval_time: 3m
+        alertname: LumiServiceDown
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: LumiSlowProbe
+        exp_alerts:
+          - exp_labels: {severity: warning, job: lumi, instance: web, service: web}
+            exp_annotations: {summary: 'HTTP web vượt 2 giây trong 2 phút'}
+      - eval_time: 2m
+        alertname: LumiScrapeFailed
+        exp_alerts:
+          - exp_labels: {severity: critical, job: node, instance: 'node:9100'}
+            exp_annotations: {summary: 'Mất dữ liệu giám sát node:9100'}
+  - interval: 30s
+    input_series:
+      - series: 'node_memory_MemAvailable_bytes{instance="node:9100"}'
+        values: '14x12'
+      - series: 'node_memory_MemTotal_bytes{instance="node:9100"}'
+        values: '100x12'
+      - series: 'node_cpu_seconds_total{mode="idle",cpu="0"}'
+        values: '0+3x12'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: LumiMemoryPressure
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: 'node:9100'}
+            exp_annotations: {summary: 'RAM khả dụng dưới 15% trong 5 phút'}
+      - eval_time: 6m
+        alertname: LumiHighCPU
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: 'CPU vượt 85% liên tục trong 5 phút'}

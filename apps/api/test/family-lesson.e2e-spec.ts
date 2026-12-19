@@ -5,7 +5,7 @@ import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { AuthSessionsRepository } from '../src/modules/auth/auth-sessions.repository.js';
+import { UnauthorizedException } from '@nestjs/common';
 import { UsersService } from '../src/modules/users/users.service.js';
 import { FamilyService } from '../src/modules/family/family.service.js';
 import { LessonPlansService } from '../src/modules/lesson-plans/lesson-plans.service.js';
@@ -38,13 +38,14 @@ describe('Family and lesson HTTP contracts with mocked services', () => {
     vi.stubEnv('AUTH_ALLOWED_ORIGINS', 'http://localhost:3000');
     vi.stubEnv('DATABASE_URL', 'postgresql://fixture:fixture@localhost:5433/fixture');
     const module = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(AuthSessionsRepository)
-      .useValue({ isActive: async (id: string) => id === sid })
       .overrideProvider(PrismaService)
       .useValue({})
       .overrideProvider(UsersService)
       .useValue({
-        requireActivePrincipal: async () => ({ ...teacherFixture, permissions: [permission] }),
+        requireActivePrincipal: async (_userId: string, sessionId: string) => {
+          if (sessionId !== sid) throw new UnauthorizedException();
+          return { ...teacherFixture, permissions: [permission] };
+        },
       })
       .overrideProvider(FamilyService)
       .useValue(family)

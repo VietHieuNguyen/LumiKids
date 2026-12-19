@@ -1,0 +1,33 @@
+groups:
+  - name: lumikids
+    rules:
+      - alert: LumiServiceDown
+        expr: probe_success{job="lumi"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: 'Không kết nối được {{ $labels.service }} trong 2 phút'
+      - alert: LumiScrapeFailed
+        expr: up == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: 'Mất dữ liệu giám sát {{ $labels.instance }}'
+      - alert: LumiMemoryPressure
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.15
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: 'RAM khả dụng dưới 15% trong 5 phút'
+      - alert: LumiHighCPU
+        expr: 1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) > 0.85
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: 'CPU vượt 85% liên tục trong 5 phút'
+      - alert: LumiSlowProbe
+        expr: probe_duration_seconds{job="lumi",service!="postgres"} > 2 and probe_success == 1
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: 'HTTP {{ $labels.service }} vượt 2 giây trong 2 phút'

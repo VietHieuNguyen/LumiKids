@@ -7,6 +7,7 @@ on:
       - .github/workflows/stack.yml
       - .dockerignore
       - infra/stack/**
+      - infra/monitoring/**
       - infra/deploy/**
       - .github/workflows/ci.yml
       - infra/minio/**
@@ -44,6 +45,14 @@ jobs:
         run: docker compose up --build --wait --wait-timeout 180
       - name: Check Web, API, AI and object storage
         run: ./smoke.sh
+      - name: Check monitoring probes, rules and Grafana provisioning
+        working-directory: infra/monitoring
+        run: |
+          ./init.sh
+          docker compose up -d
+          ./check.sh --fresh
+          python3 test-webhook.py
+          python3 -B test-logs.py
       - name: Show service states
         if: always()
         run: docker compose ps --all

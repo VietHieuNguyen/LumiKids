@@ -8,6 +8,9 @@ LumiKids hỗ trợ giáo viên mầm non thiết kế hoạt động, giao trò
 
 - [x] [PR #52](https://github.com/VietHieuNguyen/LumiKids/pull/52) đã [chạy Compose thành công trên GitHub](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50465091351) tại `0ad4216`.
 - [x] Có [hướng dẫn triển khai VPS](infra/deploy/README.md), Nginx HTTPS, giới hạn tài nguyên và rollback ứng dụng. Đã kiểm tra trên máy cá nhân với dữ liệu tạm.
+- [x] Đã thử [giám sát local](infra/monitoring/README.md) với Prometheus, Grafana, Node Exporter, Blackbox Exporter và Alertmanager. Xem [dashboard](http://127.0.0.1:13001/d/lumikids) sau khi bật.
+- [x] Kiểm tra [log tập trung bằng Vector và Loki](infra/monitoring/README.md#log-tập-trung-trong-grafana) với Nginx và container tạm trên local.
+- [ ] Bật chuyển log trên VPS, gửi thông báo tới người trực và đo uptime từ bên ngoài.
 - [ ] Chọn tên miền, kiểm chứng bốn image GHCR sau push dev, triển khai staging và lưu thời gian thực tế. Hai chặng publish và SSH chưa bật. Xem [báo cáo tuần](docs/progress/2026-W51.md).
 
 ## Mốc đo rubric ngày 16/12/2026

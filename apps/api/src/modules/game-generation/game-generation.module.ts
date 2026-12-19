@@ -1,3 +1,5 @@
+import { PrismaModule } from '../../prisma/prisma.module.js';
+import { PromptRoster } from '../../common/security/prompt-privacy.js';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import type { ConfigType } from '@nestjs/config';
@@ -13,6 +15,7 @@ import { TokenUsageModule } from '../token-usage/token-usage.module.js';
 
 @Module({
   imports: [
+    PrismaModule,
     TokenUsageModule,
     ConfigModule.forFeature(aiConfig),
     ConfigModule.forFeature(authConfig),
@@ -22,6 +25,7 @@ import { TokenUsageModule } from '../token-usage/token-usage.module.js';
   controllers: [GameGenerationController],
   exports: [GamePreviewAccessService],
   providers: [
+    PromptRoster,
     GameGenerationService,
     GamePreviewAccessService,
     {

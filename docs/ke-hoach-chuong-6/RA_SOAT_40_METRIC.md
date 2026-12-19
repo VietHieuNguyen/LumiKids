@@ -80,13 +80,9 @@ Các đường dẫn có nhãn **đề xuất** là file cần tạo, chưa ph�
 
 **Cam kết:** 0%.
 
-**Hiện có:** Có outbound/redaction tests; chưa có corpus payload riêng bao phủ các luồng AI.
+**Đo local 19/12/2026:** 0/27 payload mock còn định danh giả trong các trường đã kiểm tra. [9 đầu vào](../../apps/api/test/prompt-privacy.fixtures.ts) gồm tên nhiều từ trong lớp, email, điện thoại, ngày sinh có nhãn. Mỗi đầu vào đi qua 3 luồng, gồm [tạo game](../../apps/api/src/modules/game-generation/game-generation.spec.ts), [soạn và viết lại giáo án](../../apps/api/src/modules/lesson-plans/lesson-ai.service.spec.ts). Chạy `pnpm --filter api exec vitest run game-generation.spec.ts lesson-ai.service.spec.ts`.
 
-**File/công cụ:** [apps/api/src/modules/lesson-plans/lesson-ai.service.spec.ts](../../apps/api/src/modules/lesson-plans/lesson-ai.service.spec.ts), [apps/api/src/modules/evaluation-profile/infrastructure/http-draft-writer.spec.ts](../../apps/api/src/modules/evaluation-profile/infrastructure/http-draft-writer.spec.ts).
-
-**Còn phải thu/đo:** Corpus tên/email/phone tổng hợp tại outbound, expected redaction và contract allowlist; 0% chỉ trên tập xác định.
-
-**Lịch:** W09, xem [backlog](BACKLOG_KIEM_THU_10_NGAY.md). **Kết quả:** chưa điền số đo mới.
+**Giới hạn:** Kết quả tại biên gọi client và writer. [Kiểm tra allowlist nhận xét](../../apps/api/src/modules/evaluation-profile/infrastructure/http-draft-writer.spec.ts) tính riêng. Còn thiếu đo trên toàn bộ HTTP outbound, metadata tài sản, tên ngoài lớp và tên một từ. Không suy ra tỷ lệ rò rỉ thực tế.
 
 ## KPI-08 — Số ca FAMILY hoặc thao tác nhận xét làm đổi điểm/thích ứng
 

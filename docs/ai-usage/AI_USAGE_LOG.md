@@ -98,8 +98,36 @@ Các sự cố do Codex phát hiện, chưa ghi nhận vào chỉ tiêu sinh vi�
 
 Đây là checklist cho lần rà soát, không tự xác nhận các bước đã hoàn tất. Tài liệu tham khảo cho đợt này gồm [Playwright CI](https://playwright.dev/docs/ci), [runner Ubuntu 24.04](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md) và [SonarQube Scan Action](https://github.com/SonarSource/sonarqube-scan-action).
 
+## 19/12/2026 · Bảo mật và tải API sau khi cập nhật dev
+
+Sinh viên xác nhận đã nộp hồ sơ Bước 3 bên ngoài repo và đồng ý triển khai ưu tiên bảo mật, hiệu năng sau audit. Codex viết thay đổi và test trên nhánh `fix/ai-privacy-and-load`. Chưa ghi nhận sinh viên tự sửa hoặc duyệt diff ở lượt này.
+
+| Phạm vi | Thay đổi do Codex thực hiện | Minh chứng và giới hạn |
+|---|---|---|
+| BR-08, KPI-07 | `c4a0208`, `c170402`, `16f76b8` dùng chung PromptRoster và redactIdentifiers cho game, soạn và viết lại giáo án. Codex sửa lỗi thiếu import PrismaModule sau khi test HTTP thất bại. | [9 đầu vào giả](../../apps/api/test/prompt-privacy.fixtures.ts) × 3 luồng. Cả 27 payload mock khớp trường kỳ vọng. Chưa kiểm tra AI thật, tên một từ và tên ngoài danh sách lớp. |
+| Mã hóa trẻ | `86d02c6` bổ sung mã hóa cho set, createManyAndReturn và updateManyAndReturn trong PrismaService | [Test PostgreSQL](../../apps/api/test/classrooms.integration.ts) tái hiện bản ghi rõ trên DB tạm trước sửa, kiểm tra tiền tố và giải mã sau sửa. Chưa kiểm kê DB đang dùng. |
+| Phiên đăng nhập | `bfb9b72` gộp kiểm tra phiên và quyền tài khoản trong UsersService | [Test phiên](../../apps/api/test/auth-sessions.integration.ts) kiểm tra phiên đã thu hồi, hết hạn và sai chủ sở hữu. |
+| LOAD-02 | `0bf8995` thêm chế độ --teacher-load | [Ba lượt đo](../../qa/performance/results/2026-12-19/README.md). Một trong hai lượt sau sửa vượt ngưỡng tăng 20%. |
+
+Codex chạy lại API local với 826 unit, 106 HTTP và 177 integration đều qua. TypeScript qua, Oxlint còn 9 cảnh báo. PostgreSQL dùng container tạm. Không suy rộng các số này cho CI hay production.
+
 ## Mẫu bổ sung
 
 | Ngày, công cụ, issue | Prompt đã làm sạch | File và đoạn AI tạo | Phần sinh viên giữ, sửa hoặc bỏ và lý do | Lỗi do ai phát hiện, nguyên nhân | Commit sửa, test, kết quả và người kiểm tra |
 |---|---|---|---|---|---|
 | | | | | | |
+
+## 19/12/2026 · Giám sát sau đóng gói
+
+Sinh viên yêu cầu tiếp tục triển khai sau đợt bảo mật và hiệu năng. Codex viết [stack giám sát](../../infra/monitoring/README.md) tại `764d9a7` và kiểm thử tự động tại `fb7cf77`. Chưa có xác nhận sinh viên tự sửa hay duyệt diff.
+
+- Codex chạy trên Linux với Podman và Docker Compose. Cả năm probe thành công, PostgreSQL chỉ kiểm tra TCP. Grafana trả về dashboard và datasource. Prometheus trả số liệu CPU và RAM. Một mẫu podman stats ghi nhận tổng khoảng 141 MB, giới hạn cộng dồn 704 MiB.
+- Codex phát hiện log báo thiếu thư mục provisioning khi mount cả thư mục Grafana, sau đó chỉ mount dashboards và datasources. Không tính đây là lỗi sinh viên tự tìm.
+- `./check.sh --fresh` qua, gồm năm quy tắc với dữ liệu giả. `python3 test-webhook.py` nhận LumiTest HTTP 200 trên loopback. Chưa chạy workflow trên GitHub, chưa gửi ra kênh thật hay đo uptime VPS. TC2.6 còn thiếu log tập trung và minh chứng vận hành thực tế.
+
+## 19/12/2026 · Log tập trung cho TC2.6
+
+Sinh viên yêu cầu tiếp tục sau monitoring. Codex chọn lưu các trường giới hạn để giảm nguy cơ chuyển định danh vào Grafana, viết cấu hình Loki, Vector, Nginx, trình đọc log và unit systemd tại `7b7102c`. Codex bổ sung kiểm thử và bước CI ở `270be68`. Chưa ghi nhận sinh viên tự sửa hoặc duyệt diff.
+
+- [Bài thử local](../../infra/monitoring/test-logs.py) dùng Nginx tạm, 5 sự kiện giả và một container in WARNING. Loki trả về đủ ba nhóm tuyến HTTP, các mức lỗi theo dịch vụ và cảnh báo từ trình đọc. Không thấy email giả trong kết quả truy vấn đã kiểm tra.
+- Codex chạy check.sh --fresh, nginx-test.sh, deploy/check.sh và systemd-analyze verify thành công. Grafana có panel nhật ký. Một mẫu podman stats ghi nhận khoảng 221 MB cho bảy container. Chưa đo tải dài hạn, chưa cài unit trên VPS, chưa chạy GitHub Actions. Xem [giới hạn thu log](../../infra/monitoring/README.md).

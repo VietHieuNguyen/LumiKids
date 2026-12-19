@@ -126,14 +126,6 @@ export class LessonPlansRepository {
     ]);
     return { ageGroup: ageGroup?.name ?? null, skill: skill?.name ?? null };
   }
-  /** Children now in this teacher's classes: their names must not reach the AI service (BR-08). */
-  async childNamesOfTeacher(userId: string): Promise<string[]> {
-    const rows = await this.prisma.classroomEnrollment.findMany({
-      where: { endedAt: null, classroom: { teachers: { some: { userId } } } },
-      select: { child: { select: { fullName: true } } },
-    });
-    return rows.map((row) => row.child.fullName);
-  }
   /** Versions that may be newly attached: the game is still ACTIVE in the library. */
   activeVersionIds(versionIds: readonly string[]) {
     return this.prisma.activityVersion.findMany({
