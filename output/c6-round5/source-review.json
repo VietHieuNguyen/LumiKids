@@ -1,0 +1,42 @@
+{
+  "basis": "Class members compared with HEAD, TypeScript printer and tokens normalize formatting. Top-level declarations reviewed separately.",
+  "head": "4f671e421df9468332238655af210cb70329004c",
+  "review": [
+    {
+      "path": "apps/api/src/modules/users/users.service.ts",
+      "changed": [
+        "requireActivePrincipal"
+      ],
+      "unexpected": []
+    },
+    {
+      "path": "apps/api/src/modules/auth/guards/jwt-auth.guard.ts",
+      "changed": [
+        "constructor",
+        "canActivate"
+      ],
+      "unexpected": []
+    },
+    {
+      "path": "apps/api/src/modules/classrooms/classrooms.repository.ts",
+      "changed": [
+        "listClassrooms"
+      ],
+      "unexpected": []
+    },
+    {
+      "path": "apps/api/src/modules/lesson-plans/lesson-plans.repository.ts",
+      "changed": [
+        "list"
+      ],
+      "unexpected": []
+    },
+    {
+      "path": "apps/api/src/prisma/prisma.service.ts",
+      "changed": [
+        "constructor"
+      ],
+      "unexpected": []
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+
+> lumikids@0.0.1 lint D:\Mobile_dev\TLCN-KLTN\LumiKids
+> turbo run lint
+
+
+   • Packages in scope: @lumikids/ai-client, @lumikids/shared, api, web
+   • Running lint in 4 packages
+   • Remote caching disabled
+
+api:lint: cache miss, executing 79855db1320c5494
+web:lint: cache hit, replaying logs 59f52f49ed4fa946
+web:lint: 
+web:lint: > web@0.1.0 lint D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+web:lint: > eslint
+web:lint: 
+api:lint: 
+api:lint: > api@0.0.1 lint D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\api
+api:lint: > pnpm --filter @lumikids/shared build && pnpm --filter @lumikids/ai-client build && pnpm prisma:generate && oxlint --type-aware src/ test/
+api:lint: 
+api:lint: 
+api:lint: > @lumikids/shared@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\shared
+api:lint: > tsc -p tsconfig.json
+api:lint: 
+api:lint: 
+api:lint: > @lumikids/ai-client@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\ai-client
+api:lint: > tsc -p tsconfig.json
+api:lint: 
+api:lint: 
+api:lint: > api@0.0.1 prisma:generate D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\api
+api:lint: > prisma generate
+api:lint: 
+api:lint: Loaded Prisma config from prisma.config.ts.
+api:lint: 
+api:lint: Prisma schema loaded from prisma\schema.prisma.
+api:lint: 
+api:lint: ✔ Generated Prisma Client (7.10.1) to .\src\generated\prisma in 506ms
+api:lint: 
+api:lint: 
+api:lint:   [38;2;244;191;117;1m⚠[0m [38;2;244;191;117;1meslint(no-unused-vars): Type 'AiGenerationRequest' is imported but never used.[0m
+api:lint:    ╭─[[38;2;92;157;255;1msrc/modules/token-usage/token-usage.service.ts[0m:8:27]
+api:lint:  [2m7[0m │ import type { ConfigType } from '@nestjs/config';
+api:lint:  [2m8[0m │ import type { TokenUsage, AiGenerationRequest } from '@lumikids/ai-client';
+api:lint:    · [38;2;246;87;248m                          ─────────┬─────────[0m
+api:lint:    ·                                    [38;2;246;87;248m╰── [38;2;246;87;248m'AiGenerationRequest' is imported here[0m[0m
+api:lint:  [2m9[0m │ 
+api:lint:    ╰────
+api:lint: [38;2;106;159;181m  help: [0mConsider removing this import.
+api:lint: 
+api:lint:   [38;2;244;191;117;1m⚠[0m [38;2;244;191;117;1meslint(no-unused-vars): Identifier 'randomUUID' is imported but never used.[0m
+api:lint:    ╭─[[38;2;92;157;255;1mtest/privacy-dashboard.integration.ts[0m:1:10]
+api:lint:  [2m1[0m │ import { randomUUID } from 'node:crypto';
+api:lint:    · [38;2;246;87;248m         ─────┬────[0m
+api:lint:    ·               [38;2;246;87;248m╰── [38;2;246;87;248m'randomUUID' is imported here[0m[0m
+api:lint:  [2m2[0m │ import { AdminOverviewRepository } from '../src/modules/admin-overview/admin-overview.repository.js';
+api:lint:    ╰────
+api:lint: [38;2;106;159;181m  help: [0mConsider removing this import.
+api:lint: 
+api:lint:   [38;2;244;191;117;1m⚠[0m [38;2;244;191;117;1municorn(no-useless-spread): Using a spread operator here creates a new array unnecessarily.[0m
+api:lint:      ╭─[[38;2;92;157;255;1mtest/assessment-profile.integration.ts[0m:728:10]
+api:lint:  [2m727[0m │       expect(points.map((point) => point.day)).toEqual(
+api:lint:  [2m728[0m │         [...points.map((point) => point.day)].sort(),
+api:lint:      · [38;2;246;87;248m         ───[0m
+api:lint:  [2m729[0m │       );
+api:lint:      ╰────
+api:lint: [38;2;106;159;181m  help: [0m`points.map` returns a new array. Spreading it into an array expression to create a new array is redundant.
+api:lint: 
+api:lint:   [38;2;244;191;117;1m⚠[0m [38;2;244;191;117;1mtypescript(unbound-method): Avoid referencing unbound methods which may cause unintentional scoping of `this`.[0m
+api:lint:     ╭─[[38;2;92;157;255;1msrc/common/security/private-rate-limit.guard.spec.ts[0m:15:74]
+api:lint:  [2m14[0m │   const context = (controller = PrivateController, userId = 'user-1') => ({
+api:lint:  [2m15[0m │     getType: () => 'http', getClass: () => controller, getHandler: () => controller.prototype.read,
+api:lint:     · [38;2;246;87;248m                                                                         ─────────────────────────[0m[38;2;30;201;212m┬[0m
+api:lint:     ·                                                                                      [38;2;246;87;248m│[0m            [38;2;30;201;212m╰── [38;2;30;201;212mThis reference may be unbound and lose `this` context[0m[0m
+api:lint:  [2m16[0m │     switchToHttp: () => ({ getRequest: () => ({ ip: '127.0.0.1', headers: {}, principal: { userId } }), getResponse: () => ({ header: vi.fn(), setHeader: vi.fn() }) }),
+api:lint:     ╰────
+api:lint: [38;2;106;159;181m  help: [0mIf your function does not access `this`, you can annotate it with `this: void`, or consider using an arrow function instead.
+api:lint: 
+api:lint:   [38;2;244;191;117;1m⚠[0m [38;2;244;191;117;1mtypescript(no-base-to-string): '(fetchMock.mock.calls[0] as [string, RequestInit])[1].body' may use Object's default stringification format ('[object Object]') when stringified.[0m
+api:lint:     ╭─[[38;2;92;157;255;1msrc/modules/evaluation-profile/infrastructure/http-draft-writer.spec.ts[0m:37:36]
+api:lint:  [2m36[0m │     expect(result).toEqual({ opener: 'Bé tham gia.', hint: 'Chơi thêm.', promptVersion: 'assessment-draft-v1' });
+api:lint:  [2m37[0m │     const sent = JSON.parse(String((fetchMock.mock.calls[0] as [string, RequestInit])[1].body));
+api:lint:     · [38;2;246;87;248m                                   ──────────────────────────────────────────────────────────[0m
+api:lint:  [2m38[0m │     expect(sent).toEqual({ requestId: input.requestId, attempt: 1, evidence: { level: 'LEVEL_2', criterionLabel: 'Chỉ số 46', ageGroup: '5-6' } });
+api:lint:     ╰────
+api:lint: [38;2;106;159;181m  help: [0mConsider picking a property (e.g. `user.name`), using a formatter (or `JSON.stringify`), or implementing a custom `toString()`/`toLocaleString()` on the type.
+api:lint: 
+api:lint:   [38;2;244;191;117;1m⚠[0m [38;2;244;191;117;1mtypescript(unbound-method): Avoid referencing unbound methods which may cause unintentional scoping of `this`.[0m
+api:lint:      ╭─[[38;2;92;157;255;1msrc/modules/token-usage/token-usage.service.spec.ts[0m:125:37]
+api:lint:  [2m124[0m │     expect(
+api:lint:  [2m125[0m │       reflector.get(REQUIRED_ROLES, TokenUsageController.prototype.teachers),
+api:lint:      · [38;2;246;87;248m                                    ───────────────────────────────────────[0m[38;2;30;201;212m┬[0m
+api:lint:      ·                                                        [38;2;246;87;248m│[0m                   [38;2;30;201;212m╰── [38;2;30;201;212mThis reference may be unbound and lose `this` context[0m[0m
+api:lint:  [2m126[0m │     ).toEqual(['ROLE_ADMIN']);
+api:lint:      ╰────
+api:lint: [38;2;106;159;181m  help: [0mIf your function does not access `this`, you can annotate it with `this: void`, or consider using an arrow function instead.
+api:lint: 
+api:lint:   [38;2;244;191;117;1m⚠[0m [38;2;244;191;117;1mtypescript(unbound-method): Avoid referencing unbound methods which may cause unintentional scoping of `this`.[0m
+api:lint:      ╭─[[38;2;92;157;255;1msrc/modules/token-usage/token-usage.service.spec.ts[0m:130:9]
+api:lint:  [2m129[0m │         REQUIRED_PERMISSIONS,
+api:lint:  [2m130[0m │         TokenUsageController.prototype.teachers,
+api:lint:      · [38;2;246;87;248m        ───────────────────────────────────────[0m[38;2;30;201;212m┬[0m
+api:lint:      ·                            [38;2;246;87;248m│[0m                   [38;2;30;201;212m╰── [38;2;30;201;212mThis reference may be unbound and lose `this` context[0m[0m
+api:lint:  [2m131[0m │       ),
+api:lint:      ╰────
+api:lint: [38;2;106;159;181m  help: [0mIf your function does not access `this`, you can annotate it with `this: void`, or consider using an arrow function instead.
+api:lint: 
+api:lint:   [38;2;244;191;117;1m⚠[0m [38;2;244;191;117;1mtypescript(require-array-sort-compare): Require 'compare' argument.[0m
+api:lint:     ╭─[[38;2;92;157;255;1mtest/password-recovery.integration.ts[0m:26:12]
+api:lint:  [2m25[0m │     const results = await Promise.all([repository.issue(userId, 'a'.repeat(64), expiresAt), repository.issue(userId, 'b'.repeat(64), expiresAt)]);
+api:lint:  [2m26[0m │     expect(results.sort()).toEqual([false, true]);
+api:lint:     · [38;2;246;87;248m           ──────────────[0m
+api:lint:  [2m27[0m │   });
+api:lint:     ╰────
+api:lint: 
+api:lint:   [38;2;244;191;117;1m⚠[0m [38;2;244;191;117;1mtypescript(require-array-sort-compare): Require 'compare' argument.[0m
+api:lint:     ╭─[[38;2;92;157;255;1mtest/password-recovery.integration.ts[0m:34:12]
+api:lint:  [2m33[0m │     const results = await Promise.all([repository.consume(userId, digest, 'new-hash'), repository.consume(userId, digest, 'new-hash')]);
+api:lint:  [2m34[0m │     expect(results.sort()).toEqual([false, true]);
+api:lint:     · [38;2;246;87;248m           ──────────────[0m
+api:lint:  [2m35[0m │     expect(await sessions.isActive(session.sessionId, userId)).toBe(false);
+api:lint:     ╰────
+api:lint: 
+api:lint: Found 9 warnings and 0 errors.
+api:lint: Finished in 1.7s on 340 files with 112 rules using 20 threads.
+
+ Tasks:    2 successful, 2 total
+Cached:    1 cached, 2 total
+  Time:    10.255s 
+

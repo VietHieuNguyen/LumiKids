@@ -1,0 +1,68 @@
+
+> lumikids@0.0.1 typecheck D:\Mobile_dev\TLCN-KLTN\LumiKids
+> turbo run typecheck
+
+
+   • Packages in scope: @lumikids/ai-client, @lumikids/shared, api, web
+   • Running typecheck in 4 packages
+   • Remote caching disabled
+
+@lumikids/shared:typecheck: cache hit, replaying logs 13e345e63200131f
+@lumikids/shared:typecheck: 
+@lumikids/shared:typecheck: > @lumikids/shared@0.0.1 typecheck D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\shared
+@lumikids/shared:typecheck: > tsc -p tsconfig.json --noEmit
+@lumikids/shared:typecheck: 
+@lumikids/shared:build: cache hit, replaying logs 6203e9bbeda71c4c
+@lumikids/shared:build: 
+@lumikids/shared:build: > @lumikids/shared@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\shared
+@lumikids/shared:build: > tsc -p tsconfig.json
+@lumikids/shared:build: 
+web:typecheck: cache hit, replaying logs 14155e85c3eaace8
+web:typecheck: 
+web:typecheck: > web@0.1.0 typecheck D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+web:typecheck: > pnpm --filter @lumikids/shared build && next typegen && tsc --noEmit
+web:typecheck: 
+web:typecheck: 
+web:typecheck: > @lumikids/shared@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\shared
+web:typecheck: > tsc -p tsconfig.json
+web:typecheck: 
+web:typecheck: Generating route types...
+web:typecheck: ✓ Types generated successfully
+@lumikids/ai-client:typecheck: cache hit, replaying logs be96914ac9eba2a5
+@lumikids/ai-client:typecheck: 
+@lumikids/ai-client:typecheck: > @lumikids/ai-client@0.0.1 typecheck D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\ai-client
+@lumikids/ai-client:typecheck: > tsc -p tsconfig.json --noEmit
+@lumikids/ai-client:typecheck: 
+@lumikids/ai-client:build: cache hit, replaying logs 203fba53542a5ab1
+@lumikids/ai-client:build: 
+@lumikids/ai-client:build: > @lumikids/ai-client@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\ai-client
+@lumikids/ai-client:build: > tsc -p tsconfig.json
+@lumikids/ai-client:build: 
+api:typecheck: cache miss, executing 6f4adedd1c6a1f12
+api:typecheck: 
+api:typecheck: > api@0.0.1 typecheck D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\api
+api:typecheck: > pnpm --filter @lumikids/shared build && pnpm --filter @lumikids/ai-client build && pnpm prisma:generate && tsc --noEmit
+api:typecheck: 
+api:typecheck: 
+api:typecheck: > @lumikids/shared@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\shared
+api:typecheck: > tsc -p tsconfig.json
+api:typecheck: 
+api:typecheck: 
+api:typecheck: > @lumikids/ai-client@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\ai-client
+api:typecheck: > tsc -p tsconfig.json
+api:typecheck: 
+api:typecheck: 
+api:typecheck: > api@0.0.1 prisma:generate D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\api
+api:typecheck: > prisma generate
+api:typecheck: 
+api:typecheck: Loaded Prisma config from prisma.config.ts.
+api:typecheck: 
+api:typecheck: Prisma schema loaded from prisma\schema.prisma.
+api:typecheck: 
+api:typecheck: ✔ Generated Prisma Client (7.10.1) to .\src\generated\prisma in 449ms
+api:typecheck: 
+
+ Tasks:    6 successful, 6 total
+Cached:    5 cached, 6 total
+  Time:    13.423s 
+

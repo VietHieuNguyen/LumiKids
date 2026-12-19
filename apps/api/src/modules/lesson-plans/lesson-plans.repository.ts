@@ -3,19 +3,23 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { LessonPlanStatus } from '../../generated/prisma/enums.js';
 
-const summarySelect = {
+const summaryBaseSelect = {
   lessonPlanId: true,
   title: true,
   topic: true,
   ageGroupId: true,
-  ageGroup: { select: { name: true } },
   skillCode: true,
-  skill: { select: { name: true } },
   durationMinutes: true,
   status: true,
   revision: true,
   createdAt: true,
   updatedAt: true,
+} as const satisfies Prisma.LessonPlanSelect;
+
+const summarySelect = {
+  ...summaryBaseSelect,
+  ageGroup: { select: { name: true } },
+  skill: { select: { name: true } },
   blocks: { select: { versionId: true } },
 } as const satisfies Prisma.LessonPlanSelect;
 
@@ -80,11 +84,17 @@ export interface LessonPlanData {
 export class LessonPlansRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  list(
+  async list(
     ownerId: string,
-    filter: { after?: string; search: string; status?: LessonPlanStatus; ageGroupId?: string; skillCode?: string },
+    filter: {
+      after?: string;
+      search: string;
+      status?: LessonPlanStatus;
+      ageGroupId?: string;
+      skillCode?: string;
+    },
   ) {
-    return this.prisma.lessonPlan.findMany({
+    const rows = await this.prisma.lessonPlan.findMany({
       where: {
         createdBy: ownerId,
         ...(filter.status ? { status: filter.status } : {}),
@@ -99,10 +109,58 @@ export class LessonPlansRepository {
             }
           : {}),
       },
-      select: summarySelect,
+      select: summaryBaseSelect,
       orderBy: [{ updatedAt: 'desc' }, { lessonPlanId: 'asc' }],
-      take: 50, ...(filter.after?{cursor:{lessonPlanId:filter.after},skip:1}:{}),
+      take: 50,
+      ...(filter.after
+        ? { cursor: { lessonPlanId: filter.after }, skip: 1 }
+        : {}),
     });
+    if (!rows.length) return [];
+    const ageIds = [
+      ...new Set(
+        rows.flatMap((row) => (row.ageGroupId ? [row.ageGroupId] : [])),
+      ),
+    ];
+    const skillIds = [
+      ...new Set(rows.flatMap((row) => (row.skillCode ? [row.skillCode] : []))),
+    ];
+    const [ages, skills, blocks] = await Promise.all([
+      ageIds.length
+        ? this.prisma.ageGroup.findMany({
+            where: { ageGroupId: { in: ageIds } },
+            select: { ageGroupId: true, name: true },
+          })
+        : [],
+      skillIds.length
+        ? this.prisma.skill.findMany({
+            where: { skillCode: { in: skillIds } },
+            select: { skillCode: true, name: true },
+          })
+        : [],
+      this.prisma.lessonBlock.findMany({
+        where: { lessonPlanId: { in: rows.map((row) => row.lessonPlanId) } },
+        select: { lessonPlanId: true, versionId: true },
+      }),
+    ]);
+    const ageById = new Map(
+      ages.map((age) => [age.ageGroupId, { name: age.name }]),
+    );
+    const skillById = new Map(
+      skills.map((skill) => [skill.skillCode, { name: skill.name }]),
+    );
+    const blocksById = new Map<string, { versionId: string | null }[]>();
+    for (const block of blocks) {
+      const list = blocksById.get(block.lessonPlanId) ?? [];
+      list.push({ versionId: block.versionId });
+      blocksById.set(block.lessonPlanId, list);
+    }
+    return rows.map((row) => ({
+      ...row,
+      ageGroup: row.ageGroupId ? (ageById.get(row.ageGroupId) ?? null) : null,
+      skill: row.skillCode ? (skillById.get(row.skillCode) ?? null) : null,
+      blocks: blocksById.get(row.lessonPlanId) ?? [],
+    }));
   }
 
   find(ownerId: string, lessonPlanId: string) {

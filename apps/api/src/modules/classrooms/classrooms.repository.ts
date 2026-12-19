@@ -205,12 +205,12 @@ export class ClassroomsRepository {
 
   // ---------- Classrooms ----------
 
-  listClassrooms(filter: {
+  async listClassrooms(filter: {
     schoolYearId?: string;
     status?: 'ACTIVE' | 'ARCHIVED';
     teacherUserId?: string;
   }) {
-    return this.prisma.classroom.findMany({
+    const rows = await this.prisma.classroom.findMany({
       where: {
         schoolYearId: filter.schoolYearId,
         status: filter.status,
@@ -218,9 +218,31 @@ export class ClassroomsRepository {
           ? { teachers: { some: { userId: filter.teacherUserId } } }
           : {}),
       },
-      include: summaryInclude,
+      include: { _count: summaryInclude._count },
       orderBy: [{ schoolYear: { startDate: 'desc' } }, { className: 'asc' }],
     });
+    if (!rows.length) return [];
+    const [years, ages] = await Promise.all([
+      this.prisma.schoolYear.findMany({
+        where: {
+          schoolYearId: {
+            in: [...new Set(rows.map((row) => row.schoolYearId))],
+          },
+        },
+      }),
+      this.prisma.ageGroup.findMany({
+        where: {
+          ageGroupId: { in: [...new Set(rows.map((row) => row.ageGroupId))] },
+        },
+      }),
+    ]);
+    const yearById = new Map(years.map((year) => [year.schoolYearId, year]));
+    const ageById = new Map(ages.map((age) => [age.ageGroupId, age]));
+    return rows.map((row) => ({
+      ...row,
+      schoolYear: yearById.get(row.schoolYearId)!,
+      ageGroup: ageById.get(row.ageGroupId)!,
+    }));
   }
 
   async adminClassroomPage(query: AdminClassroomQuery) {

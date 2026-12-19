@@ -52,9 +52,15 @@ describe('Auth HTTP contract (offline)', () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
       .useValue({
-        $queryRaw: async (_sql: TemplateStringsArray, subject: string, sid: string | null) =>
+        $queryRaw: async (
+          _sql: TemplateStringsArray,
+          subject: string,
+          sessionId?: string | null,
+        ) =>
           Promise.resolve(
-            subject === userId && status === 'ACTIVE' && (!sid || await store.isActive(sid, subject))
+            subject === userId &&
+              status === 'ACTIVE' &&
+              (!sessionId || (await store.isActive(sessionId, subject)))
               ? [
                   {
                     userId,

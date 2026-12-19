@@ -1,0 +1,2196 @@
+
+> web@0.1.0 test D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> pnpm test:game-assets && pnpm test:landing && pnpm test:game-runtime && pnpm test:savanna-scene && pnpm test:game-preview && pnpm test:game-creation && pnpm test:gameplay && pnpm test:classrooms && pnpm test:voice && pnpm test:comparison-change && pnpm test:assessment-profile && pnpm test:recommendations && pnpm test:measurement && pnpm test:shape-recognition && pnpm test:clock-time && pnpm test:time-sequence && pnpm test:spatial-position && pnpm test:adaptive-assignment && pnpm test:admin-ui
+
+
+> web@0.1.0 test:game-assets D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> node --experimental-default-type=module --experimental-strip-types --test tests/game-assets.test.mjs
+
+TAP version 13
+# Subtest: fetch uses the global receiver required by browser Web APIs
+ok 1 - fetch uses the global receiver required by browser Web APIs
+  ---
+  duration_ms: 18.9316
+  type: 'test'
+  ...
+# Subtest: file validation accepts PNG/JPEG/WebP and exact size limit
+ok 2 - file validation accepts PNG/JPEG/WebP and exact size limit
+  ---
+  duration_ms: 0.1593
+  type: 'test'
+  ...
+# Subtest: file validation rejects missing/empty/oversize/unsupported files
+ok 3 - file validation rejects missing/empty/oversize/unsupported files
+  ---
+  duration_ms: 0.0999
+  type: 'test'
+  ...
+# Subtest: metadata trims names and normalizes types/tags
+ok 4 - metadata trims names and normalizes types/tags
+  ---
+  duration_ms: 1.0084
+  type: 'test'
+  ...
+# Subtest: rejects blank names, invalid types and tags over backend limits
+ok 5 - rejects blank names, invalid types and tags over backend limits
+  ---
+  duration_ms: 0.4242
+  type: 'test'
+  ...
+# Subtest: attribute rows reject empty, duplicate and reserved keys
+ok 6 - attribute rows reject empty, duplicate and reserved keys
+  ---
+  duration_ms: 0.2592
+  type: 'test'
+  ...
+# Subtest: structured metadata is preserved through JSON mode and edits
+ok 7 - structured metadata is preserved through JSON mode and edits
+  ---
+  duration_ms: 0.418
+  type: 'test'
+  ...
+# Subtest: JSON validation rejects malformed/array/null/deep/oversize/prototype values
+ok 8 - JSON validation rejects malformed/array/null/deep/oversize/prototype values
+  ---
+  duration_ms: 3.2464
+  type: 'test'
+  ...
+# Subtest: multipart body has exactly file/name/objectType/tags/attributes and preserves bytes
+ok 9 - multipart body has exactly file/name/objectType/tags/attributes and preserves bytes
+  ---
+  duration_ms: 1.2667
+  type: 'test'
+  ...
+# Subtest: filter changes reset pagination and serialize server-side filters correctly
+ok 10 - filter changes reset pagination and serialize server-side filters correctly
+  ---
+  duration_ms: 0.5742
+  type: 'test'
+  ...
+# Subtest: pagination/filter bounds follow backend constraints
+ok 11 - pagination/filter bounds follow backend constraints
+  ---
+  duration_ms: 0.273
+  type: 'test'
+  ...
+# Subtest: API list uses Bearer token/cookies, no-store, URL params and actual response envelope
+ok 12 - API list uses Bearer token/cookies, no-store, URL params and actual response envelope
+  ---
+  duration_ms: 1.26
+  type: 'test'
+  ...
+# Subtest: API uploads FormData without setting Content-Type or automatic retries
+ok 13 - API uploads FormData without setting Content-Type or automatic retries
+  ---
+  duration_ms: 1.3676
+  type: 'test'
+  ...
+# Subtest: metadata PATCH contains editable fields only and keeps asset ID
+ok 14 - metadata PATCH contains editable fields only and keeps asset ID
+  ---
+  duration_ms: 0.7249
+  type: 'test'
+  ...
+# Subtest: status API uses separate PATCH for both ACTIVE and INACTIVE
+ok 15 - status API uses separate PATCH for both ACTIVE and INACTIVE
+  ---
+  duration_ms: 1.2795
+  type: 'test'
+  ...
+# Subtest: HTTP 400 becomes a localized typed error without echoing server internals
+ok 16 - HTTP 400 becomes a localized typed error without echoing server internals
+  ---
+  duration_ms: 0.8457
+  type: 'test'
+  ...
+# Subtest: HTTP 401 becomes a localized typed error without echoing server internals
+ok 17 - HTTP 401 becomes a localized typed error without echoing server internals
+  ---
+  duration_ms: 0.2327
+  type: 'test'
+  ...
+# Subtest: HTTP 403 becomes a localized typed error without echoing server internals
+ok 18 - HTTP 403 becomes a localized typed error without echoing server internals
+  ---
+  duration_ms: 0.463
+  type: 'test'
+  ...
+# Subtest: HTTP 404 becomes a localized typed error without echoing server internals
+ok 19 - HTTP 404 becomes a localized typed error without echoing server internals
+  ---
+  duration_ms: 0.2033
+  type: 'test'
+  ...
+# Subtest: HTTP 409 becomes a localized typed error without echoing server internals
+ok 20 - HTTP 409 becomes a localized typed error without echoing server internals
+  ---
+  duration_ms: 0.1237
+  type: 'test'
+  ...
+# Subtest: HTTP 413 becomes a localized typed error without echoing server internals
+ok 21 - HTTP 413 becomes a localized typed error without echoing server internals
+  ---
+  duration_ms: 0.0953
+  type: 'test'
+  ...
+# Subtest: HTTP 429 becomes a localized typed error without echoing server internals
+ok 22 - HTTP 429 becomes a localized typed error without echoing server internals
+  ---
+  duration_ms: 0.0801
+  type: 'test'
+  ...
+# Subtest: HTTP 500 becomes a localized typed error without echoing server internals
+ok 23 - HTTP 500 becomes a localized typed error without echoing server internals
+  ---
+  duration_ms: 0.0873
+  type: 'test'
+  ...
+# Subtest: HTTP 503 becomes a localized typed error without echoing server internals
+ok 24 - HTTP 503 becomes a localized typed error without echoing server internals
+  ---
+  duration_ms: 0.1644
+  type: 'test'
+  ...
+# Subtest: network failure is readable and an aborted stale request remains cancellable
+ok 25 - network failure is readable and an aborted stale request remains cancellable
+  ---
+  duration_ms: 0.3704
+  type: 'test'
+  ...
+# Subtest: rejects malformed response/envelope and unbounded page result
+ok 26 - rejects malformed response/envelope and unbounded page result
+  ---
+  duration_ms: 0.9914
+  type: 'test'
+  ...
+# Subtest: presigned URL stays unchanged, in-memory cache/single-flight avoid repeated requests
+ok 27 - presigned URL stays unchanged, in-memory cache/single-flight avoid repeated requests
+  ---
+  duration_ms: 2.5155
+  type: 'test'
+  ...
+# Subtest: near-expiry URL is renewed using Backend instead of changing host/query
+ok 28 - near-expiry URL is renewed using Backend instead of changing host/query
+  ---
+  duration_ms: 0.9292
+  type: 'test'
+  ...
+# Subtest: read URL failure can be retried and unsafe URL protocols are rejected
+ok 29 - read URL failure can be retried and unsafe URL protocols are rejected
+  ---
+  duration_ms: 0.5385
+  type: 'test'
+  ...
+# Subtest: rejects an already expired URL instead of starting a renewal loop
+ok 30 - rejects an already expired URL instead of starting a renewal loop
+  ---
+  duration_ms: 0.3222
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 383.7425
+
+> web@0.1.0 test:landing D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> pnpm --filter @lumikids/shared build && node --import ./tests/register-tsx.mjs --test tests/landing-scenes.test.mjs
+
+
+> @lumikids/shared@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\shared
+> tsc -p tsconfig.json
+
+TAP version 13
+# Subtest: site settings accept ARCTIC and reject unknown scenes
+ok 1 - site settings accept ARCTIC and reject unknown scenes
+  ---
+  duration_ms: 4.6924
+  type: 'test'
+  ...
+# Subtest: valley config keeps today's quest, characters and copy
+ok 2 - valley config keeps today's quest, characters and copy
+  ---
+  duration_ms: 0.3623
+  type: 'test'
+  ...
+# Subtest: arctic config: bear-led journey, no quest, no pins, its own greetings
+ok 3 - arctic config: bear-led journey, no quest, no pins, its own greetings
+  ---
+  duration_ms: 0.4771
+  type: 'test'
+  ...
+# Subtest: arctic path: eight beats in story order, each with a portrait framing
+ok 4 - arctic path: eight beats in story order, each with a portrait framing
+  ---
+  duration_ms: 3.6096
+  type: 'test'
+  ...
+# Subtest: arctic path: the camera stands still during every hold, including the copy-carrying story holds
+ok 5 - arctic path: the camera stands still during every hold, including the copy-carrying story holds
+  ---
+  duration_ms: 1.2715
+  type: 'test'
+  ...
+# Subtest: arctic path: only the underwater beat dives below the surface, and the path never jumps
+ok 6 - arctic path: only the underwater beat dives below the surface, and the path never jumps
+  ---
+  duration_ms: 34.6852
+  type: 'test'
+  ...
+# Subtest: arctic warmth rises to full at the campfire and never falls before it
+ok 7 - arctic warmth rises to full at the campfire and never falls before it
+  ---
+  duration_ms: 0.6051
+  type: 'test'
+  ...
+# Subtest: arctic path: close shots keep the local ground level (camera up = surface normal), wide shots keep world up
+ok 8 - arctic path: close shots keep the local ground level (camera up = surface normal), wide shots keep world up
+  ---
+  duration_ms: 1.2325
+  type: 'test'
+  ...
+# Subtest: arctic view: the camera never turns; the globe turns (in full 3D) to bring each stop, upright, in front of it
+ok 9 - arctic view: the camera never turns; the globe turns (in full 3D) to bring each stop, upright, in front of it
+  ---
+  duration_ms: 7.0045
+  type: 'test'
+  ...
+# Subtest: landing scene: the admin's saved scene wins; the remembered one only covers a slow or failed API; fixed once chosen
+ok 10 - landing scene: the admin's saved scene wins; the remembered one only covers a slow or failed API; fixed once chosen
+  ---
+  duration_ms: 33.5358
+  type: 'test'
+  ...
+# Subtest: arctic picking: generous spheres, nearest wins, the globe hides what is behind it
+ok 11 - arctic picking: generous spheres, nearest wins, the globe hides what is behind it
+  ---
+  duration_ms: 98.1131
+  type: 'test'
+  ...
+# Subtest: arctic underwater view is level: the surface is at the top of the screen and the camera looks across the school
+ok 12 - arctic underwater view is level: the surface is at the top of the screen and the camera looks across the school
+  ---
+  duration_ms: 0.5102
+  type: 'test'
+  ...
+# Subtest: arctic path: the wide stops show the walrus, the seal and their neighbours
+ok 13 - arctic path: the wide stops show the walrus, the seal and their neighbours
+  ---
+  duration_ms: 0.459
+  type: 'test'
+  ...
+# Subtest: arctic seal: it lies on its own ice away from the kayak and the igloo camp, next to the puffins
+ok 14 - arctic seal: it lies on its own ice away from the kayak and the igloo camp, next to the puffins
+  ---
+  duration_ms: 0.2648
+  type: 'test'
+  ...
+# Subtest: arctic sea: open-water schools ring the globe so the turning hero never shows an empty sea
+ok 15 - arctic sea: open-water schools ring the globe so the turning hero never shows an empty sea
+  ---
+  duration_ms: 77.2248
+  type: 'test'
+  ...
+# Subtest: arctic view: the screen never rolls abruptly (no flips on the way in, out or under the water)
+ok 16 - arctic view: the screen never rolls abruptly (no flips on the way in, out or under the water)
+  ---
+  duration_ms: 23.5437
+  type: 'test'
+  ...
+# Subtest: arctic fish swim round their school: steady orbit, nose along the path, back to the surface, always under water
+ok 17 - arctic fish swim round their school: steady orbit, nose along the path, back to the surface, always under water
+  ---
+  duration_ms: 6.4189
+  type: 'test'
+  ...
+# Subtest: arctic sea: goldfish, tuna, dolphins and manta rays spread over the underwater view, all under water, the big ones slow
+ok 18 - arctic sea: goldfish, tuna, dolphins and manta rays spread over the underwater view, all under water, the big ones slow
+  ---
+  duration_ms: 22.2305
+  type: 'test'
+  ...
+# Subtest: arctic dive keeps the orca silhouette clear across a full swim cycle
+ok 19 - arctic dive keeps the orca silhouette clear across a full swim cycle
+  ---
+  duration_ms: 26.4161
+  type: 'test'
+  ...
+# Subtest: arctic sea: dolphins and manta rays keep their distance from each other and from one another's group
+ok 20 - arctic sea: dolphins and manta rays keep their distance from each other and from one another's group
+  ---
+  duration_ms: 6.744
+  type: 'test'
+  ...
+# Subtest: arctic sea: a swimmer turned upright keeps its heading and puts its back to the surface
+ok 21 - arctic sea: a swimmer turned upright keeps its heading and puts its back to the surface
+  ---
+  duration_ms: 1.8108
+  type: 'test'
+  ...
+# Subtest: arctic sea life: the tuna and dolphin from the fish models, each a swim-ready rig in its own node
+ok 22 - arctic sea life: the tuna and dolphin from the fish models, each a swim-ready rig in its own node
+  ---
+  duration_ms: 7.9623
+  type: 'test'
+  ...
+# Subtest: landing sound: each scene has its own soundscape and every arctic animal its own call
+ok 23 - landing sound: each scene has its own soundscape and every arctic animal its own call
+  ---
+  duration_ms: 0.6242
+  type: 'test'
+  ...
+# Subtest: arctic sound: wind and waves above, muffled water once the camera dives
+ok 24 - arctic sound: wind and waves above, muffled water once the camera dives
+  ---
+  duration_ms: 148.8511
+  type: 'test'
+  ...
+# Subtest: arctic portrait: globe fills the phone below the copy and the camp clears the teacher card
+ok 25 - arctic portrait: globe fills the phone below the copy and the camp clears the teacher card
+  ---
+  duration_ms: 0.4712
+  type: 'test'
+  ...
+# Subtest: arctic detail includes quadruped polar bears and preserves the original orca
+ok 26 - arctic detail includes quadruped polar bears and preserves the original orca
+  ---
+  duration_ms: 5.7123
+  type: 'test'
+  ...
+# Subtest: arctic mountains frame the ice without appearing behind the globe or in the dive
+ok 27 - arctic mountains frame the ice without appearing behind the globe or in the dive
+  ---
+  duration_ms: 59.9676
+  type: 'test'
+  ...
+# Subtest: arctic seabird stays above the ice and faces its direction of travel
+ok 28 - arctic seabird stays above the ice and faces its direction of travel
+  ---
+  duration_ms: 11.1199
+  type: 'test'
+  ...
+# Subtest: arctic globe spins independently at the opening and farewell, with locked close-ups
+ok 29 - arctic globe spins independently at the opening and farewell, with locked close-ups
+  ---
+  duration_ms: 2.1616
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1958.9291
+
+> web@0.1.0 test:game-runtime D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> pnpm --filter @lumikids/shared build && node --experimental-default-type=module --experimental-strip-types --test tests/game-runtime.test.mjs
+
+
+> @lumikids/shared@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\shared
+> tsc -p tsconfig.json
+
+TAP version 13
+# Subtest: deer: actual GLB drinking pose reaches water without moving the feet
+ok 1 - deer: actual GLB drinking pose reaches water without moving the feet
+  ---
+  duration_ms: 189.1432
+  type: 'test'
+  ...
+# Subtest: elephant: actual GLB drinking pose reaches water without moving the feet
+ok 2 - elephant: actual GLB drinking pose reaches water without moving the feet
+  ---
+  duration_ms: 60.8482
+  type: 'test'
+  ...
+# Subtest: decorative ducks swim in a bounded lane, reverse heading and turn continuously
+ok 3 - decorative ducks swim in a bounded lane, reverse heading and turn continuously
+  ---
+  duration_ms: 6.767
+  type: 'test'
+  ...
+# Subtest: frog rests between hops, travels a raised arc and lands continuously on alternating pads
+ok 4 - frog rests between hops, travels a raised arc and lands continuously on alternating pads
+  ---
+  duration_ms: 1.6966
+  type: 'test'
+  ...
+# Subtest: clouds and floating leaves cross the screen slowly and wrap only outside the viewport
+ok 5 - clouds and floating leaves cross the screen slowly and wrap only outside the viewport
+  ---
+  duration_ms: 3.3185
+  type: 'test'
+  ...
+# Subtest: bird flock flies left to right in the sky and leaves a quiet interval between passes
+ok 6 - bird flock flies left to right in the sky and leaves a quiet interval between passes
+  ---
+  duration_ms: 1.2965
+  type: 'test'
+  ...
+# Subtest: COUNTING: wrong choice emits INCORRECT; correct ID completes once
+ok 7 - COUNTING: wrong choice emits INCORRECT; correct ID completes once
+  ---
+  duration_ms: 19.6179
+  type: 'test'
+  ...
+# Subtest: COUNTING: number/text instead of choice ID cannot submit an answer
+ok 8 - COUNTING: number/text instead of choice ID cannot submit an answer
+  ---
+  duration_ms: 1.5908
+  type: 'test'
+  ...
+# Subtest: COUNTING: repeated wrong choices are separate meaningful attempts
+ok 9 - COUNTING: repeated wrong choices are separate meaningful attempts
+  ---
+  duration_ms: 4.1653
+  type: 'test'
+  ...
+# Subtest: MATCHING: wrong pair does not place an item; correction places the exact pair
+ok 10 - MATCHING: wrong pair does not place an item; correction places the exact pair
+  ---
+  duration_ms: 7.6707
+  type: 'test'
+  ...
+# Subtest: MATCHING: locked sources/targets cannot be matched or counted twice
+ok 11 - MATCHING: locked sources/targets cannot be matched or counted twice
+  ---
+  duration_ms: 2.9501
+  type: 'test'
+  ...
+# Subtest: MATCHING: answers use IDs and remain correct after reordering
+ok 12 - MATCHING: answers use IDs and remain correct after reordering
+  ---
+  duration_ms: 1.9935
+  type: 'test'
+  ...
+# Subtest: CLASSIFICATION: wrong drop → corrected drop → six of six completed
+ok 13 - CLASSIFICATION: wrong drop → corrected drop → six of six completed
+  ---
+  duration_ms: 6.9136
+  type: 'test'
+  ...
+# Subtest: CLASSIFICATION: each wrong drop emits its own event and preserves placements
+ok 14 - CLASSIFICATION: each wrong drop emits its own event and preserves placements
+  ---
+  duration_ms: 1.738
+  type: 'test'
+  ...
+# Subtest: CLASSIFICATION: already placed item is ignored, without extra event/attempt
+ok 15 - CLASSIFICATION: already placed item is ignored, without extra event/attempt
+  ---
+  duration_ms: 1.4478
+  type: 'test'
+  ...
+# Subtest: CLASSIFICATION: not fixed to six items/two groups
+ok 16 - CLASSIFICATION: not fixed to six items/two groups
+  ---
+  duration_ms: 1.4706
+  type: 'test'
+  ...
+# Subtest: invalid references and actions for another game type are ignored
+ok 17 - invalid references and actions for another game type are ignored
+  ---
+  duration_ms: 2.493
+  type: 'test'
+  ...
+# Subtest: progress/completion counts distinct valid answers, not duplicate entries or CORRECT events
+ok 18 - progress/completion counts distinct valid answers, not duplicate entries or CORRECT events
+  ---
+  duration_ms: 1.8177
+  type: 'test'
+  ...
+# Subtest: counting: reset clears state/attempts/feedback and allows exactly one new completion
+ok 19 - counting: reset clears state/attempts/feedback and allows exactly one new completion
+  ---
+  duration_ms: 2.0803
+  type: 'test'
+  ...
+# Subtest: matching: reset clears state/attempts/feedback and allows exactly one new completion
+ok 20 - matching: reset clears state/attempts/feedback and allows exactly one new completion
+  ---
+  duration_ms: 1.7151
+  type: 'test'
+  ...
+# Subtest: classification: reset clears state/attempts/feedback and allows exactly one new completion
+ok 21 - classification: reset clears state/attempts/feedback and allows exactly one new completion
+  ---
+  duration_ms: 1.6882
+  type: 'test'
+  ...
+# Subtest: engine is deterministic and does not mutate the previous state/content
+ok 22 - engine is deterministic and does not mutate the previous state/content
+  ---
+  duration_ms: 1.3704
+  type: 'test'
+  ...
+# Subtest: controller validates content and keeps a parsed snapshot independent of caller mutation
+ok 23 - controller validates content and keeps a parsed snapshot independent of caller mutation
+  ---
+  duration_ms: 8.0554
+  type: 'test'
+  ...
+# Subtest: synchronous/reentrant duplicate dispatch cannot emit onComplete twice
+ok 24 - synchronous/reentrant duplicate dispatch cannot emit onComplete twice
+  ---
+  duration_ms: 1.0973
+  type: 'test'
+  ...
+# Subtest: callback failure does not roll back state or allow duplicate completion
+ok 25 - callback failure does not roll back state or allow duplicate completion
+  ---
+  duration_ms: 1.1742
+  type: 'test'
+  ...
+# Subtest: reset initiated inside interaction callback cancels completion from the old run
+ok 26 - reset initiated inside interaction callback cancels completion from the old run
+  ---
+  duration_ms: 1.001
+  type: 'test'
+  ...
+# Subtest: production controller generates contract-valid UUID events without browser-only state
+ok 27 - production controller generates contract-valid UUID events without browser-only state
+  ---
+  duration_ms: 6.5616
+  type: 'test'
+  ...
+# Subtest: updating host callbacks does not restart state or replay old completion
+ok 28 - updating host callbacks does not restart state or replay old completion
+  ---
+  duration_ms: 1.2581
+  type: 'test'
+  ...
+# Subtest: published snapshots/events cannot be mutated by a consuming component
+ok 29 - published snapshots/events cannot be mutated by a consuming component
+  ---
+  duration_ms: 0.9844
+  type: 'test'
+  ...
+# Subtest: patternCellSize keeps cells + gaps inside the row width
+ok 30 - patternCellSize keeps cells + gaps inside the row width
+  ---
+  duration_ms: 0.4529
+  type: 'test'
+  ...
+# Subtest: tap guard: a drag swallows only its own click, never the next tap
+ok 31 - tap guard: a drag swallows only its own click, never the next tap
+  ---
+  duration_ms: 0.2664
+  type: 'test'
+  ...
+# Subtest: patternCellSize fits 8 cells plus the blank on iPad portrait and landscape
+ok 32 - patternCellSize fits 8 cells plus the blank on iPad portrait and landscape
+  ---
+  duration_ms: 0.1631
+  type: 'test'
+  ...
+1..32
+# tests 32
+# suites 0
+# pass 32
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1146.1662
+
+> web@0.1.0 test:savanna-scene D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> node --import ./tests/register-tsx.mjs --test tests/savanna-scene.test.mjs
+
+TAP version 13
+# Subtest: only classification visits the savanna; pond and forest are balanced across games
+ok 1 - only classification visits the savanna; pond and forest are balanced across games
+  ---
+  duration_ms: 2.267
+  type: 'test'
+  ...
+# Subtest: every configured GLB exists and ids are unique
+ok 2 - every configured GLB exists and ids are unique
+  ---
+  duration_ms: 2.1777
+  type: 'test'
+  ...
+# Subtest: ground placements stand below the painted horizon on desktop and compact stages
+ok 3 - ground placements stand below the painted horizon on desktop and compact stages
+  ---
+  duration_ms: 1.1708
+  type: 'test'
+  ...
+# Subtest: camera pitch puts the 3D horizon on the painted horizon after cover cropping
+ok 4 - camera pitch puts the 3D horizon on the painted horizon after cover cropping
+  ---
+  duration_ms: 2.6374
+  type: 'test'
+  ...
+# Subtest: Z-up savanna GLBs become upright, grounded templates that face the camera
+ok 5 - Z-up savanna GLBs become upright, grounded templates that face the camera
+  ---
+  duration_ms: 202.7084
+  type: 'test'
+  ...
+# Subtest: animal rig parts reference real meshes and merging keeps draw calls low
+ok 6 - animal rig parts reference real meshes and merging keeps draw calls low
+  ---
+  duration_ms: 53.2745
+  type: 'test'
+  ...
+# Subtest: idle motion is subtle and bounded; breathing never lifts the feet
+ok 7 - idle motion is subtle and bounded; breathing never lifts the feet
+  ---
+  duration_ms: 30.211
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1431.0158
+
+> web@0.1.0 test:game-preview D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> pnpm --filter @lumikids/shared build && node --import ./tests/register-tsx.mjs --test tests/game-preview.test.mjs
+
+
+> @lumikids/shared@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\shared
+> tsc -p tsconfig.json
+
+TAP version 13
+# Subtest: quantity renderer uses one merge basket, image requests and the matching forest theme
+ok 1 - quantity renderer uses one merge basket, image requests and the matching forest theme
+  ---
+  duration_ms: 29.5319
+  type: 'test'
+  ...
+# Subtest: voice UI: child play waits for Start; preview stays playable and has one shared replay control
+ok 2 - voice UI: child play waits for Start; preview stays playable and has one shared replay control
+  ---
+  duration_ms: 22.3847
+  type: 'test'
+  ...
+# Subtest: child play selects its own looping music; adult previews stay silent
+ok 3 - child play selects its own looping music; adult previews stay silent
+  ---
+  duration_ms: 38.5215
+  type: 'test'
+  ...
+# Subtest: counting: renders the existing renderer in PREVIEW with supplied image URLs
+ok 4 - counting: renders the existing renderer in PREVIEW with supplied image URLs
+  ---
+  duration_ms: 5.1419
+  type: 'test'
+  ...
+# Subtest: matching: renders the existing renderer in PREVIEW with supplied image URLs
+ok 5 - matching: renders the existing renderer in PREVIEW with supplied image URLs
+  ---
+  duration_ms: 6.1765
+  type: 'test'
+  ...
+# Subtest: classification: renders the existing renderer in PREVIEW with supplied image URLs
+ok 6 - classification: renders the existing renderer in PREVIEW with supplied image URLs
+  ---
+  duration_ms: 6.1107
+  type: 'test'
+  ...
+# Subtest: PLAY uses the same forest backdrop as teacher previews without changing game controls
+ok 7 - PLAY uses the same forest backdrop as teacher previews without changing game controls
+  ---
+  duration_ms: 8.6664
+  type: 'test'
+  ...
+# Subtest: counting PLAY selects the pond and classification PLAY the savanna
+ok 8 - counting PLAY selects the pond and classification PLAY the savanna
+  ---
+  duration_ms: 12.4316
+  type: 'test'
+  ...
+# Subtest: invalid content renders an understandable error, without runtime or asset requests
+ok 9 - invalid content renders an understandable error, without runtime or asset requests
+  ---
+  duration_ms: 3.7074
+  type: 'test'
+  ...
+# Subtest: initial Preview shows asset loading and pauses hidden runtime instead of showing substitute images
+ok 10 - initial Preview shows asset loading and pauses hidden runtime instead of showing substitute images
+  ---
+  duration_ms: 6.608
+  type: 'test'
+  ...
+# Subtest: paused runtime disables interaction controls while retaining the same renderer architecture
+ok 11 - paused runtime disables interaction controls while retaining the same renderer architecture
+  ---
+  duration_ms: 6.1391
+  type: 'test'
+  ...
+# Subtest: production Preview hides technical debug even if requested by a parent
+ok 12 - production Preview hides technical debug even if requested by a parent
+  ---
+  duration_ms: 5.7331
+  type: 'test'
+  ...
+# Subtest: resolution deduplicates asset IDs, preserves signed URLs and exposes loading
+ok 13 - resolution deduplicates asset IDs, preserves signed URLs and exposes loading
+  ---
+  duration_ms: 9.894
+  type: 'test'
+  ...
+# Subtest: initial batches limit concurrent reads instead of firing the entire library at once
+ok 14 - initial batches limit concurrent reads instead of firing the entire library at once
+  ---
+  duration_ms: 3.725
+  type: 'test'
+  ...
+# Subtest: HTTP 404 produces a specific asset error and no incorrect/local fallback image
+ok 15 - HTTP 404 produces a specific asset error and no incorrect/local fallback image
+  ---
+  duration_ms: 1.1128
+  type: 'test'
+  ...
+# Subtest: HTTP 401 produces a specific asset error and no incorrect/local fallback image
+ok 16 - HTTP 401 produces a specific asset error and no incorrect/local fallback image
+  ---
+  duration_ms: 0.6658
+  type: 'test'
+  ...
+# Subtest: HTTP 403 produces a specific asset error and no incorrect/local fallback image
+ok 17 - HTTP 403 produces a specific asset error and no incorrect/local fallback image
+  ---
+  duration_ms: 0.9108
+  type: 'test'
+  ...
+# Subtest: HTTP 409 produces a specific asset error and no incorrect/local fallback image
+ok 18 - HTTP 409 produces a specific asset error and no incorrect/local fallback image
+  ---
+  duration_ms: 0.912
+  type: 'test'
+  ...
+# Subtest: HTTP 503 produces a specific asset error and no incorrect/local fallback image
+ok 19 - HTTP 503 produces a specific asset error and no incorrect/local fallback image
+  ---
+  duration_ms: 1.2097
+  type: 'test'
+  ...
+# Subtest: an expiring presigned URL renews automatically with no hostname/query rewriting
+ok 20 - an expiring presigned URL renews automatically with no hostname/query rewriting
+  ---
+  duration_ms: 5.0377
+  type: 'test'
+  ...
+# Subtest: expiry renewal failure pauses assets; explicit retry can recover without losing loaded state
+ok 21 - expiry renewal failure pauses assets; explicit retry can recover without losing loaded state
+  ---
+  duration_ms: 1.3023
+  type: 'test'
+  ...
+# Subtest: focus/visibility refresh checks a URL that expired while background timers were suspended
+ok 22 - focus/visibility refresh checks a URL that expired while background timers were suspended
+  ---
+  duration_ms: 0.7215
+  type: 'test'
+  ...
+# Subtest: image failure triggers at most one automatic URL refresh; manual retry increments revision even for an unchanged URL
+ok 23 - image failure triggers at most one automatic URL refresh; manual retry increments revision even for an unchanged URL
+  ---
+  duration_ms: 0.721
+  type: 'test'
+  ...
+# Subtest: a late image error from an older URL/revision cannot invalidate a newly resolved URL
+ok 24 - a late image error from an older URL/revision cannot invalidate a newly resolved URL
+  ---
+  duration_ms: 0.6959
+  type: 'test'
+  ...
+# Subtest: StrictMode start/stop/start sends a single initial request; stopping ignores outstanding results
+ok 25 - StrictMode start/stop/start sends a single initial request; stopping ignores outstanding results
+  ---
+  duration_ms: 0.6257
+  type: 'test'
+  ...
+# Subtest: request failures and already-expired/malformed URLs do not trigger a renewal loop
+ok 26 - request failures and already-expired/malformed URLs do not trigger a renewal loop
+  ---
+  duration_ms: 0.9587
+  type: 'test'
+  ...
+# Subtest: playing, completion and reset only use read-URL GETs: no PlaySession/event/performance/evaluation persistence
+ok 27 - playing, completion and reset only use read-URL GETs: no PlaySession/event/performance/evaluation persistence
+  ---
+  duration_ms: 38.8237
+  type: 'test'
+  ...
+# Subtest: resolver forwards, renews and clears visual bounds without changing URLs
+ok 28 - resolver forwards, renews and clears visual bounds without changing URLs
+  ---
+  duration_ms: 2.9047
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2589.6611
+
+> web@0.1.0 test:game-creation D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> pnpm --filter @lumikids/shared build && node --import ./tests/register-tsx.mjs --test tests/game-creation.test.mjs tests/reference-assets.test.mjs tests/classification-pick.test.mjs tests/color-matching.test.mjs tests/game-cover.test.mjs
+
+
+> @lumikids/shared@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\shared
+> tsc -p tsconfig.json
+
+TAP version 13
+# Subtest: classification picks allow multiple environments per animal and need at least two distinct environments
+ok 1 - classification picks allow multiple environments per animal and need at least two distinct environments
+  ---
+  duration_ms: 4.2284
+  type: 'test'
+  ...
+# Subtest: toggleEnvironmentId adds and removes environments cleanly
+ok 2 - toggleEnvironmentId adds and removes environments cleanly
+  ---
+  duration_ms: 2.4982
+  type: 'test'
+  ...
+# Subtest: environments that fit the animal are offered first
+ok 3 - environments that fit the animal are offered first
+  ---
+  duration_ms: 0.5013
+  type: 'test'
+  ...
+# Subtest: the request carries multi-environment picks and no free prompt
+ok 4 - the request carries multi-environment picks and no free prompt
+  ---
+  duration_ms: 11.2322
+  type: 'test'
+  ...
+# Subtest: the form renders checkboxes per animal with suggested environments marked
+ok 5 - the form renders checkboxes per animal with suggested environments marked
+  ---
+  duration_ms: 31.931
+  type: 'test'
+  ...
+# Subtest: parseGeneratedGame accepts deterministic CLASSIFICATION (0 attempts) and rejects prompt-only requests
+ok 6 - parseGeneratedGame accepts deterministic CLASSIFICATION (0 attempts) and rejects prompt-only requests
+  ---
+  duration_ms: 13.262
+  type: 'test'
+  ...
+# Subtest: the board shows 25 cells and two clay balls of every colour, named for screen readers
+ok 7 - the board shows 25 cells and two clay balls of every colour, named for screen readers
+  ---
+  duration_ms: 29.8524
+  type: 'test'
+  ...
+# Subtest: before the first try a hand shows how to pull, without giving a whole line away
+ok 8 - before the first try a hand shows how to pull, without giving a whole line away
+  ---
+  duration_ms: 23.3322
+  type: 'test'
+  ...
+# Subtest: a joined line is drawn through its cells and its balls can still be drawn again
+ok 9 - a joined line is drawn through its cells and its balls can still be drawn again
+  ---
+  duration_ms: 6.2549
+  type: 'test'
+  ...
+# Subtest: a line starts on a ball, continues from where the finger was lifted, and nowhere else
+ok 10 - a line starts on a ball, continues from where the finger was lifted, and nowhere else
+  ---
+  duration_ms: 1.936
+  type: 'test'
+  ...
+# Subtest: the line follows the finger cell by cell, goes back with it and never enters another ball
+ok 11 - the line follows the finger cell by cell, goes back with it and never enters another ball
+  ---
+  duration_ms: 1.0585
+  type: 'test'
+  ...
+# Subtest: only a finger lifted on a ball gives an answer, right or wrong
+ok 12 - only a finger lifted on a ball gives an answer, right or wrong
+  ---
+  duration_ms: 0.3397
+  type: 'test'
+  ...
+# Subtest: an unfinished line never takes away a joined one
+ok 13 - an unfinished line never takes away a joined one
+  ---
+  duration_ms: 1.0986
+  type: 'test'
+  ...
+# Subtest: the adult chooses the kind of matching, then only the age group
+ok 14 - the adult chooses the kind of matching, then only the age group
+  ---
+  duration_ms: 10.4809
+  type: 'test'
+  ...
+# Subtest: a colour board cover draws the tray, every cell and ball of the saved board
+ok 15 - a colour board cover draws the tray, every cell and ball of the saved board
+  ---
+  duration_ms: 33.6466
+  type: 'test'
+  ...
+# Subtest: the assignment page names the games it cannot give and says which age they are for
+ok 16 - the assignment page names the games it cannot give and says which age they are for
+  ---
+  duration_ms: 10.0415
+  type: 'test'
+  ...
+# Subtest: authorization follows generation permission, never role alone
+ok 17 - authorization follows generation permission, never role alone
+  ---
+  duration_ms: 3.1784
+  type: 'test'
+  ...
+# Subtest: creator renders eleven choices, a named prompt form and disabled empty submission
+ok 18 - creator renders eleven choices, a named prompt form and disabled empty submission
+  ---
+  duration_ms: 53.9643
+  type: 'test'
+  ...
+# Subtest: invalid prompt and unsupported type are rejected before network
+ok 19 - invalid prompt and unsupported type are rejected before network
+  ---
+  duration_ms: 2.8862
+  type: 'test'
+  ...
+# Subtest: generation uses the actual endpoint/envelope and binds browser fetch receiver
+ok 20 - generation uses the actual endpoint/envelope and binds browser fetch receiver
+  ---
+  duration_ms: 47.9508
+  type: 'test'
+  ...
+# Subtest: counting: validates generation, resolves signed assets and completes/resets the existing Runtime without saving sessions
+ok 21 - counting: validates generation, resolves signed assets and completes/resets the existing Runtime without saving sessions
+  ---
+  duration_ms: 43.3729
+  type: 'test'
+  ...
+# Subtest: matching: validates generation, resolves signed assets and completes/resets the existing Runtime without saving sessions
+ok 22 - matching: validates generation, resolves signed assets and completes/resets the existing Runtime without saving sessions
+  ---
+  duration_ms: 41.224
+  type: 'test'
+  ...
+# Subtest: classification: validates generation, resolves signed assets and completes/resets the existing Runtime without saving sessions
+ok 23 - classification: validates generation, resolves signed assets and completes/resets the existing Runtime without saving sessions
+  ---
+  duration_ms: 32.9845
+  type: 'test'
+  ...
+# Subtest: invalid success data, mismatched game type or missing preview proof cannot replace a draft
+ok 24 - invalid success data, mismatched game type or missing preview proof cannot replace a draft
+  ---
+  duration_ms: 5.1377
+  type: 'test'
+  ...
+# Subtest: provider/network/authorization failures use safe messages and never retry automatically
+ok 25 - provider/network/authorization failures use safe messages and never retry automatically
+  ---
+  duration_ms: 4.5299
+  type: 'test'
+  ...
+# Subtest: client has a deadline and external cancellation prevents stale completion
+ok 26 - client has a deadline and external cancellation prevents stale completion
+  ---
+  duration_ms: 13.622
+  type: 'test'
+  ...
+# Subtest: controller blocks duplicate clicks synchronously and publishes loading
+ok 27 - controller blocks duplicate clicks synchronously and publishes loading
+  ---
+  duration_ms: 1.5602
+  type: 'test'
+  ...
+# Subtest: failed regenerate preserves the exact old preview and successful identical content gets a new revision
+ok 28 - failed regenerate preserves the exact old preview and successful identical content gets a new revision
+  ---
+  duration_ms: 1.5885
+  type: 'test'
+  ...
+# Subtest: late response after unmount/identity change is ignored and refreshed gateway preserves draft
+ok 29 - late response after unmount/identity change is ignored and refreshed gateway preserves draft
+  ---
+  duration_ms: 2.2928
+  type: 'test'
+  ...
+# Subtest: empty/too-long request never leaves controller stuck in generating
+ok 30 - empty/too-long request never leaves controller stuck in generating
+  ---
+  duration_ms: 0.3987
+  type: 'test'
+  ...
+# Subtest: a 401 from an old gateway does not invalidate a refreshed session
+ok 31 - a 401 from an old gateway does not invalidate a refreshed session
+  ---
+  duration_ms: 0.9043
+  type: 'test'
+  ...
+# Subtest: scoped asset reader deduplicates and refreshes expiring signed URLs without changing their hostname
+ok 32 - scoped asset reader deduplicates and refreshes expiring signed URLs without changing their hostname
+  ---
+  duration_ms: 2.0491
+  type: 'test'
+  ...
+# Subtest: missing/inactive assets and expired preview proof appear as existing Preview errors
+ok 33 - missing/inactive assets and expired preview proof appear as existing Preview errors
+  ---
+  duration_ms: 10.4576
+  type: 'test'
+  ...
+# Subtest: PATTERN request sends its rule options; other types never send them
+ok 34 - PATTERN request sends its rule options; other types never send them
+  ---
+  duration_ms: 6.8826
+  type: 'test'
+  ...
+# Subtest: a deterministic PATTERN preview (0 model attempts) is accepted
+ok 35 - a deterministic PATTERN preview (0 model attempts) is accepted
+  ---
+  duration_ms: 2.3908
+  type: 'test'
+  ...
+# Subtest: PATTERN_ASSETS_INSUFFICIENT has its own message
+ok 36 - PATTERN_ASSETS_INSUFFICIENT has its own message
+  ---
+  duration_ms: 0.9438
+  type: 'test'
+  ...
+# Subtest: creator offers the PATTERN option
+ok 37 - creator offers the PATTERN option
+  ---
+  duration_ms: 0.2809
+  type: 'test'
+  ...
+# Subtest: shape recognition requests carry deterministic mode and objectAssetIds; difficulty is chosen after preview
+ok 38 - shape recognition requests carry deterministic mode and objectAssetIds; difficulty is chosen after preview
+  ---
+  duration_ms: 4.6235
+  type: 'test'
+  ...
+# Subtest: shape form offers three mode cards and visual object picker without difficulty before preview
+ok 39 - shape form offers three mode cards and visual object picker without difficulty before preview
+  ---
+  duration_ms: 8.6882
+  type: 'test'
+  ...
+# Subtest: matching requests require 2-10 shadow-paired sourceAssetIds and deterministic attempts === 0
+ok 40 - matching requests require 2-10 shadow-paired sourceAssetIds and deterministic attempts === 0
+  ---
+  duration_ms: 9.5353
+  type: 'test'
+  ...
+# Subtest: matching form parses shadow-paired assets, filters, validates, and renders shadow thumbnails
+ok 41 - matching form parses shadow-paired assets, filters, validates, and renders shadow thumbnails
+  ---
+  duration_ms: 8.0836
+  type: 'test'
+  ...
+# Subtest: parseReferenceAssetCatalog validates animals, environments and computes earliest expiry
+ok 42 - parseReferenceAssetCatalog validates animals, environments and computes earliest expiry
+  ---
+  duration_ms: 9.253
+  type: 'test'
+  ...
+# Subtest: reference search filters Vietnamese names and habitats without requiring accents
+ok 43 - reference search filters Vietnamese names and habitats without requiring accents
+  ---
+  duration_ms: 8.7579
+  type: 'test'
+  ...
+# Subtest: ReferenceAssetsPanel renders pictures, names, and stays strictly read-only
+ok 44 - ReferenceAssetsPanel renders pictures, names, and stays strictly read-only
+  ---
+  duration_ms: 58.7029
+  type: 'test'
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 44
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3276.4006
+
+> web@0.1.0 test:gameplay D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> node --experimental-default-type=module --experimental-strip-types --test tests/gameplay.test.mjs tests/presence.test.mjs tests/replay-watch.test.mjs
+
+TAP version 13
+# Subtest: delivers events in order with one request in flight
+ok 1 - delivers events in order with one request in flight
+  ---
+  duration_ms: 14.4289
+  type: 'test'
+  ...
+# Subtest: retries network failures with backoff and resends the same events
+ok 2 - retries network failures with backoff and resends the same events
+  ---
+  duration_ms: 4.707
+  type: 'test'
+  ...
+# Subtest: resyncs after an ordering conflict and drops events the server already has
+ok 3 - resyncs after an ordering conflict and drops events the server already has
+  ---
+  duration_ms: 1.4481
+  type: 'test'
+  ...
+# Subtest: stops on a closed session and on rejected data
+ok 4 - stops on a closed session and on rejected data
+  ---
+  duration_ms: 0.6842
+  type: 'test'
+  ...
+# Subtest: fails instead of looping when the server is missing earlier events
+ok 5 - fails instead of looping when the server is missing earlier events
+  ---
+  duration_ms: 0.6685
+  type: 'test'
+  ...
+# Subtest: login return path only accepts same-site paths
+ok 6 - login return path only accepts same-site paths
+  ---
+  duration_ms: 7.6774
+  type: 'test'
+  ...
+# Subtest: heartbeats while on screen, one PAUSED while hidden, ACTIVE again when shown
+ok 7 - heartbeats while on screen, one PAUSED while hidden, ACTIVE again when shown
+  ---
+  duration_ms: 4.9739
+  type: 'test'
+  ...
+# Subtest: a session started on a hidden page reports PAUSED first
+ok 8 - a session started on a hidden page reports PAUSED first
+  ---
+  duration_ms: 0.4981
+  type: 'test'
+  ...
+# (node:13148) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: check intervals grow with jitter and stop growing after two rounds
+ok 9 - check intervals grow with jitter and stop growing after two rounds
+  ---
+  duration_ms: 3.0831
+  type: 'test'
+  ...
+# Subtest: only a changed pending set reloads assignments, including after a hidden tab or network loss
+ok 10 - only a changed pending set reloads assignments, including after a hidden tab or network loss
+  ---
+  duration_ms: 14.714
+  type: 'test'
+  ...
+# Subtest: idle screens do no work and stale responses cannot overwrite a new request
+ok 11 - idle screens do no work and stale responses cannot overwrite a new request
+  ---
+  duration_ms: 3.2221
+  type: 'test'
+  ...
+# Subtest: a temporary error keeps the watcher alive and a replacement request is detected
+ok 12 - a temporary error keeps the watcher alive and a replacement request is detected
+  ---
+  duration_ms: 3.5348
+  type: 'test'
+  ...
+# Subtest: reopening one assignment clears only its time request and preserves both game requests
+ok 13 - reopening one assignment clears only its time request and preserves both game requests
+  ---
+  duration_ms: 2.6654
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 874.7745
+
+> web@0.1.0 test:classrooms D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> node --experimental-default-type=module --experimental-strip-types --test tests/classrooms.test.mjs && node --import ./tests/register-tsx.mjs --test tests/lesson-ai.test.mjs tests/guardian-child-view.test.mjs
+
+TAP version 13
+# Subtest: login code input: upper-cases, groups 4-4 and stops at 8 symbols
+ok 1 - login code input: upper-cases, groups 4-4 and stops at 8 symbols
+  ---
+  duration_ms: 2.6298
+  type: 'test'
+  ...
+# Subtest: login code input: drops spaces, dashes and look-alikes outside the alphabet
+ok 2 - login code input: drops spaces, dashes and look-alikes outside the alphabet
+  ---
+  duration_ms: 0.538
+  type: 'test'
+  ...
+# Subtest: login code input: complete only with all 8 symbols
+ok 3 - login code input: complete only with all 8 symbols
+  ---
+  duration_ms: 0.3137
+  type: 'test'
+  ...
+# Subtest: dates: calendar dates are shown without a time-zone shift
+ok 4 - dates: calendar dates are shown without a time-zone shift
+  ---
+  duration_ms: 40.4825
+  type: 'test'
+  ...
+# Subtest: age counts whole years, the day before a birthday included
+ok 5 - age counts whole years, the day before a birthday included
+  ---
+  duration_ms: 0.7253
+  type: 'test'
+  ...
+# Subtest: duration of a play session
+ok 6 - duration of a play session
+  ---
+  duration_ms: 0.5718
+  type: 'test'
+  ...
+# Subtest: child wording: given name, deadline in days, progress sentence
+ok 7 - child wording: given name, deadline in days, progress sentence
+  ---
+  duration_ms: 2.7104
+  type: 'test'
+  ...
+# Subtest: assignment dates: whole local days and day arithmetic across months
+ok 8 - assignment dates: whole local days and day arithmetic across months
+  ---
+  duration_ms: 0.9651
+  type: 'test'
+  ...
+# Subtest: admin wording: last seen, percentages, week trend, short day
+ok 9 - admin wording: last seen, percentages, week trend, short day
+  ---
+  duration_ms: 1.2072
+  type: 'test'
+  ...
+# Subtest: admin attention: blocking problems first, nothing when the school is ready
+ok 10 - admin attention: blocking problems first, nothing when the school is ready
+  ---
+  duration_ms: 2.0946
+  type: 'test'
+  ...
+# Subtest: adults land on their working screen after login
+ok 11 - adults land on their working screen after login
+  ---
+  duration_ms: 0.5054
+  type: 'test'
+  ...
+# Subtest: score: rounds to two decimals for display only, Vietnamese decimal comma
+ok 12 - score: rounds to two decimals for display only, Vietnamese decimal comma
+  ---
+  duration_ms: 9.6639
+  type: 'test'
+  ...
+# Subtest: level labels: one per LEVEL, no judgemental wording
+ok 13 - level labels: one per LEVEL, no judgemental wording
+  ---
+  duration_ms: 0.9442
+  type: 'test'
+  ...
+# Subtest: roster search ignores Vietnamese diacritics and can show only children without a code
+ok 14 - roster search ignores Vietnamese diacritics and can show only children without a code
+  ---
+  duration_ms: 1.4031
+  type: 'test'
+  ...
+# Subtest: assignment game age band uses the opening day and detects mixed or unsupported ages
+ok 15 - assignment game age band uses the opening day and detects mixed or unsupported ages
+  ---
+  duration_ms: 0.5389
+  type: 'test'
+  ...
+# Subtest: admin lists: search ignores accents and case, every word must match
+ok 16 - admin lists: search ignores accents and case, every word must match
+  ---
+  duration_ms: 7.7757
+  type: 'test'
+  ...
+# Subtest: admin lists: Vietnamese names sort by the given name, then the full name
+ok 17 - admin lists: Vietnamese names sort by the given name, then the full name
+  ---
+  duration_ms: 0.9739
+  type: 'test'
+  ...
+# Subtest: admin lists: pages clamp to the range and the query string drops empty filters
+ok 18 - admin lists: pages clamp to the range and the query string drops empty filters
+  ---
+  duration_ms: 0.944
+  type: 'test'
+  ...
+# Subtest: admin lists: page buttons keep first, last and neighbours, with gaps; bad sizes fall back
+ok 19 - admin lists: page buttons keep first, last and neighbours, with gaps; bad sizes fall back
+  ---
+  duration_ms: 0.9574
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 860.8764
+TAP version 13
+# Subtest: playItemStats calculates score, first-try, retried, and wrong counts accurately
+ok 1 - playItemStats calculates score, first-try, retried, and wrong counts accurately
+  ---
+  duration_ms: 5.4939
+  type: 'test'
+  ...
+# Subtest: GuardianPlayLogList renders compact clickable rows with game name and score pill
+ok 2 - GuardianPlayLogList renders compact clickable rows with game name and score pill
+  ---
+  duration_ms: 12.8154
+  type: 'test'
+  ...
+# Subtest: GuardianPlayLogList displays FAMILY unscored practice sessions without criterion level
+ok 3 - GuardianPlayLogList displays FAMILY unscored practice sessions without criterion level
+  ---
+  duration_ms: 2.2928
+  type: 'test'
+  ...
+# Subtest: PlayHistoryFilterBar renders skill, context, difficulty, status filters and serializes query params
+ok 4 - PlayHistoryFilterBar renders skill, context, difficulty, status filters and serializes query params
+  ---
+  duration_ms: 3.3676
+  type: 'test'
+  ...
+# Subtest: guardianCatalogParams builds server-side paginated search params and CatalogPagination renders page controls
+ok 5 - guardianCatalogParams builds server-side paginated search params and CatalogPagination renders page controls
+  ---
+  duration_ms: 2.198
+  type: 'test'
+  ...
+# Subtest: GuardianNotificationPanel renders unread activity notifications and relative time
+ok 6 - GuardianNotificationPanel renders unread activity notifications and relative time
+  ---
+  duration_ms: 3.2537
+  type: 'test'
+  ...
+# Subtest: GuardianTeacherNotesSection orders notes Overall → Skill → Criterion, collapses criterion details when high-level notes exist, and hides internal draft disclaimers
+ok 7 - GuardianTeacherNotesSection orders notes Overall → Skill → Criterion, collapses criterion details when high-level notes exist, and hides internal draft disclaimers
+  ---
+  duration_ms: 10.0994
+  type: 'test'
+  ...
+# Subtest: the draft preview shows the AI label, four sections and the game still to be made, with no game link
+ok 8 - the draft preview shows the AI label, four sections and the game still to be made, with no game link
+  ---
+  duration_ms: 16.5642
+  type: 'test'
+  ...
+# Subtest: AI failures tell the teacher what happened instead of the generic message
+ok 9 - AI failures tell the teacher what happened instead of the generic message
+  ---
+  duration_ms: 0.7349
+  type: 'test'
+  ...
+# Subtest: the rewrite button names its section and offers to write when the section is empty
+ok 10 - the rewrite button names its section and offers to write when the section is empty
+  ---
+  duration_ms: 3.4729
+  type: 'test'
+  ...
+# Subtest: AI history names lesson tasks in Vietnamese
+ok 11 - AI history names lesson tasks in Vietnamese
+  ---
+  duration_ms: 0.2488
+  type: 'test'
+  ...
+# Subtest: the teacher can attach a library game of the suggested type right in the draft
+ok 12 - the teacher can attach a library game of the suggested type right in the draft
+  ---
+  duration_ms: 6.3268
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1923.9185
+
+> web@0.1.0 test:voice D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> node --experimental-default-type=module --experimental-strip-types --test tests/voice-instruction.test.mjs
+
+TAP version 13
+# (node:25948) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: replaying a pattern instruction neither dispatches answers nor changes evaluation state
+ok 1 - replaying a pattern instruction neither dispatches answers nor changes evaluation state
+  ---
+  duration_ms: 6.8048
+  type: 'test'
+  ...
+# Subtest: SSR/unsupported environments stay usable without accessing browser globals
+ok 2 - SSR/unsupported environments stay usable without accessing browser globals
+  ---
+  duration_ms: 0.1514
+  type: 'test'
+  ...
+# Subtest: async voices: never use English, prefer vi-VN, remove listeners on disposal
+ok 3 - async voices: never use English, prefer vi-VN, remove listeners on disposal
+  ---
+  duration_ms: 0.2442
+  type: 'test'
+  ...
+# Subtest: replay replaces speech; late canceled callbacks cannot finish the new utterance
+ok 4 - replay replaces speech; late canceled callbacks cannot finish the new utterance
+  ---
+  duration_ms: 0.4427
+  type: 'test'
+  ...
+# Subtest: a new owner stops the previous speaker without an old cleanup canceling the new one
+ok 5 - a new owner stops the previous speaker without an old cleanup canceling the new one
+  ---
+  duration_ms: 0.4849
+  type: 'test'
+  ...
+# Subtest: ducking restores the actual volume on end, error and explicit cancellation
+ok 6 - ducking restores the actual volume on end, error and explicit cancellation
+  ---
+  duration_ms: 0.3748
+  type: 'test'
+  ...
+# Subtest: autoplay rejection is recoverable through a subsequent explicit speak
+ok 7 - autoplay rejection is recoverable through a subsequent explicit speak
+  ---
+  duration_ms: 0.2051
+  type: 'test'
+  ...
+# Subtest: a missing start event releases audio ducking after the bounded pending timeout
+ok 8 - a missing start event releases audio ducking after the bounded pending timeout
+  ---
+  duration_ms: 0.5904
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 348.1412
+
+> web@0.1.0 test:comparison-change D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> node --import ./tests/register-tsx.mjs --test tests/comparison-change.test.mjs
+
+TAP version 13
+# Subtest: edits move the exact dragged item, allow overshooting and undo without submitting an answer
+ok 1 - edits move the exact dragged item, allow overshooting and undo without submitting an answer
+  ---
+  duration_ms: 1.4802
+  type: 'test'
+  ...
+# Subtest: three modes render countable pictures, comparison symbols and explicit confirmation without hints
+ok 2 - three modes render countable pictures, comparison symbols and explicit confirmation without hints
+  ---
+  duration_ms: 19.3961
+  type: 'test'
+  ...
+# Subtest: correct comparison advances immediately; incorrect confirmation keeps the current task
+ok 3 - correct comparison advances immediately; incorrect confirmation keeps the current task
+  ---
+  duration_ms: 4.4634
+  type: 'test'
+  ...
+# Subtest: authoring builds deterministic rounds without AI, leaves difficulty after preview, and rejects prompt-only requests
+ok 4 - authoring builds deterministic rounds without AI, leaves difficulty after preview, and rejects prompt-only requests
+  ---
+  duration_ms: 3.2086
+  type: 'test'
+  ...
+# Subtest: comparison options form renders 3 mode cards per round, groups assets by category, and adjusts counts when switching mode
+ok 5 - comparison options form renders 3 mode cards per round, groups assets by category, and adjusts counts when switching mode
+  ---
+  duration_ms: 4.7342
+  type: 'test'
+  ...
+# Subtest: ocean actors resolve to existing GLB nodes; no guessed model URLs
+ok 6 - ocean actors resolve to existing GLB nodes; no guessed model URLs
+  ---
+  duration_ms: 8.9523
+  type: 'test'
+  ...
+# Subtest: minimal comparison UI has three dots, icon actions and no visible instructions or basket image
+ok 7 - minimal comparison UI has three dots, icon actions and no visible instructions or basket image
+  ---
+  duration_ms: 19.1819
+  type: 'test'
+  ...
+# Subtest: orca stays anchored at the bottom left; one recognizable penguin occupies the right edge
+ok 8 - orca stays anchored at the bottom left; one recognizable penguin occupies the right edge
+  ---
+  duration_ms: 5.6812
+  type: 'test'
+  ...
+# Subtest: partition layout removes the empty source tray when all objects are in baskets
+ok 9 - partition layout removes the empty source tray when all objects are in baskets
+  ---
+  duration_ms: 9.8066
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1364.8074
+
+> web@0.1.0 test:assessment-profile D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> node --import ./tests/register-tsx.mjs --test tests/assessment-profile.test.mjs tests/assessment-trend.test.mjs tests/competency-score-chart.test.mjs tests/assessment-note-body.test.mjs
+
+TAP version 13
+# Subtest: assessment summary shows one row per standard and per scored criterion
+ok 1 - assessment summary shows one row per standard and per scored criterion
+  ---
+  duration_ms: 18.9173
+  type: 'test'
+  ...
+# Subtest: missing codes stay together and notes retain the audience rules
+ok 2 - missing codes stay together and notes retain the audience rules
+  ---
+  duration_ms: 2.4428
+  type: 'test'
+  ...
+# Subtest: renders a reason for an empty scope without fabricating a zero score
+ok 3 - renders a reason for an empty scope without fabricating a zero score
+  ---
+  duration_ms: 24.6811
+  type: 'test'
+  ...
+# Subtest: shows the level as Mức N and keeps rule versions out of visible text
+ok 4 - shows the level as Mức N and keeps rule versions out of visible text
+  ---
+  duration_ms: 14.1402
+  type: 'test'
+  ...
+# Subtest: the criteria detail shows a valid zero as Mức 1 with its evidence and rule version
+ok 5 - the criteria detail shows a valid zero as Mức 1 with its evidence and rule version
+  ---
+  duration_ms: 5.6443
+  type: 'test'
+  ...
+# Subtest: states whether the combined profile includes home practice and keeps expiry reasons in the detail
+ok 6 - states whether the combined profile includes home practice and keeps expiry reasons in the detail
+  ---
+  duration_ms: 12.5394
+  type: 'test'
+  ...
+# Subtest: offers one entry per age group, without a context or difficulty selector
+ok 7 - offers one entry per age group, without a context or difficulty selector
+  ---
+  duration_ms: 6.7731
+  type: 'test'
+  ...
+# Subtest: last sufficient result is shown at overview, standard and criterion layers
+ok 8 - last sufficient result is shown at overview, standard and criterion layers
+  ---
+  duration_ms: 11.6366
+  type: 'test'
+  ...
+# Subtest: LEVEL_0 hides even a numeric current score, without hiding a valid historical score
+ok 9 - LEVEL_0 hides even a numeric current score, without hiding a valid historical score
+  ---
+  duration_ms: 10.6436
+  type: 'test'
+  ...
+# Subtest: breakdown hides zero counts and labels each nonzero source and difficulty
+ok 10 - breakdown hides zero counts and labels each nonzero source and difficulty
+  ---
+  duration_ms: 4.8618
+  type: 'test'
+  ...
+# Subtest: history labels both play locations and supplies a small-screen list without horizontal scrolling
+ok 11 - history labels both play locations and supplies a small-screen list without horizontal scrolling
+  ---
+  duration_ms: 10.6455
+  type: 'test'
+  ...
+# Subtest: history LEVEL_0 also hides a zero score and uses a neutral label
+ok 12 - history LEVEL_0 also hides a zero score and uses a neutral label
+  ---
+  duration_ms: 2.5359
+  type: 'test'
+  ...
+# Subtest: dims out-of-scope criteria 50 and 52 in standard 17 and excludes them from the in-scope count
+ok 13 - dims out-of-scope criteria 50 and 52 in standard 17 and excludes them from the in-scope count
+  ---
+  duration_ms: 19.5068
+  type: 'test'
+  ...
+# Subtest: guardian mode uses concise text and renders played game thumbnails separated by difficulty
+ok 14 - guardian mode uses concise text and renders played game thumbnails separated by difficulty
+  ---
+  duration_ms: 12.5947
+  type: 'test'
+  ...
+# Subtest: lists series, defaults to the first scored series, and filters days strictly to plays of that series
+ok 15 - lists series, defaults to the first scored series, and filters days strictly to plays of that series
+  ---
+  duration_ms: 5.5878
+  type: 'test'
+  ...
+# Subtest: draws level bands, clickable chart, interactive Day Inspector with game details, and never shows missing data as 0%
+ok 16 - draws level bands, clickable chart, interactive Day Inspector with game details, and never shows missing data as 0%
+  ---
+  duration_ms: 44.0733
+  type: 'test'
+  ...
+# Subtest: shows a clear explanation when no series has enough evidence yet
+ok 17 - shows a clear explanation when no series has enough evidence yet
+  ---
+  duration_ms: 4.0853
+  type: 'test'
+  ...
+# Subtest: says so when there was no play in the horizon
+ok 18 - says so when there was no play in the horizon
+  ---
+  duration_ms: 0.8078
+  type: 'test'
+  ...
+# Subtest: shows an empty status message without fabricating scores when profile is null
+ok 19 - shows an empty status message without fabricating scores when profile is null
+  ---
+  duration_ms: 13.8297
+  type: 'test'
+  ...
+# Subtest: excludes criteria 50 and 52 in all age groups and excludes 49 in 3-4
+ok 20 - excludes criteria 50 and 52 in all age groups and excludes 49 in 3-4
+  ---
+  duration_ms: 2.9485
+  type: 'test'
+  ...
+# Subtest: renders bars for scored criteria, keeps valid 0% LEVEL_1 distinct, and hides LEVEL_0 scores
+ok 21 - renders bars for scored criteria, keeps valid 0% LEVEL_1 distinct, and hides LEVEL_0 scores
+  ---
+  duration_ms: 15.4938
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1876.0732
+
+> web@0.1.0 test:recommendations D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> node --import ./tests/register-tsx.mjs --test tests/recommendations.test.mjs
+
+TAP version 13
+# Subtest: shows each suggested activity with its criterion, level, practice difficulty, versions, reason and action
+ok 1 - shows each suggested activity with its criterion, level, practice difficulty, versions, reason and action
+  ---
+  duration_ms: 22.4254
+  type: 'test'
+  ...
+# Subtest: offers one action for all suggestions only when there are several
+ok 2 - offers one action for all suggestions only when there are several
+  ---
+  duration_ms: 6.2675
+  type: 'test'
+  ...
+# Subtest: says plainly when the library has nothing that fits, and when the child is outside 3–6
+ok 3 - says plainly when the library has nothing that fits, and when the child is outside 3–6
+  ---
+  duration_ms: 1.4575
+  type: 'test'
+  ...
+# Subtest: labels a criterion without evidence as not enough data, never as a score
+ok 4 - labels a criterion without evidence as not enough data, never as a score
+  ---
+  duration_ms: 1.8913
+  type: 'test'
+  ...
+# Subtest: already assigned shows its badge, offers teacher replay and hides the guardian action
+ok 5 - already assigned shows its badge, offers teacher replay and hides the guardian action
+  ---
+  duration_ms: 5.8496
+  type: 'test'
+  ...
+# Subtest: loading and error with retry replace stale recommendations
+ok 6 - loading and error with retry replace stale recommendations
+  ---
+  duration_ms: 1.6683
+  type: 'test'
+  ...
+# Subtest: each adaptive decision shows compact criterion code, difficulty pill, trend arrow and reason
+ok 7 - each adaptive decision shows compact criterion code, difficulty pill, trend arrow and reason
+  ---
+  duration_ms: 44.7329
+  type: 'test'
+  ...
+# Subtest: long reasons start condensed with an accessible expand action
+ok 8 - long reasons start condensed with an accessible expand action
+  ---
+  duration_ms: 2.5126
+  type: 'test'
+  ...
+# Subtest: empty library preserves targets and gives guardians an appropriate next step
+ok 9 - empty library preserves targets and gives guardians an appropriate next step
+  ---
+  duration_ms: 1.0677
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1134.3439
+
+> web@0.1.0 test:measurement D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> node --import ./tests/register-tsx.mjs --test tests/measurement.test.mjs
+
+TAP version 13
+# Subtest: pixel conversion uses block centre and measures vertical from bottom without snapping
+ok 1 - pixel conversion uses block centre and measures vertical from bottom without snapping
+  ---
+  duration_ms: 4.3878
+  type: 'test'
+  ...
+# Subtest: one adjustment per add, move and remove, immutable drafts and limit 15
+ok 2 - one adjustment per add, move and remove, immutable drafts and limit 15
+  ---
+  duration_ms: 0.5325
+  type: 'test'
+  ...
+# Subtest: block confirmation copies placements and contains neither pours nor client result
+ok 3 - block confirmation copies placements and contains neither pours nor client result
+  ---
+  duration_ms: 0.8085
+  type: 'test'
+  ...
+# Subtest: capacity confirmation uses the reducer summary including overflow and no blocks
+ok 4 - capacity confirmation uses the reducer summary including overflow and no blocks
+  ---
+  duration_ms: 0.5654
+  type: 'test'
+  ...
+# Subtest: renderer starts empty, uses MATCHING forest and exposes all stage controls
+ok 5 - renderer starts empty, uses MATCHING forest and exposes all stage controls
+  ---
+  duration_ms: 48.2626
+  type: 'test'
+  ...
+# Subtest: cropped picture uses exact bounds; absent bounds use contain
+ok 6 - cropped picture uses exact bounds; absent bounds use contain
+  ---
+  duration_ms: 3.2891
+  type: 'test'
+  ...
+# Subtest: wrong confirmation stays at stage; correct confirmations progress to summary through engine
+ok 7 - wrong confirmation stays at stage; correct confirmations progress to summary through engine
+  ---
+  duration_ms: 11.9663
+  type: 'test'
+  ...
+# Subtest: measurement generation sends structured options, accepts deterministic response, rejects reordered stages
+ok 8 - measurement generation sends structured options, accepts deterministic response, rejects reordered stages
+  ---
+  duration_ms: 5.1192
+  type: 'test'
+  ...
+# Subtest: drawing geometry to pointer to snap to confirmation passes each stage at mobile and desktop sizes
+ok 9 - drawing geometry to pointer to snap to confirmation passes each stage at mobile and desktop sizes
+  ---
+  duration_ms: 11.8968
+  type: 'test'
+  ...
+# Subtest: snapping avoids occupied cells but never fills gaps or reads the answer
+ok 10 - snapping avoids occupied cells but never fills gaps or reads the answer
+  ---
+  duration_ms: 1.0099
+  type: 'test'
+  ...
+# Subtest: selected stage assets survive validation and references to removed stages are refused
+ok 11 - selected stage assets survive validation and references to removed stages are refused
+  ---
+  duration_ms: 1.0137
+  type: 'test'
+  ...
+# Subtest: measurement assets GET is authenticated, parses bounds and preserves null images and empty stages
+ok 12 - measurement assets GET is authenticated, parses bounds and preserves null images and empty stages
+  ---
+  duration_ms: 45.7957
+  type: 'test'
+  ...
+# Subtest: malformed or expired choice images are rejected; unknown selections block generation
+ok 13 - malformed or expired choice images are rejected; unknown selections block generation
+  ---
+  duration_ms: 0.7017
+  type: 'test'
+  ...
+# Subtest: new asset rejection has an actionable Vietnamese message and stage selections are sent in POST
+ok 14 - new asset rejection has an actionable Vietnamese message and stage selections are sent in POST
+  ---
+  duration_ms: 1.8906
+  type: 'test'
+  ...
+# Subtest: object keeps the picture's visible aspect, measures exactly units x unit and stays on the board
+ok 15 - object keeps the picture's visible aspect, measures exactly units x unit and stays on the board
+  ---
+  duration_ms: 0.9623
+  type: 'test'
+  ...
+# Subtest: a drop past the ruler stays visible and survives rotation
+ok 16 - a drop past the ruler stays visible and survives rotation
+  ---
+  duration_ms: 0.8198
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2316.3242
+
+> web@0.1.0 test:shape-recognition D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> node --import ./tests/register-tsx.mjs --test tests/shape-recognition.test.mjs
+
+TAP version 13
+# Subtest: renders the current question, its progress and options named by shape
+ok 1 - renders the current question, its progress and options named by shape
+  ---
+  duration_ms: 26.4702
+  type: 'test'
+  ...
+# Subtest: a pick goes to the engine: wrong stays, right moves to the next question, then done
+ok 2 - a pick goes to the engine: wrong stays, right moves to the next question, then done
+  ---
+  duration_ms: 20.8918
+  type: 'test'
+  ...
+# Subtest: deterministic shape recognition response requires attempts === 0 and keeps warnings
+ok 3 - deterministic shape recognition response requires attempts === 0 and keeps warnings
+  ---
+  duration_ms: 4.6709
+  type: 'test'
+  ...
+# Subtest: shape picker helpers parse, filter, switch modes, quick-pick, and validate
+ok 4 - shape picker helpers parse, filter, switch modes, quick-pick, and validate
+  ---
+  duration_ms: 101.0675
+  type: 'test'
+  ...
+# Subtest: only the engine-picked wrong option shakes and correct selection celebrates before advancing
+ok 5 - only the engine-picked wrong option shakes and correct selection celebrates before advancing
+  ---
+  duration_ms: 10.5216
+  type: 'test'
+  ...
+# Subtest: shape pictures keep intrinsic proportions instead of stretching to the card
+ok 6 - shape pictures keep intrinsic proportions instead of stretching to the card
+  ---
+  duration_ms: 4.1044
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2358.364
+
+> web@0.1.0 test:clock-time D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> node --import ./tests/register-tsx.mjs --test tests/clock-time.test.mjs
+
+TAP version 13
+# Subtest: renders the current question with the starting hands and a confirm button
+ok 1 - renders the current question with the starting hands and a confirm button
+  ---
+  duration_ms: 35.7272
+  type: 'test'
+  ...
+# Subtest: confirmations go to the engine: wrong stays, right moves on, then done
+ok 2 - confirmations go to the engine: wrong stays, right moves on, then done
+  ---
+  duration_ms: 36.6482
+  type: 'test'
+  ...
+# Subtest: clock requests send only the typed times, no difficulty
+ok 3 - clock requests send only the typed times, no difficulty
+  ---
+  duration_ms: 4.0736
+  type: 'test'
+  ...
+# Subtest: typed times become the request in order; bad or repeated rows block creating
+ok 4 - typed times become the request in order; bad or repeated rows block creating
+  ---
+  duration_ms: 1.7123
+  type: 'test'
+  ...
+# Subtest: pointer angles start at twelve and turn clockwise
+ok 5 - pointer angles start at twelve and turn clockwise
+  ---
+  duration_ms: 0.4013
+  type: 'test'
+  ...
+# Subtest: moves are counted only for a changed snapped position and cap at 1000
+ok 6 - moves are counted only for a changed snapped position and cap at 1000
+  ---
+  duration_ms: 0.3688
+  type: 'test'
+  ...
+# Subtest: snapped positions of both hands confirm correctly through the engine
+ok 7 - snapped positions of both hands confirm correctly through the engine
+  ---
+  duration_ms: 1.1487
+  type: 'test'
+  ...
+# Subtest: clock form: one time box per question, + adds up to five, no difficulty
+ok 8 - clock form: one time box per question, + adds up to five, no difficulty
+  ---
+  duration_ms: 6.8634
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2146.1548
+
+> web@0.1.0 test:time-sequence D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> node --import ./tests/register-tsx.mjs --test tests/time-sequence.test.mjs
+
+TAP version 13
+# Subtest: week train shows fixed seven wagons, ordered tray, empty slots without manual confirmation button
+ok 1 - week train shows fixed seven wagons, ordered tray, empty slots without manual confirmation button
+  ---
+  duration_ms: 23.1614
+  type: 'test'
+  ...
+# Subtest: placements move, swap and return without duplicates; confirmation is a single engine action
+ok 2 - placements move, swap and return without duplicates; confirmation is a single engine action
+  ---
+  duration_ms: 2.1427
+  type: 'test'
+  ...
+# Subtest: engine owns scoring: wrong stays, right advances to diary, final confirmation completes
+ok 3 - engine owns scoring: wrong stays, right advances to diary, final confirmation completes
+  ---
+  duration_ms: 17.079
+  type: 'test'
+  ...
+# Subtest: stage requests require structured stages and preserve unchanged cards and card order
+ok 4 - stage requests require structured stages and preserve unchanged cards and card order
+  ---
+  duration_ms: 5.4237
+  type: 'test'
+  ...
+# Subtest: response parser requires deterministic attempts === 0 and keeps warnings
+ok 5 - response parser requires deterministic attempts === 0 and keeps warnings
+  ---
+  duration_ms: 2.8226
+  type: 'test'
+  ...
+# Subtest: controller renews draft and preview proof, leaves difficulty local and retains old draft on failure
+ok 6 - controller renews draft and preview proof, leaves difficulty local and retains old draft on failure
+  ---
+  duration_ms: 1.7995
+  type: 'test'
+  ...
+# Subtest: activity choices load through authorized endpoint with signed-image parsing
+ok 7 - activity choices load through authorized endpoint with signed-image parsing
+  ---
+  duration_ms: 36.7072
+  type: 'test'
+  ...
+# Subtest: API sends structured stages deterministically and translates time-sequence errors
+ok 8 - API sends structured stages deterministically and translates time-sequence errors
+  ---
+  duration_ms: 6.0555
+  type: 'test'
+  ...
+# Subtest: teacher sees visual stage builder, helpers, warnings, stage editor, and locked criterion 48
+ok 9 - teacher sees visual stage builder, helpers, warnings, stage editor, and locked criterion 48
+  ---
+  duration_ms: 35.1705
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2584.1098
+
+> web@0.1.0 test:spatial-position D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> node --import ./tests/register-tsx.mjs --test tests/spatial-position.test.mjs
+
+TAP version 13
+# Subtest: seven independent zones hit their anchors identically at mobile and desktop sizes
+ok 1 - seven independent zones hit their anchors identically at mobile and desktop sizes
+  ---
+  duration_ms: 2.5023
+  type: 'test'
+  ...
+# Subtest: wrong zones stay selected; dropping outside restores the prior position; nothing scores on drag
+ok 2 - wrong zones stay selected; dropping outside restores the prior position; nothing scores on drag
+  ---
+  duration_ms: 0.4913
+  type: 'test'
+  ...
+# Subtest: reads actual metadata rather than inferring box state from objectType or display name
+ok 3 - reads actual metadata rather than inferring box state from objectType or display name
+  ---
+  duration_ms: 1.9111
+  type: 'test'
+  ...
+# Subtest: scene displays the supplied question, all seven targets and no hint or preselected answer
+ok 4 - scene displays the supplied question, all seven targets and no hint or preselected answer
+  ---
+  duration_ms: 24.772
+  type: 'test'
+  ...
+# Subtest: five-question editor offers teacher prompts and disables adding a sixth question
+ok 5 - five-question editor offers teacher prompts and disables adding a sixth question
+  ---
+  duration_ms: 9.8824
+  type: 'test'
+  ...
+# Subtest: the real create screen lists spatial position and validates 1–5 configured questions
+ok 6 - the real create screen lists spatial position and validates 1–5 configured questions
+  ---
+  duration_ms: 44.3977
+  type: 'test'
+  ...
+# Subtest: a generated spatial preview uses the regular draft and post-preview difficulty flow
+ok 7 - a generated spatial preview uses the regular draft and post-preview difficulty flow
+  ---
+  duration_ms: 9.3382
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4348.1941
+
+> web@0.1.0 test:adaptive-assignment D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> node --import ./tests/register-tsx.mjs --test tests/adaptive-assignment.test.mjs
+
+TAP version 13
+# Subtest: allocation table shows each child's version, the reason and who has nothing that fits
+ok 1 - allocation table shows each child's version, the reason and who has nothing that fits
+  ---
+  duration_ms: 26.6239
+  type: 'test'
+  ...
+# Subtest: only versions the adult actually switched are sent as overrides
+ok 2 - only versions the adult actually switched are sent as overrides
+  ---
+  duration_ms: 1.8568
+  type: 'test'
+  ...
+# Subtest: activities without any version cannot be chosen
+ok 3 - activities without any version cannot be chosen
+  ---
+  duration_ms: 5.6426
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 946.545
+
+> web@0.1.0 test:admin-ui D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+> node --import ./tests/register-tsx.mjs --test tests/admin-pagination-curriculum.test.mjs tests/ai-usage-analytics.test.mjs
+
+TAP version 13
+# Subtest: shared Pagination renders range, page numbers and optional custom sizeOptions
+ok 1 - shared Pagination renders range, page numbers and optional custom sizeOptions
+  ---
+  duration_ms: 27.006
+  type: 'test'
+  ...
+# Subtest: school-years, token-usage, game-assets and game-library reuse shared Pagination
+ok 2 - school-years, token-usage, game-assets and game-library reuse shared Pagination
+  ---
+  duration_ms: 12.0045
+  type: 'test'
+  ...
+# Subtest: admin curriculum UI removes TLCN notes and spec IDs
+ok 3 - admin curriculum UI removes TLCN notes and spec IDs
+  ---
+  duration_ms: 2.2507
+  type: 'test'
+  ...
+# Subtest: tiny costs and unavailable costs stay distinguishable from zero
+ok 4 - tiny costs and unavailable costs stay distinguishable from zero
+  ---
+  duration_ms: 36.9109
+  type: 'test'
+  ...
+# Subtest: daily chart supplies accessible values and leaves gaps for unpriced calls
+ok 5 - daily chart supplies accessible values and leaves gaps for unpriced calls
+  ---
+  duration_ms: 24.2426
+  type: 'test'
+  ...
+# Subtest: daily chart shows the known cost on days with incomplete accounting
+ok 6 - daily chart shows the known cost on days with incomplete accounting
+  ---
+  duration_ms: 3.7237
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1266.5205

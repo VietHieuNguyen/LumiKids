@@ -1,0 +1,146 @@
+
+> lumikids@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids
+> turbo run build
+
+
+   • Packages in scope: @lumikids/ai-client, @lumikids/shared, api, web
+   • Running build in 4 packages
+   • Remote caching disabled
+
+@lumikids/shared:build: cache hit, replaying logs e55bda83caa25f88
+@lumikids/shared:build: 
+@lumikids/shared:build: > @lumikids/shared@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\shared
+@lumikids/shared:build: > tsc -p tsconfig.json
+@lumikids/shared:build: 
+web:build: cache miss, executing bac0804b78ad1241
+@lumikids/ai-client:build: cache hit, replaying logs 1d6e15fbb8f05878
+@lumikids/ai-client:build: 
+@lumikids/ai-client:build: > @lumikids/ai-client@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\ai-client
+@lumikids/ai-client:build: > tsc -p tsconfig.json
+@lumikids/ai-client:build: 
+api:build: cache hit, replaying logs 7e3a158dbfd1699f
+api:build: 
+api:build: > api@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\api
+api:build: > pnpm --filter @lumikids/shared build && pnpm --filter @lumikids/ai-client build && pnpm prisma:generate && nest build
+api:build: 
+api:build: 
+api:build: > @lumikids/shared@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\shared
+api:build: > tsc -p tsconfig.json
+api:build: 
+api:build: 
+api:build: > @lumikids/ai-client@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\ai-client
+api:build: > tsc -p tsconfig.json
+api:build: 
+api:build: 
+api:build: > api@0.0.1 prisma:generate D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\api
+api:build: > prisma generate
+api:build: 
+api:build: Loaded Prisma config from prisma.config.ts.
+api:build: 
+api:build: Prisma schema loaded from prisma\schema.prisma.
+api:build: ┌─────────────────────────────────────────────────────────┐
+api:build: │  Update available 7.10.1 -> 8.0.0-rc.45                 │
+api:build: │                                                         │
+api:build: │  This is a major update - please follow the guide at    │
+api:build: │  https://pris.ly/d/major-version-upgrade                │
+api:build: │                                                         │
+api:build: │  Run the following to update                            │
+api:build: │    npm i --save-dev prisma@latest                       │
+api:build: │    npm i @prisma/client@latest                          │
+api:build: └─────────────────────────────────────────────────────────┘
+api:build: 
+api:build: ✔ Generated Prisma Client (7.10.1) to .\src\generated\prisma in 1.54s
+api:build: 
+web:build: 
+web:build: > web@0.1.0 build D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+web:build: > pnpm --filter @lumikids/shared build && next build
+web:build: 
+web:build: 
+web:build: > @lumikids/shared@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\shared
+web:build: > tsc -p tsconfig.json
+web:build: 
+web:build: ▲ Next.js 16.4.5 (Turbopack)
+web:build: - Environments: .env.local
+web:build: ✓ Running next.config.ts took 214ms
+web:build: Attention: Next.js now collects completely anonymous telemetry regarding usage.
+web:build: This information is used to shape Next.js' roadmap and prioritize features.
+web:build: You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+web:build: https://nextjs.org/telemetry
+web:build: 
+web:build: 
+web:build:   Creating an optimized production build ...
+web:build: ✓ Compiled successfully in 3.4s
+web:build:   Running TypeScript ...
+web:build:   Finished TypeScript in 9.2s ...
+web:build:   Collecting page data using 19 workers ...
+web:build:   Generating static pages using 19 workers (0/38) ...
+web:build:   Generating static pages using 19 workers (9/38) 
+web:build:   Generating static pages using 19 workers (18/38) 
+web:build: ⚠ metadataBase property in metadata export is not set for resolving social open graph or twitter images, using "http://localhost:3000". See https://nextjs.org/docs/app/api-reference/functions/generate-metadata#metadatabase
+web:build:   Generating static pages using 19 workers (28/38) 
+web:build: ✓ Generating static pages using 19 workers (38/38) in 2.1s
+web:build:   Finalizing page optimization ...
+web:build: 
+web:build: Route (app)
+web:build: ┌ ○ /
+web:build: ├ ○ /_not-found
+web:build: ├ ○ /account
+web:build: ├ ○ /account/security
+web:build: ├ ○ /admin
+web:build: ├ ○ /admin/age-groups
+web:build: ├ ƒ /admin/children
+web:build: ├ ƒ /admin/children/[childId]/assessment-profile
+web:build: ├ ○ /admin/classrooms
+web:build: ├ ƒ /admin/classrooms/[classId]
+web:build: ├ ƒ /admin/classrooms/[classId]/assignments/[assignmentId]
+web:build: ├ ƒ /admin/classrooms/[classId]/children/[childId]
+web:build: ├ ○ /admin/curriculum
+web:build: ├ ○ /admin/game-assets
+web:build: ├ ○ /admin/game-preview
+web:build: ├ ○ /admin/game-preview/spatial-position
+web:build: ├ ○ /admin/games
+web:build: ├ ƒ /admin/games/[versionId]
+web:build: ├ ○ /admin/games/create
+web:build: ├ ○ /admin/guardians
+web:build: ├ ○ /admin/school-years
+web:build: ├ ○ /admin/settings
+web:build: ├ ○ /admin/support
+web:build: ├ ƒ /admin/support/[childId]
+web:build: ├ ○ /admin/teachers
+web:build: ├ ○ /admin/token-usage
+web:build: ├ ○ /admin/token-usage/history
+web:build: ├ ƒ /child/assessment-profile/[childId]
+web:build: ├ ○ /child/games
+web:build: ├ ƒ /child/games/[versionId]
+web:build: ├ ○ /child/me
+web:build: ├ ○ /family
+web:build: ├ ƒ /family/children/[childId]
+web:build: ├ ƒ /family/join
+web:build: ├ ○ /forgot-password
+web:build: ├ ○ /game-preview/forest
+web:build: ├ ○ /login
+web:build: ├ ○ /register
+web:build: ├ ƒ /savanna-demo
+web:build: ├ ○ /teacher/classrooms
+web:build: ├ ƒ /teacher/classrooms/[classId]
+web:build: ├ ƒ /teacher/classrooms/[classId]/assignments/[assignmentId]
+web:build: ├ ƒ /teacher/classrooms/[classId]/assignments/new
+web:build: ├ ƒ /teacher/classrooms/[classId]/children/[childId]
+web:build: ├ ○ /teacher/games
+web:build: ├ ƒ /teacher/games/[versionId]
+web:build: ├ ○ /teacher/games/create
+web:build: ├ ○ /teacher/lesson-plans
+web:build: ├ ƒ /teacher/lesson-plans/[lessonPlanId]
+web:build: ├ ƒ /teacher/lesson-plans/[lessonPlanId]/present
+web:build: ├ ○ /teacher/token-usage
+web:build: └ ○ /verify-email
+web:build: 
+web:build: 
+web:build: ○  (Static)   prerendered as static content
+web:build: ƒ  (Dynamic)  server-rendered on demand
+web:build: 
+
+ Tasks:    4 successful, 4 total
+Cached:    3 cached, 4 total
+  Time:    31.349s 
+

@@ -1,0 +1,15 @@
+{"kind":"prisma","concurrency":1,"poolMax":10,"count":100,"meanMs":1.2989680000000043,"p95Ms":1.7359999999998763,"maxMs":2.208699999999908,"percentile":"nearest rank"}
+{"kind":"prisma","concurrency":10,"poolMax":10,"count":100,"meanMs":3.013397999999993,"p95Ms":3.79079999999999,"maxMs":4.092499999999973,"percentile":"nearest rank"}
+{"kind":"prisma","concurrency":50,"poolMax":10,"count":100,"meanMs":14.953771,"p95Ms":22.399400000000014,"maxMs":24.151799999999866,"percentile":"nearest rank"}
+{"kind":"pg","concurrency":1,"poolMax":10,"count":100,"meanMs":1.2128609999999935,"p95Ms":1.7681000000002314,"maxMs":1.8257999999996173,"percentile":"nearest rank"}
+{"kind":"pg","concurrency":10,"poolMax":10,"count":100,"meanMs":2.0017399999999634,"p95Ms":3.0207000000000335,"maxMs":3.3395000000000437,"percentile":"nearest rank"}
+{"kind":"pg","concurrency":50,"poolMax":10,"count":100,"meanMs":7.981603999999993,"p95Ms":13.138699999999972,"maxMs":13.481400000000122,"percentile":"nearest rank"}
+{"kind":"query-count","label":"classrooms","emptyOwner":true,"count":1}
+{"kind":"plan","label":"classrooms","index":0,"planningMs":1.177,"executionMs":0.395}
+{"kind":"plan-batch","label":"classrooms","index":0,"named":false,"poolMax":10,"concurrency":50,"count":200,"meanMs":10.372176000000016,"p95Ms":18.33089999999993,"maxMs":20.529700000000048}
+{"kind":"plan-batch","label":"classrooms","index":0,"named":true,"poolMax":10,"concurrency":50,"count":200,"meanMs":7.243864500000006,"p95Ms":11.540400000000318,"maxMs":13.16969999999992}
+{"kind":"query-count","label":"lessons","emptyOwner":true,"count":1}
+{"kind":"plan","label":"lessons","index":0,"planningMs":0.328,"executionMs":0.058}
+{"kind":"plan-batch","label":"lessons","index":0,"named":false,"poolMax":10,"concurrency":50,"count":200,"meanMs":7.230745499999984,"p95Ms":11.38740000000007,"maxMs":12.67489999999998}
+{"kind":"plan-batch","label":"lessons","index":0,"named":true,"poolMax":10,"concurrency":50,"count":200,"meanMs":5.49308699999998,"p95Ms":9.079299999999876,"maxMs":9.969500000000153}
+

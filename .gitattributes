@@ -1,0 +1,3 @@
+# Preserve exact bytes in Chapter 6 evidence and checksum inputs.
+/output/c6-*/** -text
+/output/chuong6-preparation/** -text

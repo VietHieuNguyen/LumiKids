@@ -74,7 +74,10 @@ export class UsersService {
     });
   }
 
-  async requireActivePrincipal(userId: string, sessionId?: string): Promise<Principal> {
+  async requireActivePrincipal(
+    userId: string,
+    sessionId?: string,
+  ): Promise<Principal> {
     // One database round trip, including current roles and permissions. Do not cache authorization.
     const rows = await this.prisma.$queryRaw<Principal[]>`
       SELECT u."userId", u."fullName", u.email, u.phone, u.address, u.status,

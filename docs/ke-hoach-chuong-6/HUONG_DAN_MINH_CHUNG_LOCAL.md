@@ -1,8 +1,30 @@
 # Hướng dẫn chạy lại và trình bày minh chứng
 
+## Kết quả hiện hành và pha đo ổn định
+
+Kết quả cuối của vòng rà soát hiệu năng nằm trong output/c6-round5. Các đường dẫn c6-run, c6-round2 và các vòng chẩn đoán trước là lịch sử. Dùng Chương 6 hiện hành và đường dẫn báo cáo trong Excel để chọn đúng lượt chạy.
+
+Pha chấp nhận đã được thống nhất gồm tăng tải 20 giây, làm nóng 10 giây, đo toàn bộ 60 giây tiếp theo rồi giảm tải 5 giây. Giới hạn tăng p95 vẫn là 20%. check-load.mjs xác nhận min/max VU thực tế trong cửa sổ đo đúng 10 hoặc 50. Mọi yêu cầu ở các pha đều được kiểm tra thành công; wholeRunLatency được giữ trong log. Kết quả khởi động đồng loạt được báo riêng, không dùng thay cho cửa sổ ổn định.
+
+```powershell
+$tag=Get-Date -Format 'yyyyMMdd-HHmmss'
+$env:DATABASE_POOL_MAX='10'
+$env:C6_LOAD_PROFILE='steady'
+$env:C6_PROFILE='1'
+$env:E2E_RUN_SUFFIX="teachers-verify-steady-$tag"
+services/ai/.venv/Scripts/python.exe output/chuong6-preparation/run_local_e2e.py
+node qa/metrics/check-load.mjs "output/chuong6-preparation/e2e-local-teachers-verify-steady-$tag/k6-teachers.log"
+```
+
+Để đo riêng khởi động đồng loạt, đổi C6_LOAD_PROFILE thành abrupt và dùng hậu tố mới. Mỗi lượt đều dùng DB tạm, dữ liệu giả và dịch vụ loopback. Không chạy build hoặc các bộ test khác đồng thời với k6. results.json phải không có error hoặc failedRuns và temporaryContainerStopped phải bằng true.
+
+Các thay đổi cần giải thích khi bảo vệ gồm kiểm tra phiên và quyền trong cùng SQL, đọc danh sách cha trước để trả sớm khi rỗng, đọc quan hệ song song khi có dữ liệu, và tái sử dụng prepared statement tối đa 128 hình dạng. Chỉ kế hoạch SQL được lưu. Quyền và dữ liệu được đọc lại mỗi yêu cầu. Tệp statement-names.spec.ts cùng prepared-statements.integration.ts kiểm tra bind giá trị mới và fallback sau giới hạn. read-lists.integration.ts kiểm tra payload, dữ liệu rỗng, null, con trỏ 52 giáo án và hai chủ sở hữu. auth-sessions.integration.ts kiểm tra thu hồi, hết hạn và sai chủ phiên.
+
+source-review.json ghi kết quả so sánh cú pháp các thành viên lớp với HEAD sau khi loại khác biệt định dạng. Từng lượt mới có runtimeSourceHashes và thư mục runtime-snapshot để kiểm tra đúng tệp biên dịch và script đã chạy. Các bước này hỗ trợ rà soát, không thay thế nghiệm thu từng AC hoặc CI trên commit phát hành.
+
 ## Vòng bổ sung kho trò và hiệu năng
 
-Kết quả hiện hành được tổng hợp từ output/c6-round2. Những đường dẫn c6-run ở các ví dụ phía dưới là baseline được giữ lại. Mở Chương 6 hiện hành và các cột báo cáo trong Excel để chọn đúng lượt chạy.
+Vòng bổ sung trước được tổng hợp tại output/c6-round2. Những đường dẫn c6-run ở các ví dụ phía dưới là baseline được giữ lại. Mở Chương 6 hiện hành và các cột báo cáo trong Excel để chọn đúng lượt chạy.
 
 96 ca catalog lifecycle nằm trong apps/api/test/assessment-profile.integration.ts. Kịch bản đáp án nằm trong qa/metrics/catalog-actions.mjs, nội dung trong catalog-fixtures.json. Nội dung được xuất từ demo bằng export-demo.mjs. Đây là dữ liệu tổng hợp, các thuộc tính tuổi và độ khó chưa chứng minh chất lượng sư phạm. Test lưu và gán trực tiếp bằng Prisma, chơi và xem kết quả qua HTTP. Các hành trình soạn và duyệt học liệu trên UI vẫn cần kiểm tra riêng.
 
