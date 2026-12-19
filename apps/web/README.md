@@ -1,36 +1,22 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LumiKids Web · Next.js
 
-## Getting Started
+Giao diện cho giáo viên, trẻ, phụ huynh và quản trị viên. Xem [luồng nghiệp vụ](../../Readme.md#người-dùng-và-luồng-nghiệp-vụ) và [tài khoản mẫu](../../docs/SEED.md).
 
-First, run the development server:
+| Môi trường | Mở ứng dụng | Khởi động từ gốc repo |
+|---|---|---|
+| Docker toàn hệ thống | [127.0.0.1:13000/login](http://127.0.0.1:13000/login) | `./infra/stack/up.sh` |
+| Phát triển Web | [localhost:3000/login](http://localhost:3000/login) | `pnpm --filter web dev` |
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Khi phát triển, cài thư viện bằng `pnpm install --frozen-lockfile`, sao chép `apps/web/.env.example` thành `apps/web/.env.local` nếu chưa có và chạy [API](../api/README.md) ở cổng 4000. Chỉ đặt URL công khai trong `NEXT_PUBLIC_API_URL`. Sau khi thay URL trong Docker, build lại Web.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Ở bản Docker, giữ đúng tên máy `127.0.0.1` để khớp origin. Stack mới chưa có tài khoản. Dùng `pnpm test:journey --headed` để xem luồng giáo viên giao bài và trẻ hoàn thành trên dữ liệu tạm. Dừng web dev trước khi chạy vì bài thử build lại ứng dụng.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Kiểm thử từ gốc repo
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `pnpm --filter web test` chạy bộ kiểm thử Web.
+- `pnpm --filter web lint` chạy ESLint.
+- `pnpm exec playwright install chromium` cài trình duyệt cho lượt chạy đầu.
+- `pnpm test:ui` mở Playwright UI. Dùng `LUMI_STACK=1 pnpm test:ui` để trỏ tới stack Docker đang chạy.
+- `pnpm test:report` mở báo cáo HTML đã tạo.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+[Hướng dẫn QA](../../qa/README.md) · [Tra cứu công cụ](../../docs/CONG_CU_LUMIKIDS.md) · [Cấu hình VPS](../../infra/deploy/README.md)
