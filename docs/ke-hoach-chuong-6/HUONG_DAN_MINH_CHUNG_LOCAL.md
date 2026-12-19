@@ -1,5 +1,27 @@
 # Hướng dẫn chạy lại và trình bày minh chứng
 
+## Vòng bổ sung kho trò và hiệu năng
+
+Kết quả hiện hành được tổng hợp từ output/c6-round2. Những đường dẫn c6-run ở các ví dụ phía dưới là baseline được giữ lại. Mở Chương 6 hiện hành và các cột báo cáo trong Excel để chọn đúng lượt chạy.
+
+96 ca catalog lifecycle nằm trong apps/api/test/assessment-profile.integration.ts. Kịch bản đáp án nằm trong qa/metrics/catalog-actions.mjs, nội dung trong catalog-fixtures.json. Nội dung được xuất từ demo bằng export-demo.mjs. Đây là dữ liệu tổng hợp, các thuộc tính tuổi và độ khó chưa chứng minh chất lượng sư phạm. Test lưu và gán trực tiếp bằng Prisma, chơi và xem kết quả qua HTTP. Các hành trình soạn và duyệt học liệu trên UI vẫn cần kiểm tra riêng.
+
+Chạy run_c6_db.py từ thư mục gốc để có PostgreSQL riêng và kết quả mới. Để dựng 96 bản đồng thời, chạy run_local_e2e.py với E2E_RUN_SUFFIX bắt đầu bằng catalog-. Để chạy tải, dùng hậu tố bắt đầu bằng teachers-. Luôn chọn hậu tố mới để giữ log cũ. Các ví dụ sau tiếp tục dùng dữ liệu giả và dịch vụ loopback.
+
+```powershell
+$tag=Get-Date -Format 'yyyyMMdd-HHmmss'
+$env:E2E_RUN_SUFFIX="catalog-$tag"
+services/ai/.venv/Scripts/python.exe output/chuong6-preparation/run_local_e2e.py
+$env:DATABASE_POOL_MAX='10'
+$env:E2E_RUN_SUFFIX="teachers-$tag"
+services/ai/.venv/Scripts/python.exe output/chuong6-preparation/run_local_e2e.py
+node qa/metrics/check-load.mjs "output/chuong6-preparation/e2e-local-teachers-$tag/k6-teachers.log"
+```
+
+Đối chiếu 96 tổ hợp bằng check-catalog.mjs với hai tham số là đường dẫn library.log của lượt catalog và db-integration-results.json của lượt DB. Lệnh này kiểm tra đủ khóa tuổi, độ khó, loại trò và đủ 96 ca đạt. results.json của mỗi lượt phải không có error hoặc failedRuns, và temporaryContainerStopped phải bằng true.
+
+Hiệu năng được sửa tại UsersService.requireActivePrincipal bằng một truy vấn SQL có tham số, đọc trạng thái, vai trò và quyền mới nhất. Hai ca mới trong auth-sessions.integration.ts kiểm tra không có vai trò, tài khoản khóa, đối chiếu với ORM, loại quyền trùng và gỡ vai trò có hiệu lực ngay. Giới hạn tần suất và kiểm tra phiên không thay đổi. DATABASE_POOL_MAX chỉ là lựa chọn cấu hình, kết quả xác nhận dùng 10. Kịch bản k6 ghi p95 riêng cho từng API và p95 tổng hợp. Giữ nguyên ngưỡng tăng 20% khi đối chiếu.
+
 ## Mở hồ sơ
 
 Mở [phụ lục Excel](../../outputs/01a28c7e-bcd3-70e2-b0b7-d7d127b0435c/LumiKids-Chuong-6.xlsx) ở Test Summary để xem tổng số ca. Mở Commitment Metrics và lọc cột H để xem ngưỡng chưa đạt, chưa đo hoặc chỉ đạt trên mẫu. Trong Requirements, cột I là kết luận của người duyệt, cột J dành cho người duyệt và mã biên bản. Chỉ ghi Đạt khi đã xem đủ điều kiện và có căn cứ. Không dùng biên bản cam kết ngưỡng làm kết quả nghiệm thu.
