@@ -2,30 +2,24 @@
 
 LumiKids hỗ trợ giáo viên mầm non thiết kế hoạt động, giao trò chơi và theo dõi sự phát triển nhận thức của trẻ 3–6 tuổi. Phụ huynh có thể đồng hành cùng trẻ ở nhà. AI hỗ trợ soạn nháp, người lớn rà soát trước khi sử dụng.
 
-[Chạy bằng Docker](infra/stack/README.md) · [Đặc tả và sơ đồ](system.md) · [Kiểm thử](qa/README.md) · [Checklist rubric](docs/progress/RUBRIC_CHECKLIST.md) · [Nhật ký AI](docs/ai-usage/AI_USAGE_LOG.md) · [Tiến độ](docs/progress/README.md)
+[Tra cứu công cụ, link và tài khoản](docs/CONG_CU_LUMIKIDS.md) · [Docker](infra/stack/README.md) · [SRS](system.md) · [Kiểm thử](qa/README.md) · [Tiến độ](docs/progress/README.md) · [AI Usage Log](docs/ai-usage/AI_USAGE_LOG.md)
 
-## Triển khai ngày 19/12/2026
+## Trạng thái bản dev ngày 19/12/2026
 
-- [x] [PR #52](https://github.com/VietHieuNguyen/LumiKids/pull/52) đã [chạy Compose thành công trên GitHub](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50465091351) tại `0ad4216`.
-- [x] Có [hướng dẫn triển khai VPS](infra/deploy/README.md), Nginx HTTPS, giới hạn tài nguyên và rollback ứng dụng. Đã kiểm tra trên máy cá nhân với dữ liệu tạm.
-- [x] Đã thử [giám sát local](infra/monitoring/README.md) với Prometheus, Grafana, Node Exporter, Blackbox Exporter và Alertmanager. Xem [dashboard](http://127.0.0.1:13001/d/lumikids) sau khi bật.
-- [x] Kiểm tra [log tập trung bằng Vector và Loki](infra/monitoring/README.md#log-tập-trung-trong-grafana) với Nginx và container tạm trên local.
-- [ ] Bật chuyển log trên VPS, gửi thông báo tới người trực và đo uptime từ bên ngoài.
-- [x] [Diễn tập khôi phục PostgreSQL và MinIO](infra/backup/README.md) trên dữ liệu giả. Đã kiểm tra giải mã qua Prisma và checksum tệp.
-- [ ] Cài lịch sao lưu 02:15 trên VPS, lưu bản sao và khóa tách biệt ngoài máy, đo phục hồi với dữ liệu đại diện.
-- [ ] Chọn tên miền, kiểm chứng bốn image GHCR sau push dev, triển khai staging và lưu thời gian thực tế. Hai chặng publish và SSH chưa bật. Xem [báo cáo tuần](docs/progress/2026-W51.md).
+Tại `4feacdd`, [CI trên dev](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50477089860) đã qua bốn job kiểm tra. Hai job `publish` và `staging` được bỏ qua. Chưa có minh chứng phát hành bản này lên VPS.
 
-## Mốc đo rubric ngày 16/12/2026
+| Muốn làm gì? | Điểm bắt đầu | Đã kiểm tra |
+|---|---|---|
+| Mở ứng dụng | [Đăng nhập](http://127.0.0.1:13000/login) | [PR #56](https://github.com/VietHieuNguyen/LumiKids/pull/56) chạy Web, API, AI, PostgreSQL và MinIO trên runner riêng |
+| Xem chất lượng mã | [SonarQube local](http://127.0.0.1:19000/dashboard?id=lumikids) · [Báo cáo Chương 6](docs/ke-hoach-chuong-6/CHUONG_6_KET_QUA_LOCAL.md) | CI chạy SonarQube Community riêng. Dashboard local cần quét lại để xem phiên bản mới |
+| Xem lỗi và tài nguyên | [Grafana](http://127.0.0.1:13001/d/lumikids) · [Hướng dẫn giám sát](infra/monitoring/README.md) | [Kiểm thử container](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50476960962) đã kiểm tra probe, dashboard, cảnh báo giả và log tập trung |
+| Thử phục hồi | [Quy trình backup](infra/backup/README.md) | Cùng lượt kiểm thử đã phục hồi dữ liệu giả trên container tạm. Lượt local mất 4 giây với 2 trẻ giả và 1 tệp |
 
-**Bản local đã chạy đủ 5 dịch vụ.** Bản Docker được kiểm tra tại `71e6816` trên nhánh `feat/44-compose-stack` bằng Podman và Docker Compose. [CI trên dev](https://github.com/VietHieuNguyen/LumiKids/actions/runs/49602013907) tại `bd8a1c6` đạt 4/4 job. Đây là hai phiên bản khác nhau.
+## Phạm vi minh chứng
 
-| Phạm vi đo theo mục 5 của rubric | Đã có bằng chứng đạt ngưỡng Mức 5 |
-|---|---:|
-| Toàn bộ chỉ số áp dụng | **9/42 (21,4%)** |
-| TC2 · Thiết kế, sản phẩm, kỹ thuật và người dùng | **8/31 (25,8%)** |
-| Riêng TC2.4–2.6 · Mã nguồn, kiểm thử, vận hành | **5/16 (31,3%)** |
+[Báo cáo local Chương 6](docs/ke-hoach-chuong-6/CHUONG_6_KET_QUA_LOCAL.md) ghi nhận độ phủ dòng lõi **80,47%** và **1.609/1.764** ca được tự động hóa. Ba lượt k6 ở pha ổn định đạt ngưỡng tăng p95 ≤20%. Khi khởi động đồng loạt, p95 tăng **48,12%**. Các phép đo dùng ba đường dẫn với dữ liệu nhỏ.
 
-Các hàng lồng nhau. Tỷ lệ này đo số chỉ số đã có bằng chứng, chưa thể dùng để suy ra điểm trên 10 hay tỷ lệ chức năng hoàn thành. [Báo cáo chi tiết](docs/progress/RUBRIC_CHECKLIST.md) ghi từng ngưỡng, cách đếm và giới hạn, gồm việc mới kiểm tra số lượng phiếu khảo sát. Ưu tiên đối chiếu bản cam kết Bước 3 và sổ GVHD vì đây là điều kiện dự bảo vệ.
+[Checklist rubric ngày 16/12](docs/progress/RUBRIC_CHECKLIST.md) là lần kiểm kê trước các PR mới. Chưa tính lại tỷ lệ đạt Mức 5 sau khi merge. Hồ sơ Bước 3 được sinh viên xác nhận đã nộp riêng.
 
 ## Khởi động nhanh
 
@@ -41,6 +35,7 @@ Mở [trang đăng nhập](http://127.0.0.1:13000/login). Database mới chỉ c
 # Xem trạng thái, kiểm tra kết nối và dừng mà vẫn giữ dữ liệu
 docker compose -f infra/stack/compose.yaml ps -a
 ./infra/stack/smoke.sh
+# Nếu đã bật giám sát, chạy docker compose -f infra/monitoring/compose.yaml down trước
 docker compose -f infra/stack/compose.yaml down
 ```
 
@@ -55,7 +50,7 @@ Bản local dùng HTTP trên loopback. Chỉ nhập dữ liệu giả vì mã x�
 | Phụ huynh | Liên kết với lớp, xem báo cáo được chia sẻ và tổ chức hoạt động gia đình | FR-1.8–1.9, FR-4.3–4.4, FR-5.5 |
 | Quản trị | Quản lý tài khoản, danh mục, học liệu, cấu hình, theo dõi mức sử dụng AI và hỗ trợ | FR-1.4, FR-1.6–1.7 |
 
-[SRS](system.md) có 24 yêu cầu chức năng, 4 use case giáo án, 129 tiêu chí chấp nhận và 8 yêu cầu phi chức năng. Bảng trên mô tả phạm vi nghiệp vụ. [Luồng Playwright đã kiểm tra](qa/journey/classroom.spec.ts) đi từ giáo viên giao bài xem giờ, trẻ trả lời hai câu đến giáo viên xem kết quả hoàn thành.
+[SRS](system.md) có 24 yêu cầu chức năng, 4 use case giáo án, 114 tiêu chí chấp nhận (129 điều kiện kiểm tra) và 8 yêu cầu phi chức năng. Bảng trên mô tả phạm vi nghiệp vụ. [Luồng Playwright đã kiểm tra](qa/journey/classroom.spec.ts) đi từ giáo viên giao bài xem giờ, trẻ trả lời hai câu đến giáo viên xem kết quả hoàn thành.
 
 ## Kiến trúc đang chạy
 
@@ -126,22 +121,46 @@ services/ai/.venv/bin/python -m uvicorn app.main:app --app-dir services/ai --por
 
 ## Checklist bàn giao
 
-- [x] [CI](.github/workflows/ci.yml) chạy build, lint, typecheck, Vitest, Pytest, HTTP, PostgreSQL, Playwright, Gitleaks và SonarQube. Lịch sử đến ngày báo cáo có 6/8 lần xanh.
+- [x] [CI](.github/workflows/ci.yml) chạy build, lint, typecheck, Vitest, Pytest, HTTP, PostgreSQL, Playwright, Gitleaks và SonarQube.
 - [x] [#44](https://github.com/VietHieuNguyen/LumiKids/issues/44) chạy local với 56 migrations, 5 dịch vụ healthy và hai tác vụ khởi tạo thành công. API gọi được health của AI, ghi, đọc và xóa tệp thử trên MinIO. Đăng nhập đạt 6/6 ca Chromium trên ba kích thước.
 - [ ] Kiểm tra riêng Gemini thật và gửi email, hiện chỉ xác minh dịch vụ AI khởi động.
-- [ ] #41–43 lập ma trận AC–test, đo coverage core ≥70%, so tải 10/50 người với p95 ≤2 giây và mức tăng ≤20% cho API không AI.
+- [x] #41–43 đã lập ma trận cho 129 điều kiện, đo coverage core và so sánh tải 10/50 người dùng ảo.
+- [ ] Đối chiếu các điều kiện còn thiếu nghiệm thu, kiểm tra tải khi nhiều người vào cùng lúc và lặp lại với lớp có dữ liệu đại diện.
 - [ ] #45–47 đóng gói theo SHA lên GHCR, triển khai VPS qua HTTPS, kiểm tra rollback, cảnh báo, uptime ≥99% trong 14 ngày và thử khôi phục từ bản sao ngoài VPS.
 - [ ] #48–50 xác thực khảo sát, đo lỗi AI tạo giáo án trên ≥200 đầu vào và UAT với ≥10 người dùng mục tiêu, sau đó cải tiến và đo lại.
 
 Theo dõi [mốc và issue](docs/progress/README.md). Danh sách này tóm tắt đầu việc, tỷ lệ rubric chỉ tính theo [bảng đo chi tiết](docs/progress/RUBRIC_CHECKLIST.md).
 
-## Git và nợ kỹ thuật
+## Các phase tiếp theo
 
-Tạo nhánh từ `dev`, ví dụ `feat/44-compose-stack`. Giữ commit nhỏ theo Conventional Commits như `test(stack): verify storage access`. Mở PR vào `dev`, liên kết issue, mô tả thay đổi cấu hình và migration, cách kiểm tra, lưu review trước khi merge. Dùng [mẫu PR](.github/pull_request_template.md) và [quy ước dự án](docs/AGENTS.md).
+Ưu tiên [staging và CD](infra/deploy/README.md) để bắt đầu đo uptime và thời gian triển khai. Song song, chuẩn bị kịch bản UAT và mời người tham gia. Xem [kế hoạch và điều kiện hoàn thành](docs/progress/README.md#các-phase-tiếp-theo).
+
+## Cách đặt tên nhánh Git
+
+Tạo nhánh từ `dev` đã cập nhật. Chọn một trong hai cách sau cho cùng một công việc.
+
+| Cách | Cấu trúc | Ví dụ | Khi nào dùng |
+|---|---|---|---|
+| 1. Tên ngắn | `<loại>/<công-việc>` | `feat/create-lesson-plan` | Tên công việc đã rõ phạm vi |
+| 2. Theo module | `<loại>/<module>/<công-việc>` | `feat/ai/create-lesson-plan` | Muốn phân biệt các thay đổi thuộc AI, Web, API hay hạ tầng |
+
+Ví dụ tạo nhánh theo cách 2 khi thư mục làm việc sạch.
+
+```bash
+git switch dev
+git pull --ff-only origin dev
+git switch -c feat/ai/create-lesson-plan
+```
+
+Để dùng cách 1, thay dòng cuối bằng `git switch -c feat/create-lesson-plan`. Các loại nhánh khác cũng dùng được cả hai cách, ví dụ `fix/login-redirect`, `test/api/session-expiry` và `docs/project/update-guides`.
+
+Có thể thêm số issue vào phần công việc như `feat/47-backup-restore`. Giữ commit nhỏ theo Conventional Commits, ví dụ `test(stack): verify storage access`. Mở PR vào `dev`, viết tiêu đề và mô tả bằng tiếng Anh, liên kết issue và ghi cách kiểm tra. Nêu thay đổi cấu hình, migration và lưu review trước khi merge. Xem [mẫu PR](.github/pull_request_template.md) và [quy ước dự án](docs/AGENTS.md).
+
+## Nợ kỹ thuật
 
 | Vấn đề | Rủi ro và hướng xử lý |
 |---|---|
-| Coverage và cảnh báo tĩnh | Phạm vi LCOV mới có API. Chốt module core, bổ sung ca biên và phân loại 35 bug, 39 code smell, 1 cảnh báo bảo mật của đợt quét đã lưu |
+| Coverage và cảnh báo tĩnh | CI kiểm tra coverage dòng của gameplay, evaluation-profile và adaptive. Phân loại cảnh báo theo báo cáo SonarQube của đúng commit |
 | Dữ liệu phiên chơi và phân quyền | Đo truy vấn khi tăng tải trước khi quyết định phân vùng. Thêm kiểm thử từ chối truy cập chéo lớp và gia đình |
 | Hợp đồng AI và đánh giá | Đối chiếu schema giữa Python và TypeScript khi đổi API. Đo độ trễ, tỷ lệ lỗi và hiệu quả gợi ý trước khi thay mô hình |
 | Môi trường local | Tài khoản DB có quyền quản trị, image migration còn chứa công cụ build. Tách quyền, giảm kích thước và xác minh khôi phục trước khi triển khai |
