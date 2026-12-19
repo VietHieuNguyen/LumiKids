@@ -26,7 +26,33 @@ Mở [Grafana](http://127.0.0.1:13001/d/lumikids), đăng nhập bằng `admin` 
 
 Cảnh báo sau 2 phút khi kiểm tra thất bại, khi Prometheus mất kết nối tới exporter hoặc khi kiểm tra HTTP thành công nhưng liên tục quá 2 giây. Cảnh báo sau 5 phút khi RAM khả dụng dưới 15% hoặc CPU trung bình trượt 5 phút vượt 85%. Biểu đồ phần trăm thành công theo giờ chỉ tính các mẫu đã thu. Mất kết nối exporter có thể tạo khoảng trống. Cần đo HTTPS từ ngoài VPS để phát hiện lỗi DNS, TLS hoặc cả máy ngừng hoạt động. Thời gian probe khác p95 của [kịch bản k6](../../qa/README.md).
 
-Prometheus và Grafana mỗi dịch vụ tối đa 256 MiB. Node Exporter, Blackbox Exporter và Alertmanager mỗi dịch vụ tối đa 64 MiB. Tổng trần RAM là 704 MiB. Prometheus giữ tối đa 15 ngày hoặc khoảng 512 MB block dữ liệu. Cần dự trù thêm đĩa cho WAL, dữ liệu đang ghi, Grafana và log. Kiểm tra thực tế bằng `docker compose stats --no-stream`. Khi thiếu RAM có thể chạy `docker compose stop grafana` để giữ các phép đo và cảnh báo.
+Prometheus và Grafana mỗi dịch vụ tối đa 256 MiB. Node Exporter, Blackbox Exporter và Alertmanager mỗi dịch vụ tối đa 64 MiB. Loki có giới hạn 256 MiB, Vector 96 MiB. Tổng giới hạn của 7 container là 1.056 MiB, chưa tính tiến trình đọc log trên host. Prometheus giữ tối đa 15 ngày hoặc khoảng 512 MB block dữ liệu. Cần dự trù thêm đĩa cho WAL, dữ liệu đang ghi, Grafana và log. Kiểm tra thực tế bằng `docker compose stats --no-stream`. Khi thiếu RAM có thể chạy `docker compose stop grafana` để giữ các phép đo và cảnh báo.
+
+## Log tập trung trong Grafana
+
+Mở bảng **Nhật ký HTTP và cảnh báo ứng dụng** cuối dashboard hoặc chọn Explore → LumiKids Logs. Nếu đang nâng cấp từ bản chỉ có Prometheus, chạy `docker compose up -d` rồi `docker compose restart grafana` để nạp nguồn dữ liệu mới. Loki chỉ có trên mạng Docker của bộ giám sát. Vector nhận UDP tại 127.0.0.1:1514.
+
+| Nguồn | Trường tập trung | Truy vấn LogQL |
+|---|---|---|
+| Nginx HTTPS trên host | Dịch vụ, mã HTTP, thời gian xử lý tính bằng giây | `{job="lumikids",source="nginx",service="api"} \| json \| status >= 500` |
+| Container | Dịch vụ và mức warn, error, fatal | `{job="lumikids",source="container"} \| json \| level="error"` |
+
+Từ thư mục infra/monitoring, chạy `python3 -B forward.py lumikids-stack` để đọc dòng mới trên máy local. Nhấn Ctrl+C để dừng. Script cần quyền đọc Docker của người vận hành, không mount socket vào Vector. Script theo dõi đúng một container đang chạy cho mỗi dịch vụ của dự án. Mỗi lần kết nối, nó chỉ đọc dòng mới và nhận diện từ khóa ERROR, WARN, WARNING, FATAL viết hoa. Log khác định dạng có thể bị bỏ sót. Khi cần chi tiết, xem log gốc tại máy chủ theo thời điểm và dịch vụ. Không đưa log gốc vào tài liệu công khai.
+
+Trên VPS, dùng [mẫu Nginx](../deploy/nginx.conf.template) trong cùng bản triển khai. Bật Vector trước khi reload Nginx. Mẫu chỉ chuyển thời gian và trạng thái theo nhóm tuyến, bỏ qua đường dẫn, query, IP, header và body. Cấu hình này thay access log thông thường của hai host HTTPS. Kiểm tra riêng quyền truy cập và lưu giữ error log gốc.
+
+Để đọc cảnh báo container liên tục trên VPS Linux, kiểm tra `User=lumikids` trong [unit systemd](lumikids-logs.service) và thay bằng tài khoản triển khai đang có quyền chạy Docker. Kiểm tra lại đường dẫn làm việc. Sau đó từ infra/monitoring chạy
+
+```bash
+sudo install -m 0644 lumikids-logs.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now lumikids-logs.service
+sudo systemctl status lumikids-logs.service
+```
+
+Unit giới hạn 192 MiB cho trình đọc và các tiến trình Docker CLI. Dừng bằng `sudo systemctl disable --now lumikids-logs.service`. Loki đặt retention 72 giờ, cần theo dõi dung lượng volume vì không có hạn mức đĩa cứng. UDP có thể mất bản tin khi quá tải, lúc cập nhật hoặc khi bộ giám sát dừng. Dữ liệu này chỉ dùng để quan sát vận hành.
+
+Chạy `python3 -B test-logs.py` trên local hoặc CI để tạo sự kiện giả từ Nginx, bộ lọc và container tạm, sau đó kiểm tra lại Loki. Các sự kiện giả xuất hiện trong dashboard cho tới khi hết hạn. Không chạy bài thử này trên production.
 
 ## VPS và thông báo
 

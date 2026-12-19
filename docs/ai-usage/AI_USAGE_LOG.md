@@ -124,3 +124,10 @@ Sinh viên yêu cầu tiếp tục triển khai sau đợt bảo mật và hiệ
 - Codex chạy trên Linux với Podman và Docker Compose. Cả năm probe thành công, PostgreSQL chỉ kiểm tra TCP. Grafana trả về dashboard và datasource. Prometheus trả số liệu CPU và RAM. Một mẫu podman stats ghi nhận tổng khoảng 141 MB, giới hạn cộng dồn 704 MiB.
 - Codex phát hiện log báo thiếu thư mục provisioning khi mount cả thư mục Grafana, sau đó chỉ mount dashboards và datasources. Không tính đây là lỗi sinh viên tự tìm.
 - `./check.sh --fresh` qua, gồm năm quy tắc với dữ liệu giả. `python3 test-webhook.py` nhận LumiTest HTTP 200 trên loopback. Chưa chạy workflow trên GitHub, chưa gửi ra kênh thật hay đo uptime VPS. TC2.6 còn thiếu log tập trung và minh chứng vận hành thực tế.
+
+## 19/12/2026 · Log tập trung cho TC2.6
+
+Sinh viên yêu cầu tiếp tục sau monitoring. Codex chọn lưu các trường giới hạn để giảm nguy cơ chuyển định danh vào Grafana, viết cấu hình Loki, Vector, Nginx, trình đọc log và unit systemd tại `7b7102c`. Codex bổ sung kiểm thử và bước CI ở `270be68`. Chưa ghi nhận sinh viên tự sửa hoặc duyệt diff.
+
+- [Bài thử local](../../infra/monitoring/test-logs.py) dùng Nginx tạm, 5 sự kiện giả và một container in WARNING. Loki trả về đủ ba nhóm tuyến HTTP, các mức lỗi theo dịch vụ và cảnh báo từ trình đọc. Không thấy email giả trong kết quả truy vấn đã kiểm tra.
+- Codex chạy check.sh --fresh, nginx-test.sh, deploy/check.sh và systemd-analyze verify thành công. Grafana có panel nhật ký. Một mẫu podman stats ghi nhận khoảng 221 MB cho bảy container. Chưa đo tải dài hạn, chưa cài unit trên VPS, chưa chạy GitHub Actions. Xem [giới hạn thu log](../../infra/monitoring/README.md).

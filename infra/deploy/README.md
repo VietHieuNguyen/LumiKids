@@ -2,7 +2,7 @@
 
 [CI](../../.github/workflows/ci.yml) chỉ phát hành khi push vào dev, bốn job kiểm tra thành công và đã đặt `STAGING_DOMAIN`. GitHub Actions build lại trên runner với API cùng origin, chạy smoke, đẩy bốn image lên GHCR. Tag là SHA Git đủ 40 ký tự. Job SSH còn yêu cầu `STAGING_ENABLED=true`. PR chỉ chạy kiểm tra. Không cần thuê VPS để chạy [Compose local](../stack/README.md).
 
-Có thể triển khai [giám sát riêng](../monitoring/README.md) sau khi ứng dụng hoạt động. Chép thêm thư mục `infra/monitoring` và chọn mạng `lumikids-prod_default`.
+Bật [giám sát và log tập trung](../monitoring/README.md) sau khi stack ứng dụng tạo mạng và trước khi reload Nginx nếu cần thu access log qua Vector. Chép thêm thư mục `infra/monitoring` và chọn mạng `lumikids-prod_default`.
 
 ## Kiểm tra trước khi mua máy
 
