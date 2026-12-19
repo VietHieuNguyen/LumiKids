@@ -1,6 +1,6 @@
 # Nhật ký sử dụng AI · LumiKids
 
-**Phạm vi** — Phiên Codex ngày 15–16/12/2026 theo giờ Việt Nam, từ rà soát rubric đến đóng gói Docker, cập nhật tài liệu và đo mức đáp ứng. Đây là bản tổng hợp từ hội thoại, Git và GitHub Actions của một phiên. Các phiên trước đó trong kỳ chưa được kiểm kê. Sinh viên cần đối chiếu trước khi nộp.
+**Phạm vi** — Phiên Codex ngày 15–19/12/2026 theo giờ Việt Nam, từ rà soát rubric đến đóng gói Docker, cập nhật tài liệu và đo mức đáp ứng. Đây là bản tổng hợp từ hội thoại, Git và GitHub Actions của một phiên. Các phiên trước đó trong kỳ chưa được kiểm kê. Sinh viên cần đối chiếu trước khi nộp.
 
 **Nguồn** — [Rubric TC2.3](../Rubric.md#L110) · [Báo cáo tuần](../progress/2026-W51.md) · [Lịch sử dev](https://github.com/VietHieuNguyen/LumiKids/commits/dev/) · Phụ lục riêng `LumiKids-evidence/2026-12-15_16-Codex.md` bên cạnh thư mục repo. Mã T01–T11 chỉ các lượt trao đổi trong phụ lục.
 
@@ -72,6 +72,18 @@ Cả hai sự cố cùng xuất hiện trong [lần chạy lỗi](https://github
 | Job ứng dụng dừng trước khi chạy Playwright | Workflow dùng ubuntu-latest. Runner chuyển sang Ubuntu 26.04 mà Playwright 1.56.1 chưa hỗ trợ cài Chromium | Cố định Ubuntu 24.04 và dùng Chrome có sẵn. Sau đó mở rộng Edge và Firefox. GitHub ghi nhận 18 lượt đăng nhập cùng 1 luồng giao bài thành công |
 
 **Chưa đủ cơ sở xác nhận 5 lỗi AI do sinh viên tự phát hiện.** Không đếm các cảnh báo SonarQube là lỗi AI nếu chưa xác minh nguồn gốc. Không dùng bản chat để suy ra sinh viên tự viết đoạn mã chưa đối chiếu.
+
+## 19/12 · Chuẩn bị CD và Nginx
+
+**Prompt** — Sinh viên hỏi về ngân sách VPS khoảng 8 USD/tháng, DNS, định tuyến /admin và /login, sau đó yêu cầu “Làm tiếp cho tôi”. Codex đề xuất dùng một origin cho Web và API, tách assets để giữ URL ký. Chưa có căn cứ xác nhận sinh viên đã tự sửa hoặc duyệt từng thay đổi.
+
+| Bằng chứng | Đầu ra, lỗi và cách kiểm tra của Codex |
+|---|---|
+| [Run đầu](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50465039388), `0ad4216` | Script có quyền thực thi tại máy nhưng Git lưu 100644. Codex sửa mode sang 100755 và kiểm tra [run Docker](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50465091351) thành công |
+| `95f4201` | Gitleaks nhận nhầm tham chiếu biến môi trường. Đã đọc dòng 16 của smoke.sh tại commit gốc, giới hạn ngoại lệ đúng biểu thức và đường dẫn rồi quét lại lịch sử |
+| `ac7ab03`, `cafdba6` | Codex tạo [bộ triển khai](../../infra/deploy/README.md), [CI](../../.github/workflows/ci.yml), kiểm thử cấu hình và phục hồi. [Báo cáo tuần](../progress/2026-W51.md) phân biệt phép thử local với staging |
+
+Hai sự cố do Codex phát hiện, chưa ghi nhận vào chỉ tiêu sinh viên tự phát hiện. Sinh viên cần tự kiểm tra điều kiện publish, quyền SSH, sự khác nhau giữa rollback image với phục hồi dữ liệu và quyền truy cập object qua Nginx.
 
 ## Quy trình rà soát mỗi lần dùng AI
 

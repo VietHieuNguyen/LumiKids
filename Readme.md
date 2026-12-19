@@ -4,7 +4,13 @@ LumiKids hỗ trợ giáo viên mầm non thiết kế hoạt động, giao trò
 
 [Chạy bằng Docker](infra/stack/README.md) · [Đặc tả và sơ đồ](system.md) · [Kiểm thử](qa/README.md) · [Checklist rubric](docs/progress/RUBRIC_CHECKLIST.md) · [Nhật ký AI](docs/ai-usage/AI_USAGE_LOG.md) · [Tiến độ](docs/progress/README.md)
 
-## Trạng thái ngày 16/12/2026
+## Triển khai ngày 19/12/2026
+
+- [x] [PR #52](https://github.com/VietHieuNguyen/LumiKids/pull/52) đã [chạy Compose thành công trên GitHub](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50465091351) tại `0ad4216`.
+- [x] Có [hướng dẫn triển khai VPS](infra/deploy/README.md), Nginx HTTPS, giới hạn tài nguyên và rollback ứng dụng. Đã kiểm tra trên máy cá nhân với dữ liệu tạm.
+- [ ] Chọn tên miền, kiểm chứng bốn image GHCR sau push dev, triển khai staging và lưu thời gian thực tế. Hai chặng publish và SSH chưa bật. Xem [báo cáo tuần](docs/progress/2026-W51.md).
+
+## Mốc đo rubric ngày 16/12/2026
 
 **Bản local đã chạy đủ 5 dịch vụ.** Bản Docker được kiểm tra tại `71e6816` trên nhánh `feat/44-compose-stack` bằng Podman và Docker Compose. [CI trên dev](https://github.com/VietHieuNguyen/LumiKids/actions/runs/49602013907) tại `bd8a1c6` đạt 4/4 job. Đây là hai phiên bản khác nhau.
 
@@ -117,7 +123,7 @@ services/ai/.venv/bin/python -m uvicorn app.main:app --app-dir services/ai --por
 
 - [x] [CI](.github/workflows/ci.yml) chạy build, lint, typecheck, Vitest, Pytest, HTTP, PostgreSQL, Playwright, Gitleaks và SonarQube. Lịch sử đến ngày báo cáo có 6/8 lần xanh.
 - [x] [#44](https://github.com/VietHieuNguyen/LumiKids/issues/44) chạy local với 56 migrations, 5 dịch vụ healthy và hai tác vụ khởi tạo thành công. API gọi được health của AI, ghi, đọc và xóa tệp thử trên MinIO. Đăng nhập đạt 6/6 ca Chromium trên ba kích thước.
-- [ ] Chạy [workflow container](.github/workflows/stack.yml) trên GitHub. Kiểm tra riêng Gemini thật và gửi email, hiện chỉ xác minh dịch vụ AI khởi động.
+- [ ] Kiểm tra riêng Gemini thật và gửi email, hiện chỉ xác minh dịch vụ AI khởi động.
 - [ ] #41–43 lập ma trận AC–test, đo coverage core ≥70%, so tải 10/50 người với p95 ≤2 giây và mức tăng ≤20% cho API không AI.
 - [ ] #45–47 đóng gói theo SHA lên GHCR, triển khai VPS qua HTTPS, kiểm tra rollback, cảnh báo, uptime ≥99% trong 14 ngày và thử khôi phục từ bản sao ngoài VPS.
 - [ ] #48–50 xác thực khảo sát, đo lỗi AI tạo giáo án trên ≥200 đầu vào và UAT với ≥10 người dùng mục tiêu, sau đó cải tiến và đo lại.
