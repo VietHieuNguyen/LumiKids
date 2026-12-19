@@ -1,4 +1,4 @@
-import { AuthSessionsRepository } from '../src/modules/auth/auth-sessions.repository.js';
+import { UnauthorizedException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -91,12 +91,15 @@ describe('Game generation HTTP (offline)', () => {
       },
     }));
     const module = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(AuthSessionsRepository)
-      .useValue({ isActive: async (sid: string) => sid === testSessionId })
       .overrideProvider(PrismaService)
       .useValue(usageDb)
       .overrideProvider(UsersService)
-      .useValue({ requireActivePrincipal: () => Promise.resolve(actor) })
+      .useValue({
+        requireActivePrincipal: async (_userId: string, sid: string) => {
+          if (sid !== testSessionId) throw new UnauthorizedException();
+          return actor;
+        },
+      })
       .overrideProvider(GameAssetRepository)
       .useValue(assets)
       .overrideProvider(StorageService)

@@ -148,6 +148,25 @@ describe.skipIf(!testUrl)(
       });
     });
 
+    it('binds current permissions to a live session of the same account', async () => {
+      const users = new UsersService(prisma);
+      const { sessionId } = await sessions.create(userId, newRefreshToken(), new Date(Date.now() + 60000));
+      await expect(users.requireActivePrincipal(userId, sessionId)).resolves.toMatchObject({ userId });
+      await expect(users.requireActivePrincipal(userId, randomUUID())).rejects.toThrow();
+      const other = await prisma.user.create({
+        data: { fullName: 'Other', email: randomUUID() + '@example.test', phone: '', address: '', status: 'ACTIVE', passwordHash: 'fixture' },
+      });
+      try {
+        await expect(users.requireActivePrincipal(other.userId, sessionId)).rejects.toThrow();
+      } finally {
+        await prisma.user.delete({ where: { userId: other.userId } });
+      }
+      await prisma.authSession.update({ where: { sessionId }, data: { revokedAt: new Date() } });
+      await expect(users.requireActivePrincipal(userId, sessionId)).rejects.toThrow();
+      const expired = await sessions.create(userId, newRefreshToken(), new Date(0));
+      await expect(users.requireActivePrincipal(userId, expired.sessionId)).rejects.toThrow();
+    });
+
     it('serializes simultaneous rotations and commits replay revocation', async () => {
       const first = newRefreshToken();
       const session = await sessions.create(
