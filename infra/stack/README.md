@@ -1,10 +1,14 @@
 # Chạy LumiKids bằng Docker Compose trên máy cá nhân
 
+[Tra cứu công cụ và tài khoản](../../docs/CONG_CU_LUMIKIDS.md) · [Tổng quan LumiKids](../../Readme.md)
+
 Từ thư mục gốc của repo, chạy lệnh sau với Docker Compose v2 trở lên, OpenSSL và curl. Máy dùng Podman qua lệnh `docker` cần thêm Python 3 và Compose provider. Lần build đầu cần mạng để tải image, thư viện, Prisma engine và Google Fonts.
 
 ```sh
 ./infra/stack/up.sh
 ```
+
+Sau khi khởi động, chạy `./infra/stack/smoke.sh` để kiểm tra lại kết nối. Có thể bật [monitoring](../monitoring/README.md) và [diễn tập phục hồi](../backup/README.md) riêng. Dừng monitoring trước khi gỡ mạng của stack ứng dụng.
 
 Mở [trang đăng nhập](http://127.0.0.1:13000/login). Giữ nguyên địa chỉ 127.0.0.1 vì API kiểm tra origin. Database mới chưa có tài khoản, lớp học hay học liệu. Bộ lệnh này không chạy seed phát triển và không đọc dữ liệu từ `infra/docker-compose.yml`.
 

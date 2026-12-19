@@ -1,5 +1,7 @@
 # Giám sát LumiKids trên một máy Linux
 
+[Tra cứu công cụ và tài khoản](../../docs/CONG_CU_LUMIKIDS.md) · [Tổng quan LumiKids](../../Readme.md)
+
 Bật sau khi [stack ứng dụng](../stack/README.md) đã chạy. Cần Docker Compose, OpenSSL, Bash, Python 3, curl. Tại thư mục gốc chạy
 
 ```bash
@@ -12,6 +14,8 @@ docker compose up -d
 Mở [Grafana](http://127.0.0.1:13001/d/lumikids), đăng nhập bằng `admin` và mật khẩu ban đầu ở `GRAFANA_PASSWORD` trong `infra/monitoring/.env`. Chỉ xem file trên máy của bạn. Đổi mật khẩu sau lần đăng nhập đầu tiên. Grafana lưu thay đổi trong volume, sửa biến môi trường không đặt lại mật khẩu. Script init giữ nguyên file đã tồn tại.
 
 [Prometheus](http://127.0.0.1:19090/alerts) hiển thị quy tắc và trạng thái chờ. [Alertmanager](http://127.0.0.1:19093) hiển thị cảnh báo đang hoạt động. Hai giao diện này không yêu cầu đăng nhập, chỉ sử dụng trên máy tin cậy. Không mở cổng ra Internet.
+
+[Workflow của PR #56](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50476960962) đã kiểm tra dashboard, quy tắc, webhook loopback và luồng log với dữ liệu giả. Khi triển khai VPS, cần xác nhận riêng kênh nhận thật và đo uptime từ bên ngoài.
 
 ## Phạm vi đo
 

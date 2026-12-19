@@ -1,5 +1,7 @@
 # Sao lưu và diễn tập phục hồi LumiKids
 
+[Tra cứu công cụ và tài khoản](../../docs/CONG_CU_LUMIKIDS.md) · [Tổng quan LumiKids](../../Readme.md)
+
 Phạm vi NFR-6, [issue #47](https://github.com/VietHieuNguyen/LumiKids/issues/47). Cần Linux, Docker, Bash, flock, OpenSSL, Python 3 và Node.js 22 trên host. Dùng tài khoản triển khai có quyền chạy Docker. Không đưa khóa, bản sao hoặc log có dữ liệu thật lên GitHub.
 
 ## Thử với dữ liệu giả
@@ -61,6 +63,10 @@ Thực hiện trên máy phục hồi có quyền xử lý dữ liệu tương �
 Script không nhận địa chỉ DB đích. Nó tạo môi trường mới không mở cổng, kiểm tra xác thực trước khi chuyển dữ liệu cho pg_restore và trình ghi MinIO, kiểm tra số dòng Child, mọi tham chiếu GameAsset ACTIVE và đọc lại từng tệp. Sau khi kiểm tra, đích tạm bị dọn. Không đặt DRILL_FIXTURE_KEY khi kiểm tra bản thật. Kiểm tra giải mã trường cá nhân qua Prisma chỉ chạy trên fixture.
 
 Nếu phục hồi thất bại, giữ nguyên môi trường đang chạy, kiểm tra phiên bản image, dung lượng, cặp tệp, đúng khóa và thử bản tốt liền trước. Diễn tập không chuyển traffic hoặc ghi đè production. Khôi phục để phục vụ người dùng cần đích lâu dài, khôi phục quyền DB/MinIO và khóa ứng dụng, kiểm tra đăng nhập và tải tài sản trước khi chuyển traffic.
+
+## Minh chứng GitHub Actions
+
+[PR #56](https://github.com/VietHieuNguyen/LumiKids/pull/56) đã vào dev tại `4feacdd`. Trong [Container smoke test](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50476960962/job/155750409137), mở bước **Exercise encrypted backup and restore with disposable fixtures** để xem kiểm thử trên runner. Thời gian dưới đây đo riêng trên máy cá nhân.
 
 ## Biên bản local ngày 19/12/2026
 

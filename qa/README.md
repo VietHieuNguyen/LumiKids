@@ -1,5 +1,7 @@
 # Kiểm tra LumiKids
 
+[Tra cứu công cụ và tài khoản](../docs/CONG_CU_LUMIKIDS.md) · [Tổng quan LumiKids](../Readme.md)
+
 Chạy từ thư mục gốc với Node 22, pnpm theo package.json và Docker trên Linux.
 
 ## Playwright
@@ -38,7 +40,9 @@ Mỗi người dùng ảo luân phiên đọc danh sách lớp, danh sách giáo
 
 Đọc đường dẫn log được in sau `k6 report`. So sánh lại bằng `node qa/metrics/check-load.mjs <đường-dẫn-log>`. Script trả mã lỗi khi kiểm tra HTTP thất bại, p95 vượt 2 giây hoặc p95 tăng hơn 20% từ 10 lên 50 VU. Lưu cả lượt không đạt khi lập báo cáo.
 
-## k6
+Muốn đo pha ổn định, chạy `C6_LOAD_PROFILE=steady bash qa/journey/run.sh --teacher-load`. Mỗi mức 10 hoặc 50 VU tăng tải 20 giây, chờ 10 giây, đo 60 giây rồi hạ tải 5 giây. Ghi rõ profile khi báo cáo. Xem [kết quả từng lượt](../docs/ke-hoach-chuong-6/CHUONG_6_KET_QUA_LOCAL.md).
+
+## k6 cho một endpoint
 
 Chạy API local ở cổng 4000 với dữ liệu thử nghiệm. `pnpm test:load` kiểm tra GET /api/v1/site-settings trong 5 giây. Kết quả JSON ở `test-results/k6/`. Chỉ chạy `pnpm test:load compare` trên môi trường test dành riêng cho đo tải. Lệnh dùng Docker host network và chạy lần lượt 10 rồi 50 người dùng ảo, mỗi mức 60 giây, nghỉ 1 giây giữa các yêu cầu.
 
@@ -49,9 +53,11 @@ Mỗi mức yêu cầu phản hồi thành công và p95 ≤ 2 giây. Nếu cả
 Xem [workflow](../.github/workflows/ci.yml) trên PR, khi push main/dev hoặc khi chạy thủ công. Các job kiểm tra lịch sử Git, AI và ứng dụng chạy độc lập. Mỗi lần chạy có PostgreSQL 16 riêng. Không đặt TEST_DATABASE_URL trỏ vào cơ sở dữ liệu đang sử dụng.
 
 - AI dùng Python 3.13. Chạy `pnpm --filter "@lumikids/ai-client..." run build` ở root trước để có schema. Trong services/ai, cài `python -m pip install -r requirements-dev.txt`, chạy `ruff check app tests` và `python -m pytest -q`.
-- Tải artifact ai-results để xem JUnit và quality-reports để xem coverage API, Playwright HTML và trace nếu test trình duyệt lỗi. Coverage theo cấu hình Vitest hiện tại, chưa xác nhận phạm vi core.
-- Gitleaks dùng các ngoại lệ cụ thể trong .gitleaks.toml. Kiểm tra nguồn từng cảnh báo trước khi thêm ngoại lệ.
+- Tải artifact ai-results để xem JUnit và quality-reports để xem coverage API, Playwright HTML và trace nếu test trình duyệt lỗi. CI kiểm tra ngưỡng 70% dòng cho ba thư mục API `gameplay`, `evaluation-profile` và `adaptive`. Xem kết quả riêng trong `coverage-core`.
+- Gitleaks dùng quy tắc trong `.gitleaks.toml` và các fingerprint lịch sử trong `.gitleaksignore`. Kiểm tra nguồn từng cảnh báo trước khi thêm ngoại lệ.
 - Không đính kèm dữ liệu khảo sát gốc, phiên đăng nhập hoặc dữ liệu trẻ thật vào issue, trace hay log.
+
+[Workflow container](../.github/workflows/stack.yml) kiểm tra riêng Docker, Nginx, monitoring và phục hồi. Để chạy phần backup sau khi build image local, dùng `./infra/backup/test-seal.sh && ./infra/backup/test.sh`. Xem [biên bản và giới hạn](../infra/backup/README.md).
 
 ## SonarQube
 

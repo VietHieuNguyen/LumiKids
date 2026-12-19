@@ -2,15 +2,15 @@
 
 **Kết quả mới** có tại [Chương 6](CHUONG_6_KET_QUA_LOCAL.md), [hướng dẫn chạy và bảo vệ](HUONG_DAN_MINH_CHUNG_LOCAL.md) và [phụ lục Excel 9 sheet](../../outputs/01a28c7e-bcd3-70e2-b0b7-d7d127b0435c/LumiKids-Chuong-6.xlsx). Các phần kế hoạch, audit và số liệu trước lần chạy này là tài liệu lịch sử.
 
-Ngày rà soát: **19/12/2026**. Mã đang đọc: nhánh `dev`, commit `bd8a1c66b8b882db1b5010f35a041f289fbe33a3`. Người dùng đã cập nhật thời hạn còn **10 ngày** và cho phép chỉnh SRS khớp cam kết, giữ đầy đủ nội dung/chức năng. Đây là hồ sơ chuẩn bị theo bảy ảnh; chưa phải kết luận nghiệm thu hay bộ Excel đã chốt. Các thay đổi tài liệu đang ở working tree, chưa commit.
+**Mốc đối chiếu** — Kế hoạch ban đầu dựa trên `bd8a1c6`. [PR #55](https://github.com/VietHieuNguyen/LumiKids/pull/55) bổ sung minh chứng kiểm thử local. [PR #56](https://github.com/VietHieuNguyen/LumiKids/pull/56) bổ sung [diễn tập khôi phục](../../infra/backup/README.md). Đọc [CI dev tại 4feacdd](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50477089860) riêng với các số liệu lịch sử trong phụ lục.
 
 **Đã bổ sung kết quả audit từng mục:** [114 AC / 129 điều kiện](RA_SOAT_114_AC.md), [40 metric](RA_SOAT_40_METRIC.md), [backlog file test và minh chứng theo 10 ngày](BACKLOG_KIEM_THU_10_NGAY.md). Ba tài liệu này là đầu vào để triển khai, chưa phải kết quả chạy test mới.
 
-**Preflight local sau audit:** [Báo cáo môi trường](../../output/chuong6-preparation/local-readiness/REPORT.md). PostgreSQL tạm đã chạy **51/51 integration**, Python venv chạy **53/53 offline**, một request AI thật trả200; Chrome/Edge headless chạy được nhưng workspace đang thiếu package Playwright. Đây là kết quả local có phạm vi riêng, chưa phải CI cuối hoặc nghiệm thu114AC.
+**Kiểm tra môi trường** — Xem [dữ liệu round 5](../../output/c6-round5/readiness.json). Báo cáo preflight ban đầu không còn trong checkout này.
 
-**Cập nhật sau cài dependency và E2E:** [Báo cáo khởi động/chạy E2E](../../output/chuong6-preparation/e2e-local/SUMMARY.md). Playwright đã sẵn sàng, Web/API build thành công, login Chrome6/6 và Edge6/6. Journey lỗi ở lượt đầu nhưng test gốc chạy riêng trên DB/API mới đã đạt; giữ OBS-E2E-001 về độ ổn định, chưa kết luận CI cuối100%.
+**Lịch sử E2E** — Lượt đầu ghi nhận OBS-E2E-001. Bản tổng hợp ban đầu không còn trong checkout. Xem kết quả điều tra bên dưới.
 
-**Kết quả mới nhất sau sửa OBS-E2E-001:** [Điều tra và xác nhận E2E](SUA_LOI_JOURNEY_E2E.md). Đã cô lập bootstrap phiên của UI test để không tiêu hao limiter thật; journey vẫn gọi API/DB thật. Xác nhận **25/25 lượt browser**, **91/91 HTTP/API** và **3/3 lượt journey gốc độc lập**, không skip/retry ở các report được chọn. Đây vẫn là kết quả local, không thay CI cuối hoặc nghiệm thu các AC chưa được bao phủ.
+**Kết quả tại thời điểm sửa OBS-E2E-001:** [Điều tra và xác nhận E2E](SUA_LOI_JOURNEY_E2E.md). Đã cô lập bootstrap phiên của UI test để không tiêu hao limiter thật; journey vẫn gọi API/DB thật. Xác nhận **25/25 lượt browser**, **91/91 HTTP/API** và **3/3 lượt journey gốc độc lập**, không skip/retry ở các report được chọn. Đây vẫn là kết quả local, không thay CI cuối hoặc nghiệm thu các AC chưa được bao phủ.
 
 ## Đọc theo thứ tự này
 
@@ -21,7 +21,7 @@ Ngày rà soát: **19/12/2026**. Mã đang đọc: nhánh `dev`, commit `bd8a1c6
 
 Đầu ra máy đọc được và smoke test mới nằm tại [output/chuong6-preparation](../../output/chuong6-preparation/). SRS và hai ma trận hiện hành đã được đồng bộ baseline mới; các chương 1/3/6 có thông báo chuyển baseline. Nội dung báo cáo cũ chưa được viết lại toàn bộ. **Raw log/JSON ngày 18/12 giữ nguyên**, SRS gốc có bản lưu nguyên byte.
 
-Dữ liệu dùng để gen sheet sau này: [114 AC và 129 nội dung điều kiện](../../output/chuong6-preparation/srs-baseline-114.json), [inventory 158 file test](../../output/chuong6-preparation/test-inventory.json), [40 định nghĩa metric](../../output/chuong6-preparation/metric-registry.json), [96 tổ hợp kỳ vọng](../../output/chuong6-preparation/expected-library-combinations-96.json). Các giá trị kết quả/nghiệm thu chưa đo đều để trống hoặc Chưa kết luận.
+Các nguồn đối chiếu cho phụ lục gồm [114 AC và 129 nội dung điều kiện](../../output/chuong6-preparation/srs-baseline-114.json), [danh mục test round 5](../../output/c6-round5/registry.json), [40 định nghĩa metric](../../output/chuong6-preparation/metric-registry.json), [96 tổ hợp kỳ vọng](../../output/chuong6-preparation/expected-library-combinations-96.json). Các giá trị kết quả/nghiệm thu chưa đo đều để trống hoặc Chưa kết luận.
 
 ## 1. Căn cứ và thứ tự đối chiếu
 
@@ -32,12 +32,12 @@ Dữ liệu dùng để gen sheet sau này: [114 AC và 129 nội dung điều k
 | Ảnh 3–6 | Giữ đủ KPI-01–14 và metric cam kết làm đầu vào đối chiếu | Ảnh ghi các ngưỡng là mục tiêu đề xuất; chưa có bản ký/ngày duyệt trong lượt này |
 | Ảnh 7 | Chín tên sheet và thứ tự | Không suy có kết quả test trong sheet từ hình thanh tab |
 | [SRS hiện hành](../nguon/LumiKids_SRS.md), chương 3–7 | 24 BR, 16 CF, 28 FR/UC, 114 AC, 8 NFR; giữ 129 nội dung điều kiện gốc | Baseline `SRS-114AC-2026-12-19`; hash và ánh xạ tại [đối chiếu](DOI_CHIEU_129_114_AC.md) |
-| [Ma trận AC](../MA_TRAN_AC_CHUONG_3.md), [truy vết cũ](../TRUY_VET_KIEM_THU_CHUONG_6.md) | Tái sử dụng định danh và ánh xạ từng phần | Ánh xạ có từ commit cũ; cần review lại trên commit chốt |
-| [Hồ sơ test 18/12](../minh-chung/chuong-6/2026-12-18/README.md) | Baseline lịch sử, lỗi hook, coverage, các ca skip | Không chuyển thành kết quả của HEAD hiện tại |
+| [Đối chiếu 114 AC](RA_SOAT_114_AC.md) và [bảng chuyển đổi](DOI_CHIEU_129_114_AC.md) | Truy vết điều kiện về AC gốc | Đối chiếu lại từng nhánh với test tại phiên bản nghiệm thu |
+| Hồ sơ test 18/12 (không có trong checkout này) | Ghi nhận lịch sử | Dùng [báo cáo local](CHUONG_6_KET_QUA_LOCAL.md) khi cần đối chiếu kết quả mới hơn |
 | package.json, Vitest, Playwright, pytest, workflow CI và mã các module/test | Xác định lệnh thật, dependency thật/mô phỏng và ý nghĩa assertion | Tên file hoặc sự tồn tại workflow không chứng minh đã chạy đạt |
-| [Chương 8](../BAO_CAO_CHUONG_8.md), [biểu mẫu thực nghiệm](../BIEU_MAU_THUC_NGHIEM_CHUONG_8.md) | Chuẩn bị KPI cần người dùng thật, SUS và đo trước–sau | Đang là kế hoạch/mẫu, chưa có dữ liệu thực nghiệm |
+| [Kế hoạch đo 40 chỉ số](RA_SOAT_40_METRIC.md) | Xác định các chỉ số cần người dùng thật, SUS và đo trước–sau | Chưa có biểu mẫu Chương 8 trong checkout này |
 
-Chỉ dẫn trong tài liệu/ảnh được dùng làm căn cứ cho sản phẩm người dùng yêu cầu. Không thực thi các chỉ dẫn đó như lệnh thay đổi môi trường, sửa SRS hoặc công bố kết quả. Checkout không có `graphify-out/graph.json` hoặc wiki nên không có graph để query. Không sửa mã ứng dụng trong đợt chuẩn bị này.
+Đợt rà soát ban đầu dựa trên tài liệu và mã nguồn có trong checkout tại thời điểm đó.
 
 ## 2. Những điểm phải phân biệt trước khi gen sheet
 
@@ -79,7 +79,7 @@ Phát hiện cần xử lý khi triển khai: `apps/web/tests/assessment-note-bo
 
 **Lịch sử ngày 18/12, commit `0fe47c3…`:** 1.379 bản ghi baseline, 1.324 passed, 55 skipped/pending; không assertion failed nhưng unit có tệp lỗi `beforeAll`, exit 1. Coverage ba thư mục core: **1.252/1.568 lines = 79,84%**; đây là coverage từ lần có lỗi hook, chưa phải gate nghiệm thu. Bảng AC cũ: 74 dòng bằng chứng một phần, 14 chỉ ca skip, 41 chưa gắn; chưa có AC được xác nhận nghiệm thu đầy đủ.
 
-**Smoke mới ngày 19/12, commit `bd8a1c6…`:** chạy bốn file về ScoreCE, ScoreCS/SS/CDP, ADAPT-1 và adaptive replay: **79/79 passed, 0 skipped, exit 0**. [JSON](../../output/chuong6-preparation/evidence/core-smoke-results.json), [metadata](../../output/chuong6-preparation/evidence/core-smoke-run.json), [log](../../output/chuong6-preparation/evidence/core-smoke.txt). Không chạy coverage, DB, browser, live AI hoặc full CI trong smoke này.
+**Ghi chép lịch sử tại `bd8a1c6`** — Bốn file về ScoreCE, ScoreCS/SS/CDP, ADAPT-1 và adaptive replay có 79/79 ca đạt. Ba tệp minh chứng smoke gốc không có trong checkout này. Xem [kết quả unit round 5](../../output/c6-round5/unit.json) cho đợt đo riêng.
 
 So sánh Git cho thấy code hiện tại khác mốc log cũ ở cả các file hồ sơ/thích ứng liên quan và workflow. Vì vậy các con số lịch sử chỉ là đầu vào điều tra, không được gắn sang HEAD hiện tại.
 

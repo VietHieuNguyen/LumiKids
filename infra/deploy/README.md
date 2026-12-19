@@ -1,8 +1,16 @@
 # Triển khai LumiKids trên một VPS
 
+[Tra cứu công cụ và tài khoản](../../docs/CONG_CU_LUMIKIDS.md) · [Tổng quan LumiKids](../../Readme.md)
+
 [CI](../../.github/workflows/ci.yml) chỉ phát hành khi push vào dev, bốn job kiểm tra thành công và đã đặt `STAGING_DOMAIN`. GitHub Actions build lại trên runner với API cùng origin, chạy smoke, đẩy bốn image lên GHCR. Tag là SHA Git đủ 40 ký tự. Job SSH còn yêu cầu `STAGING_ENABLED=true`. PR chỉ chạy kiểm tra. Không cần thuê VPS để chạy [Compose local](../stack/README.md).
 
 Bật [giám sát và log tập trung](../monitoring/README.md) sau khi stack ứng dụng tạo mạng và trước khi reload Nginx nếu cần thu access log qua Vector. Chép thêm thư mục `infra/monitoring` và chọn mạng `lumikids-prod_default`.
+
+## Trước khi đưa dữ liệu thật lên VPS
+
+[CI dev tại 4feacdd](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50477089860) đã qua các job kiểm tra. Hai job phát hành và staging được bỏ qua. Sau khi triển khai, xác nhận URL HTTPS, SHA đang chạy, kênh nhận cảnh báo và khả năng phục hồi từ bản sao ngoài máy.
+
+Để bật [backup](../backup/README.md), chép thêm `infra/backup`, chuẩn bị Node.js 22, Python 3 và khóa riêng trên host. Cài timer sau khi kiểm tra thủ công. Lệnh rollback ứng dụng không phục hồi DB hoặc MinIO.
 
 ## Kiểm tra trước khi mua máy
 
