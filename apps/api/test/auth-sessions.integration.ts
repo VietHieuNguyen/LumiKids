@@ -63,6 +63,55 @@ describe.skipIf(!testUrl)(
       if (prisma) await prisma.onModuleDestroy();
     });
 
+    it.each(['valid', 'revoked', 'expired', 'unknown'])(
+      'checks %s session together with current principal',
+      async (kind) => {
+        const { sessionId } = await prisma.authSession.create({
+          data: {
+            userId,
+            expiresAt: new Date(
+              Date.now() + (kind === 'expired' ? -60000 : 60000),
+            ),
+            revokedAt: kind === 'revoked' ? new Date() : null,
+          },
+        });
+        const users = new UsersService(prisma);
+        const read = () =>
+          users.requireActivePrincipal(
+            userId,
+            kind === 'unknown' ? randomUUID() : sessionId,
+          );
+        if (kind === 'valid') expect(await read()).toMatchObject({ userId });
+        else
+          await expect(read()).rejects.toThrow('Authentication is required.');
+      },
+    );
+
+    it('rejects an active session belonging to another user', async () => {
+      const other = await prisma.user.create({
+        data: {
+          email: randomUUID() + '@example.test',
+          fullName: 'Fixture',
+          phone: '',
+          address: '',
+          passwordHash: 'fixture',
+        },
+      });
+      try {
+        const { sessionId } = await prisma.authSession.create({
+          data: {
+            userId: other.userId,
+            expiresAt: new Date(Date.now() + 60000),
+          },
+        });
+        await expect(
+          new UsersService(prisma).requireActivePrincipal(userId, sessionId),
+        ).rejects.toThrow('Authentication is required.');
+      } finally {
+        await prisma.user.delete({ where: { userId: other.userId } });
+      }
+    });
+
     it('reads current principal without roles and rejects missing or disabled users', async () => {
       const users = new UsersService(prisma);
       expect(await users.requireActivePrincipal(userId)).toMatchObject({

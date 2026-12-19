@@ -14,7 +14,6 @@ import type { AuthenticatedRequest } from '../../../common/security/principal.js
 import { UsersService } from '../../users/users.service.js';
 import { ChildAuthService, CHILD_TOKEN_USE } from '../child-auth.service.js';
 import { CHILD_ROUTE, PUBLIC_ROUTE } from '../decorators/auth.decorators.js';
-import { AuthSessionsRepository } from '../auth-sessions.repository.js';
 
 const claimsSchema = z.object({
   sub: z.uuid(),
@@ -34,7 +33,6 @@ export class JwtAuthGuard implements CanActivate {
     private readonly children: ChildAuthService,
     @Inject(authConfig.KEY)
     private readonly config: ConfigType<typeof authConfig>,
-    private readonly sessions: AuthSessionsRepository,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -83,11 +81,17 @@ export class JwtAuthGuard implements CanActivate {
       );
     // Read current status/roles/permissions, rather than trusting stale JWT claims.
     if (childToken)
-      request.child = await this.children.requireActiveChild(claims.sub, claims.sid);
+      request.child = await this.children.requireActiveChild(
+        claims.sub,
+        claims.sid,
+      );
     else {
       // Old access tokens without a family ID must refresh or sign in again during rollout.
-      if (!claims.sid || !await this.sessions.isActive(claims.sid, claims.sub)) throw new UnauthorizedException('Session has ended.');
-      request.principal = await this.users.requireActivePrincipal(claims.sub);
+      if (!claims.sid) throw new UnauthorizedException('Session has ended.');
+      request.principal = await this.users.requireActivePrincipal(
+        claims.sub,
+        claims.sid,
+      );
     }
     return true;
   }

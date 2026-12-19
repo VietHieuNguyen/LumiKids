@@ -74,7 +74,10 @@ export class UsersService {
     });
   }
 
-  async requireActivePrincipal(userId: string): Promise<Principal> {
+  async requireActivePrincipal(
+    userId: string,
+    sessionId?: string,
+  ): Promise<Principal> {
     // One database round trip, including current roles and permissions. Do not cache authorization.
     const rows = await this.prisma.$queryRaw<Principal[]>`
       SELECT u."userId", u."fullName", u.email, u.phone, u.address, u.status,
@@ -86,6 +89,12 @@ export class UsersService {
       LEFT JOIN "RolePermission" rp ON rp."roleId" = r."roleId"
       LEFT JOIN "Permission" p ON p."permissionId" = rp."permissionId"
       WHERE u."userId" = ${userId}::uuid AND u.status = 'ACTIVE'
+        AND (${sessionId ?? null}::uuid IS NULL OR EXISTS (
+          SELECT 1 FROM "AuthSession" s
+          WHERE s."sessionId" = ${sessionId ?? null}::uuid
+            AND s."userId" = u."userId" AND s."revokedAt" IS NULL
+            AND s."expiresAt" > ${new Date()}
+        ))
       GROUP BY u."userId"
     `;
     const account = rows[0];

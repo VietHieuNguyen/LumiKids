@@ -6,6 +6,7 @@ import childDataConfig from '../common/config/child-data.config.js';
 import { openText, sealText } from '../common/crypto/child-data-cipher.js';
 import databaseConfig from '../common/config/database.config.js';
 import { PrismaClient } from '../generated/prisma/client.js';
+import { createStatementNameGenerator } from './statement-names.js';
 
 const CHILD_PERSONAL_FIELDS = ['fullName', 'dob'] as const;
 
@@ -41,14 +42,17 @@ export class PrismaService
     @Inject(childDataConfig.KEY) childData: ConfigType<typeof childDataConfig>,
   ) {
     super({
-      adapter: new PrismaPg({
-        connectionString: config.url,
-        ...(config.poolMax === undefined ? {} : { max: config.poolMax }),
-        // Store instants consistently even when PostgreSQL inherits a local server timezone.
-        // Calendar projections (school days, usage) explicitly select Asia/Ho_Chi_Minh.
-        options: '-c timezone=UTC',
-        connectionTimeoutMillis: 5000,
-      }),
+      adapter: new PrismaPg(
+        {
+          connectionString: config.url,
+          ...(config.poolMax === undefined ? {} : { max: config.poolMax }),
+          // Store instants consistently even when PostgreSQL inherits a local server timezone.
+          // Calendar projections (school days, usage) explicitly select Asia/Ho_Chi_Minh.
+          options: '-c timezone=UTC',
+          connectionTimeoutMillis: 5000,
+        },
+        { statementNameGenerator: createStatementNameGenerator() },
+      ),
       errorFormat: 'minimal',
       log: [],
     });
