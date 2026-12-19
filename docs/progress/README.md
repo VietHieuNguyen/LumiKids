@@ -2,7 +2,7 @@
 
 Cập nhật ngày 16/12/2026 · [Milestones](https://github.com/VietHieuNguyen/LumiKids/milestones) · [Issue đang mở](https://github.com/VietHieuNguyen/LumiKids/issues) · [Báo cáo tuần](2026-W51.md) · [Nhật ký AI](../ai-usage/AI_USAGE_LOG.md)
 
-Mười issue dưới đây là công việc tiếp theo. Số issue đã đóng chỉ đo tiến độ của nhóm việc này. Các phần đã hoàn thành trước khi tạo mốc được ghi trong báo cáo tuần. Chưa đặt hạn hoặc gán thành viên khi chưa có lịch và phân công đã thống nhất.
+[Checklist Mức 5](RUBRIC_CHECKLIST.md) ghi tỷ lệ theo từng nhóm. #44 đã kiểm tra local trên nhánh riêng. Số issue đã đóng chỉ đo tiến độ của nhóm việc này. Các phần đã hoàn thành trước khi tạo mốc được ghi trong báo cáo tuần. Chưa đặt hạn hoặc gán thành viên khi chưa có lịch và phân công đã thống nhất.
 
 | Mốc | Công việc trên GitHub | Dấu hiệu hoàn thành |
 |---|---|---|
@@ -20,7 +20,7 @@ Mười issue dưới đây là công việc tiếp theo. Số issue đã đóng
 
 ## Lịch sử để đối chiếu
 
-Bảng này lấy từ lịch sử Git của dev tại `038e6db`, theo ngày tác giả ở múi giờ Việt Nam. Tuần ISO là tuần lịch. Chưa có ngày bắt đầu học kỳ để quy đổi tuần đồ án. Tần suất commit và tần suất báo cáo GVHD được theo dõi riêng.
+Bảng này lấy từ lịch sử Git của dev tại `bd8a1c6`, theo ngày tác giả ở múi giờ Việt Nam. Tuần ISO là tuần lịch. Chưa có ngày bắt đầu học kỳ để quy đổi tuần đồ án. Tần suất commit và tần suất báo cáo GVHD được theo dõi riêng.
 
 | Tuần ISO | Khoảng ngày | Commit thường | Merge commit | PR tích hợp qua nhánh chính của dev |
 |---|---|---:|---:|---|
@@ -34,4 +34,4 @@ Bảng này lấy từ lịch sử Git của dev tại `038e6db`, theo ngày tá
 | 2026-W48 | 23/11–29/11 | 32 | 5 | [#8](https://github.com/VietHieuNguyen/LumiKids/pull/8) [#9](https://github.com/VietHieuNguyen/LumiKids/pull/9) [#10](https://github.com/VietHieuNguyen/LumiKids/pull/10) [#11](https://github.com/VietHieuNguyen/LumiKids/pull/11) [#12](https://github.com/VietHieuNguyen/LumiKids/pull/12) |
 | 2026-W49 | 30/11–06/12 | 198 | 15 | [#13](https://github.com/VietHieuNguyen/LumiKids/pull/13) [#14](https://github.com/VietHieuNguyen/LumiKids/pull/14) [#15](https://github.com/VietHieuNguyen/LumiKids/pull/15) [#16](https://github.com/VietHieuNguyen/LumiKids/pull/16) [#17](https://github.com/VietHieuNguyen/LumiKids/pull/17) [#18](https://github.com/VietHieuNguyen/LumiKids/pull/18) [#19](https://github.com/VietHieuNguyen/LumiKids/pull/19) [#20](https://github.com/VietHieuNguyen/LumiKids/pull/20) [#21](https://github.com/VietHieuNguyen/LumiKids/pull/21) [#22](https://github.com/VietHieuNguyen/LumiKids/pull/22) [#23](https://github.com/VietHieuNguyen/LumiKids/pull/23) [#24](https://github.com/VietHieuNguyen/LumiKids/pull/24) [#25](https://github.com/VietHieuNguyen/LumiKids/pull/25) [#26](https://github.com/VietHieuNguyen/LumiKids/pull/26) [#27](https://github.com/VietHieuNguyen/LumiKids/pull/27) |
 | 2026-W50 | 07/12–13/12 | 95 | 7 | [#28](https://github.com/VietHieuNguyen/LumiKids/pull/28) [#29](https://github.com/VietHieuNguyen/LumiKids/pull/29) [#30](https://github.com/VietHieuNguyen/LumiKids/pull/30) [#31](https://github.com/VietHieuNguyen/LumiKids/pull/31) [#32](https://github.com/VietHieuNguyen/LumiKids/pull/32) [#34](https://github.com/VietHieuNguyen/LumiKids/pull/34) [#35](https://github.com/VietHieuNguyen/LumiKids/pull/35) |
-| 2026-W51 | 14/12–20/12 | 25 | 5 | [#36](https://github.com/VietHieuNguyen/LumiKids/pull/36) [#37](https://github.com/VietHieuNguyen/LumiKids/pull/37) [#38](https://github.com/VietHieuNguyen/LumiKids/pull/38) [#39](https://github.com/VietHieuNguyen/LumiKids/pull/39) [#40](https://github.com/VietHieuNguyen/LumiKids/pull/40) |
+| 2026-W51 | 14/12–20/12 | 30 | 6 | [#36](https://github.com/VietHieuNguyen/LumiKids/pull/36) [#37](https://github.com/VietHieuNguyen/LumiKids/pull/37) [#38](https://github.com/VietHieuNguyen/LumiKids/pull/38) [#39](https://github.com/VietHieuNguyen/LumiKids/pull/39) [#40](https://github.com/VietHieuNguyen/LumiKids/pull/40) [#51](https://github.com/VietHieuNguyen/LumiKids/pull/51) |

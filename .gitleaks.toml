@@ -30,3 +30,10 @@ description = "Original Nest badge placeholder"
 condition = "AND"
 paths = ['''^apps/api/README\.md$''']
 regexes = ['''^abc123def456$''']
+
+[[allowlists]]
+description = "Smoke client reads both S3 credentials from the process environment"
+condition = "AND"
+paths = ['''^infra/stack/smoke\.sh$''']
+regexTarget = "line"
+regexes = ['''^\s*credentials: \{ accessKeyId: env\.S3_ACCESS_KEY, secretAccessKey: env\.S3_SECRET_KEY \},$''']

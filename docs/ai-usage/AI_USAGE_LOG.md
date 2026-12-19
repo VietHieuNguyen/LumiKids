@@ -1,6 +1,6 @@
 # Nhật ký sử dụng AI · LumiKids
 
-**Phạm vi** — Phiên Codex ngày 15–16/12/2026 theo giờ Việt Nam, từ rà soát rubric đến thiết lập tiến độ. Đây là bản tổng hợp từ hội thoại, Git và GitHub Actions của một phiên. Các phiên trước đó trong kỳ chưa được kiểm kê. Sinh viên cần đối chiếu trước khi nộp.
+**Phạm vi** — Phiên Codex ngày 15–19/12/2026 theo giờ Việt Nam, từ rà soát rubric đến đóng gói Docker, cập nhật tài liệu và đo mức đáp ứng. Đây là bản tổng hợp từ hội thoại, Git và GitHub Actions của một phiên. Các phiên trước đó trong kỳ chưa được kiểm kê. Sinh viên cần đối chiếu trước khi nộp.
 
 **Nguồn** — [Rubric TC2.3](../Rubric.md#L110) · [Báo cáo tuần](../progress/2026-W51.md) · [Lịch sử dev](https://github.com/VietHieuNguyen/LumiKids/commits/dev/) · Phụ lục riêng `LumiKids-evidence/2026-12-15_16-Codex.md` bên cạnh thư mục repo. Mã T01–T11 chỉ các lượt trao đổi trong phụ lục.
 
@@ -16,7 +16,34 @@ Công cụ hỗ trợ là Codex. Graphify hỗ trợ tìm quan hệ trong mã ng
 | 15/12 · T08 | Người dùng báo hai job lỗi sau khi push, yêu cầu sửa CI và mở rộng Playwright | Tái hiện lỗi trong môi trường sạch, sửa job AI, đổi runner, viết test lớp học và cấu hình SonarQube | Tự báo đã push và phát hiện hai job đỏ. Chọn ưu tiên CI, SonarQube và Playwright, hoãn Cloudflare, đồng ý mở PR vào dev | [PR #39](https://github.com/VietHieuNguyen/LumiKids/pull/39), nhóm B, [CI sau sửa](https://github.com/VietHieuNguyen/LumiKids/actions/runs/49596431699) |
 | 16/12 · T08 | Tiếp tục hoàn thiện Playwright và SonarQube | Mở rộng 3 trình duyệt × 3 kích thước, sửa cảnh báo tĩnh, thiết lập quét Community trên runner | Tiếp tục phạm vi đã chọn tại T08. Chưa có đoạn mã sinh viên tự sửa được xác nhận | [PR #40](https://github.com/VietHieuNguyen/LumiKids/pull/40), nhóm C, [CI dev](https://github.com/VietHieuNguyen/LumiKids/actions/runs/49597499655) |
 | 16/12 · T09–T10 | Phân biệt Graphify và SonarQube, kiểm tra tiến độ | Giải thích mục đích từng công cụ, kiểm tra GitHub Actions và dịch vụ local | Yêu cầu đối chiếu giá trị minh chứng theo rubric | Không đổi mã sản phẩm. [Run #40](https://github.com/VietHieuNguyen/LumiKids/actions/runs/49597393282) có artifact sonar-metrics và quality-reports |
-| 16/12 · T11 | “Thêm quản lí tiến độ được không, ghi AI usage log lại cho tôi” | Tạo 4 mốc, 10 issue, báo cáo tuần, mẫu theo dõi, nhật ký và phụ lục | Chọn GitHub Milestones và Issues, giữ báo cáo và nhật ký ở máy local | [Milestones](https://github.com/VietHieuNguyen/LumiKids/milestones), [bảng theo dõi](../progress/README.md). Hồ sơ local chưa commit hoặc gửi GVHD |
+| 16/12 · T11 | “Thêm quản lí tiến độ được không, ghi AI usage log lại cho tôi” | Tạo 4 mốc, 10 issue, báo cáo tuần, mẫu theo dõi, nhật ký và phụ lục | Chọn GitHub Milestones và Issues, giữ báo cáo và nhật ký ở máy local | [Milestones](https://github.com/VietHieuNguyen/LumiKids/milestones), [bảng theo dõi](../progress/README.md). Tại T11 còn ở local. Sau đó đã tích hợp qua PR #51, chưa có xác nhận gửi GVHD |
+
+### Các nhiệm vụ tiếp sau T11 · 16/12/2026
+
+Bảng này tóm tắt hội thoại tiếp theo và lịch sử Git. Phụ lục T01–T11 chỉ bao phủ phần trước. Các quyết định của sinh viên được ghi riêng với phần mã và tài liệu do Codex viết.
+
+| Nhiệm vụ và prompt chính | Codex thực hiện | Sinh viên quyết định hoặc cung cấp | Bằng chứng và giới hạn |
+|---|---|---|---|
+| D1 · “hiện có gì chưa push”, “push đi” | Kiểm tra thay đổi, chia commit, đẩy nhánh hồ sơ tiến độ | Yêu cầu push cả phần đang có trong workspace | [PR #51](https://github.com/VietHieuNguyen/LumiKids/pull/51) vào dev tại `bd8a1c6`. Hai commit hồ sơ do Codex soạn là `c5a8358` và `06957a7` |
+| D2 · Có cần Keycloak, đóng gói có tăng tốc CD, phản biện lựa chọn Docker nếu sáu tháng sau thất bại | Giải thích trách nhiệm vận hành, systemd, managed services, nguy cơ thiếu RAM, mất VPS, rollback khi đổi schema và cách thiết kế benchmark | Chọn Docker trên VPS, xác nhận chưa benchmark, đề xuất giảm worker hoặc tăng swap khi thiếu RAM | [Quyết định tuần](../progress/2026-W51.md). Chưa thay cơ chế xác thực hay chạy benchmark. Chưa có bằng chứng tăng tốc |
+| D3 · “Triển khai như tôi và bạn vừa trao đổi đi” | Viết Dockerfile, Compose, khởi tạo secret và bucket, migration, smoke test, Playwright và workflow container | Đồng ý hướng Compose. Chưa ghi nhận dòng mã sinh viên tự sửa hoặc xác nhận đã review | #44, nhóm D bên dưới. Đã chạy local bằng Podman. Chưa triển khai VPS |
+| D4 · “Update readme + AI Usage log” và checklist theo rubric | Đọc mục 3–8, đếm FR, UC, AC, kiểm tra Git, lịch sử CI, đếm phản hồi XLSX cục bộ và viết tài liệu | Yêu cầu báo cáo phần trăm và tiến độ. Chưa xác nhận đánh giá của GVHD | `0af723c` và [bảng đo](../progress/RUBRIC_CHECKLIST.md). Nhật ký này được cập nhật ở commit tài liệu riêng. Chỉ đưa thống kê tổng hợp vào repo |
+
+### Kiểm tra đầu ra #44
+
+- [x] Codex đã đối chiếu hướng dẫn standalone trong bộ tài liệu Next.js cài cùng dự án, kiểm tra quy tắc HTTPS của API và giữ cấu hình thử nghiệm riêng. File môi trường sinh ở máy cá nhân có quyền 600 và được Git bỏ qua.
+- [x] Đã kiểm tra 56 migration trên DB trống, chạy lại không còn migration chờ, 5 dịch vụ healthy. Smoke test gọi FastAPI và ghi, đọc, xóa object tạm dưới quyền API. Chromium đạt 6/6 ca đăng nhập. [Lệnh tái kiểm tra](../../infra/stack/README.md).
+- [ ] Sinh viên đối chiếu diff, ghi thay đổi tự làm và lý do giữ hoặc bỏ. Xác minh giấy phép của tài sản, thư viện và nguồn tham khảo. Lưu bằng chứng CI cho cùng SHA.
+- [ ] Thử giải thích cách Next.js nhận URL lúc build, điều kiện API khởi động, giới hạn quyền MinIO, vòng đời khóa mã hóa và lý do Playwright bỏ webServer khi kiểm tra stack. Đây là câu hỏi ôn tập, chưa phải kết quả vấn đáp.
+
+**Hai lỗi đóng gói do Codex tự phát hiện khi build local**
+
+| Hiện tượng | Nguyên nhân và xử lý | Kiểm chứng |
+|---|---|---|
+| Podman báo không có mục khớp khi COPY packages | Quy tắc lọc build context loại thư mục cha. Chuyển sang sao chép riêng manifest, tsconfig và src của từng package | Hai package đã biên dịch, NestJS khởi động |
+| Next.js báo thiếu năm tệp JSON mẫu trò chơi | Dockerfile chưa đưa thư mục examples/game-content vào bước build Web. Mở đúng phạm vi trong .dockerignore và sao chép vào web-build | Web build thành công, mở được trang đăng nhập và chạy Playwright |
+
+Hai bản nháp lỗi chưa có commit riêng. `e5dc232` chứa phiên bản đã sửa. Không tính hai trường hợp này vào số lỗi sinh viên tự phát hiện.
 
 ### Đối chiếu mã do Codex viết
 
@@ -29,10 +56,13 @@ Công cụ hỗ trợ là Codex. Graphify hỗ trợ tìm quan hệ trong mã ng
 | B | `d5f0734`, `d6b4e8a`, `0a97562` | Khắc phục CI, test giao bài với PostgreSQL tạm và cấu hình SonarQube |
 | C | `1facb76`, `a1adf35` | Giữ phản hồi chung khi khôi phục mật khẩu và chỉ định thứ tự sắp xếp |
 | C | `c019731`, `9632723`, `03b5cdb` | Kiểm tra trình duyệt, job Community và hướng dẫn vận hành |
+| D | `e5dc232` | [.dockerignore](../../.dockerignore), [Node Dockerfile](../../infra/stack/node.Dockerfile), [AI Dockerfile](../../infra/stack/ai.Dockerfile), bật standalone riêng cho bản đóng gói trong [next.config.ts](../../apps/web/next.config.ts) |
+| D | `8af311a` | [Compose](../../infra/stack/compose.yaml#L17) gồm database, migrate, bucket, AI, API, Web và các script [init](../../infra/stack/init.sh), [up](../../infra/stack/up.sh), [smoke](../../infra/stack/smoke.sh) |
+| D | `71e6816` | [LUMI_STACK](../../playwright.config.ts#L5), tắt webServer khi thử container, [workflow](../../.github/workflows/stack.yml) và [hướng dẫn](../../infra/stack/README.md) |
 
 Dùng `git show <SHA>` để mở diff. Các thay đổi có sẵn ở `assessment-note-body.tsx`, file test liên quan, thư mục `qa/lumikids-review` và các dòng riêng của người dùng trong `.gitignore` không được quy cho Codex trong bảng này.
 
-## Hai sự cố có bằng chứng
+## Hai sự cố CI có bằng chứng
 
 Cả hai sự cố cùng xuất hiện trong [lần chạy lỗi](https://github.com/VietHieuNguyen/LumiKids/actions/runs/49593317239) và cùng được sửa trong [d5f0734](https://github.com/VietHieuNguyen/LumiKids/commit/d5f0734). Sinh viên báo hai job thất bại. Codex đọc log, xác định nguyên nhân và viết bản sửa. Việc công nhận hai trường hợp này theo tiêu chí “tự phát hiện” cần dựa trên giải trình của sinh viên.
 
@@ -42,6 +72,20 @@ Cả hai sự cố cùng xuất hiện trong [lần chạy lỗi](https://github
 | Job ứng dụng dừng trước khi chạy Playwright | Workflow dùng ubuntu-latest. Runner chuyển sang Ubuntu 26.04 mà Playwright 1.56.1 chưa hỗ trợ cài Chromium | Cố định Ubuntu 24.04 và dùng Chrome có sẵn. Sau đó mở rộng Edge và Firefox. GitHub ghi nhận 18 lượt đăng nhập cùng 1 luồng giao bài thành công |
 
 **Chưa đủ cơ sở xác nhận 5 lỗi AI do sinh viên tự phát hiện.** Không đếm các cảnh báo SonarQube là lỗi AI nếu chưa xác minh nguồn gốc. Không dùng bản chat để suy ra sinh viên tự viết đoạn mã chưa đối chiếu.
+
+## 19/12 · Chuẩn bị CD và Nginx
+
+**Prompt** — Sinh viên hỏi về ngân sách VPS khoảng 8 USD/tháng, DNS, định tuyến /admin và /login, sau đó yêu cầu “Làm tiếp cho tôi”. Codex đề xuất dùng một origin cho Web và API, tách assets để giữ URL ký. Chưa có căn cứ xác nhận sinh viên đã tự sửa hoặc duyệt từng thay đổi.
+
+| Bằng chứng | Đầu ra, lỗi và cách kiểm tra của Codex |
+|---|---|
+| [Run đầu](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50465039388), `0ad4216` | Script có quyền thực thi tại máy nhưng Git lưu 100644. Codex sửa mode sang 100755 và kiểm tra [run Docker](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50465091351) thành công |
+| `95f4201` | Gitleaks nhận nhầm tham chiếu biến môi trường. Đã đọc dòng 16 của smoke.sh tại commit gốc, giới hạn ngoại lệ đúng biểu thức và đường dẫn rồi quét lại lịch sử |
+| `ac7ab03`, `cafdba6` | Codex tạo [bộ triển khai](../../infra/deploy/README.md), [CI](../../.github/workflows/ci.yml), kiểm thử cấu hình và phục hồi. [Báo cáo tuần](../progress/2026-W51.md) phân biệt phép thử local với staging |
+
+Lần chạy tiếp theo quét thêm nhánh test/gameplay/offline-catalog-and-performance. Codex tính lại SHA-256 của file test tại commit tương ứng, đối chiếu đủ 16 cảnh báo ở hai registry. [Ngoại lệ lịch sử](../../.gitleaksignore) chỉ ghi fingerprint tại `861ca683` và `4f671e42`, không loại cả thư mục khỏi lần quét sau.
+
+Các sự cố do Codex phát hiện, chưa ghi nhận vào chỉ tiêu sinh viên tự phát hiện. Sinh viên cần tự kiểm tra điều kiện publish, quyền SSH, sự khác nhau giữa rollback image với phục hồi dữ liệu và quyền truy cập object qua Nginx.
 
 ## Quy trình rà soát mỗi lần dùng AI
 

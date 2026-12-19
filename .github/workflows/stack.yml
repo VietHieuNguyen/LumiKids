@@ -1,0 +1,49 @@
+name: Container smoke test
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [dev, main]
+    paths:
+      - .github/workflows/stack.yml
+      - .dockerignore
+      - infra/stack/**
+      - infra/deploy/**
+      - .github/workflows/ci.yml
+      - infra/minio/**
+      - apps/**
+      - packages/**
+      - services/ai/**
+      - package.json
+      - pnpm-*.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stack-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: infra/stack
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate production configuration and simulate rollback
+        run: ../deploy/check.sh
+      - name: Validate Nginx configuration with temporary TLS certificate
+        run: ../deploy/nginx-test.sh
+      - name: Generate disposable local credentials
+        run: ./init.sh
+      - name: Build and start isolated services
+        run: docker compose up --build --wait --wait-timeout 180
+      - name: Check Web, API, AI and object storage
+        run: ./smoke.sh
+      - name: Show service states
+        if: always()
+        run: docker compose ps --all

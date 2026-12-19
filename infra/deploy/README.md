@@ -1,0 +1,58 @@
+# Triển khai LumiKids trên một VPS
+
+[CI](../../.github/workflows/ci.yml) chỉ phát hành khi push vào dev, bốn job kiểm tra thành công và đã đặt `STAGING_DOMAIN`. GitHub Actions build lại trên runner với API cùng origin, chạy smoke, đẩy bốn image lên GHCR. Tag là SHA Git đủ 40 ký tự. Job SSH còn yêu cầu `STAGING_ENABLED=true`. PR chỉ chạy kiểm tra. Không cần thuê VPS để chạy [Compose local](../stack/README.md).
+
+## Kiểm tra trước khi mua máy
+
+Từ gốc repo, chạy `./infra/deploy/check.sh` để kiểm tra cấu hình Compose, giả lập lỗi và rollback. Chạy `./infra/deploy/nginx-test.sh` để kiểm tra cú pháp với chứng chỉ tạm. Hai lệnh không triển khai dịch vụ công khai.
+
+## Chuẩn bị VPS
+
+1. Dùng Ubuntu x86_64 với Docker Engine, Compose v2.24.4 trở lên hỗ trợ `!override`, Bash, curl, openssl, flock, Nginx và Certbot. Cần quyền chạy Docker và đọc image GHCR. Giới hạn SSH cho tài khoản triển khai. Chỉ mở HTTP và HTTPS công khai cho ứng dụng. Không chạy stack local trên VPS.
+2. Chọn một tên miền và trỏ bản ghi A của tên đó cùng `assets` về IPv4 VPS. Dùng DNS trực tiếp khi cấp chứng chỉ. Bỏ bản ghi AAAA nếu chưa cấu hình IPv6. Ví dụ dưới đây dùng tên giả, thay bằng tên thật trước khi chạy.
+3. Chép các thư mục `infra/deploy`, `infra/stack`, `infra/minio` từ **Git** vào `/opt/lumikids/infra` trên VPS. Ví dụ từ máy cá nhân sau khi tạo thư mục đích thuộc user triển khai, dùng `git archive HEAD infra/deploy infra/stack infra/minio | ssh user@host 'tar -x -C /opt/lumikids'`. Lặp lại khi chỉnh hạ tầng. CD chỉ cập nhật image ứng dụng. Giữ cùng đường dẫn và quyền thực thi.
+4. Trên VPS chạy các lệnh dưới đây một lần. Không ghi đè file môi trường cũ. Script tạo khóa, API chỉ đăng nhập DB bằng role lumiapp. Role được tạo khi PostgreSQL khởi tạo volume trống. Nếu dùng database có sẵn phải cấp quyền riêng trước khi triển khai.
+
+```bash
+cd /opt/lumikids/infra/deploy
+domain=staging.example.org
+./init.sh "$domain"
+# Kiểm tra và điền GEMINI_API_KEY, EMAIL_USER và EMAIL_PASSWORD nếu cần
+chmod 600 .env
+```
+
+Sao lưu riêng .env và dữ liệu trước khi triển khai. Không đưa khóa, mật khẩu hay log có URL ký vào Git. Nếu GHCR riêng tư, chạy `docker login ghcr.io` bằng user triển khai với token chỉ đọc package. Tên mặc định là `ghcr.io/viethieunguyen/lumikids-{web,api,ai,migrate}`. Điều chỉnh REGISTRY_PREFIX khi đổi chủ repo.
+
+## Cấu hình Nginx
+
+Ví dụ cho máy mới có site HTTP mặc định phục vụ thư mục /var/www/html ở cả hai tên miền. Xác minh đường dẫn ACME truy cập được trước khi cấp chứng chỉ.
+
+```bash
+sudo certbot certonly --webroot -w /var/www/html --cert-name "$domain" -d "$domain" -d "assets.$domain"
+sed "s/__DOMAIN__/$domain/g" nginx.conf.template | sudo tee /etc/nginx/conf.d/lumikids.conf >/dev/null
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot renew --dry-run
+```
+
+Cấu hình reload Nginx sau khi gia hạn. Nginx giữ nguyên đường dẫn /api/ khi chuyển đến 24000, các trang như /login dùng 23000. Host assets chỉ cho đọc đường dẫn game-assets qua cổng 29010, giữ Host và query đã ký. Các cổng này bind trên loopback. Không mở console MinIO. Kiểm thử thêm các đường dẫn tài nguyên khác nếu mở rộng policy.
+
+## Bật phát hành theo thứ tự
+
+- Trong GitHub Actions, đặt repository variable `STAGING_DOMAIN` đúng bằng DOMAIN, chỉ tên máy chủ, không có giao thức hoặc dấu gạch chéo. Khi đổi tên miền cần build lại Web. Cấp workflow quyền ghi packages cho các gói của repo.
+- Sau push dev, kiểm tra job publish và bốn tag cùng SHA. Đặt GitHub environment `staging` giới hạn dev. Thêm secrets `STAGING_HOST`, `STAGING_USER`, `STAGING_SSH_KEY` và `STAGING_KNOWN_HOSTS` cho SSH cổng 22. Xác minh host key bằng console VPS trước khi lưu. Dùng khóa triển khai riêng.
+- Đặt repository variable `STAGING_ENABLED` thành `true` khi máy đã sẵn sàng. Lần push dev tiếp theo sẽ gọi release.sh. Không đặt biến này nếu chỉ muốn publish. Không cần gửi thông tin đăng nhập qua chat.
+- Ghi lại URL run, thời điểm commit, SHA và thời điểm staging healthy. Đo mục tiêu 15 phút từ commit, gồm cả thời gian chờ CI. Kiểm tra đăng nhập, tài nguyên ký, gửi thư và tạo nháp trước khi mở UAT.
+
+## Phục hồi
+
+Trên VPS, chạy từ /opt/lumikids/infra/deploy. Với triển khai thủ công, thay SHA bằng tag đã phát hành và domain bằng giá trị của máy.
+
+```bash
+./release.sh "$SHA" "$domain"
+# Khi cần quay về bản trước đã chạy tốt
+./release.sh rollback
+```
+
+Script khóa bằng flock, kéo image trước khi đổi dịch vụ, đợi Compose và kiểm tra HTTPS nội bộ qua Nginx. Nếu cập nhật thất bại, script thử đưa ba image Web, API, AI về bản tốt gần nhất trong .releases và trả mã lỗi cho CI. Giữ image hai bản trên máy. Lần đầu chưa có bản để quay lại. Lỗi DNS hoặc kết nối bên ngoài sau khi VPS tự kiểm tra thành công sẽ làm job đỏ và cần xử lý riêng.
+
+Rollback không hoàn tác migration, file cấu hình hay dữ liệu MinIO. Dùng migration tương thích ngược, kiểm tra bản sao ngoài VPS và thử khôi phục trước thay đổi phá vỡ tương thích. Đây là triển khai trên một máy, có thể gián đoạn lúc tạo lại container. Giới hạn bộ nhớ và CPU ban đầu cần kiểm chứng bằng k6. Log đã giới hạn dung lượng, chưa có hệ thống thu thập tập trung và cảnh báo.
