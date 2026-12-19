@@ -1,0 +1,670 @@
+
+> @lumikids/shared@0.0.1 test D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\shared
+> pnpm build && pnpm test:types && node --test tests/lesson-plan-import.test.mjs tests/lesson-plan-ai.test.mjs tests/matching-color.test.mjs tests/game-content.test.mjs tests/assignment.test.mjs tests/measurement.test.mjs tests/shape-recognition.test.mjs tests/clock-time.test.mjs tests/time-sequence.test.mjs tests/spatial-position.test.mjs
+
+
+> @lumikids/shared@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\shared
+> tsc -p tsconfig.json
+
+
+> @lumikids/shared@0.0.1 test:types D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\shared
+> tsc -p tests/tsconfig.json
+
+TAP version 13
+# Subtest: recipient window keeps future and cancelled states and applies the later deadline
+ok 1 - recipient window keeps future and cancelled states and applies the later deadline
+  ---
+  duration_ms: 2.1032
+  type: 'test'
+  ...
+# Subtest: assignment state follows opening, deadline and cancellation
+ok 2 - assignment state follows opening, deadline and cancellation
+  ---
+  duration_ms: 0.4149
+  type: 'test'
+  ...
+# Subtest: an extension only ever lengthens the child's window
+ok 3 - an extension only ever lengthens the child's window
+  ---
+  duration_ms: 0.3546
+  type: 'test'
+  ...
+# Subtest: create input: 1–10 distinct games, a target, an optional deadline
+ok 4 - create input: 1–10 distinct games, a target, an optional deadline
+  ---
+  duration_ms: 9.0444
+  type: 'test'
+  ...
+# Subtest: approving a replay needs a new deadline; rejecting does not
+ok 5 - approving a replay needs a new deadline; rejecting does not
+  ---
+  duration_ms: 1.5541
+  type: 'test'
+  ...
+# Subtest: a clock game uses no picture, no difficulty and 1–5 questions with different times
+ok 6 - a clock game uses no picture, no difficulty and 1–5 questions with different times
+  ---
+  duration_ms: 12.716
+  type: 'test'
+  ...
+# Subtest: minutes sit on 5-minute marks and the hands never start on the answer
+ok 7 - minutes sit on 5-minute marks and the hands never start on the answer
+  ---
+  duration_ms: 1.2435
+  type: 'test'
+  ...
+# Subtest: reading the hands: the minute hand exactly, the hour hand from the number to where a real clock puts it
+ok 8 - reading the hands: the minute hand exactly, the hour hand from the number to where a real clock puts it
+  ---
+  duration_ms: 0.3231
+  type: 'test'
+  ...
+# Subtest: times typed by the adult
+ok 9 - times typed by the adult
+  ---
+  duration_ms: 2.1809
+  type: 'test'
+  ...
+# Subtest: engine: only the current question; wrong stays, right moves on, last right completes
+ok 10 - engine: only the current question; wrong stays, right moves on, last right completes
+  ---
+  duration_ms: 8.8144
+  type: 'test'
+  ...
+# Subtest: no hint, and each question is read aloud with its own instruction
+ok 11 - no hint, and each question is read aloud with its own instruction
+  ---
+  duration_ms: 1.0154
+  type: 'test'
+  ...
+# Subtest: voice fields round-trip without changing answer data and legacy games remain valid
+ok 12 - voice fields round-trip without changing answer data and legacy games remain valid
+  ---
+  duration_ms: 37.1419
+  type: 'test'
+  ...
+# Subtest: legacy adaptation only fills missing prose, preserves input, and still rejects broken answers
+ok 13 - legacy adaptation only fills missing prose, preserves input, and still rejects broken answers
+  ---
+  duration_ms: 2.2365
+  type: 'test'
+  ...
+# Subtest: spoken text spells small numbers without reading counts from the answer keys
+ok 14 - spoken text spells small numbers without reading counts from the answer keys
+  ---
+  duration_ms: 0.8071
+  type: 'test'
+  ...
+# Subtest: COUNTING: JSON example passes both individual and discriminated union schemas
+ok 15 - COUNTING: JSON example passes both individual and discriminated union schemas
+  ---
+  duration_ms: 0.9851
+  type: 'test'
+  ...
+# Subtest: COUNTING: rejects unsupported or absent schemaVersion without coercion
+ok 16 - COUNTING: rejects unsupported or absent schemaVersion without coercion
+  ---
+  duration_ms: 4.2541
+  type: 'test'
+  ...
+# Subtest: COUNTING: rejects incompatible completion rules
+ok 17 - COUNTING: rejects incompatible completion rules
+  ---
+  duration_ms: 2.4468
+  type: 'test'
+  ...
+# Subtest: COUNTING: rejects missing/blank instruction, unknown fields and embedded URLs
+ok 18 - COUNTING: rejects missing/blank instruction, unknown fields and embedded URLs
+  ---
+  duration_ms: 3.3529
+  type: 'test'
+  ...
+# Subtest: COUNTING: requires UUID assetId and stable nonempty local ID
+ok 19 - COUNTING: requires UUID assetId and stable nonempty local ID
+  ---
+  duration_ms: 3.4744
+  type: 'test'
+  ...
+# Subtest: COUNTING: rejects duplicate element IDs but permits repeated assetId
+ok 20 - COUNTING: rejects duplicate element IDs but permits repeated assetId
+  ---
+  duration_ms: 1.3138
+  type: 'test'
+  ...
+# Subtest: MATCHING: JSON example passes both individual and discriminated union schemas
+ok 21 - MATCHING: JSON example passes both individual and discriminated union schemas
+  ---
+  duration_ms: 1.9346
+  type: 'test'
+  ...
+# Subtest: MATCHING: rejects unsupported or absent schemaVersion without coercion
+ok 22 - MATCHING: rejects unsupported or absent schemaVersion without coercion
+  ---
+  duration_ms: 4.8539
+  type: 'test'
+  ...
+# Subtest: MATCHING: rejects incompatible completion rules
+ok 23 - MATCHING: rejects incompatible completion rules
+  ---
+  duration_ms: 2.2878
+  type: 'test'
+  ...
+# Subtest: MATCHING: rejects missing/blank instruction, unknown fields and embedded URLs
+ok 24 - MATCHING: rejects missing/blank instruction, unknown fields and embedded URLs
+  ---
+  duration_ms: 3.6937
+  type: 'test'
+  ...
+# Subtest: MATCHING: requires UUID assetId and stable nonempty local ID
+ok 25 - MATCHING: requires UUID assetId and stable nonempty local ID
+  ---
+  duration_ms: 3.9397
+  type: 'test'
+  ...
+# Subtest: MATCHING: rejects duplicate element IDs but permits repeated assetId
+ok 26 - MATCHING: rejects duplicate element IDs but permits repeated assetId
+  ---
+  duration_ms: 1.1427
+  type: 'test'
+  ...
+# Subtest: CLASSIFICATION: JSON example passes both individual and discriminated union schemas
+ok 27 - CLASSIFICATION: JSON example passes both individual and discriminated union schemas
+  ---
+  duration_ms: 1.1148
+  type: 'test'
+  ...
+# Subtest: CLASSIFICATION: rejects unsupported or absent schemaVersion without coercion
+ok 28 - CLASSIFICATION: rejects unsupported or absent schemaVersion without coercion
+  ---
+  duration_ms: 3.6855
+  type: 'test'
+  ...
+# Subtest: CLASSIFICATION: rejects incompatible completion rules
+ok 29 - CLASSIFICATION: rejects incompatible completion rules
+  ---
+  duration_ms: 2.1109
+  type: 'test'
+  ...
+# Subtest: CLASSIFICATION: rejects missing/blank instruction, unknown fields and embedded URLs
+ok 30 - CLASSIFICATION: rejects missing/blank instruction, unknown fields and embedded URLs
+  ---
+  duration_ms: 4.4079
+  type: 'test'
+  ...
+# Subtest: CLASSIFICATION: requires UUID assetId and stable nonempty local ID
+ok 31 - CLASSIFICATION: requires UUID assetId and stable nonempty local ID
+  ---
+  duration_ms: 2.4069
+  type: 'test'
+  ...
+# Subtest: CLASSIFICATION: rejects duplicate element IDs but permits repeated assetId
+ok 32 - CLASSIFICATION: rejects duplicate element IDs but permits repeated assetId
+  ---
+  duration_ms: 0.5142
+  type: 'test'
+  ...
+# Subtest: unknown gameType and non-object JSON are rejected
+ok 33 - unknown gameType and non-object JSON are rejected
+  ---
+  duration_ms: 0.4714
+  type: 'test'
+  ...
+# Subtest: reordering items, choices, targets and groups does not change ID-based answers
+ok 34 - reordering items, choices, targets and groups does not change ID-based answers
+  ---
+  duration_ms: 0.75
+  type: 'test'
+  ...
+# Subtest: structural validation is distinct from business consistency
+ok 35 - structural validation is distinct from business consistency
+  ---
+  duration_ms: 1.7611
+  type: 'test'
+  ...
+# Subtest: COUNTING: correct choice must exist and equal the actual item count
+ok 36 - COUNTING: correct choice must exist and equal the actual item count
+  ---
+  duration_ms: 3.7098
+  type: 'test'
+  ...
+# Subtest: COUNTING: option IDs/numeric values are unique, including IDs shared with items
+ok 37 - COUNTING: option IDs/numeric values are unique, including IDs shared with items
+  ---
+  duration_ms: 0.9492
+  type: 'test'
+  ...
+# Subtest: COUNTING: rejects empty groups, insufficient choices, floats and out-of-range numbers
+ok 38 - COUNTING: rejects empty groups, insufficient choices, floats and out-of-range numbers
+  ---
+  duration_ms: 1.5601
+  type: 'test'
+  ...
+# Subtest: COUNTING: supports the documented upper item bound, not just four objects
+ok 39 - COUNTING: supports the documented upper item bound, not just four objects
+  ---
+  duration_ms: 0.6743
+  type: 'test'
+  ...
+# Subtest: MATCHING: source and target references must exist
+ok 40 - MATCHING: source and target references must exist
+  ---
+  duration_ms: 0.6104
+  type: 'test'
+  ...
+# Subtest: MATCHING: requires complete one-to-one coverage, without duplicate/reused pairs
+ok 41 - MATCHING: requires complete one-to-one coverage, without duplicate/reused pairs
+  ---
+  duration_ms: 1.1256
+  type: 'test'
+  ...
+# Subtest: MATCHING: IDs cannot collide across source and target collections
+ok 42 - MATCHING: IDs cannot collide across source and target collections
+  ---
+  duration_ms: 0.4767
+  type: 'test'
+  ...
+# Subtest: CLASSIFICATION: rejects missing/unknown/multiple group assignments
+ok 43 - CLASSIFICATION: rejects missing/unknown/multiple group assignments
+  ---
+  duration_ms: 1.0784
+  type: 'test'
+  ...
+# Subtest: CLASSIFICATION: duplicate group IDs and collisions with item IDs fail
+ok 44 - CLASSIFICATION: duplicate group IDs and collisions with item IDs fail
+  ---
+  duration_ms: 0.6769
+  type: 'test'
+  ...
+# Subtest: CLASSIFICATION: supports three groups, five items and groups without illustrations
+ok 45 - CLASSIFICATION: supports three groups, five items and groups without illustrations
+  ---
+  duration_ms: 0.4388
+  type: 'test'
+  ...
+# Subtest: CLASSIFICATION: arrays are bounded and group labels are mandatory
+ok 46 - CLASSIFICATION: arrays are bounded and group labels are mandatory
+  ---
+  duration_ms: 1.0988
+  type: 'test'
+  ...
+# Subtest: COUNTING: asset validation is a separate, pure authoring boundary
+ok 47 - COUNTING: asset validation is a separate, pure authoring boundary
+  ---
+  duration_ms: 0.8401
+  type: 'test'
+  ...
+# Subtest: MATCHING: asset validation is a separate, pure authoring boundary
+ok 48 - MATCHING: asset validation is a separate, pure authoring boundary
+  ---
+  duration_ms: 0.4618
+  type: 'test'
+  ...
+# Subtest: CLASSIFICATION: asset validation is a separate, pure authoring boundary
+ok 49 - CLASSIFICATION: asset validation is a separate, pure authoring boundary
+  ---
+  duration_ms: 0.4731
+  type: 'test'
+  ...
+# Subtest: asset collection includes optional group illustrations and deduplicates repeated images
+ok 50 - asset collection includes optional group illustrations and deduplicates repeated images
+  ---
+  duration_ms: 0.6157
+  type: 'test'
+  ...
+# Subtest: interaction contract accepts choice selection and both types of drop
+ok 51 - interaction contract accepts choice selection and both types of drop
+  ---
+  duration_ms: 3.3482
+  type: 'test'
+  ...
+# Subtest: a wrong drop and subsequent correction are separate events, not merged state
+ok 52 - a wrong drop and subsequent correction are separate events, not merged state
+  ---
+  duration_ms: 0.3054
+  type: 'test'
+  ...
+# Subtest: drop requires targetId, selection forbids targetId, and events cannot contain game state
+ok 53 - drop requires targetId, selection forbids targetId, and events cannot contain game state
+  ---
+  duration_ms: 0.2509
+  type: 'test'
+  ...
+# Subtest: interaction validates result, event ID, timestamp, attemptIndex and contract version
+ok 54 - interaction validates result, event ID, timestamp, attemptIndex and contract version
+  ---
+  duration_ms: 0.6123
+  type: 'test'
+  ...
+# Subtest: pattern example is valid
+ok 55 - pattern example is valid
+  ---
+  duration_ms: 5.5897
+  type: 'test'
+  ...
+# Subtest: pattern rejects cells that break the rule
+ok 56 - pattern rejects cells that break the rule
+  ---
+  duration_ms: 1.2934
+  type: 'test'
+  ...
+# Subtest: pattern rejects wrong correct item
+ok 57 - pattern rejects wrong correct item
+  ---
+  duration_ms: 0.9049
+  type: 'test'
+  ...
+# Subtest: pattern rejects correct item missing from choices
+ok 58 - pattern rejects correct item missing from choices
+  ---
+  duration_ms: 0.8288
+  type: 'test'
+  ...
+# Subtest: pattern rejects too few cells
+ok 59 - pattern rejects too few cells
+  ---
+  duration_ms: 0.9005
+  type: 'test'
+  ...
+# Subtest: pattern rejects duplicate assetId across items
+ok 60 - pattern rejects duplicate assetId across items
+  ---
+  duration_ms: 1.4901
+  type: 'test'
+  ...
+# Subtest: FILL_PATTERN interaction parses only with a targetId
+ok 61 - FILL_PATTERN interaction parses only with a targetId
+  ---
+  duration_ms: 0.8588
+  type: 'test'
+  ...
+# Subtest: buildPatternContent is deterministic for a seed
+ok 62 - buildPatternContent is deterministic for a seed
+  ---
+  duration_ms: 1.1622
+  type: 'test'
+  ...
+# Subtest: buildPatternContent output validates for every rule
+ok 63 - buildPatternContent output validates for every rule
+  ---
+  duration_ms: 1.1347
+  type: 'test'
+  ...
+# Subtest: buildPatternContent throws when ABCD gets 3 items
+ok 64 - buildPatternContent throws when ABCD gets 3 items
+  ---
+  duration_ms: 0.5471
+  type: 'test'
+  ...
+# Subtest: pattern asset ids are the item asset ids
+ok 65 - pattern asset ids are the item asset ids
+  ---
+  duration_ms: 0.1753
+  type: 'test'
+  ...
+# Subtest: pattern: correct fill solves the current sequence
+ok 66 - pattern: correct fill solves the current sequence
+  ---
+  duration_ms: 1.5303
+  type: 'test'
+  ...
+# Subtest: pattern: wrong fill is INCORRECT and does not advance
+ok 67 - pattern: wrong fill is INCORRECT and does not advance
+  ---
+  duration_ms: 0.8917
+  type: 'test'
+  ...
+# Subtest: pattern: action on a later sequence is ignored
+ok 68 - pattern: action on a later sequence is ignored
+  ---
+  duration_ms: 0.7058
+  type: 'test'
+  ...
+# Subtest: pattern: choice not offered in the sequence is ignored
+ok 69 - pattern: choice not offered in the sequence is ignored
+  ---
+  duration_ms: 1.3372
+  type: 'test'
+  ...
+# Subtest: pattern: completes after all sequences
+ok 70 - pattern: completes after all sequences
+  ---
+  duration_ms: 1.0725
+  type: 'test'
+  ...
+# Subtest: pattern: hint targets first period cells and not solved sequences
+ok 71 - pattern: hint targets first period cells and not solved sequences
+  ---
+  duration_ms: 1.5667
+  type: 'test'
+  ...
+# Subtest: a draft request names every missing or out-of-scope field
+ok 72 - a draft request names every missing or out-of-scope field
+  ---
+  duration_ms: 6.1193
+  type: 'test'
+  ...
+# Subtest: a draft missing one of the four sections is not a valid draft
+ok 73 - a draft missing one of the four sections is not a valid draft
+  ---
+  duration_ms: 3.2403
+  type: 'test'
+  ...
+# Subtest: only game types that assess the chosen skill may be suggested
+ok 74 - only game types that assess the chosen skill may be suggested
+  ---
+  duration_ms: 0.3942
+  type: 'test'
+  ...
+# Subtest: block minutes always add up to the lesson length
+ok 75 - block minutes always add up to the lesson length
+  ---
+  duration_ms: 0.5301
+  type: 'test'
+  ...
+# Subtest: a suggested game becomes a note to create or pick one, never a game link
+ok 76 - a suggested game becomes a note to create or pick one, never a game link
+  ---
+  duration_ms: 2.5413
+  type: 'test'
+  ...
+# Subtest: a game the teacher picked is attached and no longer listed as work to do
+ok 77 - a game the teacher picked is attached and no longer listed as work to do
+  ---
+  duration_ms: 0.784
+  type: 'test'
+  ...
+# Subtest: splits Vietnamese headings into the four sections
+ok 78 - splits Vietnamese headings into the four sections
+  ---
+  duration_ms: 9.233
+  type: 'test'
+  ...
+# Subtest: marks missing sections instead of guessing them
+ok 79 - marks missing sections instead of guessing them
+  ---
+  duration_ms: 0.3816
+  type: 'test'
+  ...
+# Subtest: accepts markdown headings with bold markers
+ok 80 - accepts markdown headings with bold markers
+  ---
+  duration_ms: 1.8073
+  type: 'test'
+  ...
+# Subtest: each age group has its own number of colours and its own board
+ok 81 - each age group has its own number of colours and its own board
+  ---
+  duration_ms: 26.1011
+  type: 'test'
+  ...
+# Subtest: a board that breaks the colour rules or cannot be solved is refused
+ok 82 - a board that breaks the colour rules or cannot be solved is refused
+  ---
+  duration_ms: 7.0208
+  type: 'test'
+  ...
+# Subtest: a line joins a pair from either ball, and only along the free cells
+ok 83 - a line joins a pair from either ball, and only along the free cells
+  ---
+  duration_ms: 7.8504
+  type: 'test'
+  ...
+# Subtest: reaching a ball of another colour is a wrong answer and leaves the board as it was
+ok 84 - reaching a ball of another colour is a wrong answer and leaves the board as it was
+  ---
+  duration_ms: 1.0336
+  type: 'test'
+  ...
+# Subtest: a new line removes the line it crosses, so the game ends only with every pair joined at once
+ok 85 - a new line removes the line it crosses, so the game ends only with every pair joined at once
+  ---
+  duration_ms: 2.8384
+  type: 'test'
+  ...
+# Subtest: accepts 1–3 stages in the fixed order with amounts inside the difficulty range
+ok 86 - accepts 1–3 stages in the fixed order with amounts inside the difficulty range
+  ---
+  duration_ms: 10.4574
+  type: 'test'
+  ...
+# Subtest: rejects wrong order, repeated stages, more than three, and amounts outside the range
+ok 87 - rejects wrong order, repeated stages, more than three, and amounts outside the range
+  ---
+  duration_ms: 3.2057
+  type: 'test'
+  ...
+# Subtest: lists every picture the game needs and has no hint task
+ok 88 - lists every picture the game needs and has no hint task
+  ---
+  duration_ms: 1.59
+  type: 'test'
+  ...
+# Subtest: describes the block layout without using the answer
+ok 89 - describes the block layout without using the answer
+  ---
+  duration_ms: 0.6362
+  type: 'test'
+  ...
+# Subtest: an exact measurement is continuous, starts at the edge and ends at the object's end
+ok 90 - an exact measurement is continuous, starts at the edge and ends at the object's end
+  ---
+  duration_ms: 0.5111
+  type: 'test'
+  ...
+# Subtest: pouring fills to 100%, then only overflows; the 11th cup is never counted
+ok 91 - pouring fills to 100%, then only overflows; the 11th cup is never counted
+  ---
+  duration_ms: 0.6569
+  type: 'test'
+  ...
+# Subtest: only a valid measurement with the right choice solves a stage; the last stage completes the game
+ok 92 - only a valid measurement with the right choice solves a stage; the last stage completes the game
+  ---
+  duration_ms: 6.6742
+  type: 'test'
+  ...
+# Subtest: each stage voices its own instruction
+ok 93 - each stage voices its own instruction
+  ---
+  duration_ms: 0.5018
+  type: 'test'
+  ...
+# Subtest: visualBounds is read strictly, never guessed
+ok 94 - visualBounds is read strictly, never guessed
+  ---
+  duration_ms: 1.676
+  type: 'test'
+  ...
+# Subtest: a MIXED game with one flat and one solid question is valid GameContent
+ok 95 - a MIXED game with one flat and one solid question is valid GameContent
+  ---
+  duration_ms: 13.3702
+  type: 'test'
+  ...
+# Subtest: options stay in the question's group, are distinct, three per question and contain the answer
+ok 96 - options stay in the question's group, are distinct, three per question and contain the answer
+  ---
+  duration_ms: 3.5875
+  type: 'test'
+  ...
+# Subtest: mode rules: one kind for FLAT/SOLID games, both kinds for a MIXED game of two or more
+ok 97 - mode rules: one kind for FLAT/SOLID games, both kinds for a MIXED game of two or more
+  ---
+  duration_ms: 1.097
+  type: 'test'
+  ...
+# Subtest: ids are unique across questions and options
+ok 98 - ids are unique across questions and options
+  ---
+  duration_ms: 0.5262
+  type: 'test'
+  ...
+# Subtest: engine: only the current question counts; wrong stays, right moves on, last right completes
+ok 99 - engine: only the current question counts; wrong stays, right moves on, last right completes
+  ---
+  duration_ms: 8.5793
+  type: 'test'
+  ...
+# Subtest: no hints, and each question is read with its own instruction
+ok 100 - no hints, and each question is read with its own instruction
+  ---
+  duration_ms: 0.857
+  type: 'test'
+  ...
+# Subtest: confusable pairs and the model draft contract
+ok 101 - confusable pairs and the model draft contract
+  ---
+  duration_ms: 1.7552
+  type: 'test'
+  ...
+# Subtest: spatial content has 1–5 unique questions, seven relations, distinct boxes and no difficulty
+ok 102 - spatial content has 1–5 unique questions, seven relations, distinct boxes and no difficulty
+  ---
+  duration_ms: 11.303
+  type: 'test'
+  ...
+# Subtest: only confirmation scores; wrong stays, correction advances, final right completes; hints are unavailable
+ok 103 - only confirmation scores; wrong stays, correction advances, final right completes; hints are unavailable
+  ---
+  duration_ms: 3.357
+  type: 'test'
+  ...
+# Subtest: a game mixes week-train and diary stages, has no difficulty, and only diary pictures are assets
+ok 104 - a game mixes week-train and diary stages, has no difficulty, and only diary pictures are assets
+  ---
+  duration_ms: 15.2879
+  type: 'test'
+  ...
+# Subtest: week-train rules: missing days distinct, in week order, all on cards; at least one car shown
+ok 105 - week-train rules: missing days distinct, in week order, all on cards; at least one car shown
+  ---
+  duration_ms: 3.0006
+  type: 'test'
+  ...
+# Subtest: diary rules: three different pictures, each day one card, never shown in answer order
+ok 106 - diary rules: three different pictures, each day one card, never shown in answer order
+  ---
+  duration_ms: 1.5002
+  type: 'test'
+  ...
+# Subtest: engine: only full, distinct boards of the current stage count; wrong stays, right moves on
+ok 107 - engine: only full, distinct boards of the current stage count; wrong stays, right moves on
+  ---
+  duration_ms: 10.2936
+  type: 'test'
+  ...
+# Subtest: no hint, and each stage is read with its own instruction
+ok 108 - no hint, and each stage is read with its own instruction
+  ---
+  duration_ms: 0.9206
+  type: 'test'
+  ...
+1..108
+# tests 108
+# suites 0
+# pass 108
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 709.9355

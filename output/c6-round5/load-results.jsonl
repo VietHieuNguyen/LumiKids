@@ -1,0 +1,3 @@
+{"file":"output/chuong6-preparation/e2e-local-teachers-prepared-steady10-01/k6-teachers.log","p95_10":19.074669999999994,"p95_50":16.453120000000002,"growth":-0.13743619155665565,"TECH-01":true,"TECH-02":true}
+{"file":"output/chuong6-preparation/e2e-local-teachers-prepared-steady10-02/k6-teachers.log","p95_10":16.859415,"p95_50":16.47738,"growth":-0.022660038915940938,"TECH-01":true,"TECH-02":true}
+{"file":"output/chuong6-preparation/e2e-local-teachers-prepared-steady10-03/k6-teachers.log","p95_10":22.350795,"p95_50":18.687775,"growth":-0.16388768274238133,"TECH-01":true,"TECH-02":true}

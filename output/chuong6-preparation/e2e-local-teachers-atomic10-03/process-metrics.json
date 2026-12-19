@@ -1,0 +1,106 @@
+[
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T07:53:46.971Z",
+    "cpuPercent": 6.094987482294561,
+    "rssMiB": 201.4765625,
+    "eventLoopP95Ms": 16.146431,
+    "eventLoopMaxMs": 56.328191
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T07:53:56.973Z",
+    "cpuPercent": 7.818619153671271,
+    "rssMiB": 195.09375,
+    "eventLoopP95Ms": 16.318463,
+    "eventLoopMaxMs": 26.116095
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T07:54:06.977Z",
+    "cpuPercent": 11.395034841468528,
+    "rssMiB": 170.109375,
+    "eventLoopP95Ms": 16.351231,
+    "eventLoopMaxMs": 25.165823
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T07:54:16.991Z",
+    "cpuPercent": 10.296255220019138,
+    "rssMiB": 175.1484375,
+    "eventLoopP95Ms": 16.539647,
+    "eventLoopMaxMs": 25.067519
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T07:54:26.992Z",
+    "cpuPercent": 7.188679008345427,
+    "rssMiB": 179.71875,
+    "eventLoopP95Ms": 16.891903,
+    "eventLoopMaxMs": 25.821183
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T07:54:37.006Z",
+    "cpuPercent": 9.517001203905647,
+    "rssMiB": 181.90234375,
+    "eventLoopP95Ms": 16.490495,
+    "eventLoopMaxMs": 27.574271
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T07:54:47.020Z",
+    "cpuPercent": 5.931612818107454,
+    "rssMiB": 183.1484375,
+    "eventLoopP95Ms": 16.252927,
+    "eventLoopMaxMs": 25.329663
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T07:54:57.024Z",
+    "cpuPercent": 21.232323453455404,
+    "rssMiB": 197.58984375,
+    "eventLoopP95Ms": 16.703487,
+    "eventLoopMaxMs": 52.330495
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T07:55:07.039Z",
+    "cpuPercent": 25.591340186034564,
+    "rssMiB": 202.921875,
+    "eventLoopP95Ms": 17.416191,
+    "eventLoopMaxMs": 25.706495
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T07:55:17.044Z",
+    "cpuPercent": 25.92645057766357,
+    "rssMiB": 202,
+    "eventLoopP95Ms": 18.284543,
+    "eventLoopMaxMs": 25.264127
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T07:55:27.051Z",
+    "cpuPercent": 21.544399484889,
+    "rssMiB": 202.90625,
+    "eventLoopP95Ms": 19.251199,
+    "eventLoopMaxMs": 25.591807
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T07:55:37.058Z",
+    "cpuPercent": 21.545246676885547,
+    "rssMiB": 201.35546875,
+    "eventLoopP95Ms": 18.350079,
+    "eventLoopMaxMs": 24.920063
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T07:55:47.061Z",
+    "cpuPercent": 23.283655436730044,
+    "rssMiB": 202.33984375,
+    "eventLoopP95Ms": 18.792447,
+    "eventLoopMaxMs": 25.395199
+  }
+]

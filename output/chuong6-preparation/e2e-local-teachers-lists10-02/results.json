@@ -1,0 +1,69 @@
+{
+  "startedAt": "2026-12-19T15:30:15.645251+07:00",
+  "runs": [
+    {
+      "name": "migration",
+      "command": [
+        "pnpm.cmd",
+        "--filter",
+        "api",
+        "exec",
+        "prisma",
+        "migrate",
+        "deploy"
+      ],
+      "cwd": "D:\\Mobile_dev\\TLCN-KLTN\\LumiKids",
+      "startedAt": "2026-12-19T15:30:18.457516+07:00",
+      "finishedAt": "2026-12-19T15:30:23.914506+07:00",
+      "exitCode": 0
+    },
+    {
+      "name": "seed-accounts",
+      "command": [
+        "node",
+        "dist/modules/auth/seed-development.js"
+      ],
+      "cwd": "D:\\Mobile_dev\\TLCN-KLTN\\LumiKids\\apps\\api",
+      "startedAt": "2026-12-19T15:30:23.915615+07:00",
+      "finishedAt": "2026-12-19T15:30:26.602196+07:00",
+      "exitCode": 0
+    },
+    {
+      "name": "seed-classroom",
+      "command": [
+        "node",
+        "qa/journey/seed.mjs"
+      ],
+      "cwd": "D:\\Mobile_dev\\TLCN-KLTN\\LumiKids",
+      "startedAt": "2026-12-19T15:30:26.603198+07:00",
+      "finishedAt": "2026-12-19T15:30:29.154853+07:00",
+      "exitCode": 0
+    },
+    {
+      "name": "k6-teachers",
+      "command": [
+        "node",
+        "qa/performance/teachers.mjs"
+      ],
+      "cwd": "D:\\Mobile_dev\\TLCN-KLTN\\LumiKids",
+      "startedAt": "2026-12-19T15:30:36.881149+07:00",
+      "finishedAt": "2026-12-19T15:32:53.447970+07:00",
+      "exitCode": 0
+    }
+  ],
+  "scope": "k6 local, distinct seeded teachers, 3 GETs, auth outside timing",
+  "commit": "4f671e421df9468332238655af210cb70329004c",
+  "testSourceHashes": {
+    "qa/e2e/login.spec.ts": "62fe3a2442d353e93aaf0628dd99c4c56c5045655a8bac1505c708a2008e5acf",
+    "qa/journey/classroom.spec.ts": "4c3111f7a9a48dd54780f5b1997731e3af59ec3f270ea2156be49a9fada45937",
+    "playwright.config.ts": "91856a6255660036997f3603752bc3b245924988ce2dff1cf951ffda17b3176e"
+  },
+  "servicesReady": {
+    "fastapi": true,
+    "nestjs": true,
+    "web": "Managed by original Playwright webServer config per run",
+    "isolatedDB": true
+  },
+  "temporaryContainerStopped": true,
+  "finishedAt": "2026-12-19T15:32:54.944828+07:00"
+}

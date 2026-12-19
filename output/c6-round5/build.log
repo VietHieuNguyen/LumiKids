@@ -1,0 +1,23 @@
+
+> api@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\api
+> pnpm --filter @lumikids/shared build && pnpm --filter @lumikids/ai-client build && pnpm prisma:generate && nest build
+
+
+> @lumikids/shared@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\shared
+> tsc -p tsconfig.json
+
+
+> @lumikids/ai-client@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\ai-client
+> tsc -p tsconfig.json
+
+
+> api@0.0.1 prisma:generate D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\api
+> prisma generate
+
+
+✔ Generated Prisma Client (7.10.1) to .\src\generated\prisma in 2.17s
+
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma\schema.prisma.

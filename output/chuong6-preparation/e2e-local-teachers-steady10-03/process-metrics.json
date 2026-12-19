@@ -1,0 +1,1188 @@
+[
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:45:26.411Z",
+    "cpuPercent": 9.987333564207194,
+    "rssMiB": 195.609375,
+    "eventLoopP95Ms": 16.220159,
+    "eventLoopMaxMs": 76.021759,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "principal",
+        "count": 1,
+        "meanMs": 8.490499999999884,
+        "p95Ms": 8.490499999999884,
+        "maxMs": 8.490499999999884
+      },
+      {
+        "label": "lessons",
+        "count": 1,
+        "meanMs": 6.872699999999895,
+        "p95Ms": 6.872699999999895,
+        "maxMs": 6.872699999999895
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 1,
+        "meanMs": 37.35950000000048,
+        "p95Ms": 37.35950000000048,
+        "maxMs": 37.35950000000048
+      },
+      {
+        "label": "settings",
+        "count": 1,
+        "meanMs": 13.28150000000096,
+        "p95Ms": 13.28150000000096,
+        "maxMs": 13.28150000000096
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 1,
+        "meanMs": 28.472099999999045,
+        "p95Ms": 28.472099999999045,
+        "maxMs": 28.472099999999045
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:45:36.419Z",
+    "cpuPercent": 4.836050204356094,
+    "rssMiB": 189.0859375,
+    "eventLoopP95Ms": 16.285695,
+    "eventLoopMaxMs": 25.067519,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "principal",
+        "count": 6,
+        "meanMs": 8.634983333333366,
+        "p95Ms": 10.979899999998452,
+        "maxMs": 10.979899999998452
+      },
+      {
+        "label": "classrooms",
+        "count": 2,
+        "meanMs": 15.234450000001743,
+        "p95Ms": 21.893800000001647,
+        "maxMs": 21.893800000001647
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 2,
+        "meanMs": 29.772399999998925,
+        "p95Ms": 36.59069999999883,
+        "maxMs": 36.59069999999883
+      },
+      {
+        "label": "lessons",
+        "count": 4,
+        "meanMs": 6.53847500000029,
+        "p95Ms": 7.4341999999996915,
+        "maxMs": 7.4341999999996915
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 4,
+        "meanMs": 22.070574999999735,
+        "p95Ms": 27.353699999999662,
+        "maxMs": 27.353699999999662
+      },
+      {
+        "label": "settings",
+        "count": 4,
+        "meanMs": 5.693274999998721,
+        "p95Ms": 7.301199999998062,
+        "maxMs": 7.301199999998062
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 4,
+        "meanMs": 7.942724999999882,
+        "p95Ms": 9.30370000000039,
+        "maxMs": 9.30370000000039
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:45:46.418Z",
+    "cpuPercent": 8.130000162600002,
+    "rssMiB": 164.87109375,
+    "eventLoopP95Ms": 17.072127,
+    "eventLoopMaxMs": 24.182783,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "principal",
+        "count": 34,
+        "meanMs": 6.386650000000052,
+        "p95Ms": 8.012500000000728,
+        "maxMs": 8.291999999997643
+      },
+      {
+        "label": "classrooms",
+        "count": 17,
+        "meanMs": 5.522317647058705,
+        "p95Ms": 7.337100000000646,
+        "maxMs": 7.337100000000646
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 17,
+        "meanMs": 15.47175294117615,
+        "p95Ms": 19.12329999999929,
+        "maxMs": 19.12329999999929
+      },
+      {
+        "label": "settings",
+        "count": 17,
+        "meanMs": 5.278847058823457,
+        "p95Ms": 6.85200000000259,
+        "maxMs": 6.85200000000259
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 17,
+        "meanMs": 7.372647058822836,
+        "p95Ms": 10.241699999998673,
+        "maxMs": 10.241699999998673
+      },
+      {
+        "label": "lessons",
+        "count": 17,
+        "meanMs": 4.381617647058353,
+        "p95Ms": 5.794799999999668,
+        "maxMs": 5.794799999999668
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 17,
+        "meanMs": 14.259423529411674,
+        "p95Ms": 19.771200000002864,
+        "maxMs": 19.771200000002864
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:45:56.419Z",
+    "cpuPercent": 8.899572108573022,
+    "rssMiB": 169.48828125,
+    "eventLoopP95Ms": 18.726911,
+    "eventLoopMaxMs": 28.606463,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "principal",
+        "count": 63,
+        "meanMs": 6.618128571428228,
+        "p95Ms": 7.977500000000873,
+        "maxMs": 34.691899999997986
+      },
+      {
+        "label": "classrooms",
+        "count": 33,
+        "meanMs": 5.328484848484302,
+        "p95Ms": 6.449300000000221,
+        "maxMs": 7.591999999996915
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 33,
+        "meanMs": 15.26784545454531,
+        "p95Ms": 17.705500000003667,
+        "maxMs": 42.54899999999907
+      },
+      {
+        "label": "settings",
+        "count": 29,
+        "meanMs": 5.110424137930185,
+        "p95Ms": 5.918599999997241,
+        "maxMs": 6.220399999998335
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 29,
+        "meanMs": 7.050437931033857,
+        "p95Ms": 8.377599999999802,
+        "maxMs": 8.548499999997148
+      },
+      {
+        "label": "lessons",
+        "count": 30,
+        "meanMs": 3.992899999999645,
+        "p95Ms": 5.214400000004389,
+        "maxMs": 5.291299999997136
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 30,
+        "meanMs": 13.189716666666694,
+        "p95Ms": 14.838799999997718,
+        "maxMs": 17.881600000000617
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:46:06.424Z",
+    "cpuPercent": 8.905456258107986,
+    "rssMiB": 174.078125,
+    "eventLoopP95Ms": 19.021823,
+    "eventLoopMaxMs": 26.673151,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "principal",
+        "count": 66,
+        "meanMs": 5.906966666666862,
+        "p95Ms": 7.265800000001036,
+        "maxMs": 11.223199999993085
+      },
+      {
+        "label": "lessons",
+        "count": 35,
+        "meanMs": 4.227528571428515,
+        "p95Ms": 5.387000000002445,
+        "maxMs": 6.425900000002002
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 35,
+        "meanMs": 13.470279999999496,
+        "p95Ms": 15.957699999999022,
+        "maxMs": 19.485899999999674
+      },
+      {
+        "label": "settings",
+        "count": 34,
+        "meanMs": 5.4238676470584535,
+        "p95Ms": 6.2479999999995925,
+        "maxMs": 26.01929999999993
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 34,
+        "meanMs": 7.079508823530512,
+        "p95Ms": 8.377000000000407,
+        "maxMs": 27.24210000000312
+      },
+      {
+        "label": "classrooms",
+        "count": 31,
+        "meanMs": 5.113606451612506,
+        "p95Ms": 6.151700000002165,
+        "maxMs": 6.636399999995774
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 31,
+        "meanMs": 13.482112903224685,
+        "p95Ms": 15.723500000000058,
+        "maxMs": 15.95959999999468
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:46:16.440Z",
+    "cpuPercent": 8.417319812741292,
+    "rssMiB": 178.73046875,
+    "eventLoopP95Ms": 19.939327,
+    "eventLoopMaxMs": 25.477119,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "settings",
+        "count": 35,
+        "meanMs": 5.074151428571661,
+        "p95Ms": 6.174299999998766,
+        "maxMs": 6.249200000005658
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 35,
+        "meanMs": 6.762960000000437,
+        "p95Ms": 8.339999999996508,
+        "maxMs": 8.566700000003038
+      },
+      {
+        "label": "principal",
+        "count": 65,
+        "meanMs": 6.1633953846156,
+        "p95Ms": 7.9509000000034575,
+        "maxMs": 8.982899999995425
+      },
+      {
+        "label": "classrooms",
+        "count": 34,
+        "meanMs": 4.99480000000061,
+        "p95Ms": 6.690300000002026,
+        "maxMs": 7.722199999996519
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 34,
+        "meanMs": 14.125414705881292,
+        "p95Ms": 16.727899999998044,
+        "maxMs": 19.01829999999609
+      },
+      {
+        "label": "lessons",
+        "count": 31,
+        "meanMs": 4.026293548386856,
+        "p95Ms": 5.70339999999851,
+        "maxMs": 9.217200000006414
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 31,
+        "meanMs": 12.725483870967675,
+        "p95Ms": 16.25300000000425,
+        "maxMs": 21.484400000001187
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:46:26.453Z",
+    "cpuPercent": 7.650148750451072,
+    "rssMiB": 179.28125,
+    "eventLoopP95Ms": 19.464191,
+    "eventLoopMaxMs": 25.640959,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "principal",
+        "count": 69,
+        "meanMs": 6.500984057971463,
+        "p95Ms": 8.148800000009942,
+        "maxMs": 8.913100000005215
+      },
+      {
+        "label": "classrooms",
+        "count": 35,
+        "meanMs": 5.2476685714278055,
+        "p95Ms": 6.173800000004121,
+        "maxMs": 7.081500000000233
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 35,
+        "meanMs": 14.396797142858434,
+        "p95Ms": 16.183300000004238,
+        "maxMs": 17.243000000002212
+      },
+      {
+        "label": "lessons",
+        "count": 34,
+        "meanMs": 4.08855588235276,
+        "p95Ms": 5.339899999999034,
+        "maxMs": 5.404500000004191
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 34,
+        "meanMs": 13.44627352941397,
+        "p95Ms": 16.378599999996368,
+        "maxMs": 16.8298000000068
+      },
+      {
+        "label": "settings",
+        "count": 31,
+        "meanMs": 4.931300000001014,
+        "p95Ms": 6.101700000013807,
+        "maxMs": 6.728300000002491
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 31,
+        "meanMs": 6.609264516130121,
+        "p95Ms": 8.03509999999369,
+        "maxMs": 8.62159999999858
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:46:36.465Z",
+    "cpuPercent": 9.208459590103303,
+    "rssMiB": 185.2421875,
+    "eventLoopP95Ms": 17.727487,
+    "eventLoopMaxMs": 25.346047,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "principal",
+        "count": 66,
+        "meanMs": 6.981428787879519,
+        "p95Ms": 8.134900000004563,
+        "maxMs": 47.771300000007614
+      },
+      {
+        "label": "settings",
+        "count": 34,
+        "meanMs": 5.0308235294111965,
+        "p95Ms": 6.485499999995227,
+        "maxMs": 6.673399999999674
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 34,
+        "meanMs": 6.621955882353016,
+        "p95Ms": 8.788000000000466,
+        "maxMs": 8.803800000008778
+      },
+      {
+        "label": "lessons",
+        "count": 35,
+        "meanMs": 4.4911228571428055,
+        "p95Ms": 8.989099999991595,
+        "maxMs": 10.336699999999837
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 35,
+        "meanMs": 13.484939999999396,
+        "p95Ms": 19.789000000004307,
+        "maxMs": 21.79910000000382
+      },
+      {
+        "label": "classrooms",
+        "count": 31,
+        "meanMs": 4.9881838709669895,
+        "p95Ms": 6.6076000000030035,
+        "maxMs": 7.586200000005192
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 31,
+        "meanMs": 15.418216129031686,
+        "p95Ms": 19.24199999999837,
+        "maxMs": 56.59350000000268
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:46:46.470Z",
+    "cpuPercent": 6.71692203764547,
+    "rssMiB": 192.79296875,
+    "eventLoopP95Ms": 17.874943,
+    "eventLoopMaxMs": 24.969215,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "settings",
+        "count": 35,
+        "meanMs": 4.767265714285064,
+        "p95Ms": 5.608499999987544,
+        "maxMs": 5.915599999992992
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 35,
+        "meanMs": 6.3718571428583735,
+        "p95Ms": 7.4174999999959255,
+        "maxMs": 7.45700000000943
+      },
+      {
+        "label": "principal",
+        "count": 65,
+        "meanMs": 6.382366153845886,
+        "p95Ms": 8.415500000002794,
+        "maxMs": 9.631599999993341
+      },
+      {
+        "label": "classrooms",
+        "count": 34,
+        "meanMs": 5.061249999999264,
+        "p95Ms": 6.587000000014086,
+        "maxMs": 6.587199999994482
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 34,
+        "meanMs": 13.782238235293121,
+        "p95Ms": 17.301999999996042,
+        "maxMs": 17.523600000000442
+      },
+      {
+        "label": "lessons",
+        "count": 31,
+        "meanMs": 3.967603225805496,
+        "p95Ms": 5.272799999991548,
+        "maxMs": 5.551399999996647
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 31,
+        "meanMs": 13.35252580645113,
+        "p95Ms": 17.74779999999737,
+        "maxMs": 18.86820000001171
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:46:56.471Z",
+    "cpuPercent": 6.088947525420224,
+    "rssMiB": 192.57421875,
+    "eventLoopP95Ms": 18.743295,
+    "eventLoopMaxMs": 24.821759,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "principal",
+        "count": 67,
+        "meanMs": 6.194094029849885,
+        "p95Ms": 7.667399999991176,
+        "maxMs": 9.143900000010035
+      },
+      {
+        "label": "classrooms",
+        "count": 33,
+        "meanMs": 4.980060606060292,
+        "p95Ms": 6.6163999999989755,
+        "maxMs": 8.29330000000482
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 33,
+        "meanMs": 13.937224242424374,
+        "p95Ms": 16.785499999998137,
+        "maxMs": 17.07500000001164
+      },
+      {
+        "label": "lessons",
+        "count": 33,
+        "meanMs": 3.710724242424035,
+        "p95Ms": 5.270199999999022,
+        "maxMs": 5.646099999998114
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 33,
+        "meanMs": 12.25290909090836,
+        "p95Ms": 15.160399999993388,
+        "maxMs": 15.654399999999441
+      },
+      {
+        "label": "settings",
+        "count": 30,
+        "meanMs": 4.565596666668716,
+        "p95Ms": 6.135800000003655,
+        "maxMs": 6.532000000006519
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 30,
+        "meanMs": 6.003200000001137,
+        "p95Ms": 8.132599999997183,
+        "maxMs": 8.382200000007288
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:47:06.484Z",
+    "cpuPercent": 3.2859675920097913,
+    "rssMiB": 193.15625,
+    "eventLoopP95Ms": 17.006591,
+    "eventLoopMaxMs": 25.149439,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "settings",
+        "count": 22,
+        "meanMs": 4.498186363636209,
+        "p95Ms": 5.662899999995716,
+        "maxMs": 5.68389999998908
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 22,
+        "meanMs": 6.039372727272249,
+        "p95Ms": 7.283100000000559,
+        "maxMs": 7.376499999998487
+      },
+      {
+        "label": "classrooms",
+        "count": 22,
+        "meanMs": 5.142918181819947,
+        "p95Ms": 6.5,
+        "maxMs": 6.917799999995623
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 22,
+        "meanMs": 14.285522727273268,
+        "p95Ms": 17.05689999999595,
+        "maxMs": 17.353000000002794
+      },
+      {
+        "label": "principal",
+        "count": 42,
+        "meanMs": 6.4303976190467,
+        "p95Ms": 7.733899999991991,
+        "maxMs": 9.398700000005192
+      },
+      {
+        "label": "lessons",
+        "count": 21,
+        "meanMs": 3.905057142857307,
+        "p95Ms": 4.449099999997998,
+        "maxMs": 5.2422999999980675
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 21,
+        "meanMs": 12.781009523809882,
+        "p95Ms": 15.175699999992503,
+        "maxMs": 16.633399999991525
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:47:16.484Z",
+    "cpuPercent": 11.558864803887618,
+    "rssMiB": 193.9296875,
+    "eventLoopP95Ms": 19.431423,
+    "eventLoopMaxMs": 25.509887,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "settings",
+        "count": 52,
+        "meanMs": 5.140674999999017,
+        "p95Ms": 6.797800000000279,
+        "maxMs": 7.072499999994761
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 52,
+        "meanMs": 6.79148269230595,
+        "p95Ms": 8.9259999999922,
+        "maxMs": 10.730300000010175
+      },
+      {
+        "label": "principal",
+        "count": 96,
+        "meanMs": 6.181465624999267,
+        "p95Ms": 7.799299999998766,
+        "maxMs": 8.078699999998207
+      },
+      {
+        "label": "lessons",
+        "count": 49,
+        "meanMs": 4.056083673470219,
+        "p95Ms": 4.993000000002212,
+        "maxMs": 6.597200000003795
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 49,
+        "meanMs": 12.827579591836667,
+        "p95Ms": 15.450800000005984,
+        "maxMs": 18.328800000002957
+      },
+      {
+        "label": "classrooms",
+        "count": 47,
+        "meanMs": 5.37033617021324,
+        "p95Ms": 7.014699999999721,
+        "maxMs": 10.246299999998882
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 47,
+        "meanMs": 14.371644680850837,
+        "p95Ms": 17.53179999999702,
+        "maxMs": 20.25239999999758
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:47:26.485Z",
+    "cpuPercent": 23.130308789622298,
+    "rssMiB": 195.8515625,
+    "eventLoopP95Ms": 21.348351,
+    "eventLoopMaxMs": 25.772031,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "principal",
+        "count": 264,
+        "meanMs": 5.955092803030504,
+        "p95Ms": 7.614600000000792,
+        "maxMs": 40.17050000000745
+      },
+      {
+        "label": "classrooms",
+        "count": 136,
+        "meanMs": 5.033745588236022,
+        "p95Ms": 7.021000000007916,
+        "maxMs": 13.739499999996042
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 136,
+        "meanMs": 13.634109558823077,
+        "p95Ms": 17.65679999999702,
+        "maxMs": 48.268699999985984
+      },
+      {
+        "label": "lessons",
+        "count": 127,
+        "meanMs": 3.894270078741531,
+        "p95Ms": 5.1186000000016065,
+        "maxMs": 6.278400000010151
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 127,
+        "meanMs": 12.382092913385966,
+        "p95Ms": 15.737099999998463,
+        "maxMs": 17.953200000003562
+      },
+      {
+        "label": "settings",
+        "count": 130,
+        "meanMs": 4.778876923077377,
+        "p95Ms": 6.882299999997485,
+        "maxMs": 7.980999999999767
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 130,
+        "meanMs": 6.288650000000108,
+        "p95Ms": 8.567299999995157,
+        "maxMs": 10.088199999998324
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:47:36.489Z",
+    "cpuPercent": 29.669847274961022,
+    "rssMiB": 196.23046875,
+    "eventLoopP95Ms": 22.364159,
+    "eventLoopMaxMs": 27.590655,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "classrooms",
+        "count": 163,
+        "meanMs": 4.905807975460196,
+        "p95Ms": 6.7986000000091735,
+        "maxMs": 8.819799999997485
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 163,
+        "meanMs": 13.526025153373181,
+        "p95Ms": 17.623199999972712,
+        "maxMs": 35.90290000001551
+      },
+      {
+        "label": "settings",
+        "count": 162,
+        "meanMs": 4.696216049382965,
+        "p95Ms": 6.3004000000073574,
+        "maxMs": 13.689299999998184
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 162,
+        "meanMs": 6.064552469135558,
+        "p95Ms": 8.074200000002747,
+        "maxMs": 14.604800000000978
+      },
+      {
+        "label": "principal",
+        "count": 330,
+        "meanMs": 5.941184242423465,
+        "p95Ms": 7.970100000005914,
+        "maxMs": 28.399700000009034
+      },
+      {
+        "label": "lessons",
+        "count": 168,
+        "meanMs": 3.7470363095231907,
+        "p95Ms": 5.224100000021281,
+        "maxMs": 7.93550000002142
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 168,
+        "meanMs": 11.800304166665661,
+        "p95Ms": 15.013399999996182,
+        "maxMs": 17.030799999978626
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:47:46.494Z",
+    "cpuPercent": 24.984502113339072,
+    "rssMiB": 196.43359375,
+    "eventLoopP95Ms": 22.102015,
+    "eventLoopMaxMs": 26.771455,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "principal",
+        "count": 328,
+        "meanMs": 5.162316158536159,
+        "p95Ms": 8.57730000000447,
+        "maxMs": 14.528699999995297
+      },
+      {
+        "label": "classrooms",
+        "count": 162,
+        "meanMs": 4.011365432099635,
+        "p95Ms": 6.522300000011455,
+        "maxMs": 7.908699999999953
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 162,
+        "meanMs": 11.319254320988865,
+        "p95Ms": 17.386400000017602,
+        "maxMs": 23.359900000010384
+      },
+      {
+        "label": "lessons",
+        "count": 166,
+        "meanMs": 3.1354963855438513,
+        "p95Ms": 5.230700000014622,
+        "maxMs": 7.578900000022259
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 166,
+        "meanMs": 10.241883734940496,
+        "p95Ms": 16.385800000018207,
+        "maxMs": 20.99670000001788
+      },
+      {
+        "label": "settings",
+        "count": 167,
+        "meanMs": 3.7208580838326046,
+        "p95Ms": 6.139100000000326,
+        "maxMs": 9.569899999973131
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 167,
+        "meanMs": 4.809579041916327,
+        "p95Ms": 7.4680999999982305,
+        "maxMs": 12.960800000000745
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:47:56.507Z",
+    "cpuPercent": 32.29800645498728,
+    "rssMiB": 188.29296875,
+    "eventLoopP95Ms": 21.889023,
+    "eventLoopMaxMs": 27.049983,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "principal",
+        "count": 329,
+        "meanMs": 6.669605167175266,
+        "p95Ms": 11.230600000009872,
+        "maxMs": 36.375399999989895
+      },
+      {
+        "label": "settings",
+        "count": 166,
+        "meanMs": 5.612734939757502,
+        "p95Ms": 9.49179999998887,
+        "maxMs": 36.84109999999055
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 166,
+        "meanMs": 7.275551807229317,
+        "p95Ms": 11.7041999999783,
+        "maxMs": 38.421999999991385
+      },
+      {
+        "label": "classrooms",
+        "count": 167,
+        "meanMs": 6.0004688622748885,
+        "p95Ms": 11.15690000000177,
+        "maxMs": 28.870699999999488
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 167,
+        "meanMs": 15.650217365270304,
+        "p95Ms": 27.446500000020023,
+        "maxMs": 50.49210000000312
+      },
+      {
+        "label": "lessons",
+        "count": 162,
+        "meanMs": 4.914245679011794,
+        "p95Ms": 10.347299999993993,
+        "maxMs": 14.29639999999199
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 162,
+        "meanMs": 14.298729629628072,
+        "p95Ms": 23.797099999996135,
+        "maxMs": 45.209399999992456
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:48:06.507Z",
+    "cpuPercent": 25.001856137799713,
+    "rssMiB": 165.38671875,
+    "eventLoopP95Ms": 22.380543,
+    "eventLoopMaxMs": 28.180479,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "principal",
+        "count": 333,
+        "meanMs": 6.349181981982073,
+        "p95Ms": 10.0170999999973,
+        "maxMs": 16.769200000009732
+      },
+      {
+        "label": "classrooms",
+        "count": 163,
+        "meanMs": 5.362365030674471,
+        "p95Ms": 8.537799999990966,
+        "maxMs": 14.861899999988964
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 163,
+        "meanMs": 13.86748220858827,
+        "p95Ms": 18.872399999992922,
+        "maxMs": 28.585499999986496
+      },
+      {
+        "label": "lessons",
+        "count": 168,
+        "meanMs": 4.303010119046943,
+        "p95Ms": 7.361300000018673,
+        "maxMs": 12.44519999998738
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 168,
+        "meanMs": 12.850378571428294,
+        "p95Ms": 21.681199999991804,
+        "maxMs": 27.393400000000838
+      },
+      {
+        "label": "settings",
+        "count": 162,
+        "meanMs": 4.976755555557269,
+        "p95Ms": 8.607199999998556,
+        "maxMs": 11.645600000018021
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 162,
+        "meanMs": 6.205420987652888,
+        "p95Ms": 9.856800000008661,
+        "maxMs": 13.301199999987148
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:48:16.518Z",
+    "cpuPercent": 23.41512260299044,
+    "rssMiB": 157.5546875,
+    "eventLoopP95Ms": 21.823487,
+    "eventLoopMaxMs": 26.050559,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "classrooms",
+        "count": 164,
+        "meanMs": 4.957471951218173,
+        "p95Ms": 7.304299999988871,
+        "maxMs": 11.842099999979837
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 164,
+        "meanMs": 13.554039634145916,
+        "p95Ms": 20.49460000000545,
+        "maxMs": 50.47039999999106
+      },
+      {
+        "label": "settings",
+        "count": 162,
+        "meanMs": 4.91607654321167,
+        "p95Ms": 7.703200000018114,
+        "maxMs": 11.629699999990407
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 162,
+        "meanMs": 6.048823456790329,
+        "p95Ms": 8.770599999988917,
+        "maxMs": 13.064600000012433
+      },
+      {
+        "label": "principal",
+        "count": 325,
+        "meanMs": 6.223220923075882,
+        "p95Ms": 9.620200000004843,
+        "maxMs": 38.045799999992596
+      },
+      {
+        "label": "lessons",
+        "count": 163,
+        "meanMs": 4.051819018403959,
+        "p95Ms": 7.13279999999213,
+        "maxMs": 10.379099999991013
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 163,
+        "meanMs": 11.838282822083682,
+        "p95Ms": 17.308500000013737,
+        "maxMs": 23.064400000002934
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:48:26.519Z",
+    "cpuPercent": 20.156762219284687,
+    "rssMiB": 157.09765625,
+    "eventLoopP95Ms": 21.610495,
+    "eventLoopMaxMs": 26.181631,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "settings",
+        "count": 167,
+        "meanMs": 7.327867065868996,
+        "p95Ms": 13.116499999974621,
+        "maxMs": 65.54360000000452
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 167,
+        "meanMs": 8.470816766467639,
+        "p95Ms": 14.866099999984726,
+        "maxMs": 66.17829999999958
+      },
+      {
+        "label": "principal",
+        "count": 323,
+        "meanMs": 7.627501547987495,
+        "p95Ms": 13.05439999999362,
+        "maxMs": 65.57690000001458
+      },
+      {
+        "label": "lessons",
+        "count": 164,
+        "meanMs": 4.773055487805012,
+        "p95Ms": 8.650500000017928,
+        "maxMs": 30.40830000001006
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 164,
+        "meanMs": 14.046645121951304,
+        "p95Ms": 22.57170000000042,
+        "maxMs": 85.16989999997895
+      },
+      {
+        "label": "classrooms",
+        "count": 159,
+        "meanMs": 5.810377358491151,
+        "p95Ms": 10.766499999997905,
+        "maxMs": 31.60089999999036
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 159,
+        "meanMs": 15.716806289307925,
+        "p95Ms": 26.323000000003958,
+        "maxMs": 49.67320000001928
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T08:48:36.523Z",
+    "cpuPercent": 25.141557465003306,
+    "rssMiB": 156.96484375,
+    "eventLoopP95Ms": 21.528575,
+    "eventLoopMaxMs": 26.574847,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "principal",
+        "count": 330,
+        "meanMs": 6.560686666667232,
+        "p95Ms": 10.422400000010384,
+        "maxMs": 13.840200000006007
+      },
+      {
+        "label": "classrooms",
+        "count": 171,
+        "meanMs": 5.424409941519265,
+        "p95Ms": 9.165399999998044,
+        "maxMs": 11.975399999995716
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 171,
+        "meanMs": 14.25712865497032,
+        "p95Ms": 20.76260000001639,
+        "maxMs": 26.190199999982724
+      },
+      {
+        "label": "settings",
+        "count": 163,
+        "meanMs": 5.4233533742313025,
+        "p95Ms": 10.079800000006799,
+        "maxMs": 11.64660000000731
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 163,
+        "meanMs": 6.656682822085021,
+        "p95Ms": 11.417599999986123,
+        "maxMs": 13.429200000013225
+      },
+      {
+        "label": "lessons",
+        "count": 159,
+        "meanMs": 4.272072955975148,
+        "p95Ms": 7.189099999988684,
+        "maxMs": 13.009900000004563
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 159,
+        "meanMs": 12.760951572326459,
+        "p95Ms": 18.690299999987474,
+        "maxMs": 25.006999999983236
+      }
+    ]
+  }
+]

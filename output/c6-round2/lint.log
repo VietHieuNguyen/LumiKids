@@ -1,0 +1,130 @@
+
+> lumikids@0.0.1 lint D:\Mobile_dev\TLCN-KLTN\LumiKids
+> turbo run lint
+
+
+   • turbo 2.11.10
+   • Packages in scope: @lumikids/ai-client, @lumikids/shared, api, web
+   • Running lint in 4 packages
+   • Remote caching disabled
+
+api:lint: cache miss, executing 73daea881102d4e8
+web:lint: cache miss, executing 4289b687aa35ec31
+api:lint: 
+api:lint: > api@0.0.1 lint D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\api
+api:lint: > pnpm --filter @lumikids/shared build && pnpm --filter @lumikids/ai-client build && pnpm prisma:generate && oxlint --type-aware src/ test/
+api:lint: 
+web:lint: 
+web:lint: > web@0.1.0 lint D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\web
+web:lint: > eslint
+web:lint: 
+api:lint: 
+api:lint: > @lumikids/shared@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\shared
+api:lint: > tsc -p tsconfig.json
+api:lint: 
+api:lint: 
+api:lint: > @lumikids/ai-client@0.0.1 build D:\Mobile_dev\TLCN-KLTN\LumiKids\packages\ai-client
+api:lint: > tsc -p tsconfig.json
+api:lint: 
+api:lint: 
+api:lint: > api@0.0.1 prisma:generate D:\Mobile_dev\TLCN-KLTN\LumiKids\apps\api
+api:lint: > prisma generate
+api:lint: 
+api:lint: Loaded Prisma config from prisma.config.ts.
+api:lint: 
+api:lint: Prisma schema loaded from prisma\schema.prisma.
+api:lint: 
+api:lint: ✔ Generated Prisma Client (7.10.1) to .\src\generated\prisma in 530ms
+api:lint: 
+api:lint: 
+api:lint:   ! eslint(no-unused-vars): Identifier 'randomUUID' is imported but never used.
+api:lint:    ,-[test/privacy-dashboard.integration.ts:1:10]
+api:lint:  1 | import { randomUUID } from 'node:crypto';
+api:lint:    :          ^^^^^|^^^^
+api:lint:    :               `-- 'randomUUID' is imported here
+api:lint:  2 | import { AdminOverviewRepository } from '../src/modules/admin-overview/admin-overview.repository.js';
+api:lint:    `----
+api:lint:   help: Consider removing this import.
+api:lint: 
+api:lint:   ! eslint(no-unused-vars): Type 'AiGenerationRequest' is imported but never used.
+api:lint:    ,-[src/modules/token-usage/token-usage.service.ts:8:27]
+api:lint:  7 | import type { ConfigType } from '@nestjs/config';
+api:lint:  8 | import type { TokenUsage, AiGenerationRequest } from '@lumikids/ai-client';
+api:lint:    :                           ^^^^^^^^^|^^^^^^^^^
+api:lint:    :                                    `-- 'AiGenerationRequest' is imported here
+api:lint:  9 | 
+api:lint:    `----
+api:lint:   help: Consider removing this import.
+api:lint: 
+api:lint:   ! unicorn(no-useless-spread): Using a spread operator here creates a new array unnecessarily.
+api:lint:       ,-[test/assessment-profile.integration.ts:1017:10]
+api:lint:  1016 |       expect(points.map((point) => point.day)).toEqual(
+api:lint:  1017 |         [...points.map((point) => point.day)].sort(),
+api:lint:       :          ^^^
+api:lint:  1018 |       );
+api:lint:       `----
+api:lint:   help: `points.map` returns a new array. Spreading it into an array expression to create a new array is redundant.
+api:lint: 
+api:lint:   ! typescript(unbound-method): Avoid referencing unbound methods which may cause unintentional scoping of `this`.
+api:lint:     ,-[src/common/security/private-rate-limit.guard.spec.ts:15:74]
+api:lint:  14 |   const context = (controller = PrivateController, userId = 'user-1') => ({
+api:lint:  15 |     getType: () => 'http', getClass: () => controller, getHandler: () => controller.prototype.read,
+api:lint:     :                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^|
+api:lint:     :                                                                                      |            `-- This reference may be unbound and lose `this` context
+api:lint:  16 |     switchToHttp: () => ({ getRequest: () => ({ ip: '127.0.0.1', headers: {}, principal: { userId } }), getResponse: () => ({ header: vi.fn(), setHeader: vi.fn() }) }),
+api:lint:     `----
+api:lint:   help: If your function does not access `this`, you can annotate it with `this: void`, or consider using an arrow function instead.
+api:lint: 
+api:lint:   ! typescript(no-base-to-string): '(fetchMock.mock.calls[0] as [string, RequestInit])[1].body' may use Object's default stringification format ('[object Object]') when stringified.
+api:lint:     ,-[src/modules/evaluation-profile/infrastructure/http-draft-writer.spec.ts:37:36]
+api:lint:  36 |     expect(result).toEqual({ opener: 'Bé tham gia.', hint: 'Chơi thêm.', promptVersion: 'assessment-draft-v1' });
+api:lint:  37 |     const sent = JSON.parse(String((fetchMock.mock.calls[0] as [string, RequestInit])[1].body));
+api:lint:     :                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api:lint:  38 |     expect(sent).toEqual({ requestId: input.requestId, attempt: 1, evidence: { level: 'LEVEL_2', criterionLabel: 'Chỉ số 46', ageGroup: '5-6' } });
+api:lint:     `----
+api:lint:   help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSON.stringify`), or implementing a custom `toString()`/`toLocaleString()` on the type.
+api:lint: 
+api:lint:   ! typescript(unbound-method): Avoid referencing unbound methods which may cause unintentional scoping of `this`.
+api:lint:      ,-[src/modules/token-usage/token-usage.service.spec.ts:125:37]
+api:lint:  124 |     expect(
+api:lint:  125 |       reflector.get(REQUIRED_ROLES, TokenUsageController.prototype.teachers),
+api:lint:      :                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^|
+api:lint:      :                                                        |                   `-- This reference may be unbound and lose `this` context
+api:lint:  126 |     ).toEqual(['ROLE_ADMIN']);
+api:lint:      `----
+api:lint:   help: If your function does not access `this`, you can annotate it with `this: void`, or consider using an arrow function instead.
+api:lint: 
+api:lint:   ! typescript(unbound-method): Avoid referencing unbound methods which may cause unintentional scoping of `this`.
+api:lint:      ,-[src/modules/token-usage/token-usage.service.spec.ts:130:9]
+api:lint:  129 |         REQUIRED_PERMISSIONS,
+api:lint:  130 |         TokenUsageController.prototype.teachers,
+api:lint:      :         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^|
+api:lint:      :                            |                   `-- This reference may be unbound and lose `this` context
+api:lint:  131 |       ),
+api:lint:      `----
+api:lint:   help: If your function does not access `this`, you can annotate it with `this: void`, or consider using an arrow function instead.
+api:lint: 
+api:lint:   ! typescript(require-array-sort-compare): Require 'compare' argument.
+api:lint:     ,-[test/password-recovery.integration.ts:26:12]
+api:lint:  25 |     const results = await Promise.all([repository.issue(userId, 'a'.repeat(64), expiresAt), repository.issue(userId, 'b'.repeat(64), expiresAt)]);
+api:lint:  26 |     expect(results.sort()).toEqual([false, true]);
+api:lint:     :            ^^^^^^^^^^^^^^
+api:lint:  27 |   });
+api:lint:     `----
+api:lint: 
+api:lint:   ! typescript(require-array-sort-compare): Require 'compare' argument.
+api:lint:     ,-[test/password-recovery.integration.ts:34:12]
+api:lint:  33 |     const results = await Promise.all([repository.consume(userId, digest, 'new-hash'), repository.consume(userId, digest, 'new-hash')]);
+api:lint:  34 |     expect(results.sort()).toEqual([false, true]);
+api:lint:     :            ^^^^^^^^^^^^^^
+api:lint:  35 |     expect(await sessions.isActive(session.sessionId, userId)).toBe(false);
+api:lint:     `----
+api:lint: 
+api:lint: Found 9 warnings and 0 errors.
+api:lint: Finished in 8.0s on 340 files with 112 rules using 20 threads.
+
+ Tasks:    2 successful, 2 total
+Cached:    0 cached, 2 total
+  Time:    37.359s 
+
+

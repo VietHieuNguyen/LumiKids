@@ -1,0 +1,28 @@
+{"kind":"prisma","concurrency":1,"poolMax":10,"count":100,"meanMs":1.4084239999999932,"p95Ms":1.940900000000056,"maxMs":2.753099999999904,"percentile":"nearest rank"}
+{"kind":"prisma","concurrency":10,"poolMax":10,"count":100,"meanMs":2.369018999999987,"p95Ms":3.20699999999988,"maxMs":3.505000000000109,"percentile":"nearest rank"}
+{"kind":"prisma","concurrency":50,"poolMax":10,"count":100,"meanMs":9.377904000000001,"p95Ms":14.764000000000124,"maxMs":15.66969999999992,"percentile":"nearest rank"}
+{"kind":"pg","concurrency":1,"poolMax":10,"count":100,"meanMs":1.0039720000000056,"p95Ms":1.297399999999925,"maxMs":1.4549999999999272,"percentile":"nearest rank"}
+{"kind":"pg","concurrency":10,"poolMax":10,"count":100,"meanMs":2.4631829999999924,"p95Ms":6.319900000000189,"maxMs":6.65969999999993,"percentile":"nearest rank"}
+{"kind":"pg","concurrency":50,"poolMax":10,"count":100,"meanMs":14.027386000000012,"p95Ms":19.140800000000127,"maxMs":20.14980000000014,"percentile":"nearest rank"}
+{"kind":"plan","label":"classrooms","index":0,"planningMs":1.048,"executionMs":0.554}
+{"kind":"plan-batch","label":"classrooms","index":0,"named":false,"poolMax":10,"concurrency":50,"count":200,"meanMs":10.983416999999985,"p95Ms":21.106199999999944,"maxMs":22.31470000000013}
+{"kind":"plan-batch","label":"classrooms","index":0,"named":true,"poolMax":10,"concurrency":50,"count":200,"meanMs":5.1651275000000005,"p95Ms":8.95270000000005,"maxMs":10.191499999999905}
+{"kind":"plan","label":"classrooms","index":1,"planningMs":0.07,"executionMs":0.014}
+{"kind":"plan-batch","label":"classrooms","index":1,"named":false,"poolMax":10,"concurrency":50,"count":200,"meanMs":4.509134000000006,"p95Ms":7.153099999999995,"maxMs":7.855600000000095}
+{"kind":"plan-batch","label":"classrooms","index":1,"named":true,"poolMax":10,"concurrency":50,"count":200,"meanMs":3.835306999999998,"p95Ms":5.94179999999983,"maxMs":6.30600000000004}
+{"kind":"plan","label":"classrooms","index":2,"planningMs":0.119,"executionMs":0.019}
+{"kind":"plan-batch","label":"classrooms","index":2,"named":false,"poolMax":10,"concurrency":50,"count":200,"meanMs":4.571994000000009,"p95Ms":7.363299999999981,"maxMs":7.9956999999999425}
+{"kind":"plan-batch","label":"classrooms","index":2,"named":true,"poolMax":10,"concurrency":50,"count":200,"meanMs":3.440638499999994,"p95Ms":5.719899999999825,"maxMs":6.434299999999894}
+{"kind":"plan","label":"lessons","index":0,"planningMs":0.153,"executionMs":0.035}
+{"kind":"plan-batch","label":"lessons","index":0,"named":false,"poolMax":10,"concurrency":50,"count":200,"meanMs":4.5742910000000006,"p95Ms":7.710000000000036,"maxMs":8.244899999999916}
+{"kind":"plan-batch","label":"lessons","index":0,"named":true,"poolMax":10,"concurrency":50,"count":200,"meanMs":3.728079500000008,"p95Ms":5.901900000000069,"maxMs":6.929800000000114}
+{"kind":"plan","label":"lessons","index":1,"planningMs":0.032,"executionMs":0.006}
+{"kind":"plan-batch","label":"lessons","index":1,"named":false,"poolMax":10,"concurrency":50,"count":200,"meanMs":3.7845770000000005,"p95Ms":5.940599999999904,"maxMs":6.4675000000002}
+{"kind":"plan-batch","label":"lessons","index":1,"named":true,"poolMax":10,"concurrency":50,"count":200,"meanMs":3.5191535000000123,"p95Ms":5.955799999999954,"maxMs":6.459800000000087}
+{"kind":"plan","label":"lessons","index":2,"planningMs":0.1,"executionMs":0.006}
+{"kind":"plan-batch","label":"lessons","index":2,"named":false,"poolMax":10,"concurrency":50,"count":200,"meanMs":4.223049500000001,"p95Ms":7.673199999999952,"maxMs":8.327199999999948}
+{"kind":"plan-batch","label":"lessons","index":2,"named":true,"poolMax":10,"concurrency":50,"count":200,"meanMs":4.149984500000001,"p95Ms":6.680399999999963,"maxMs":7.184600000000046}
+{"kind":"plan","label":"lessons","index":3,"planningMs":0.196,"executionMs":0.008}
+{"kind":"plan-batch","label":"lessons","index":3,"named":false,"poolMax":10,"concurrency":50,"count":200,"meanMs":3.433650500000001,"p95Ms":5.506800000000112,"maxMs":5.9413999999999305}
+{"kind":"plan-batch","label":"lessons","index":3,"named":true,"poolMax":10,"concurrency":50,"count":200,"meanMs":3.1204554999999847,"p95Ms":4.931100000000242,"maxMs":5.573999999999614}
+

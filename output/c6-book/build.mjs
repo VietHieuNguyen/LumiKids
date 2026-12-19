@@ -96,6 +96,10 @@ for(const [i,s] of sheets.entries()){
  await fs.writeFile(temp+'/preview'+i+'.png',new Uint8Array(await blob.arrayBuffer()));
 }
 const back=await SpreadsheetFile.importXlsx(await FileBlob.load(out));
+for(const [sheetName,range,name] of [['Commitment Metrics','A29:K34','perf-preview'],['Defect Log','A8:H12','defect-preview']]){
+ const blob=await wb.render({sheetName,range,scale:0.78,format:'png'});
+ await fs.writeFile(temp+'/'+name+'.png',new Uint8Array(await blob.arrayBuffer()));
+}
 for(let i=0;i<9;i++){
  const sheet=back.worksheets.getItemAt(i);
  assert.equal(sheet.name,names[i]);

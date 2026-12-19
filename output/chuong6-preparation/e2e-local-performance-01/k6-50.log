@@ -1,0 +1,47 @@
+{
+  "vus": 50,
+  "paths": [
+    "/teacher/classrooms",
+    "/teacher/lesson-plans",
+    "/site-settings"
+  ],
+  "sharedTeacher": true,
+  "requests": {
+    "passes": 1224,
+    "fails": 1727,
+    "rate": 0.4147746526601152
+  },
+  "latency": {
+    "p(90)": 58.019,
+    "p(95)": 85.54145,
+    "avg": 25.64158058285319,
+    "min": 0.655,
+    "med": 16.0558,
+    "max": 229.0045
+  },
+  "checks": [
+    {
+      "name": "/site-settings",
+      "path": "::/site-settings",
+      "id": "2221750eee673bb1b5061bc962af2b4c",
+      "passes": 984,
+      "fails": 0
+    },
+    {
+      "name": "/teacher/lesson-plans",
+      "path": "::/teacher/lesson-plans",
+      "id": "a62bb7d1c330ceb8cffcf7ebd2d7939e",
+      "passes": 120,
+      "fails": 864
+    },
+    {
+      "name": "/teacher/classrooms",
+      "path": "::/teacher/classrooms",
+      "id": "4a13cf1738b7497512b759bf26cb4fac",
+      "passes": 120,
+      "fails": 863
+    }
+  ]
+}
+
+time="2026-12-19T13:20:04+07:00" level=error msg="thresholds on metrics 'checks' have been crossed"
