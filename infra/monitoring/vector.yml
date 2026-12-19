@@ -1,0 +1,35 @@
+sources:
+  events:
+    type: socket
+    mode: udp
+    address: 0.0.0.0:1514
+    max_length: 1024
+transforms:
+  safe:
+    type: remap
+    inputs: [events]
+    drop_on_error: true
+    drop_on_abort: true
+    source: |
+      line = string!(.message)
+      if starts_with(line, "<") {
+        fields = parse_regex!(line, r' lumi: (?P<service>api|web|assets) (?P<status>[1-5][0-9]{2}) (?P<duration>[0-9]{1,5}\.[0-9]{3})$')
+        . = {"source": "nginx", "service": fields.service, "status": fields.status, "seconds": fields.duration}
+      } else {
+        fields = parse_regex!(line, r'^event (?P<service>api|web|ai|postgres|minio) (?P<level>error|warn|fatal)$')
+        . = {"source": "container", "service": fields.service, "level": fields.level}
+      }
+sinks:
+  logs:
+    type: loki
+    inputs: [safe]
+    endpoint: http://loki:3100
+    labels:
+      job: lumikids
+      service: "{{ service }}"
+      source: "{{ source }}"
+    encoding:
+      codec: json
+    buffer:
+      max_events: 500
+      when_full: drop_newest

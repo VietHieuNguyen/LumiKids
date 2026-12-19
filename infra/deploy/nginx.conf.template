@@ -1,6 +1,15 @@
+# Only constant service names and numeric fields can reach the log collector.
+map $uri $lumi_service {
+    default web;
+    ~^/api/ api;
+}
+log_format lumi_http '$lumi_service $status $request_time';
+log_format lumi_assets 'assets $status $request_time';
+
 # Substitute __DOMAIN__ with the public host. The certificate covers both names.
 server {
     listen 80;
+    access_log off;
     server_name __DOMAIN__ assets.__DOMAIN__;
     location /.well-known/acme-challenge/ { root /var/www/html; }
     location / { return 308 https://$host$request_uri; }
@@ -11,6 +20,7 @@ server {
     server_name __DOMAIN__;
     ssl_certificate /etc/letsencrypt/live/__DOMAIN__/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/__DOMAIN__/privkey.pem;
+    access_log syslog:server=127.0.0.1:1514,tag=lumi lumi_http;
     client_max_body_size 22m;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
@@ -34,7 +44,7 @@ server {
     ssl_certificate_key /etc/letsencrypt/live/__DOMAIN__/privkey.pem;
 
     # Keep the signed Host, path and query intact. Never log signed URLs.
-    access_log off;
+    access_log syslog:server=127.0.0.1:1514,tag=lumi lumi_assets;
     location /lumikids-game-assets/game-assets/ {
         limit_except GET { deny all; }
         proxy_set_header Host $host;

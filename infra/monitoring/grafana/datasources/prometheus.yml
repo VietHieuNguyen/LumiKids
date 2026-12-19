@@ -9,3 +9,11 @@ datasources:
     editable: false
     jsonData:
       timeInterval: 30s
+  - name: LumiKids Logs
+    uid: lumi-logs
+    type: loki
+    url: http://loki:3100
+    access: proxy
+    editable: false
+    jsonData:
+      maxLines: 500

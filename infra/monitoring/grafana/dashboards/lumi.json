@@ -327,6 +327,37 @@
           "values": false
         }
       }
+    },
+    {
+      "id": 8,
+      "type": "logs",
+      "title": "Nhật ký HTTP và cảnh báo ứng dụng",
+      "datasource": {
+        "type": "loki",
+        "uid": "lumi-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lumi-logs"
+          },
+          "expr": "{job=\"lumikids\"}",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending"
+      }
     }
   ]
 }
