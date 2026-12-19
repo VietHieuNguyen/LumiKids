@@ -160,3 +160,10 @@ Sinh viên yêu cầu tách nhánh, commit tài liệu và bổ sung cách đặ
 | Ngày, công cụ, issue | Prompt đã làm sạch | File và đoạn AI tạo | Phần sinh viên giữ, sửa hoặc bỏ và lý do | Lỗi do ai phát hiện, nguyên nhân | Commit sửa, test, kết quả và người kiểm tra |
 |---|---|---|---|---|---|
 | | | | | | |
+
+## 19/12/2026 · Kiểm tra kiểu dữ liệu trên CI sau khi hợp nhất tài liệu
+
+Sinh viên yêu cầu xử lý CI, chuẩn bị triển khai khi chưa có VPS và tự hợp nhất PR. Codex phân tích [lần chạy lỗi](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50480757302), viết kiểm tra và tách lệnh build, typecheck của ứng dụng khỏi các bước biên dịch thư viện do Turbo điều phối. Các lệnh chạy riêng Web và API vẫn chuẩn bị thư viện trước.
+
+- [Kiểm tra kế hoạch Turbo](../../qa/workspace-build.test.mjs) phát hiện cả hai lệnh cũ biên dịch lại thư viện dùng chung. Sau sửa đạt 2/2. Việc ghi đồng thời vào dist là giả thuyết giải thích lỗi thiếu kiểu, chưa tái hiện chính xác thời điểm đọc file trên runner.
+- Codex kiểm tra trên bản sao sạch, cài theo lockfile. Build đạt 4/4 tác vụ, typecheck đạt 6/6 cả lần đầu và khi chạy lại với --force. Kiểm tra cấu hình triển khai, mô phỏng rollback và kiểm tra cú pháp Nginx đạt tại máy phát triển. Chưa triển khai VPS. Sinh viên cần đối chiếu thay đổi và kết quả trên GitHub trước khi hợp nhất.
