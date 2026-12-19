@@ -87,15 +87,22 @@ jobs:
       - run: pnpm --filter @lumikids/ai-client test
       - run: pnpm --filter web test
       - name: Vitest and line coverage
-        run: pnpm --filter api exec vitest run --coverage --coverage.reporter=text --coverage.reporter=html --coverage.reporter=lcov
+        run: pnpm --filter api exec vitest run --coverage --coverage.reporter=text --coverage.reporter=html --coverage.reporter=lcov --reporter=default --reporter=json --outputFile.json=unit.json
+      - name: Core line coverage (gameplay, evaluation and adaptation)
+        run: |
+          pnpm --filter api exec vitest run --coverage --coverage.thresholds.lines=70 \
+            '--coverage.include=src/modules/gameplay/**/*.ts' \
+            '--coverage.include=src/modules/evaluation-profile/**/*.ts' \
+            '--coverage.include=src/modules/adaptive/**/*.ts' \
+            --coverage.reporter=json-summary --coverage.reporter=text --coverage.reportsDirectory=coverage-core
       - name: HTTP tests
-        run: pnpm --filter api exec vitest run --config vitest.config.e2e.ts
+        run: pnpm --filter api exec vitest run --config vitest.config.e2e.ts --reporter=default --reporter=json --outputFile.json=http.json
       - name: Apply migrations and test PostgreSQL
         env:
           DATABASE_URL: postgresql://postgres:ci-local-only@127.0.0.1:5432/lumikids_test
         run: |
           pnpm --filter api exec prisma migrate deploy
-          TEST_DATABASE_URL="$DATABASE_URL" pnpm --filter api exec vitest run --config vitest.config.integration.ts
+          TEST_DATABASE_URL="$DATABASE_URL" pnpm --filter api exec vitest run --config vitest.config.integration.ts --reporter=default --reporter=json --outputFile.json=integration.json
       - name: Login on Chrome, Edge and Playwright Firefox
         env:
           PLAYWRIGHT_MATRIX: '1'
@@ -115,6 +122,10 @@ jobs:
           retention-days: 14
           path: |
             apps/api/coverage/
+            apps/api/coverage-core/
+            apps/api/unit.json
+            apps/api/http.json
+            apps/api/integration.json
             playwright-report/
             playwright-report-classroom/
             test-results/

@@ -1,6 +1,7 @@
 import { DRAFT_WRITER } from '../src/modules/evaluation-profile/domain/assessment-draft-writer.js';
 import { PrismaAssessmentProfileReader } from '../src/modules/evaluation-profile/infrastructure/prisma-assessment-profile-reader.js';
-import { catalogActivity } from '@lumikids/shared';
+import { catalogActivity, gameInteractionSchema } from '@lumikids/shared';
+import { PlaySessionRepository } from '../src/modules/gameplay/application/play-session.repository.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Logger, UnauthorizedException } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
@@ -432,6 +433,88 @@ describe.skipIf(!testUrl)(
         .send({ events: batch })
         .expect(200);
     }
+
+    // Storage contract only. These inputs bypass gameplay validation, which has its own tests below.
+    it.each([
+      { actionType: 'SELECT_CHOICE' },
+      { actionType: 'MATCH_DROP', targetId: 'shadow' },
+      { actionType: 'CLASSIFY_DROP', targetId: 'correct' },
+      { actionType: 'FILL_PATTERN', targetId: 'star' },
+      { actionType: 'QUANTITY_DROP', targetId: 'basket' },
+      { actionType: 'CONFIRM_QUANTITY_BASKET', itemIds: ['a', 'b'] },
+      { actionType: 'COMPARE_QUANTITIES', targetId: 'LT' },
+      { actionType: 'CONFIRM_QUANTITY_CHANGE', count: 0 },
+      { actionType: 'CONFIRM_MEASUREMENT', selectedAnswer: 3, adjustmentCount: 2,
+        pours: { pouredCups: 3, overflowCount: 0, resetCount: 1 } },
+      { actionType: 'SELECT_SHAPE', targetId: 'circle' },
+      { actionType: 'SET_CLOCK', hands: { hour: 0, minute: 0 }, adjustmentCount: 1 },
+      { actionType: 'CONFIRM_TIME_SEQUENCE', placements: [{ slotId: 'today', cardId: 'sun' }] },
+      { actionType: 'REQUEST_HINT' },
+      { actionType: 'CONFIRM_SPATIAL_POSITION', zoneId: 'LEFT' },
+    ])('KPI-14 storage round trip for $actionType', async action => {
+      const sessionId = await start();
+      const { startedAt } = await prisma.playSession.findUniqueOrThrow({ where: { sessionId } });
+      const repo = app.get(PlaySessionRepository);
+      const event = gameInteractionSchema.parse({
+        ...action, sourceId: 'q1', schemaVersion: 1, eventId: randomUUID(), attemptIndex: 1,
+        timestamp: new Date(+startedAt + 250).toISOString(),
+        ...(action.actionType === 'REQUEST_HINT' ? {} : { result: 'INCORRECT' }),
+      });
+      const input = { sessionId, accepted: [event], expectedEventCount: 0, completion: null };
+      expect(await repo.commitAppend(input)).toBe(true);
+      expect(await repo.commitAppend(input)).toBe(false);
+      expect(await repo.listInteractions(sessionId)).toEqual([event]);
+      expect(await prisma.interactionEvent.findMany({ where: { sessionId } }))
+        .toMatchObject([{ eventId: event.eventId, sequenceNo: 1, durationMs: 250 }]);
+    });
+
+    it.each([0, 1, 2])('KPI-14 reconciles classification HTTP with %i retries against DB', async retries => {
+      const sessionId = await start();
+      const { startedAt } = await prisma.playSession.findUniqueOrThrow({ where: { sessionId } });
+      const batch = events(retries).map((e, i) => ({
+        ...e, timestamp: new Date(+startedAt + (i + 1) * 300).toISOString(),
+      }));
+      vi.setSystemTime(new Date(+startedAt + 10000));
+      expect((await submit(sessionId, batch)).body.data.status).toBe('COMPLETED');
+      expect((await submit(sessionId, batch)).body.data.duplicates).toBe(batch.length);
+      expect(await app.get(PlaySessionRepository).listInteractions(sessionId)).toEqual(batch);
+      const rows = await prisma.interactionEvent.findMany({
+        where: { sessionId }, orderBy: { sequenceNo: 'asc' },
+      });
+      expect(rows).toMatchObject(batch.map((e, i) => ({
+        eventId: e.eventId, sequenceNo: i + 1, durationMs: 300, result: e.result,
+      })));
+    });
+
+    it('keeps scores and adaptive state unchanged after FAMILY play and manual note editing', async () => {
+      const {childId,teacherId,guardianId,classId,versionIds}=ids!;
+      const where={childId};
+      const state=async()=>({
+        scores:await prisma.criterionEvaluation.findMany({where:{session:where},orderBy:{sessionId:'asc'}}),
+        criteria:await prisma.criterionState.findMany({where,orderBy:{criterionCode:'asc'}}),
+        skills:await prisma.skillState.findMany({where,orderBy:{skillCode:'asc'}}),
+        profile:await prisma.childDevelopmentProfile.findMany({where}),
+        adaptive:await prisma.adaptiveState.findMany({where,orderBy:{criterionCode:'asc'}}),
+      });
+      await submit(await start(0));
+      const before=await state();
+      expect(before.scores).toHaveLength(1);
+      expect(before.adaptive.length).toBeGreaterThan(0);
+      await prisma.activityVersion.update({where:{versionId:versionIds[1]},data:{scope:'FAMILY',createdBy:guardianId}});
+      const sessionId=await start(1,true);
+      await submit(sessionId);
+      expect(await prisma.playSession.findUnique({where:{sessionId}})).toMatchObject({status:'COMPLETED'});
+      expect(await state()).toEqual(before);
+      const base='/api/v1/teacher/classrooms/'+classId+'/children/'+childId+'/assessments';
+      const auth=await token(teacherId);
+      const created=await request(app.getHttpServer()).post(base).auth(auth,{type:'bearer'})
+        .send({criterionCode:'51',periodStart:'2026-11-01',periodEnd:'2026-11-29',content:'Bé phân loại đúng.'}).expect(201);
+      const assessmentId=created.body.data.assessmentId;
+      await request(app.getHttpServer()).patch(base+'/'+assessmentId).auth(auth,{type:'bearer'})
+        .send({content:'Bé đã phân nhóm theo màu.',expectedUpdatedAt:created.body.data.updatedAt}).expect(200);
+      expect(await prisma.teacherAssessment.findUnique({where:{assessmentId}})).toMatchObject({content:'Bé đã phân nhóm theo màu.'});
+      expect(await state()).toEqual(before);
+    });
 
     it('moves access to earlier school and home plays with the child and ends it on withdrawal', async () => {
       const { classId, childId, teacherId, otherClassId, otherTeacherId, guardianId } = ids!;

@@ -14,6 +14,8 @@ Chọn từng test trong UI để chạy và xem thao tác. Dùng `pnpm test:bro
 
 Playwright dùng web ở localhost:3000 nếu có, hoặc tự chạy Next.js dev. CI chạy bản build production trên 127.0.0.1:3415. Hai kịch bản kiểm tra chuyển vai trò, mã trẻ thiếu ký tự và nút hiện/ẩn mật khẩu ở 360×800, 768×1024 và 1280×720. Mặc định local dùng Chromium. CI dùng Chrome, Edge và Firefox. Để chạy ma trận này trên máy đã có Chrome và Edge, cài thêm Firefox bằng `pnpm exec playwright install firefox` rồi chạy `PLAYWRIGHT_MATRIX=1 pnpm test:browser`. Phạm vi NFR-8 mới bao gồm màn hình đăng nhập.
 
+Các ca biểu mẫu cô lập request khôi phục phiên người lớn/trẻ bằng phản hồi chưa đăng nhập trong browser context của từng ca. Chúng không kiểm tra đăng nhập thật và không tiêu hao hạn mức refresh của backend đang chạy. Nếu để các ca này gọi API thật trên nhiều browser/viewport rồi chạy journey cùng API, refresh có thể trả 429 dù login vừa thành công. Không tăng/tắt rate limit để làm test xanh; luồng classroom bên dưới vẫn dùng login, cookie và refresh thật.
+
 ## Giao bài và xem kết quả
 
 Dừng web dev trước khi build hoặc dùng một checkout riêng. Chạy `pnpm test:journey` để build web và API, tạo PostgreSQL tạm, chạy migration, tạo tài khoản mẫu và mở hai phiên trình duyệt riêng. Giáo viên giao bài xem giờ, trẻ đăng nhập và hoàn thành hai câu, giáo viên xem trạng thái sau khi tải lại. Chạy `pnpm test:journey --headed` để xem trực tiếp hoặc `pnpm test:journey --ui` để mở Playwright UI. Mỗi lần chạy script tạo dữ liệu mới. Chạy lại cả script nếu cần bắt đầu từ đầu.

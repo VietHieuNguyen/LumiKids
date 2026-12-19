@@ -295,6 +295,18 @@ describe('Classrooms HTTP contract (offline; service mocked)', () => {
     expect(classrooms.issueLoginCode).not.toHaveBeenCalled();
   });
 
+  it.each(['requestKey','expectedChildIds','empty roster','0','1','100','101'])('BR-20/22 validates assignment boundary %s independently', async variant => {
+    actor = {...teacher, permissions:['READ_OWN_CLASSROOMS','ASSIGN_ACTIVITIES']};
+    const body:Record<string,unknown>={title:'A',requestKey:randomUUID(),expectedChildIds:[child.childId],versionIds:[randomUUID()],target:{type:'CLASS'}};
+    if (variant==='empty roster') body.expectedChildIds=[];
+    else if (variant==='requestKey'||variant==='expectedChildIds') delete body[variant];
+    else body.maxPlays=Number(variant);
+    const valid=variant==='1'||variant==='100';
+    await request(app.getHttpServer()).post('/api/v1/teacher/classrooms/'+randomUUID()+'/assignments')
+      .auth(await token(),{type:'bearer'}).send(body).expect(valid?201:400);
+    expect(assignments.create).toHaveBeenCalledTimes(valid?1:0);
+  });
+
   it('needs ASSIGN_ACTIVITIES to assign, READ_OWN_CLASSROOMS to look', async () => {
     const classId = randomUUID();
     const path = `/api/v1/teacher/classrooms/${classId}/assignments`;
