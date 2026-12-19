@@ -9,6 +9,7 @@ import {
   type SkillState,
 } from './assessment-profile.js';
 import { levelForScore } from './assessment-profile-rules.js';
+import { criterionScore } from '../../gameplay/domain/criterion-evaluation.js';
 
 const target: AssessmentProfileTarget = {
   childId: 'child-1',
@@ -52,6 +53,38 @@ const evidence = [
   }),
   evaluation('session-3', { score: 100 }),
 ];
+
+// Independent expected values. Each of the three sessions has 20 items.
+// The 3–4 scope has eight scored criteria across the three standards.
+describe('KPI-01 golden CE CS SS CDP', () => {
+  it.each([
+    [0,0,0,0,0,'LEVEL_1'],
+    [7,1,1,1,40,'LEVEL_2'],
+    [11,1,1,1,60,'LEVEL_3'],
+    [16,1,1,1,85,'LEVEL_4'],
+    [20,0,0,0,100,'LEVEL_4'],
+  ] as const)('F=%i R2=%i R3=%i H=%i gives %i and %s', (first,second,third,hint,expected,level)=>{
+    const score=criterionScore({
+      totalScoredItems:20,finalizedScoredItems:20,firstAttemptCorrectCount:first,
+      secondAttemptCorrectCount:second,thirdAttemptCorrectCount:third,retryCorrectCount:second+third,
+      hintCorrectCount:hint,hintCount:hint,attemptCount:20+second+2*third,
+    } as Parameters<typeof criterionScore>[0]);
+    expect(score).toBe(expected);
+    expect(levelForScore(score)).toBe(level);
+    const criteria=['42','43','44','45','46','47','48','51'].map(criterionCode=>{
+      const rows=evidence.map(row=>({...row,criterionCode,score,scoredTaskCount:20,ruleVersion:'ce-score-v3'}));
+      const state=calculateCriterionState({...target,criterionCode},rows);
+      expect(state).toMatchObject({scoreCS:expected,level});
+      return state!;
+    });
+    const skills=['15','16','17'].map(skillCode=>{
+      const state=calculateSkillState({...target,skillCode},criteria);
+      expect(state).toMatchObject({scoreSS:expected,level});
+      return state!;
+    });
+    expect(calculateChildDevelopmentProfile(target,skills)).toMatchObject({scoreCDP:expected,level});
+  });
+});
 
 function criterionState(
   criterionCode: string,

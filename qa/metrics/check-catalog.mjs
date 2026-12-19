@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const [inventoryFile, resultsFile]=process.argv.slice(2);
+const inventory=JSON.parse(readFileSync(inventoryFile,'utf8').trim());
+const report=JSON.parse(readFileSync(resultsFile,'utf8'));
+const tests=report.testResults.flatMap(s=>s.assertionResults).filter(t=>t.title.startsWith('catalog lifecycle '));
+const expected=JSON.parse(readFileSync(new URL('../../output/chuong6-preparation/expected-library-combinations-96.json',import.meta.url),'utf8')).combinations;
+const key=c=>[c.gameType,c.age??c.ageGroup,c.difficulty].join('/');
+assert.equal(inventory.covered,96);
+assert.equal(new Set(inventory.combinations.map(key)).size,96);
+assert.deepEqual(inventory.combinations.map(key).sort(),expected.map(key).sort());
+assert.ok(inventory.combinations.every(c=>c.ids.length>0));
+assert.equal(tests.length,96);
+assert.ok(tests.every(t=>t.status==='passed'));
+const result={scope:'Synthetic offline catalog and HTTP/PostgreSQL lifecycle, UI authoring and pedagogical review pending',covered:inventory.covered,passed:tests.length,gameTypes:new Set(inventory.combinations.map(c=>c.gameType)).size,inventoryFile,resultsFile};
+console.log(JSON.stringify(result));

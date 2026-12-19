@@ -1,0 +1,405 @@
+{
+  "baseline": "SRS-114AC-2026-12-19",
+  "metrics": [
+    {
+      "id": "KPI-01",
+      "definition": "Ca có ScoreCE/CS/SS/CDP và LEVEL khớp oracle tính tay / tổng ca đối chiếu",
+      "commitmentTarget": "100%",
+      "evidenceProtocol": "Golden fixtures do tính độc lập; không gọi chính hàm đang test làm expected",
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "KPI-02",
+      "definition": "Quyết định tăng/giảm/giữ đúng BR-18 / tổng ca",
+      "commitmentTarget": "100%",
+      "evidenceProtocol": "Decision table có biên 40/85 và điều kiện tuổi/chỉ số/mức/thời gian",
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "KPI-03",
+      "definition": "Khóa tổ hợp kỳ vọng có ≥1 bản LIBRARY/ACTIVE hợp lệ / 96",
+      "commitmentTarget": "100%, 96/96",
+      "evidenceProtocol": "96 khóa cụ thể + truy vấn DB, không đếm tổng phiên bản",
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "KPI-04",
+      "definition": "Yêu cầu COUNTING hợp lệ thực sự gọi AI trả nội dung qua hậu kiểm / tổng yêu cầu hợp lệ gọi AI",
+      "commitmentTarget": "≥90%",
+      "evidenceProtocol": "Live input manifest, request/attempt, validation/final status; deterministic không vào mẫu",
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "KPI-05",
+      "definition": "Đầu cuối gửi yêu cầu→hiển thị kết quả hợp lệ, p50/p95/tỉ lệ đạt hạn/timeout",
+      "commitmentTarget": "Giáo án/trò ≤20s; nhận xét ≤10s",
+      "evidenceProtocol": "UI/API timing và operation ID, không chỉ duration provider",
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "KPI-06",
+      "definition": "Bản nháp nhận xét vi phạm hậu kiểm / tổng bản nháp kiểm tra",
+      "commitmentTarget": "0%, ≥30 bản",
+      "evidenceProtocol": "Rà nội dung + validator, định nghĩa rõ raw bị chặn và final được cung cấp",
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "KPI-07",
+      "definition": "Payload còn định danh trực tiếp / tổng payload trong tập kiểm tra",
+      "commitmentTarget": "0%",
+      "evidenceProtocol": "Thu payload tổng hợp tại outbound; lớp lọc tên/email/điện thoại và hợp đồng tối thiểu",
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "KPI-08",
+      "definition": "Số ca FAMILY hoặc thao tác nhận xét làm đổi điểm/thích ứng",
+      "commitmentTarget": "0 ca",
+      "evidenceProtocol": "Snapshot trước/sau DB; positive control LIBRARY vẫn góp điểm",
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "KPI-09",
+      "definition": "Truy cập trái quyền bị từ chối đúng status/code / tổng ca trái quyền",
+      "commitmentTarget": "100%",
+      "evidenceProtocol": "Matrix vai trò×quan hệ×scope×trạng thái×endpoint; xác nhận không có tác dụng phụ",
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "KPI-10",
+      "definition": "Cập nhật hồ sơ/thông báo đúng đối tượng/nội dung / tổng lượt cần xử lý",
+      "commitmentTarget": "100%",
+      "evidenceProtocol": "DB/outbox/delivery, poll tới terminal state, thời gian SLA riêng",
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "KPI-11",
+      "definition": "Trung vị của từng cặp `(thủ công−có AI)/thủ công`",
+      "commitmentTarget": "≥30%",
+      "evidenceProtocol": "Thử nghiệm ghép cặp, chất lượng đầu ra tương đương, giữ thời gian review/sửa",
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "KPI-12",
+      "definition": "Lượt giáo viên tạo–lưu–mở lại giáo án đầy đủ/gắn đúng trò / tổng lượt thử",
+      "commitmentTarget": "≥80%",
+      "evidenceProtocol": "Người thật, phiếu tác vụ và kết quả độc lập; E2E chỉ là hỗ trợ kỹ thuật",
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "KPI-13",
+      "definition": "Lượt trẻ tự mở đúng bài và hoàn thành / tổng lượt giao được quan sát",
+      "commitmentTarget": "≥80%",
+      "evidenceProtocol": "Quan sát có người chăm sóc/giáo viên và dữ liệu ẩn danh; ghi mức trợ giúp",
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "KPI-14",
+      "definition": "Lượt tương tác khớp kịch bản chuẩn / tổng lượt kiểm tra",
+      "commitmentTarget": "100%",
+      "evidenceProtocol": "Replay sự kiện và đối soát eventId/sequence/attempt/hint/duration theo contract",
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TC1-01",
+      "definition": "Nhu cầu thực tế có biên bản hợp lệ",
+      "commitmentTarget": "≥3 bên liên quan **hoặc** ≥30 phiếu",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TC1-02",
+      "definition": "So sánh giải pháp theo cùng tiêu chí nghiệp vụ",
+      "commitmentTarget": "≥3 giải pháp",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TC1-03",
+      "definition": "KPI có công thức, nguồn, ngưỡng được thống nhất",
+      "commitmentTarget": "≥5 KPI; có hồ sơ xác nhận",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TC1-04",
+      "definition": "Tác vụ hoàn thành độc lập / tổng tác vụ thực nghiệm",
+      "commitmentTarget": "≥80% theo ảnh; ngưỡng TC2.7 Mức 5 lưu riêng 90%",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TC1-05",
+      "definition": "Tiết kiệm thời gian nhận xét thủ công/có AI",
+      "commitmentTarget": "Giảm ≥30%, dẫn kết quả KPI-11 thay vì đo/đếm lặp",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TC22-01",
+      "definition": "CF đạt toàn AC và có biên bản /16",
+      "commitmentTarget": "100%",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TC22-02",
+      "definition": "AC cha được nghiệm thu đầy đủ /114",
+      "commitmentTarget": "100%; AC ghép cần đủ mọi điều kiện",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TC22-03",
+      "definition": "FR/UC có AC /28",
+      "commitmentTarget": "100%; đo cấu trúc đặc tả, khác với kết quả nghiệm thu",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TC22-04",
+      "definition": "Lỗi nghiêm trọng trong demo trực tiếp",
+      "commitmentTarget": "0 lỗi; có log/biên bản demo",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TC22-05",
+      "definition": "Triển khai truy cập được từ bên ngoài",
+      "commitmentTarget": "Staging công khai và chạy các luồng chính; rubric TC2.2 còn yêu cầu người dùng thật",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TC22-06",
+      "definition": "Mẫu trò qua tạo–lưu–giao–chơi–đọc kết quả /11",
+      "commitmentTarget": "11/11; 96 tổ hợp của KPI-03 là phép đo khác",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TECH-01",
+      "definition": "p95 API không AI tại 50 VU",
+      "commitmentTarget": "≤2s, workload định trước, có lỗi/timeout",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TECH-02",
+      "definition": "`(p95_50/p95_10−1)×100`",
+      "commitmentTarget": "≤20%, cùng kịch bản/dữ liệu/môi trường",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TECH-03",
+      "definition": "Availability trong cửa sổ 14 ngày, mỗi phút",
+      "commitmentTarget": "≥99%; thiếu cửa sổ ghi Insufficient data",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TECH-04",
+      "definition": "Lỗi kỹ thuật tạo giáo án / yêu cầu hợp lệ",
+      "commitmentTarget": "<1%, tối thiểu 200; không gộp sai retry",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TECH-05",
+      "definition": "Argon2id và TLS thực tế",
+      "commitmentTarget": "≥19MiB, timeCost≥2, parallelism=1, TLS≥1.2",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TECH-06",
+      "definition": "Bảo vệ họ tên/ngày sinh khi lưu, quản lý khóa",
+      "commitmentTarget": "AES-256-GCM; tách trạng thái kết quả/backup nếu chưa kiểm chứng",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TECH-07",
+      "definition": "Tổ hợp màn hình×viewport×browser đạt / tổng đã chốt",
+      "commitmentTarget": "100%; không thay mẫu số bằng riêng login",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TECH-08",
+      "definition": "Dòng core được thực thi / tổng dòng thực thi được",
+      "commitmentTarget": "≥70%, công bố phạm vi và report cùng SHA",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TECH-09",
+      "definition": "Ca tự động / tổng ca logic trong kế hoạch",
+      "commitmentTarget": "≥70%, không bỏ manual/UAT để tăng tỉ lệ",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TECH-10",
+      "definition": "Ca đạt / tổng ca bắt buộc theo kế hoạch",
+      "commitmentTarget": "100%; thêm gate CI cuối cùng SHA",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TECH-11",
+      "definition": "Lint và defect Critical/Blocker còn mở",
+      "commitmentTarget": "0; phân tích tĩnh và product defect có nguồn riêng",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TECH-12",
+      "definition": "Chặng pipeline hoạt động",
+      "commitmentTarget": "≥4 theo ảnh; Mức 5 TC2.6 yêu cầu ≥6 và deploy tự động, các metric lịch sử deploy/build/lead time",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TECH-13",
+      "definition": "Giáo viên/phụ huynh tham gia thực nghiệm",
+      "commitmentTarget": "≥5 theo ảnh; Mức 5 TC2.7 cần ≥10 người đúng đối tượng",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TECH-14",
+      "definition": "SUS trung bình",
+      "commitmentTarget": "≥68/100 theo ảnh; Mức 5 TC2.7 cần ≥80; không phải % hài lòng",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    },
+    {
+      "id": "TECH-15",
+      "definition": "Vòng cải tiến theo phản hồi",
+      "commitmentTarget": "≥1; Mức 5 cần đo lại và so sánh định lượng",
+      "evidenceProtocol": null,
+      "source": "User attachments 3–6; reviewed THIET_KE_9_SHEET.md",
+      "actual": null,
+      "measurementStatus": "Not measured",
+      "acceptanceInferred": false
+    }
+  ]
+}

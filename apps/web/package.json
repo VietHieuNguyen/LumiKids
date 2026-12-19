@@ -8,7 +8,7 @@
     "start": "next start --port 3000",
     "typecheck": "pnpm --filter @lumikids/shared build && next typegen && tsc --noEmit",
     "lint": "eslint",
-    "test": "pnpm test:game-assets && pnpm test:landing && pnpm test:game-runtime && pnpm test:savanna-scene && pnpm test:game-preview && pnpm test:game-creation && pnpm test:gameplay && pnpm test:classrooms && pnpm test:voice && pnpm test:comparison-change && pnpm test:assessment-profile && pnpm test:recommendations && pnpm test:measurement && pnpm test:shape-recognition && pnpm test:clock-time && pnpm test:time-sequence && pnpm test:spatial-position && pnpm test:adaptive-assignment && pnpm test:admin-ui",
+    "test": "pnpm test:game-assets && pnpm test:landing && pnpm test:game-runtime && pnpm test:savanna-scene && pnpm test:game-preview && pnpm test:game-creation && pnpm test:gameplay && pnpm test:classrooms && pnpm test:voice && pnpm test:comparison-change && pnpm test:assessment-profile && pnpm test:recommendations && pnpm test:measurement && pnpm test:shape-recognition && pnpm test:clock-time && pnpm test:time-sequence && pnpm test:spatial-position && pnpm test:adaptive-assignment && pnpm test:admin-ui && pnpm test:catalog",
     "test:admin-ui": "node --import ./tests/register-tsx.mjs --test tests/admin-pagination-curriculum.test.mjs tests/ai-usage-analytics.test.mjs",
     "test:classrooms": "node --experimental-default-type=module --experimental-strip-types --test tests/classrooms.test.mjs && node --import ./tests/register-tsx.mjs --test tests/lesson-ai.test.mjs tests/guardian-child-view.test.mjs",
     "test:gameplay": "node --experimental-default-type=module --experimental-strip-types --test tests/gameplay.test.mjs tests/presence.test.mjs tests/replay-watch.test.mjs",
@@ -19,7 +19,7 @@
     "test:savanna-scene": "node --import ./tests/register-tsx.mjs --test tests/savanna-scene.test.mjs",
     "test:game-runtime": "pnpm --filter @lumikids/shared build && node --experimental-default-type=module --experimental-strip-types --test tests/game-runtime.test.mjs",
     "test:voice": "node --experimental-default-type=module --experimental-strip-types --test tests/voice-instruction.test.mjs",
-    "test:assessment-profile": "node --import ./tests/register-tsx.mjs --test tests/assessment-profile.test.mjs tests/assessment-trend.test.mjs tests/competency-score-chart.test.mjs",
+    "test:assessment-profile": "node --import ./tests/register-tsx.mjs --test tests/assessment-profile.test.mjs tests/assessment-trend.test.mjs tests/competency-score-chart.test.mjs tests/assessment-note-body.test.mjs",
     "test:measurement": "node --import ./tests/register-tsx.mjs --test tests/measurement.test.mjs",
     "test:shape-recognition": "node --import ./tests/register-tsx.mjs --test tests/shape-recognition.test.mjs",
     "test:time-sequence": "node --import ./tests/register-tsx.mjs --test tests/time-sequence.test.mjs",
@@ -27,7 +27,8 @@
     "test:clock-time": "node --import ./tests/register-tsx.mjs --test tests/clock-time.test.mjs",
     "test:adaptive-assignment": "node --import ./tests/register-tsx.mjs --test tests/adaptive-assignment.test.mjs",
     "test:recommendations": "node --import ./tests/register-tsx.mjs --test tests/recommendations.test.mjs",
-    "test:comparison-change": "node --import ./tests/register-tsx.mjs --test tests/comparison-change.test.mjs"
+    "test:comparison-change": "node --import ./tests/register-tsx.mjs --test tests/comparison-change.test.mjs",
+    "test:catalog": "node --import ./tests/register-tsx.mjs --test tests/catalog-matrix.test.mjs"
   },
   "dependencies": {
     "@lumikids/shared": "workspace:*",

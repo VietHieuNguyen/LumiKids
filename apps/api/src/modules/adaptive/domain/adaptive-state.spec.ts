@@ -18,6 +18,17 @@ function session(
 }
 
 describe('ADAPT-1 nextAdaptiveState', () => {
+  it.each([
+    {scores:[39,40],decision:'LOWER',targetDifficulty:'EASY'},
+    {scores:[39,41],decision:'KEEP',targetDifficulty:'MEDIUM'},
+    {scores:[84,85,85],decision:'KEEP',targetDifficulty:'MEDIUM'},
+    {scores:[84,85,86],decision:'RAISE',targetDifficulty:'HARD'},
+    {scores:[100,100],decision:'KEEP',targetDifficulty:'MEDIUM'},
+  ])('uses the exact BR-18 boundary for $scores',({scores,decision,targetDifficulty})=>{
+    const evidence=scores.map((score,i)=>session(String(i),score,i+1,'MEDIUM'));
+    expect(nextAdaptiveState({targetDifficulty:'MEDIUM',changedAt:null},evidence,at))
+      .toMatchObject({decision,targetDifficulty});
+  });
   it('starts at EASY with no evidence', () => {
     expect(nextAdaptiveState(null, [], at)).toMatchObject({
       targetDifficulty: 'EASY',

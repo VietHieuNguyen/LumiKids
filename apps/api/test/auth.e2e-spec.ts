@@ -52,6 +52,23 @@ describe('Auth HTTP contract (offline)', () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
       .useValue({
+        $queryRaw: (_sql: TemplateStringsArray, subject: string) =>
+          Promise.resolve(
+            subject === userId && status === 'ACTIVE'
+              ? [
+                  {
+                    userId,
+                    fullName: 'Fixture',
+                    email: 'teacher@example.test',
+                    phone: '',
+                    address: '',
+                    status,
+                    roles: [...new Set(roles)],
+                    permissions: [...new Set(permissions)],
+                  },
+                ]
+              : [],
+          ),
         user: {
           // Failed-login counting writes here; the fixture only needs it not to fail.
           update: () => Promise.resolve({ failedLoginCount: 1 }),
@@ -178,7 +195,11 @@ describe('Auth HTTP contract (offline)', () => {
       .post('/api/v1/auth/register')
       .send(guardian)
       .expect(403);
-    for (const extra of [{ roles: ['ROLE_ADMIN'] }, { permissions: ['MANAGE_USERS'] }, { status: 'ACTIVE' }])
+    for (const extra of [
+      { roles: ['ROLE_ADMIN'] },
+      { permissions: ['MANAGE_USERS'] },
+      { status: 'ACTIVE' },
+    ])
       await request(app.getHttpServer())
         .post('/api/v1/auth/register')
         .set('X-CSRF-Protection', '1')

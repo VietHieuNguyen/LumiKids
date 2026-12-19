@@ -1,7 +1,36 @@
 import { DRAFT_WRITER } from '../src/modules/evaluation-profile/domain/assessment-draft-writer.js';
 import { PrismaAssessmentProfileReader } from '../src/modules/evaluation-profile/infrastructure/prisma-assessment-profile-reader.js';
-import { catalogActivity } from '@lumikids/shared';
+import { catalogActivity, gameInteractionSchema } from '@lumikids/shared';
+import { PlaySessionRepository } from '../src/modules/gameplay/application/play-session.repository.js';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import {
+  ACTIVITY_CATALOG,
+  gameContentSchema,
+  createInitialState,
+  applyGameAction,
+} from '@lumikids/shared';
+import type { GameAction } from '@lumikids/shared';
+// @ts-expect-error Offline test helper is JavaScript, with schema-validated inputs below.
+import { answers } from '../../../qa/metrics/catalog-actions.mjs';
+
+const catalogFixtures = JSON.parse(
+  readFileSync(
+    new URL('../../../qa/metrics/catalog-fixtures.json', import.meta.url),
+    'utf8',
+  ),
+) as Record<string, unknown>;
+const catalogMatrix = ACTIVITY_CATALOG.flatMap((a) =>
+  ['3-4', '4-5', '5-6'].flatMap((age) =>
+    a.gameType === 'CLOCK_TIME' && age === '3-4'
+      ? []
+      : ['EASY', 'MEDIUM', 'HARD'].map((difficulty) => ({
+          ...a,
+          age,
+          difficulty,
+        })),
+  ),
+);
 import { Logger, UnauthorizedException } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -105,7 +134,12 @@ describe.skipIf(!testUrl)(
 
       const module = await Test.createTestingModule({ imports: [AppModule] })
         .overrideProvider(DRAFT_WRITER)
-        .useValue({ write: async () => ({ opener: 'Bé tham gia hoạt động.', hint: 'Cho bé chơi thêm.' }) })
+        .useValue({
+          write: async () => ({
+            opener: 'Bé tham gia hoạt động.',
+            hint: 'Cho bé chơi thêm.',
+          }),
+        })
         .overrideProvider(PrismaService)
         .useValue(prisma)
         .overrideProvider(UsersService)
@@ -254,7 +288,13 @@ describe.skipIf(!testUrl)(
         const { userId: guardianId } = await user(true);
         const { userId: unrelatedGuardianId } = await user(true);
         const sessions = await tx.authSession.createManyAndReturn({
-          data: [teacherId, otherTeacherId, adminId, guardianId, unrelatedGuardianId].map((userId) => ({
+          data: [
+            teacherId,
+            otherTeacherId,
+            adminId,
+            guardianId,
+            unrelatedGuardianId,
+          ].map((userId) => ({
             userId,
             expiresAt: new Date('2027-06-01'),
           })),
@@ -334,7 +374,10 @@ describe.skipIf(!testUrl)(
           const { versionId } = await tx.activityVersion.create({
             data: {
               activityId,
-              versionNumber: versionNumber + Math.floor(Math.random() * 1_000_000_000) + 1000,
+              versionNumber:
+                versionNumber +
+                Math.floor(Math.random() * 1_000_000_000) +
+                1000,
               createdBy: teacherId,
               ageGroupId: 'AGE_5_6',
               saveRequestId: randomUUID(),
@@ -375,7 +418,9 @@ describe.skipIf(!testUrl)(
           childId,
           teacherId,
           adminId,
-          sessionIds: new Map(sessions.map((session) => [session.userId, session.sessionId])),
+          sessionIds: new Map(
+            sessions.map((session) => [session.userId, session.sessionId]),
+          ),
           otherTeacherId,
           guardianId,
           unrelatedGuardianId,
@@ -392,18 +437,22 @@ describe.skipIf(!testUrl)(
     }
 
     const token = (subject: string, isChild = false) =>
-      app.get(JwtService).signAsync(
-        isChild ? { tokenUse: 'child_access' } : { tokenUse: 'access', sid: ids!.sessionIds.get(subject) },
-        {
-          secret,
-          subject,
-          issuer: 'lumikids-api',
-          audience: 'lumikids-web',
-          algorithm: 'HS256',
-          expiresIn: 900,
-          jwtid: randomUUID(),
-        },
-      );
+      app
+        .get(JwtService)
+        .signAsync(
+          isChild
+            ? { tokenUse: 'child_access' }
+            : { tokenUse: 'access', sid: ids!.sessionIds.get(subject) },
+          {
+            secret,
+            subject,
+            issuer: 'lumikids-api',
+            audience: 'lumikids-web',
+            algorithm: 'HS256',
+            expiresIn: 900,
+            jwtid: randomUUID(),
+          },
+        );
     const teacherPath = (classId: string, childId: string) =>
       `/api/v1/teacher/classrooms/${classId}/children/${childId}/assessment-profile`;
     const childPath = (childId: string) =>
@@ -425,7 +474,7 @@ describe.skipIf(!testUrl)(
       return response.body.data.sessionId as string;
     }
 
-    async function submit(sessionId: string, batch = events()) {
+    async function submit(sessionId: string, batch: readonly unknown[] = events()) {
       return request(app.getHttpServer())
         .post(`/api/v1/gameplay/sessions/${sessionId}/events`)
         .auth(await token(child.childId, true), { type: 'bearer' })
@@ -433,8 +482,282 @@ describe.skipIf(!testUrl)(
         .expect(200);
     }
 
+    it.each(catalogMatrix)(
+      'catalog lifecycle $gameType / $age / $difficulty',
+      async (entry) => {
+        const fixture = ids!;
+        const raw = structuredClone(catalogFixtures[entry.gameType]) as Record<
+          string,
+          unknown
+        >;
+        if (entry.gameType === 'NON_STANDARD_MEASUREMENT') {
+          raw.difficulty = entry.difficulty;
+          const amount = { EASY: 3, MEDIUM: 6, HARD: 9 }[
+            entry.difficulty as 'EASY' | 'MEDIUM' | 'HARD'
+          ];
+          raw.stages = (raw.stages as Record<string, unknown>[]).map((s) => ({
+            ...s,
+            ...(s.kind === 'CAPACITY'
+              ? { capacityCups: amount }
+              : { units: amount }),
+            options: [amount - 1, amount, amount + 1],
+          }));
+        }
+        const game = gameContentSchema.parse(raw);
+        const { versionId } = await prisma.activityVersion.create({
+          data: {
+            activityId: entry.activityId,
+            versionNumber: Math.floor(Math.random() * 1_000_000_000) + 1000,
+            createdBy: fixture.teacherId,
+            ageGroupId: 'AGE_' + entry.age.replace('-', '_'),
+            saveRequestId: randomUUID(),
+            saveFingerprint: 'c'.repeat(64),
+            difficulty: entry.difficulty as 'EASY' | 'MEDIUM' | 'HARD',
+            gameType: entry.gameType,
+            content: game,
+            instruction: game.instruction,
+            completionRule: game.completionRule,
+            criterions: { create: { criterionCode: entry.criterionCode } },
+          },
+        });
+        fixture.versionIds.push(versionId);
+        await prisma.classroom.update({
+          where: { classId: fixture.classId },
+          data: { ageGroupId: 'AGE_' + entry.age.replace('-', '_') },
+        });
+        await prisma.child.update({
+          where: { childId: fixture.childId },
+          data: { dob: 2026 - Number(entry.age[0]) + '-01-15' },
+        });
+        await prisma.activityAssignmentItem.create({
+          data: {
+            assignmentId: fixture.schoolAssignmentId,
+            versionId,
+            position: 2,
+            assignedAgeGroupId: 'AGE_' + entry.age.replace('-', '_'),
+          },
+        });
+        expect(
+          gameContentSchema.parse(
+            (
+              await prisma.activityVersion.findUniqueOrThrow({
+                where: { versionId },
+              })
+            ).content,
+          ),
+        ).toEqual(game);
+        const sessionId = await start(fixture.versionIds.length - 1);
+        const { startedAt } = await prisma.playSession.findUniqueOrThrow({
+          where: { sessionId },
+        });
+        let state = createInitialState(game);
+        const batch = (answers(game) as GameAction[]).map((action, index) => {
+          const step = applyGameAction(game, state, action, {
+            eventId: randomUUID(),
+            timestamp: new Date(+startedAt + (index + 1) * 250).toISOString(),
+          });
+          expect(step.interaction && 'result' in step.interaction ? step.interaction.result : null).toBe('CORRECT');
+          state = step.state;
+          return step.interaction!;
+        });
+        expect(state.completed).toBe(true);
+        vi.setSystemTime(new Date(+startedAt + 30000));
+        expect((await submit(sessionId, batch)).body.data.status).toBe(
+          'COMPLETED',
+        );
+        expect((await submit(sessionId, batch)).body.data.duplicates).toBe(
+          batch.length,
+        );
+        expect(
+          await app.get(PlaySessionRepository).listInteractions(sessionId),
+        ).toEqual(batch);
+        const saved = await prisma.playSession.findUniqueOrThrow({
+          where: { sessionId },
+          include: { evaluation: true },
+        });
+        expect(saved.status).toBe('COMPLETED');
+        expect(saved.evaluation).not.toBeNull();
+        await request(app.getHttpServer())
+          .get(`/api/v1/gameplay/sessions/${sessionId}`)
+          .auth(await token(child.childId, true), { type: 'bearer' })
+          .expect(200);
+      },
+    );
+
+    // Storage contract only. These inputs bypass gameplay validation, which has its own tests below.
+    it.each([
+      { actionType: 'SELECT_CHOICE' },
+      { actionType: 'MATCH_DROP', targetId: 'shadow' },
+      { actionType: 'CLASSIFY_DROP', targetId: 'correct' },
+      { actionType: 'FILL_PATTERN', targetId: 'star' },
+      { actionType: 'QUANTITY_DROP', targetId: 'basket' },
+      { actionType: 'CONFIRM_QUANTITY_BASKET', itemIds: ['a', 'b'] },
+      { actionType: 'COMPARE_QUANTITIES', targetId: 'LT' },
+      { actionType: 'CONFIRM_QUANTITY_CHANGE', count: 0 },
+      {
+        actionType: 'CONFIRM_MEASUREMENT',
+        selectedAnswer: 3,
+        adjustmentCount: 2,
+        pours: { pouredCups: 3, overflowCount: 0, resetCount: 1 },
+      },
+      { actionType: 'SELECT_SHAPE', targetId: 'circle' },
+      {
+        actionType: 'SET_CLOCK',
+        hands: { hour: 0, minute: 0 },
+        adjustmentCount: 1,
+      },
+      {
+        actionType: 'CONFIRM_TIME_SEQUENCE',
+        placements: [{ slotId: 'today', cardId: 'sun' }],
+      },
+      { actionType: 'REQUEST_HINT' },
+      { actionType: 'CONFIRM_SPATIAL_POSITION', zoneId: 'LEFT' },
+    ])('KPI-14 storage round trip for $actionType', async (action) => {
+      const sessionId = await start();
+      const { startedAt } = await prisma.playSession.findUniqueOrThrow({
+        where: { sessionId },
+      });
+      const repo = app.get(PlaySessionRepository);
+      const event = gameInteractionSchema.parse({
+        ...action,
+        sourceId: 'q1',
+        schemaVersion: 1,
+        eventId: randomUUID(),
+        attemptIndex: 1,
+        timestamp: new Date(+startedAt + 250).toISOString(),
+        ...(action.actionType === 'REQUEST_HINT'
+          ? {}
+          : { result: 'INCORRECT' }),
+      });
+      const input = {
+        sessionId,
+        accepted: [event],
+        expectedEventCount: 0,
+        completion: null,
+      };
+      expect(await repo.commitAppend(input)).toBe(true);
+      expect(await repo.commitAppend(input)).toBe(false);
+      expect(await repo.listInteractions(sessionId)).toEqual([event]);
+      expect(
+        await prisma.interactionEvent.findMany({ where: { sessionId } }),
+      ).toMatchObject([
+        { eventId: event.eventId, sequenceNo: 1, durationMs: 250 },
+      ]);
+    });
+
+    it.each([0, 1, 2])(
+      'KPI-14 reconciles classification HTTP with %i retries against DB',
+      async (retries) => {
+        const sessionId = await start();
+        const { startedAt } = await prisma.playSession.findUniqueOrThrow({
+          where: { sessionId },
+        });
+        const batch = events(retries).map((e, i) => ({
+          ...e,
+          timestamp: new Date(+startedAt + (i + 1) * 300).toISOString(),
+        }));
+        vi.setSystemTime(new Date(+startedAt + 10000));
+        expect((await submit(sessionId, batch)).body.data.status).toBe(
+          'COMPLETED',
+        );
+        expect((await submit(sessionId, batch)).body.data.duplicates).toBe(
+          batch.length,
+        );
+        expect(
+          await app.get(PlaySessionRepository).listInteractions(sessionId),
+        ).toEqual(batch);
+        const rows = await prisma.interactionEvent.findMany({
+          where: { sessionId },
+          orderBy: { sequenceNo: 'asc' },
+        });
+        expect(rows).toMatchObject(
+          batch.map((e, i) => ({
+            eventId: e.eventId,
+            sequenceNo: i + 1,
+            durationMs: 300,
+            result: e.result,
+          })),
+        );
+      },
+    );
+
+    it('keeps scores and adaptive state unchanged after FAMILY play and manual note editing', async () => {
+      const { childId, teacherId, guardianId, classId, versionIds } = ids!;
+      const where = { childId };
+      const state = async () => ({
+        scores: await prisma.criterionEvaluation.findMany({
+          where: { session: where },
+          orderBy: { sessionId: 'asc' },
+        }),
+        criteria: await prisma.criterionState.findMany({
+          where,
+          orderBy: { criterionCode: 'asc' },
+        }),
+        skills: await prisma.skillState.findMany({
+          where,
+          orderBy: { skillCode: 'asc' },
+        }),
+        profile: await prisma.childDevelopmentProfile.findMany({ where }),
+        adaptive: await prisma.adaptiveState.findMany({
+          where,
+          orderBy: { criterionCode: 'asc' },
+        }),
+      });
+      await submit(await start(0));
+      const before = await state();
+      expect(before.scores).toHaveLength(1);
+      expect(before.adaptive.length).toBeGreaterThan(0);
+      await prisma.activityVersion.update({
+        where: { versionId: versionIds[1] },
+        data: { scope: 'FAMILY', createdBy: guardianId },
+      });
+      const sessionId = await start(1, true);
+      await submit(sessionId);
+      expect(
+        await prisma.playSession.findUnique({ where: { sessionId } }),
+      ).toMatchObject({ status: 'COMPLETED' });
+      expect(await state()).toEqual(before);
+      const base =
+        '/api/v1/teacher/classrooms/' +
+        classId +
+        '/children/' +
+        childId +
+        '/assessments';
+      const auth = await token(teacherId);
+      const created = await request(app.getHttpServer())
+        .post(base)
+        .auth(auth, { type: 'bearer' })
+        .send({
+          criterionCode: '51',
+          periodStart: '2026-11-01',
+          periodEnd: '2026-11-29',
+          content: 'Bé phân loại đúng.',
+        })
+        .expect(201);
+      const assessmentId = created.body.data.assessmentId;
+      await request(app.getHttpServer())
+        .patch(base + '/' + assessmentId)
+        .auth(auth, { type: 'bearer' })
+        .send({
+          content: 'Bé đã phân nhóm theo màu.',
+          expectedUpdatedAt: created.body.data.updatedAt,
+        })
+        .expect(200);
+      expect(
+        await prisma.teacherAssessment.findUnique({ where: { assessmentId } }),
+      ).toMatchObject({ content: 'Bé đã phân nhóm theo màu.' });
+      expect(await state()).toEqual(before);
+    });
+
     it('moves access to earlier school and home plays with the child and ends it on withdrawal', async () => {
-      const { classId, childId, teacherId, otherClassId, otherTeacherId, guardianId } = ids!;
+      const {
+        classId,
+        childId,
+        teacherId,
+        otherClassId,
+        otherTeacherId,
+        guardianId,
+      } = ids!;
       await submit(await start());
       await submit(await start(0, true));
       const classrooms = new ClassroomsRepository(prisma);
@@ -442,21 +765,45 @@ describe.skipIf(!testUrl)(
       if (!enrollment) throw new Error('Missing enrollment');
       vi.setSystemTime(new Date(+anchor + 60_000));
       await classrooms.transfer(enrollment, childId, otherClassId, new Date());
-      const read = async (room: string, userId: string, path: string, status: number) =>
+      const read = async (
+        room: string,
+        userId: string,
+        path: string,
+        status: number,
+      ) =>
         request(app.getHttpServer())
           .get(`/api/v1/teacher/classrooms/${room}/children/${childId}${path}`)
           .auth(await token(userId), { type: 'bearer' })
           .expect(status);
-      const paths = ['', '/play-sessions', '/assessment-profile', '/assessment-profile/trend'];
+      const paths = [
+        '',
+        '/play-sessions',
+        '/assessment-profile',
+        '/assessment-profile/trend',
+      ];
       for (const path of paths) await read(classId, teacherId, path, 404);
-      const history = await read(otherClassId, otherTeacherId, '/play-sessions', 200);
-      expect(history.body.data.items.map((item: { context: string }) => item.context).sort()).toEqual(['HOME', 'SCHOOL']);
+      const history = await read(
+        otherClassId,
+        otherTeacherId,
+        '/play-sessions',
+        200,
+      );
+      expect(
+        history.body.data.items
+          .map((item: { context: string }) => item.context)
+          .sort(),
+      ).toEqual(['HOME', 'SCHOOL']);
       for (const path of ['/assessment-profile', '/assessment-profile/trend']) {
         const response = await read(otherClassId, otherTeacherId, path, 200);
         expect(response.body.data.contexts).toEqual(['SCHOOL', 'HOME']);
       }
-      await new FamilyRepository(prisma).leaveClass(guardianId, childId, new Date());
-      for (const path of paths) await read(otherClassId, otherTeacherId, path, 404);
+      await new FamilyRepository(prisma).leaveClass(
+        guardianId,
+        childId,
+        new Date(),
+      );
+      for (const path of paths)
+        await read(otherClassId, otherTeacherId, path, 404);
       await request(app.getHttpServer())
         .get(`/api/v1/family/children/${childId}/assessment-profile`)
         .auth(await token(guardianId), { type: 'bearer' })
@@ -475,30 +822,51 @@ describe.skipIf(!testUrl)(
         await submit(id);
         // Keep the fixture assignment active at start, then place each scored play on the boundary.
         await prisma.playSession.update({
-          where: { sessionId: id }, data: { startedAt: new Date(at - 1000), endedAt: new Date(at) },
+          where: { sessionId: id },
+          data: { startedAt: new Date(at - 1000), endedAt: new Date(at) },
         });
       }
       const windows = await reader.readDraftWindows(viewer, childId);
-      expect(windows?.current.sessions.map((row) => row.sessionId)).toEqual(idsByTime.slice(1));
-      expect(windows?.previous.sessions.map((row) => row.sessionId)).toEqual(idsByTime.slice(0, 1));
-      expect((await reader.readDraftWindows(viewer, childId, '4-5'))?.current.sessions).toEqual([]);
+      expect(windows?.current.sessions.map((row) => row.sessionId)).toEqual(
+        idsByTime.slice(1),
+      );
+      expect(windows?.previous.sessions.map((row) => row.sessionId)).toEqual(
+        idsByTime.slice(0, 1),
+      );
+      expect(
+        (await reader.readDraftWindows(viewer, childId, '4-5'))?.current
+          .sessions,
+      ).toEqual([]);
       const base = `/api/v1/teacher/classrooms/${classId}/children/${childId}`;
       const auth = await token(teacherId);
-      const result = await request(app.getHttpServer()).post(`${base}/assessment-drafts`)
-        .auth(auth, { type: 'bearer' }).send({ mode: 'CRITERIA' }).expect(201);
+      const result = await request(app.getHttpServer())
+        .post(`${base}/assessment-drafts`)
+        .auth(auth, { type: 'bearer' })
+        .send({ mode: 'CRITERIA' })
+        .expect(201);
       expect(result.body.data.created).toHaveLength(1);
       const id = result.body.data.created[0].assessmentId;
-      const detail = async () => (await request(app.getHttpServer()).get(`${base}/assessments/${id}`)
-        .auth(auth, { type: 'bearer' }).expect(200)).body.data;
+      const detail = async () =>
+        (
+          await request(app.getHttpServer())
+            .get(`${base}/assessments/${id}`)
+            .auth(auth, { type: 'bearer' })
+            .expect(200)
+        ).body.data;
       const note = await detail();
       expect(note.evidence).toMatchObject({
-        ageGroup: '5-6', code: '51', scope: 'CRITERION',
+        ageGroup: '5-6',
+        code: '51',
+        scope: 'CRITERION',
         current: { level: 'LEVEL_4', periodStart: '2026-10-31', score: 100 },
         previous: { level: 'LEVEL_0', periodEnd: '2026-10-30', score: null },
       });
       expect(note.evidence.current.sessions).toHaveLength(3);
       expect(note.content).not.toContain('ổn định so với kỳ trước');
-      await prisma.sharingConsent.update({ where: { consentId }, data: { revokedAt: anchor } });
+      await prisma.sharingConsent.update({
+        where: { consentId },
+        data: { revokedAt: anchor },
+      });
       expect((await detail()).evidence).toBeUndefined();
     });
 
@@ -636,10 +1004,14 @@ describe.skipIf(!testUrl)(
           .expect(200)
       ).body.data as {
         contexts: string[];
-        trends: { ageGroup: string; points: { day: string; sessionCount: number }[] }[];
+        trends: {
+          ageGroup: string;
+          points: { day: string; sessionCount: number }[];
+        }[];
       };
       expect(trend.contexts).toEqual(['SCHOOL', 'HOME']);
-      const points = trend.trends.find((item) => item.ageGroup === '5-6')?.points ?? [];
+      const points =
+        trend.trends.find((item) => item.ageGroup === '5-6')?.points ?? [];
       expect(points.length).toBeGreaterThan(0);
       expect(points.map((point) => point.day)).toEqual(
         [...points.map((point) => point.day)].sort(),
@@ -799,16 +1171,24 @@ describe.skipIf(!testUrl)(
       ]);
     });
 
-    it('backs off a failed expiry refresh and resumes after the retry deadline',async()=>{
+    it('backs off a failed expiry refresh and resumes after the retry deadline', async () => {
       await submit(await start());
-      const now=new Date(+anchor+40*86400000);
-      const failed=new PrismaAssessmentSnapshots(prisma,{refresh:vi.fn().mockRejectedValue(new Error('fail'))} as never);
+      const now = new Date(+anchor + 40 * 86400000);
+      const failed = new PrismaAssessmentSnapshots(prisma, {
+        refresh: vi.fn().mockRejectedValue(new Error('fail')),
+      } as never);
       expect(await failed.refreshExpired(now)).toBe(0);
-      const row=await prisma.criterionState.findFirstOrThrow({where:{childId:ids!.childId}});
-      expect(row).toMatchObject({expiryAttempts:1,expiryError:'REFRESH_FAILED',expiryRetryAt:new Date(+now+60000)});
-      const writer=app.get(PrismaAssessmentSnapshots);
+      const row = await prisma.criterionState.findFirstOrThrow({
+        where: { childId: ids!.childId },
+      });
+      expect(row).toMatchObject({
+        expiryAttempts: 1,
+        expiryError: 'REFRESH_FAILED',
+        expiryRetryAt: new Date(+now + 60000),
+      });
+      const writer = app.get(PrismaAssessmentSnapshots);
       expect(await writer.refreshExpired(now)).toBe(0);
-      expect(await writer.refreshExpired(new Date(+now+60001))).toBe(1);
+      expect(await writer.refreshExpired(new Date(+now + 60001))).toBe(1);
     });
 
     it('keeps a retryable marker when aggregation fails and never logs the error payload', async () => {

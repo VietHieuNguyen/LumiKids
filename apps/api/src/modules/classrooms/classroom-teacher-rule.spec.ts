@@ -9,9 +9,15 @@ const teacherB = '22222222-2222-4222-8222-222222222222';
 
 function setup(teachers: string[]) {
   const repository = {
-    findClassroom: vi.fn(() => Promise.resolve({ classId, status: 'ACTIVE' })),
+    findClassroom: vi.fn(async () => ({
+      classId, status: 'ACTIVE', schoolYear: { startDate: new Date(0), endDate: new Date(1) },
+      ageGroup: {}, teachers: teachers.map(userId => ({teacher:{userId}})),
+      enrollments: [], _count: {teachers:teachers.length, enrollments:0},
+    })),
     teacherIds: vi.fn(() => Promise.resolve(teachers)),
-    removeTeacher: vi.fn(() => Promise.resolve()),
+    removeTeacher: vi.fn(async (_room: string, userId: string) => {
+      teachers = teachers.filter(id => id !== userId);
+    }),
   };
   const service = new ClassroomsService(
     repository as unknown as ClassroomsRepository,
@@ -30,7 +36,9 @@ describe('class must keep a responsible teacher', () => {
 
   it('allows removing one teacher while another still teaches the class', async () => {
     const { service, repository } = setup([teacherA, teacherB]);
-    await service.removeTeacher(classId, teacherA).catch(() => undefined);
+    await expect(service.removeTeacher(classId, teacherA)).resolves.toMatchObject({
+      teacherCount: 1, teachers: [{userId: teacherB}],
+    });
     expect(repository.removeTeacher).toHaveBeenCalledWith(classId, teacherA);
   });
 

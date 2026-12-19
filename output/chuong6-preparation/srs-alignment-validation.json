@@ -1,0 +1,25 @@
+{
+  "baseline": "SRS-114AC-2026-12-19",
+  "sourceSHA256": "1caf63e979638703150accd4cbeb318d6c5a289311a19e988882010156e96443",
+  "archivedSourceSHA256": "1b49f97919a34e8f05249584ab2ae565c7695525d481ee72874edf5ee1e5676b",
+  "counts": {
+    "coreFunctions": 16,
+    "requirements": 28,
+    "acceptanceCriteria": 114,
+    "preservedLegacyConditionTexts": 129
+  },
+  "legacyIdsUnique": true,
+  "parentIdsUnique": true,
+  "exactOriginalTextsPresentInCanonical": true,
+  "canonicalAndSystemHaveSameConditionTexts": true,
+  "allRequirementsAssignedExactlyOnce": true,
+  "groupACCounts": [
+    30,
+    14,
+    29,
+    17,
+    24
+  ],
+  "acceptanceResultsInferred": 0,
+  "scope": "Document structure validation only; not software tests or acceptance."
+}
