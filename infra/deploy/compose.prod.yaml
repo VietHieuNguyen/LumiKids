@@ -1,0 +1,61 @@
+# Overlay on ../stack/compose.yaml. Paths resolve relative to the first file.
+x-logs: &logs
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
+services:
+  postgres:
+    mem_limit: 1536m
+    cpus: 1.5
+    logging: *logs
+    environment:
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?}
+    volumes:
+      - ../deploy/db-init.sh:/docker-entrypoint-initdb.d/01-app.sh:ro,Z
+
+  migrate:
+    build: !reset null
+    image: ${REGISTRY_PREFIX:?}/lumikids-migrate:${RELEASE_SHA:?}
+    mem_limit: 768m
+    cpus: 1
+    logging: *logs
+
+  minio:
+    mem_limit: 1024m
+    cpus: 1
+    logging: *logs
+    ports: !override ["127.0.0.1:29010:9000"]
+
+  storage-init:
+    mem_limit: 256m
+    cpus: 0.5
+    logging: *logs
+
+  ai:
+    build: !reset null
+    image: ${REGISTRY_PREFIX:?}/lumikids-ai:${RELEASE_SHA:?}
+    mem_limit: 640m
+    cpus: 1
+    logging: *logs
+
+  api:
+    build: !reset null
+    image: ${REGISTRY_PREFIX:?}/lumikids-api:${RELEASE_SHA:?}
+    ports: !override ["127.0.0.1:24000:4000"]
+    mem_limit: 1024m
+    cpus: 1.5
+    logging: *logs
+    environment:
+      NODE_ENV: production
+      AUTH_COOKIE_SECURE: "true"
+      DATABASE_URL: postgresql://lumiapp:${APP_DB_PASSWORD:?}@postgres:5432/lumikids
+      AUTH_ALLOWED_ORIGINS: https://${DOMAIN:?}
+      S3_PUBLIC_ENDPOINT: https://assets.${DOMAIN:?}
+
+  web:
+    build: !reset null
+    image: ${REGISTRY_PREFIX:?}/lumikids-web:${RELEASE_SHA:?}
+    ports: !override ["127.0.0.1:23000:3000"]
+    mem_limit: 896m
+    cpus: 1.5
+    logging: *logs

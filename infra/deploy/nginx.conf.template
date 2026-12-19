@@ -1,0 +1,44 @@
+# Substitute __DOMAIN__ with the public host. The certificate covers both names.
+server {
+    listen 80;
+    server_name __DOMAIN__ assets.__DOMAIN__;
+    location /.well-known/acme-challenge/ { root /var/www/html; }
+    location / { return 308 https://$host$request_uri; }
+}
+
+server {
+    listen 443 ssl;
+    server_name __DOMAIN__;
+    ssl_certificate /etc/letsencrypt/live/__DOMAIN__/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/__DOMAIN__/privkey.pem;
+    client_max_body_size 22m;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto https;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:24000;
+    }
+    location / {
+        proxy_buffering off;
+        proxy_pass http://127.0.0.1:23000;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name assets.__DOMAIN__;
+    ssl_certificate /etc/letsencrypt/live/__DOMAIN__/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/__DOMAIN__/privkey.pem;
+
+    # Keep the signed Host, path and query intact. Never log signed URLs.
+    access_log off;
+    location /lumikids-game-assets/game-assets/ {
+        limit_except GET { deny all; }
+        proxy_set_header Host $host;
+        proxy_pass http://127.0.0.1:29010;
+    }
+    location / { return 404; }
+}
