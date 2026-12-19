@@ -1,7 +1,7 @@
 """Run existing browser suites with disposable PostgreSQL and isolated service processes."""
 from pathlib import Path
 from datetime import datetime
-import os,subprocess,time,json,uuid,base64,socket,urllib.request
+import os,subprocess,time,json,uuid,base64,socket,urllib.request,shutil
 import re,hashlib
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -15,6 +15,15 @@ report={'startedAt':datetime.now().astimezone().isoformat(),'runs':[],
         'scope':'Existing login and CLOCK_TIME classroom journey only; not all 114 AC or AI KPIs',
         'commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()}
 report['testSourceHashes']={p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in ['qa/e2e/login.spec.ts','qa/journey/classroom.spec.ts','playwright.config.ts']}
+runtime_files=['apps/api/dist/app.module.js','apps/api/dist/common/http/configure-http.js','apps/api/dist/modules/users/users.service.js','apps/api/dist/modules/auth/guards/jwt-auth.guard.js','apps/api/dist/modules/classrooms/classrooms.repository.js','apps/api/dist/modules/lesson-plans/lesson-plans.repository.js','apps/api/dist/prisma/prisma.service.js','apps/api/dist/prisma/statement-names.js','qa/journey/api.mjs','qa/performance/profile.mjs','qa/performance/teacher.js','qa/performance/teacher-steady.js','qa/performance/teachers.mjs']
+report['runtimeSourceHashes']={}
+for relative in runtime_files:
+ source=ROOT/relative
+ if not source.is_file():continue
+ report['runtimeSourceHashes'][relative]=hashlib.sha256(source.read_bytes()).hexdigest()
+ snapshot=OUT/'runtime-snapshot'/relative
+ snapshot.parent.mkdir(parents=True,exist_ok=True)
+ shutil.copyfile(source,snapshot)
 secrets=[]; processes=[]; handles=[];container=None
 def save(): (OUT/'results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 def clean(text):
@@ -103,6 +112,9 @@ try:
   report['scope']='k6 local, distinct seeded teachers, 3 GETs, auth outside timing'
   run('k6-teachers',['node','qa/performance/teachers.mjs'],env={**env,'DISPOSABLE_C6':'1'},timeout=260)
  if suffix.startswith('catalog-'): schedule=[]
+ if suffix.startswith('db-probe-'):
+  schedule=[]
+  run('db-probe',['node','qa/performance/db-probe.mjs'],env={**env,'DISPOSABLE_C6':'1'})
  for label,channel,journey in schedule:
   report_json=OUT/(label+'.json')
   testenv={**env,'CI':'1','PLAYWRIGHT_CHANNEL':channel,'LUMI_JOURNEY':'1' if journey else '0',

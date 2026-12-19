@@ -18,6 +18,15 @@ for (const file of files) {
   const baseline = select(10);
   const load = select(50);
   assert.deepEqual(load.paths, baseline.paths);
+  if (baseline.profile === 'steady' || load.profile === 'steady') {
+    for(const s of [baseline,load]) {
+      assert.equal(s.profile,'steady');
+      assert.deepEqual(s.measurement,{rampSeconds:20,settleSeconds:10,holdSeconds:60,downSeconds:5,basis:'request start time relative to scenario start'});
+      assert.ok(s.measuredRequests>0);
+      assert.equal(s.activeVus.min,s.vus);
+      assert.equal(s.activeVus.max,s.vus);
+    }
+  }
   const p95_10 = baseline.latency['p(95)'];
   const p95_50 = load.latency['p(95)'];
   const growth = (p95_50 - p95_10) / p95_10;
