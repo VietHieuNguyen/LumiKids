@@ -30,6 +30,12 @@ JS
 printf 'synthetic asset' | mc_local pipe local/lumikids-game-assets/game-assets/fixture.png >/dev/null
 dir=$(./backup.sh "$project")
 # A failed export must not publish a half-backup or leave a pending folder.
+mc_local rm local/lumikids-game-assets/game-assets/fixture.png >/dev/null
+if ./backup.sh "$project" >/dev/null 2>"$tmp/missing.log"; then
+  echo 'Published a snapshot with a missing ACTIVE asset' >&2
+  exit 1
+fi
+grep -Fq 'Missing ACTIVE game assets: 1' "$tmp/missing.log"
 mc_local rb --force local/lumikids-game-assets >/dev/null
 if ./backup.sh "$project" >/dev/null 2>&1; then exit 1; fi
 [[ $(find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d | wc -l) == 1 ]]

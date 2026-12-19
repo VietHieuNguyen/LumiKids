@@ -25,7 +25,10 @@ mkdir "$tmp"
 trap 'rm -rf -- "$tmp"' EXIT
 docker exec "$db" pg_dump -U lumikids -d lumikids -Fc --lock-wait-timeout=30s |
   node seal.mjs seal "$tmp/database.gcm"
-docker exec "$api" node --input-type=module -e "$(cat assets.mjs)" save |
+# Check the current active references before publishing, even if the bucket is empty.
+docker exec "$db" psql -X -U lumikids -d lumikids -v ON_ERROR_STOP=1 -Atc \
+  'SELECT coalesce(json_agg("objectKey"), $$[]$$::json) FROM "GameAsset" WHERE status = $$ACTIVE$$' |
+  docker exec -i "$api" node --input-type=module -e "$(cat assets.mjs)" save |
   node seal.mjs seal "$tmp/assets.gcm"
 for archive in database assets; do
   node seal.mjs verify "$tmp/$archive.gcm"

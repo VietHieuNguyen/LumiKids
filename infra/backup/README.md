@@ -46,7 +46,7 @@ journalctl -u lumikids-backup.service -n 20
 ```
 
 - PostgreSQL được đọc bằng pg_dump định dạng custom. MinIO lấy phiên bản hiện tại dưới lumikids-game-assets/game-assets/, tối đa 32 MiB mỗi object, gồm khóa, nội dung, loại MIME và checksum. Không bao gồm lịch sử phiên bản, IAM, cấu hình host, tài khoản DB toàn cụm hay khóa ứng dụng.
-- Dữ liệu đi qua ống dẫn vào AES-256-GCM. Mỗi tệp có IV ngẫu nhiên, gắn tên snapshot và tên tệp vào dữ liệu xác thực. Chỉ công bố thư mục sau khi cả hai tệp xác thực được. Lỗi giữa chừng giữ nguyên các bản trước đó.
+- Dữ liệu đi qua ống dẫn vào AES-256-GCM. Mỗi tệp có IV ngẫu nhiên, gắn tên snapshot và tên tệp vào dữ liệu xác thực. Chỉ công bố thư mục sau khi cả hai tệp xác thực được và đã thu đủ object theo danh sách ACTIVE đọc ngay sau pg_dump. Lỗi giữa chừng giữ nguyên các bản trước đó.
 - Hai nguồn được đọc tuần tự. Tránh deploy, sửa hoặc xóa tài sản trong cửa sổ sao lưu. Nếu cần một mốc nhất quán, khóa luồng ghi ở tầng vận hành trong cả cửa sổ. Chỉ định giờ chạy không tạo giao dịch chung cho hai kho.
 - Sau mỗi lần chạy, sao chép snapshot đã mã hóa sang kho ngoài máy và theo dõi dung lượng. Đề xuất giữ 7 bản ngày và 4 bản tuần theo chính sách dữ liệu được duyệt. Chưa tự động sao chép ngoài máy hay xóa bản cũ. Không xóa bản tốt gần nhất. Thử phục hồi hằng tuần và trước thay đổi schema lớn.
 
@@ -68,7 +68,7 @@ Nếu phục hồi thất bại, giữ nguyên môi trường đang chạy, ki�
 |---|---|
 | Mã hóa rồi giải mã dữ liệu ngẫu nhiên | Khớp từng byte |
 | Sai khóa, đổi tên tệp, ghép hai bản, sửa dữ liệu | Đều bị từ chối trước khi xuất bản rõ |
-| Xóa bucket của fixture trong lần sao lưu thứ hai | Bản lỗi không được công bố, bản đầu phục hồi được |
+| Xóa tệp ACTIVE rồi thử riêng trường hợp mất bucket của fixture | Bản lỗi không được công bố, bản đầu phục hồi được |
 | Phục hồi vào PostgreSQL và MinIO mới | 2 trẻ giả, 1 object và 1 tham chiếu ACTIVE khớp |
 | Thời gian do drill.sh đo | 4 giây, gồm tạo đích và kiểm tra, chưa tính tải image, dọn môi trường hoặc khôi phục traffic |
 | systemd-analyze verify | Hai unit hợp lệ, chưa cài trên VPS |

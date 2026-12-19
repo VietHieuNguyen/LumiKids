@@ -139,3 +139,5 @@ Sinh viên yêu cầu fetch, sửa conflict và push nhánh nguồn [PR #55](htt
 Codex sửa quyền thực thi hai script monitoring ở `fef105e`, tính lại SHA-256 để đối chiếu 38 phát hiện Gitleaks với tệp mã nguồn hoặc snapshot runtime trước khi thêm ngoại lệ chính xác tại `63bb403`. Codex tái hiện curl 56 và kiểm tra lại chờ HTTP có giới hạn ở `f6b2ed1`. Các commit này thuộc nhánh nguồn PR #55.
 
 Trên nhánh riêng cho #47, Codex viết `9302bfa` và `5152503` để sao lưu mã hóa, đặt lịch và kiểm tra khôi phục trên container tạm. [Biên bản và giới hạn](../../infra/backup/README.md). Chưa có xác nhận sinh viên tự sửa, duyệt diff hoặc cài timer trên VPS. Các lỗi CI do Codex phân tích không tính vào số lỗi AI do sinh viên tự phát hiện.
+
+Sau khi đồng bộ với dev `20f3fa6`, Codex tái hiện trường hợp bucket vẫn tồn tại nhưng thiếu tệp ACTIVE. Script đã công bố bản sao thiếu tệp vì chỉ kiểm tra các object MinIO liệt kê. Codex bổ sung đối chiếu với GameAsset trước khi công bố và test hồi quy trong `infra/backup/test.sh`. Bài thử phục hồi lại qua trên dữ liệu giả. Hai nguồn vẫn được đọc tuần tự, cần kiểm soát ghi trong cửa sổ sao lưu.

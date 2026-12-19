@@ -3,6 +3,7 @@ import { S3Client, ListObjectsV2Command, GetObjectCommand, PutObjectCommand } fr
 import { createHash } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import { once } from 'node:events';
+import { json } from 'node:stream/consumers';
 
 const env = process.env;
 const { S3_BUCKET: Bucket, S3_ACCESS_KEY: accessKeyId, S3_SECRET_KEY: secretAccessKey } = env;
@@ -20,6 +21,7 @@ async function download(Key, IfMatch) {
 }
 
 async function backup() {
+  const required = new Set(await json(process.stdin));
   let token;
   let count = 0;
   do {
@@ -28,10 +30,15 @@ async function backup() {
       const { type, data } = await download(item.Key, item.ETag);
       const line = JSON.stringify({ key: item.Key, type, sha256: hash(data), body: data.toString('base64') });
       if (!process.stdout.write(line + '\n')) await once(process.stdout, 'drain');
+      required.delete(item.Key);
       count++;
     }
     token = page.NextContinuationToken;
   } while (token);
+  if (required.size) {
+    console.error('Missing ACTIVE game assets:', required.size);
+    throw Error('Incomplete asset backup');
+  }
   console.log(JSON.stringify({ count }));
 }
 
