@@ -1,93 +1,93 @@
 # CHƯƠNG 6. KIỂM THỬ PHẦN MỀM
 
-Ngày 19/12/2026, vòng bổ sung ghi nhận 1613 lượt kiểm thử chức năng đạt, bao gồm 96 tổ hợp thuộc 11 loại trò. Độ phủ dòng của ba mô-đun lõi là 80,47%. Hai lượt đo tải sau tối ưu chưa đồng thời đạt ngưỡng tăng p95 tối đa 20%. Kết quả thuộc môi trường local với dữ liệu giả.
+Đợt kiểm thử local ngày 19/12/2026 ghi nhận 1629 lượt chức năng đạt. Bộ kiểm thử có năm tầng, độ phủ dòng lõi 80,47%, 96 tổ hợp thuộc 11 loại trò và ba lượt xác nhận hiệu năng trong pha ổn định. Kết quả mức tăng p95 đạt ở cả ba lượt theo ngưỡng 20%.
 
 ## 6.1. Kế hoạch kiểm thử
 
-### 6.1.1. Phạm vi và căn cứ
+Căn cứ gồm [SRS](../nguon/LumiKids_SRS.md), [rubric của khoa](../Rubric.md) và 40 chỉ số cam kết. SRS có 16 CF, 28 FR/UC, 114 AC và 129 điều kiện kiểm tra. 15 AC ghép cần đủ hai điều kiện. [Bảng chuyển đổi](DOI_CHIEU_129_114_AC.md) giữ nguyên nội dung ban đầu. Quyết định nghiệm thu được ghi riêng trong Requirements, có người duyệt và mã biên bản.
 
-Căn cứ gồm [SRS hiện hành](../nguon/LumiKids_SRS.md), [rubric](../Rubric.md) và 40 chỉ số trong bản cam kết. SRS tổ chức thành 16 CF, 28 FR/UC và 114 AC. Có 15 AC ghép gồm hai điều kiện, tạo 129 dòng cần kiểm tra. [Bảng chuyển đổi](DOI_CHIEU_129_114_AC.md) giữ đủ nội dung ban đầu. Một AC ghép chỉ được nghiệm thu khi cả hai điều kiện có minh chứng.
+Kế hoạch 10 ngày được quản lý trong Test Plan. Phạm vi gồm xác thực, phân quyền, lớp học, giáo án, kho trò, giao bài, ghi sự kiện, đánh giá, thích ứng, gia đình và thông báo. Đợt bổ sung ưu tiên rà soát thay đổi mã và hiệu năng. AI thật, staging và thực nghiệm người dùng nằm ngoài đợt chạy đã thống nhất.
 
-Phạm vi kiểm thử gồm tài khoản và quyền, lớp học, giáo án, kho trò, giao bài, chơi và ghi sự kiện, đánh giá hồ sơ, thích ứng, thông báo và gia đình. Kế hoạch 10 ngày được quản lý trong Test Plan. Phần bổ sung ưu tiên hiệu năng và kho trò. AI thật, staging và thực nghiệm người dùng tiếp tục nằm ngoài đợt chạy theo quyết định của người dùng.
+Môi trường gồm Windows, Node.js 22.20.0, pnpm 10.34.9, Python 3.12, PostgreSQL 16, Prisma 7.10.1, Vitest 4.1.12, Playwright 1.56.1 và k6. PostgreSQL dùng container tạm trên loopback, tên DB integration kết thúc bằng _test. Dữ liệu tổng hợp, khóa và tài khoản thử được tạo riêng. Các container và tiến trình dịch vụ do launcher khởi tạo được dừng sau mỗi lượt. Không có yêu cầu gửi tới nhà cung cấp AI.
 
-### 6.1.2. Môi trường, dữ liệu và điều kiện hoàn tất
+Phiên bản bắt đầu ở commit 4f671e4 trên nhánh test/gameplay/offline-catalog-and-performance, có thay đổi mới chưa commit. [Registry](../../output/c6-round5/registry.json) lưu mã băm nguồn và các báo cáo được chọn. Từng lượt hiệu năng có runtime-snapshot và runtimeSourceHashes để đối chiếu đúng mã biên dịch đã chạy. Đây là tập minh chứng local, chưa thay cho một lượt CI trên commit phát hành.
 
-Windows, Node.js 22.20.0, pnpm 10.34.9, Python 3.12, PostgreSQL 16, Vitest 4.1.12, Playwright 1.56.1 và k6. Các bài tích hợp dùng PostgreSQL tạm với tên DB kết thúc bằng _test. Hành trình và tải dùng container độc lập, cổng loopback cấp động và khóa ngẫu nhiên. Các container đã dừng sau khi kiểm tra. Không sử dụng dữ liệu trẻ thật hoặc gọi nhà cung cấp AI.
-
-Nguồn mã nằm trên nhánh codex/test/qa/chapter-6-offline-evidence với các thay đổi mới chưa commit. Commit 861ca68 là điểm bắt đầu của vòng này. [Registry](../../output/c6-round2/registry.json) lưu mã băm tệp nguồn và đường dẫn báo cáo được chọn. Unit, API, DB và browser được chạy lại, cùng 11 ca render/runtime mới. 316 ca web Node cùng các bộ shared, AI client và pytest giữ kết quả vòng trước vì các nguồn tương ứng không thay đổi. Kết quả này là tập minh chứng local, chưa phải một lượt CI thống nhất.
-
-Điều kiện kết thúc TC2.5 mức 5 gồm ít nhất bốn tầng, độ phủ dòng lõi và tự động hóa từ 70%, toàn bộ test ở lần CI cuối đạt, không còn Critical/Blocker, truy vết tới AC và có ca âm, biên. Các yêu cầu chưa đo hoặc chưa có biên bản vẫn được giữ trong danh mục.
+Điều kiện kết thúc TC2.5 mức 5 gồm ít nhất bốn tầng, độ phủ lõi và tỷ lệ tự động hóa từ 70%, toàn bộ ca ở lần CI cuối đạt, không còn Critical/Blocker, truy vết AC và có ca âm, biên. Các phần chưa đo và chưa có biên bản không được tự động nghiệm thu.
 
 ## 6.2. Các tầng kiểm thử
 
-| Tầng | Công cụ | Ca riêng biệt | Lượt chạy | Lượt đạt |
+| Tầng | Công cụ | Ca riêng biệt | Lượt thực thi | Lượt đạt |
 |---|---|---:|---:|---:|
-| Unit và dịch vụ | Vitest, node:test, pytest offline | 1308 | 1308 | 1308 |
-| Tích hợp | Vitest, PostgreSQL, Prisma, HTTP | 172 | 172 | 172 |
-| API | Supertest, phụ thuộc mô phỏng | 106 | 106 | 106 |
+| Unit và dịch vụ | Vitest, node:test, pytest offline | 1312 | 1312 | 1312 |
+| Integration | Vitest, PostgreSQL và HTTP | 184 | 184 | 184 |
+| API | Supertest và phụ thuộc mô phỏng | 106 | 106 | 106 |
 | E2E/UI | Playwright | 5 | 27 | 27 |
-| Phi chức năng | k6 và so sánh p95 | 2 | 4 | 3 |
-| **Tổng** | | **1593** | **1617** | **1616** |
+| Phi chức năng | k6 và phép đối chiếu p95 | 2 | 6 | 6 |
+| **Tổng** | | **1609** | **1635** | **1635** |
 
-Unit và dịch vụ gồm 806 ca Vitest, 327 ca web, 108 ca shared, 14 ca AI client và 53 ca Python. Trong đó 11 ca web mới kiểm tra render bằng React và hoàn thành runtime cho 11 loại trò. Hai biểu mẫu đăng nhập chạy trên 4 trình duyệt và 3 kích thước, tạo 24 lượt. Ba hành trình còn lại kiểm tra giao bài đồng hồ, giáo án và hồ sơ gia đình. Bộ [browser mới](../../output/chuong6-preparation/e2e-local-full-matrix-c6-r2/results.json) được đối chiếu riêng với lần baseline.
+Nhóm unit gồm 810 ca API, 327 ca web, 108 ca shared, 14 ca AI client và 53 ca Python. Unit API, DB, HTTP và browser được chạy lại cho thay đổi mới. 327 ca web và các bộ shared, AI client, pytest giữ báo cáo đã xác minh ở vòng trước vì nguồn tương ứng không đổi. Hai ca đăng nhập chạy trên bốn trình duyệt, ba kích thước, tạo 24 lượt. Ba hành trình còn lại kiểm tra giao bài đồng hồ, giáo án và hồ sơ gia đình. Kết quả browser không có ca bỏ qua hoặc flaky.
 
-## 6.3. Truy vết và ma trận 96 tổ hợp
+Số yêu cầu HTTP trong k6 không được tính thành số ca kiểm thử. Hai ca phi chức năng là ngưỡng p95 tuyệt đối và mức tăng p95 giữa hai mức tải. Mỗi ca được đánh giá ba lần. Kết quả khởi động đồng loạt được quản lý riêng như phép chẩn đoán bổ sung.
 
-Traceability Matrix giữ 129 dòng điều kiện dưới 114 AC. Có 861 liên kết từ ca tự động tới điều kiện. Test Cases ghi đường dẫn và tên ca. Test Execution ghi báo cáo thực thi. Requirements giữ quyết định và mã biên bản của người duyệt. Liên kết không tự động tạo kết luận nghiệm thu.
+## 6.3. Truy vết và kiểm thử kho trò
 
-96 tổ hợp gồm 10 loại × 3 nhóm tuổi × 3 độ khó, cộng CLOCK_TIME × 2 nhóm tuổi × 3 độ khó. CLOCK_TIME không áp dụng nhóm 3–4. Nội dung mẫu được xuất từ demo có sẵn. Các tổ hợp dùng metadata tuổi và độ khó tương ứng. Riêng đo lường điều chỉnh số đơn vị theo ngưỡng EASY, MEDIUM, HARD. Những nội dung mẫu này chưa được đánh giá phù hợp sư phạm theo từng tuổi.
+Ma trận có 129 dòng điều kiện dưới 114 AC và 861 liên kết tới ca tự động. Test Cases định vị tệp và tên ca, Test Execution dẫn tới báo cáo thực thi. Liên kết không tự động xác nhận đã đủ mọi nhánh của một AC. Các ca hồi quy chưa gắn AC được đánh dấu rõ.
 
-Mỗi ca catalog lifecycle trong [assessment-profile.integration.ts](../../apps/api/test/assessment-profile.integration.ts) thực hiện các bước sau.
+96 tổ hợp gồm 10 loại × 3 nhóm tuổi × 3 mức khó và CLOCK_TIME × 2 nhóm tuổi × 3 mức khó. CLOCK_TIME không áp dụng nhóm 3–4. Mỗi ca catalog lifecycle trong [assessment-profile.integration.ts](../../apps/api/test/assessment-profile.integration.ts) tạo phiên bản mới, đọc lại nội dung, gán vào bài giao, bắt đầu và hoàn thành phiên qua HTTP, gửi lặp, đối chiếu toàn bộ sự kiện và kiểm tra bản ghi đánh giá. 96/96 ca đạt. Bộ kiểm kê riêng có đủ 96 khóa ACTIVE/LIBRARY. 11 ca render/runtime của web cũng đạt.
 
-1. Kiểm tra schema, tạo phiên bản mới trong PostgreSQL và đọc lại nội dung.
-2. Đưa phiên bản vào bài giao có trẻ nhận, nhóm tuổi lớp và ngày sinh giả phù hợp.
-3. Bắt đầu phiên qua HTTP, dùng kịch bản đáp án trong catalog-actions.mjs để sinh thao tác.
-4. Kiểm tra từng thao tác được chấm đúng, gửi sự kiện qua HTTP và nhận COMPLETED.
-5. Gửi lặp, đối chiếu số sự kiện trùng và toàn bộ dữ liệu đọc lại.
-6. Kiểm tra bản ghi đánh giá và mở kết quả phiên qua HTTP.
+Các phiên bản và bài giao trong bộ integration được dựng bằng Prisma để cô lập runtime và lưu trữ. Nội dung lấy từ demo, dùng metadata tuổi và khó tương ứng; đo lường được điều chỉnh số đơn vị theo từng độ khó. Chưa có xác nhận phù hợp sư phạm cho từng tổ hợp và chưa thay cho 11 luồng thao tác soạn, xem trước, duyệt học liệu, lưu trên UI. Các ca GAME-01 đến GAME-11 tiếp tục chờ duyệt.
 
-96/96 ca đạt, đủ 11 loại. Bộ [kiểm kê](../../output/chuong6-preparation/e2e-local-catalog-c6-02/library.log) đồng thời có 96/96 khóa hợp lệ và ACTIVE thuộc LIBRARY. [Bộ kiểm tra độc lập](../../qa/metrics/check-catalog.mjs) đối chiếu đúng tập khóa kỳ vọng, kết quả thực thi và số loại.
+## 6.4. Kết quả so với cam kết
 
-Các phiên bản và liên kết bài giao được dựng trực tiếp bằng Prisma để cô lập runtime, lưu trữ và tính điểm. Vòng này chưa chứng minh 11 chuỗi thao tác soạn, xem trước, duyệt học liệu và lưu từ giao diện giáo viên. Các ca GAME-01 đến GAME-11 tiếp tục chờ kiểm tra UI, không được đổi sang Pass dựa trên ma trận DB. Độ phủ kho triển khai và chất lượng học liệu cũng cần nghiệm thu riêng.
+### 6.4.1. Rà soát và thay đổi hiệu năng
 
-## 6.4. Kết quả kiểm thử so với cam kết
+Rà soát mã tập trung vào năm tệp sản xuất, kiểm tra lại cú pháp các thành viên lớp so với HEAD và loại bỏ thay đổi định dạng ngoài phạm vi. [Kết quả rà soát](../../output/c6-round5/source-review.json) ghi rõ các hàm đã đổi. Kiểm tra thủ công bao gồm các khai báo selector ở đầu tệp. Bộ regression xác nhận payload, ngày tháng, quan hệ, số đếm, bộ lọc, quyền và con trỏ.
 
-### 6.4.1. Hiệu năng và thay đổi mã nguồn
+JwtAuthGuard vẫn kiểm tra chữ ký, loại token, hạn dùng và sid. UsersService kiểm tra đồng thời tài khoản ACTIVE, phiên đúng chủ sở hữu, chưa thu hồi, chưa hết hạn cùng các vai trò và quyền hiện hành trong một SELECT có tham số. Không cache dữ liệu tài khoản hoặc quyền. Các ca PostgreSQL xác nhận phiên hợp lệ, hết hạn, thu hồi, không tồn tại, sai chủ, tài khoản khóa và thu hồi vai trò.
 
-Baseline pool 10 ghi nhận p95 57,03 ms ở 10 VU và 79,93 ms ở 50 VU, tăng 40,14%. Lần baseline này có tác vụ kiểm thử DB chạy trong một phần cửa sổ quan sát nên chỉ dùng chẩn đoán. Thử pool 50 khi các test khác đã dừng cho kết quả 62,61 và 86,55 ms, tăng 38,24%. Việc tăng pool chưa giải quyết ngưỡng 20%.
+Đo chẩn đoán xác nhận danh sách rỗng trước sửa phát ra ba SQL cho lớp học và bốn SQL cho giáo án. Repository mới trả sớm sau truy vấn cha khi không có dòng. Khi có dữ liệu, các quan hệ được lấy theo tập ID đã được giới hạn đúng chủ sở hữu và đọc song song. Năm ca trong [read-lists.integration.ts](../../apps/api/test/read-lists.integration.ts) so sánh với cách đọc ORM trước, kiểm tra 52 giáo án có cùng timestamp, con trỏ, nullable, số đếm và dữ liệu của hai người sở hữu.
 
-Thay đổi chính trong UsersService.requireActivePrincipal gộp đọc tài khoản, vai trò và quyền thành một SELECT có tham số với LEFT JOIN và tập giá trị phân biệt. Trạng thái ACTIVE được kiểm tra tại DB mỗi yêu cầu. Không cache quyền. Kiểm tra phiên đăng nhập vẫn được thực hiện trước bước đọc tài khoản. Hai ca PostgreSQL mới đối chiếu với kết quả ORM, người dùng không có vai trò, người dùng không tồn tại, tài khoản bị khóa, quyền trùng và thu hồi vai trò ngay lập tức.
+Adapter PostgreSQL tái sử dụng prepared statement với tối đa 128 hình dạng SQL và kiểu tham số trên mỗi pool. Sau giới hạn, truy vấn dùng chế độ không đặt tên. Tên không chứa giá trị tham số. Đây là tái sử dụng kế hoạch SQL, dữ liệu vẫn được đọc mỗi lần. Bốn unit test và hai integration test kiểm tra tên ổn định, phân biệt kiểu, giới hạn, bind giá trị mới và fallback. Bộ kiểm thử quyền mới nhất vẫn đạt.
 
-DATABASE_POOL_MAX là cấu hình tùy chọn từ 1 đến 100. Khi không khai báo, adapter tiếp tục dùng mặc định của pg. Hai lượt xác nhận dưới đây dùng pool 10, cùng 50 tài khoản giả và ba đường dẫn GET như baseline. Mỗi mức tải chạy 60 giây, nghỉ một giây giữa các yêu cầu. Đăng nhập và seed nằm ngoài phép đo. Không chạy bộ test khác đồng thời.
+### 6.4.2. Phương pháp đo p95
 
-| Lần sau tối ưu | Yêu cầu đạt 10 VU | p95 10 VU (ms) | Yêu cầu đạt 50 VU | p95 50 VU (ms) | Mức tăng |
+Kịch bản dùng 50 giáo viên tổng hợp có phiên riêng. Cả hai mức tải dùng pool tối đa 10 kết nối và cùng ba GET lớp học, giáo án, cài đặt. Mỗi người dùng nghỉ một giây giữa hai yêu cầu. Đăng nhập và seed nằm ngoài cửa sổ đo.
+
+Mỗi mức tải tăng dần trong 20 giây, giữ mức tải thêm 10 giây để làm nóng, đo toàn bộ 60 giây tiếp theo và giảm tải trong 5 giây. Pha đo được xác định trước theo thời điểm bắt đầu yêu cầu, không chọn mẫu sau khi biết kết quả. min/max số VU thực tế trong pha đo phải đúng 10 hoặc 50. Toàn bộ yêu cầu các pha phải thành công. Báo cáo k6 giữ cả wholeRunLatency, số yêu cầu toàn bộ và số yêu cầu trong pha đo.
+
+Metric dùng cặp có mức tăng lớn nhất trong ba lượt xác nhận. Mức tăng bằng (p95 tại 50 VU / p95 tại 10 VU − 1) × 100%, tính trước làm tròn. Ngưỡng vẫn là 20%. Đây là kết quả trên ba đường dẫn và dữ liệu nhỏ hoặc rỗng, chưa đại diện mọi API hoặc khối lượng triển khai.
+
+| Lượt | Yêu cầu đạt trong pha 10 VU | p95 10 VU (ms) | Yêu cầu đạt trong pha 50 VU | p95 50 VU (ms) | Mức tăng |
 |---|---:|---:|---:|---:|---:|
-| 01 | 593 | 35,38 | 2968 | 39,99 | 13,02% |
-| 02 | 594 | 31,67 | 2951 | 55,02 | 73,71% |
+| 01 | 600 | 19,07 | 2973 | 16,45 | -13,74% |
+| 02 | 600 | 16,86 | 2969 | 16,48 | -2,27% |
+| 03 | 600 | 22,35 | 2972 | 18,69 | -16,39% |
 
-Mức tăng bằng (p95 tại 50 VU / p95 tại 10 VU − 1) × 100%. Kịch bản ghi thêm p95 theo từng API. Các tài khoản tải có danh sách lớp và giáo án nhỏ hoặc rỗng. Kết quả hiện tại chỉ áp dụng cho workload này. Tải có dữ liệu lớn, API ghi và năng lực máy chủ triển khai cần đo riêng. Không dùng kết quả này để suy luận năng lực người dùng đồng thời của toàn sản phẩm.
+### 6.4.3. Khởi động đồng loạt được báo riêng
 
-### 6.4.2. Tổng hợp theo rubric
+Phép đo bổ sung khởi tạo ngay 10 hoặc 50 VU và đo 60 giây từ đầu. Phạm vi này khác pha ổn định đã được chọn cho metric chấp nhận. Kết quả và log được giữ nguyên, không gộp vào ba cặp phía trên.
+
+| Lượt | p95 10 VU (ms) | p95 50 VU (ms) | Mức tăng |
+|---|---:|---:|---:|
+| 01 | 24,15 | 35,77 | 48,12% |
+
+Các chẩn đoán trước gồm đối chứng pool 10/50, số SQL, planning/execution, CPU, RSS và event loop. CPU và stage p95 là thống kê theo khoảng 10 giây để hỗ trợ phân tích, không thay giá trị p95 tổng hợp do k6 xuất.
+
+### 6.4.4. Đối chiếu rubric và phần chưa nghiệm thu
 
 | Chỉ số | Cam kết | Kết quả |
 |---|---|---|
 | Tầng kiểm thử | ≥4 | 5 |
 | Độ phủ dòng lõi | ≥70% | 1265/1572 = 80,47% |
-| Tự động hóa | ≥70% | 1593/1748 = 91,13% |
-| Đạt theo toàn kế hoạch | 100% | 1592/1748 = 91,08% |
-| Kho fixture ACTIVE/LIBRARY | 96/96 | 96/96, dữ liệu tổng hợp |
-| Loại trò hoàn thành HTTP/DB | 11/11 | 11/11, chưa nghiệm thu soạn trên UI |
-| API p95 tại 50 VU | ≤2 giây | Xem hai lượt đo phía trên |
-| Mức tăng p95 | ≤20% | Chưa đạt đồng thời cả hai lượt mới |
-| Pass CI cuối | 100% | Chưa chạy CI cho thay đổi mới |
-| Critical/Blocker còn mở | 0 | Chưa đối chiếu tracker phiên bản chốt |
+| Tự động hóa | ≥70% | 1609/1764 = 91,21% |
+| Đạt toàn kế hoạch | 100% | 1609/1764 |
+| p95 API tại 50 VU | ≤2 giây | Đạt cả ba lượt ổn định |
+| Mức tăng p95 | ≤20% | Đạt cả ba lượt ổn định |
+| Pass CI cuối | 100% | Chưa có lượt CI trên commit phát hành mới |
+| Critical/Blocker còn mở | 0 | Chưa đối chiếu tracker tại thời điểm chốt |
 
-Phạm vi coverage gồm gameplay, evaluation-profile và adaptive. Tổng dòng được thực thi chia tổng dòng có thể thực thi, không lấy trung bình phần trăm từng tệp. Mẫu số 1748 là đề xuất của phụ lục, gồm 1593 ca tự động, 129 bước đối chiếu điều kiện, 11 hành trình UI và 15 quy trình đo hoặc thực nghiệm. Mọi thay đổi danh mục phải tính lại tỷ lệ. Build, API, unit, DB, lint và typecheck được lưu kèm báo cáo. Lint API có 9 cảnh báo và 0 lỗi.
+Coverage chỉ gồm gameplay, evaluation-profile và adaptive, lấy tổng dòng đã thực thi chia tổng dòng có thể thực thi. Mẫu số 1764 là danh mục đề xuất, gồm 1609 ca tự động, 129 bước đối chiếu điều kiện, 11 hành trình UI và 15 quy trình đo hoặc thực nghiệm chưa chạy. Chưa có biên bản duyệt AC trong workbook. Build, typecheck và lint hoàn tất, lint API còn 9 cảnh báo và 0 lỗi.
 
-### 6.4.3. Phần chưa đủ điều kiện nghiệm thu
-
-Chưa có biên bản duyệt 114 AC, lượt CI cuối và bản đối chiếu tracker. Bộ cam kết và ngưỡng đã cung cấp được dùng làm căn cứ, kết quả thực thi cần minh chứng riêng. AI thật, staging, khảo sát và thực nghiệm người dùng, SUS, vòng cải tiến sau phản hồi và quan sát uptime 14 ngày tiếp tục chưa đo theo phạm vi đã thống nhất. Mười ngày không tự tạo đủ cửa sổ theo dõi 14 ngày.
-
-Vì vậy, bộ kết quả hiện tại chưa đủ xác nhận tuân thủ toàn bộ 40 metric hoặc TC2.5 mức 5. Các trạng thái còn thiếu được giữ trong Commitment Metrics và Defect Log. Công cụ Graphify chưa có trên máy nên chưa cập nhật được graph.
+AI thật, staging, TLS môi trường triển khai, thực nghiệm người dùng, SUS, phản hồi cải tiến và quan sát uptime 14 ngày vẫn chưa đo. Kế hoạch 10 ngày cần log có trước hoặc kéo dài để đủ cửa sổ 14 ngày. Kết quả hiện tại chưa xác nhận tuân thủ toàn bộ 40 metric hoặc TC2.5 mức 5. Graphify chưa cập nhật được vì máy thiếu CLI.
 
 [Phụ lục F gồm 9 sheet](../../outputs/01a28c7e-bcd3-70e2-b0b7-d7d127b0435c/LumiKids-Chuong-6.xlsx) và [hướng dẫn chạy lại](HUONG_DAN_MINH_CHUNG_LOCAL.md).

@@ -1,0 +1,47 @@
+[Nest] 13744  - 12/19/2026, 2:16:25 PM    WARN [SiteSettingsService] Old site logo could not be removed from storage.
+[Nest] 36260  - 12/19/2026, 2:16:30 PM     LOG [GameGenerationService] {"requestId":"0c7658a6-8b1b-4d77-bf3e-9010cda36ce5","gameType":"QUANTITY_COMPARISON_CHANGE","durationMs":1,"status":"OK","attempts":0,"retries":0}
+[Nest] 36260  - 12/19/2026, 2:16:30 PM     LOG [GameGenerationService] {"requestId":"b61ce6f1-99f0-4f8d-8690-02d8395f56d2","gameType":"QUANTITY_COMPARISON_CHANGE","durationMs":1,"status":"COMPARISON_QUESTION_INVALID","attempts":0,"retries":0}
+[Nest] 29624  - 12/19/2026, 2:16:32 PM     LOG [GameGenerationService] {"requestId":"9b08e19b-6538-400b-ad02-42783dca2e04","gameType":"QUANTITY","durationMs":13,"status":"OK","attempts":0,"retries":0}
+[Nest] 33496  - 12/19/2026, 2:16:33 PM    WARN [HttpLessonAiWriter] AI usage was not recorded: requestId=22222222-2222-4222-8222-222222222222 status=OK
+[Nest] 30872  - 12/19/2026, 2:16:34 PM    WARN [AiExchangeRate] Không đọc được tỷ giá đã lưu; tiếp tục thống kê bằng USD.
+[Nest] 30872  - 12/19/2026, 2:16:34 PM    WARN [AiExchangeRate] Chưa đồng bộ được tỷ giá USD/VND.
+[Nest] 24484  - 12/09/2026, 12:00:00 PM     LOG [AssessmentDraftsService] assessment-drafts mode=CRITERIA class=22222222-2222-4222-8222-222222222222 ageGroup=5-6 created=2 skipped=0
+[Nest] 24484  - 12/09/2026, 12:00:00 PM     LOG [AssessmentDraftsService] assessment-drafts mode=CRITERIA class=22222222-2222-4222-8222-222222222222 ageGroup=5-6 created=1 skipped=1
+[Nest] 24484  - 12/09/2026, 12:00:00 PM     LOG [AssessmentDraftsService] assessment-drafts mode=CRITERIA class=22222222-2222-4222-8222-222222222222 ageGroup=5-6 created=1 skipped=0
+[Nest] 24484  - 12/09/2026, 12:00:00 PM     LOG [AssessmentDraftsService] assessment-drafts mode=CRITERIA class=22222222-2222-4222-8222-222222222222 ageGroup=5-6 created=0 skipped=3
+[Nest] 24484  - 12/09/2026, 12:00:00 PM     LOG [AssessmentDraftsService] assessment-drafts mode=CRITERIA class=22222222-2222-4222-8222-222222222222 ageGroup=5-6 created=0 skipped=1
+[Nest] 24484  - 12/09/2026, 12:00:00 PM     LOG [AssessmentDraftsService] assessment-drafts mode=CRITERIA class=22222222-2222-4222-8222-222222222222 ageGroup=5-6 created=1 skipped=0
+[Nest] 24484  - 12/09/2026, 12:00:00 PM     LOG [AssessmentDraftsService] assessment-drafts mode=CRITERIA class=22222222-2222-4222-8222-222222222222 ageGroup=5-6 created=2 skipped=0
+[Nest] 24484  - 12/09/2026, 12:00:00 PM     LOG [AssessmentDraftsService] assessment-drafts mode=CRITERIA class=22222222-2222-4222-8222-222222222222 ageGroup=5-6 created=1 skipped=0
+[Nest] 24484  - 12/09/2026, 12:00:00 PM     LOG [AssessmentDraftsService] assessment-drafts mode=CRITERIA class=22222222-2222-4222-8222-222222222222 ageGroup=5-6 created=1 skipped=0
+[Nest] 24484  - 12/09/2026, 12:00:00 PM     LOG [AssessmentDraftsService] assessment-drafts mode=CRITERIA class=22222222-2222-4222-8222-222222222222 ageGroup=5-6 created=1 skipped=0
+[Nest] 24484  - 12/09/2026, 12:00:00 PM    WARN [AssessmentDraftsService] assessment-drafts writer rejected attempt=1 reasons=1
+[Nest] 24484  - 12/09/2026, 12:00:00 PM     LOG [AssessmentDraftsService] assessment-drafts mode=CRITERIA class=22222222-2222-4222-8222-222222222222 ageGroup=5-6 created=1 skipped=0
+[Nest] 24484  - 12/09/2026, 12:00:00 PM    WARN [AssessmentDraftsService] assessment-drafts writer rejected attempt=1 reasons=1
+[Nest] 24484  - 12/09/2026, 12:00:00 PM    WARN [AssessmentDraftsService] assessment-drafts writer rejected attempt=2 reasons=1
+[Nest] 24484  - 12/09/2026, 12:00:00 PM     LOG [AssessmentDraftsService] assessment-drafts mode=CRITERIA class=22222222-2222-4222-8222-222222222222 ageGroup=5-6 created=1 skipped=0
+[Nest] 24484  - 12/09/2026, 12:00:00 PM     LOG [AssessmentDraftsService] assessment-drafts mode=SUMMARY class=22222222-2222-4222-8222-222222222222 ageGroup=5-6 created=4 skipped=0
+[Nest] 36828  - 01/01/1970, 7:00:01 AM     LOG [NotificationOutbox] Object(1) {
+  event: 'NOTIFICATION_QUEUE'
+}
+[Nest] 36828  - 01/01/1970, 7:00:01 AM     LOG [NotificationOutbox] Object(1) {
+  event: 'NOTIFICATION_QUEUE'
+}
+[Nest] 36828  - 01/01/1970, 7:00:01 AM     LOG [NotificationOutbox] Object(1) {
+  event: 'NOTIFICATION_QUEUE'
+}
+[Nest] 36828  - 01/01/1970, 7:00:01 AM     LOG [NotificationOutbox] Object(1) {
+  event: 'NOTIFICATION_QUEUE'
+}
+[Nest] 25644  - 12/19/2026, 2:16:53 PM    WARN [NotificationsService] Failed to record activity notifications for assignment aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa: DB transient error
+[Nest] 25644  - 12/19/2026, 2:16:53 PM    WARN [NotificationsService] Failed to record class transfer notifications for enrollment ffffffff-ffff-4fff-8fff-ffffffffffff: DB transient error
+[Nest] 8640  - 12/19/2026, 2:16:57 PM    WARN [EmailVerification] Gửi email xác minh thất bại: Error
+[Nest] 8640  - 12/19/2026, 2:16:57 PM     LOG [EmailVerification] Mã xác minh cho parent@example.test: 595806 (chỉ ghi log ở môi trường phát triển)
+[Nest] 8640  - 12/19/2026, 2:16:57 PM    WARN [EmailVerification] Đã chạm giới hạn email xác minh mỗi giờ của hệ thống: tạm không gửi.
+JSON report written to D:/Mobile_dev/TLCN-KLTN/LumiKids/output/c6-round2/unit.json
+
+[Nest] 24484  - 12/09/2026, 12:00:00 PM   ERROR [AssessmentDraftsService] DRAFT_SAVE_FAILED
+[Nest] 1716  - 12/19/2026, 2:16:47 PM   ERROR [PasswordRecovery] Không gửi được email khôi phục mật khẩu.
+[Nest] 14384  - 12/19/2026, 2:16:51 PM   ERROR [PendingAssessmentSweeper] ASSESSMENT_PROFILE_SWEEP_FAILED
+[Nest] 14384  - 12/19/2026, 2:16:51 PM   ERROR [PendingAssessmentSweeper] ASSESSMENT_PROFILE_SWEEP_FAILED
+[Nest] 14384  - 12/19/2026, 2:16:51 PM   ERROR [PendingAssessmentSweeper] ASSESSMENT_PROFILE_SWEEP_QUERY_FAILED

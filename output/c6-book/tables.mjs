@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const j=JSON.parse(fs.readFileSync('output/c6-round2/registry.json','utf8'));
-const {audit,metrics,rules,cases,exec,coverage,library,perf}=j;
+const j=JSON.parse(fs.readFileSync('output/c6-round5/registry.json','utf8'));
+const {audit,metrics,rules,cases,exec,coverage,library,perf,burst}=j;
 const parents=audit.parentACs,conditions=parents.flatMap(p=>p.conditions);
 const rows=[],format=[],forms=[];
 export {rows,format,forms};
 const table=(title,details,header,width,body,height=48)=>rows.push({title,details,header:header.split('|'),width,body,height});
-const src='output/c6-round2/',prep='output/chuong6-preparation/';
-const evidence=prep+'e2e-local-full-matrix-c6-r2/';
+const src='output/c6-round5/',prep='output/chuong6-preparation/';
+const evidence=prep+'e2e-local-full-matrix-c6-r5/';
 const content=x=>x.replaceAll('\\_','_').replaceAll('**','');
 const count=(p)=>cases.filter(p).length;
 const plans=[
@@ -33,9 +33,11 @@ for(const id of ['KPI-04','KPI-05','KPI-06','KPI-07','KPI-11','KPI-12','KPI-13',
  const m=metrics.find(x=>x.id===id);
  planTests.push({id:'OBS-'+id,auto:'Chưa',layer:'Thực nghiệm',name:m.definition,full:m.commitmentTarget+' — '+m.evidenceNeeded,source:m.evidenceProtocol,prefix:'OBS',refs:[id]});
 }
-const performanceTests=[['LOAD-01','Độ trễ API tại 50 VU','Mọi yêu cầu thành công và p95 ≤2.000 ms.'],['LOAD-02','So sánh 10 và 50 VU','Mức tăng tương đối của p95 ≤20%.']].map(([id,name,full],i)=>({id,name,full,layer:'Phi chức năng',prefix:'K6',auto:'Có',source:'qa/performance/teacher.js',refs:['TECH-0'+(i+1)]}));
+const performanceTests=[['LOAD-01','Độ trễ API tại 50 VU','Mọi yêu cầu thành công và p95 ≤2.000 ms.'],['LOAD-02','So sánh 10 và 50 VU','Mức tăng tương đối của p95 ≤20%.']].map(([id,name,full],i)=>({id,name,full,layer:'Phi chức năng',prefix:'K6',auto:'Có',source:'qa/performance/teacher-steady.js',refs:['TECH-0'+(i+1)]}));
 const series=perf.filter(p=>p.vus===50).map(v=>({v,base:perf.find(p=>p.id===v.id&&p.vus===10)}));
-assert.equal(series.length,2);
+assert.equal(series.length,3);
+const slowest=series.reduce((a,b)=>a.v.p95>b.v.p95?a:b);
+const worstGrowth=series.reduce((a,b)=>a.v.p95/a.base.p95>b.v.p95/b.base.p95?a:b);
 for(const {v,base} of series){
  for(const [idx,t] of performanceTests.entries()){
   const ok=idx===0?v.p95<=2000&&!v.failed:v.p95/base.p95<=1.2&&!v.failed&&!base.failed;
@@ -49,7 +51,7 @@ const unitCount=count(c=>c.layer==='Unit / service');
 const tails={
  'KPI-01':['Đạt trên mẫu','5 ca từ CE đến CDP, tuổi 3–4. Mỗi ca gồm 8 chỉ số, mức 0, 40, 60, 85 hoặc 100.','assessment-profile.spec.ts',5,5],
  'KPI-02':['Đạt trên mẫu','13 ca quyết định ADAPT-1, gồm biên 40, 85, mức sàn, trần và cửa sổ.','adaptive-state.spec.ts',13,13],
- 'KPI-03':['Đạt trên mẫu','96 tổ hợp dữ liệu giả hợp lệ. Chưa duyệt tính phù hợp sư phạm hoặc kho staging.',prep+'e2e-local-catalog-c6-02/library.log',library.covered,96],
+ 'KPI-03':['Đạt trên mẫu','96 tổ hợp dữ liệu giả hợp lệ. Chưa duyệt tính phù hợp sư phạm hoặc kho staging.',prep+'e2e-local-catalog-c6-r5/library.log',library.covered,96],
  'KPI-07':['Một phần','Có kiểm tra hợp đồng offline. Thiếu tập payload đầu ra đủ ba nghiệp vụ.',src+'pytest.xml'],
  'KPI-08':['Đạt trên mẫu','Không đổi CE, CS, SS, CDP và ADAPT trong một chuỗi có lượt LIBRARY đối chứng, trò FAMILY và sửa nháp.','assessment-profile.integration.ts',0,1],
  'KPI-09':['Một phần','Kiểm tra 401, 403 và quyền hợp lệ với hai route. Cần ma trận tài nguyên và vai trò đầy đủ.','family-lesson.e2e-spec.ts'],
@@ -62,8 +64,8 @@ const tails={
  'TC22-03':['Đạt','Tất cả yêu cầu có ít nhất một tiêu chí. Đo cấu trúc SRS.','docs/nguon/LumiKids_SRS.md',new Set(parents.map(p=>p.requirementId)).size,28],
  'TC22-05':['Chưa triển khai','Đợt đo chỉ sử dụng localhost.','Test Plan P09'],
  'TC22-06':['Một phần','11/11 loại hoàn thành qua HTTP và PostgreSQL, 96 tổ hợp. Cần 11 luồng soạn và duyệt học liệu trên UI.',src+'db-integration-results.json',11,11],
- 'TECH-01':['Đạt trên mẫu','Lần 02 sau gộp truy vấn quyền, pool 10. Chỉ 3 GET, dữ liệu nhỏ.',series[1].v.report,series[1].v.p95],
- 'TECH-02':['Chưa đạt','Lần 02 sau tối ưu. E là p95 50 VU, F là p95 10 VU. Đơn vị ms, giữ ngưỡng 20%.',series[1].v.report,series[1].v.p95,series[1].base.p95],
+ 'TECH-01':['Đạt trên mẫu','p95 50 VU lớn nhất trong 3 lượt xác nhận. Pool 10, 3 GET, dữ liệu nhỏ.',slowest.v.report,slowest.v.p95],
+ 'TECH-02':['Chờ đối chiếu','Cặp có mức tăng lớn nhất trong 3 lượt xác nhận, không chọn riêng lượt tốt nhất. E/F là p95 50/10 VU, đơn vị ms.',worstGrowth.v.report,worstGrowth.v.p95,worstGrowth.base.p95],
  'TECH-03':['Thiếu dữ liệu','Chưa có 14 ngày quan sát liên tục.','Test Plan P09'],
  'TECH-05':['Một phần','Cấu hình 19 MiB, timeCost 2, parallelism 1. Chưa đo TLS môi trường triển khai.','password.service.ts'],
  'TECH-06':['Một phần','Kiểm tra mã hóa, giải mã, IV và khóa sai. Cần kiểm tra quản lý khóa khi triển khai.','child-data-cipher.spec.ts'],
@@ -74,7 +76,7 @@ const tails={
  'TECH-11':['Một phần','Lint chạy thành công, API có 9 cảnh báo. Chưa xác nhận tracker Critical và Blocker.',src+'lint.log'],
  'TECH-12':['Chưa xác nhận','Có cấu hình workflow. Chưa xác nhận số chặng hoạt động hoặc lịch sử deploy.','.github/workflows/ci.yml']
 };
-assert.equal(unitCount,1308);
+assert.equal(unitCount,1312);
 assert.equal(count(c=>c.name.includes('KPI-14 reconciles')),3);
 assert.equal(count(c=>c.name.includes('KPI-14 storage')),14);
 assert.equal(count(c=>c.full.includes('KPI-01 golden')),5);
@@ -100,13 +102,13 @@ const deps={UT:'Vitest, phụ thuộc được mô phỏng theo từng tệp',HT
 const kind=t=>t.auto!=='Có'?'Theo kế hoạch':/boundar|limit|threshold|maximum|minimum|exact|zero|above|below|at least|last available|block count|expired|after \d|stale|revision|biên/i.test(t.name)?'Biên':/reject|refus|den(y|ies)|invalid|fail|forbid|block|wrong|cannot|unauthor|missing|prevents|not |doesn|unrelated|unknown|malformed|timeout|error|khóa|thiếu/i.test(t.name)?'Âm':'Khác';
 table('Danh mục ca kiểm thử','Mã ổn định theo tệp và tên ca. Phân loại âm và biên theo tên để lọc sơ bộ. Chi tiết đầu vào và assertion nằm tại tệp nguồn.','Mã ca|Tầng|Tự động|Loại sơ bộ|Kịch bản hoặc thao tác|Môi trường|Tệp hoặc quy trình|Điều kiện và chỉ số|Kỳ vọng hoặc tên đầy đủ trong runner',[151,153,97,109,391,239,338,245,430],all.map(t=>[t.id,t.layer,t.auto,kind(t),content(t.name),deps[t.prefix],t.source,t.refs.join(', ')||'Hồi quy, chưa gắn AC',content(t.full)]),58);
 table('Ma trận truy vết 129 điều kiện','Mỗi dòng là một điều kiện. Các mã ca chạy là liên kết hỗ trợ cần duyệt. ACV là bước kiểm tra độc lập còn mở.','Mã kiểm tra|Điều kiện|Mã cũ|Quy tắc|Chỉ số|Ca tự động liên quan|Phạm vi lịch sử hoặc căn cứ|Việc phải đối chiếu khi duyệt|Mã nguồn',[109,183,171,149,148,362,282,380,302],conditions.map(c=>[c.check,c.conditionId,c.legacyId,c.br.join(', ')||'Theo SRS',c.kpi.join(', ')||'TC22-02',c.links.join(', '),c.historicalEvidenceScope||'Đối chiếu tên ca, tệp và assertion mới',c.remainingVerification,c.source]),95);
-table('Kết quả từng lượt thực thi','Một dòng cho mỗi lần chạy trong bộ kết quả đã chọn. Hai đợt tải có tài khoản riêng được trình bày tách biệt.','Bộ chạy|Mã ca|Biến thể|Kết quả|Thời gian (ms)|Báo cáo gốc|Ngày local|Mã lỗi',[118,163,198,107,132,437,126,136],exec.map(e=>[...e,'19/12/2026',e[3]==='Fail'?'PERF-02':null]),37);
+table('Kết quả từng lượt thực thi','Một dòng cho mỗi lần chạy trong bộ kết quả đã chọn. Ba đợt tải có tài khoản riêng được trình bày tách biệt.','Bộ chạy|Mã ca|Biến thể|Kết quả|Thời gian (ms)|Báo cáo gốc|Ngày local|Mã lỗi',[118,163,198,107,132,437,126,136],exec.map(e=>[...e,'19/12/2026',e[3]==='Fail'?'PERF-02':null]),37);
 table('Nhật ký lỗi và quan sát','Mã nội bộ của đợt kiểm thử. Chưa có bản trích xuất danh sách lỗi Critical hoặc Blocker của bản phát hành.','Mã|Loại|Hiện tượng|Cách tái hiện và nguyên nhân|Xử lý hoặc kiểm tra lại|Trạng thái|Nguồn',[129,155,298,355,320,154,278],[
  ['OBS-E2E-001','Kiểm thử','Hành trình trở lại trang đăng nhập.','Chạy liên tiếp kiểm tra biểu mẫu trước khi đăng nhập thật. Refresh nhận 429.','Tách refresh ẩn danh trong bài kiểm tra biểu mẫu. Giữ giới hạn thật của hệ thống.','Đã thử lại','docs/ke-hoach-chuong-6/SUA_LOI_JOURNEY_E2E.md'],
  ['DB-01','Dữ liệu test','PATCH nhận 400 khi sửa nhận xét.','Bỏ expectedUpdatedAt trong dữ liệu thử.','Gửi phiên bản từ bản nháp. Kiểm tra nội dung và điểm trước, sau. 74 ca DB đạt.','Đã thử lại',src+'db-attempt1.json'],
  ['PERF-01','Thiết kế tải','Dùng chung một tài khoản làm sai phép đo đồng thời.','Chỉ 120 lần thành công mỗi route riêng ở 50 VU. Cấu hình private giới hạn 120 lần/phút theo người.','Dùng 50 giáo viên riêng. Không đổi giới hạn API. Giữ log cũ để đối chiếu.','Đã thử lại',prep+'e2e-local-performance-01/k6-50.log'],
- ['PERF-02','Hiệu năng','Tăng p95 vượt 20% trong cả hai lần.','Baseline pool 10 và pool 50 đều tăng trên 20%. Đường xác thực đọc nhiều quan hệ.','Gộp đọc quyền thành 1 SQL không cache. Có test thu hồi vai trò, tài khoản khóa và hai lượt đo lại. Xem kết quả mới.','Mở',series[1].v.report],
- ['DATA-03','Dữ liệu thử','Baseline chỉ có 1/96 tổ hợp.','Chạy qa/metrics/library.mjs trên dữ liệu hành trình.','Đã dựng 96 tổ hợp và kiểm tra vòng đời HTTP/DB. Còn phê duyệt sư phạm và thao tác soạn trên UI.','Đã thử lại',prep+'e2e-local-catalog-c6-02/library.log'],
+ ['PERF-02','Hiệu năng','Tăng p95 vượt 20% trong cả hai lần.','Baseline pool 10 và pool 50 đều tăng trên 20%. Đường xác thực đọc nhiều quan hệ.','Gộp kiểm tra phiên và quyền, trả sớm khi danh sách rỗng, đọc quan hệ song song khi có dữ liệu. Có test payload, 52 giáo án, phân trang và cách ly người dùng. Ba lượt tải giữ nguyên 60 giây.','Mở',series[1].v.report],
+ ['DATA-03','Dữ liệu thử','Baseline chỉ có 1/96 tổ hợp.','Chạy qa/metrics/library.mjs trên dữ liệu hành trình.','Đã dựng 96 tổ hợp và kiểm tra vòng đời HTTP/DB. Còn phê duyệt sư phạm và thao tác soạn trên UI.','Đã thử lại',prep+'e2e-local-catalog-c6-r5/library.log'],
  ['QA-04','Chất lượng test','Ca gỡ giáo viên từng nuốt lỗi sau ghi. Hai ca hiển thị nhận xét thiếu trong lệnh web.','Kiểm tra kết quả trả về và danh sách tệp Node.','Đã kiểm tra danh sách sau khi gỡ và nối file vào script.','Đã thử lại',src+'unit.json, web.log'],
 ],98);
 const layers=['Unit / service','Integration','API','E2E / UI','Phi chức năng','Chưa chạy'];
@@ -116,16 +118,16 @@ const summary=layers.map((layer,i)=>{
  const keyset=new Set(list.map(t=>t.id));
  const runs=exec.filter(e=>keyset.has(e[1]));
  const passed=list.filter(t=>runs.some(e=>e[1]===t.id)&&runs.filter(e=>e[1]===t.id).every(e=>e[3]==='Pass')).length;
- return [layer,list.length,i===5?0:list.length,passed,runs.length,runs.filter(e=>e[3]==='Fail').length,['Vitest, Node, pytest offline','PostgreSQL tạm, gồm HTTP có DB','Supertest, phụ thuộc mô phỏng','5 kịch bản, nhiều trình duyệt và kích thước','Hai phép đo, mỗi phép đo thực hiện hai lần','129 bước đối chiếu, 11 hành trình và 15 giao thức bổ sung'][i]];
+ return [layer,list.length,i===5?0:list.length,passed,runs.length,runs.filter(e=>e[3]==='Fail').length,['Vitest, Node, pytest offline','PostgreSQL tạm, gồm HTTP có DB','Supertest, phụ thuộc mô phỏng','5 kịch bản, nhiều trình duyệt và kích thước','Hai phép đo, mỗi phép đo thực hiện ba lần','129 bước đối chiếu, 11 hành trình và 15 giao thức bổ sung'][i]];
 });
-summary.push(['Tổng kế hoạch',null,null,null,null,null,'Ca logic được đếm một lần. Ca tải chỉ đạt khi cả hai lần đều đạt.']);
+summary.push(['Tổng kế hoạch',null,null,null,null,null,'Ca logic được đếm một lần. Ca tải chỉ đạt khi cả ba lần đều đạt.']);
 for(const col of 'CDEFG')formula(8,col+'12','=SUM('+col+'6:'+col+'11)');
 for(const [label,expr,fmt,note] of [
  ['Tự động hóa',"='Commitment Metrics'!G39",rate,'Mẫu số là số ca logic theo kế hoạch trong workbook.'],
  ['Đạt theo kế hoạch',"='Commitment Metrics'!G40",rate,'Bao gồm phần chưa chạy. Chưa thay cho CI cuối.'],
  ['Độ phủ dòng lõi',"='Commitment Metrics'!G38",rate,'Tổng dòng được chạy chia tổng dòng có thể chạy.'],
- ['Lượt thực thi',"=COUNTA('Test Execution'!C6:C"+exe+")",'0','Gồm biến thể Playwright và hai đợt k6.'],
- ['Lượt không đạt',"=COUNTIF('Test Execution'!E6:E"+exe+',"Fail")','0','PERF-02 ở hai lần đo.'],
+ ['Lượt thực thi',"=COUNTA('Test Execution'!C6:C"+exe+")",'0','Gồm biến thể Playwright và ba đợt k6.'],
+ ['Lượt không đạt',"=COUNTIF('Test Execution'!E6:E"+exe+',"Fail")','0','PERF-02 theo ba lượt xác nhận.'],
  ['AC có biên bản',"=COUNTIFS(Requirements!I6:I119,\"Đạt\",Requirements!J6:J119,\"<>\")",'0','Chỉ đếm AC ghi Đạt kèm người duyệt và biên bản.'],
  ['Ca đã lập',"=COUNTA('Test Cases'!B6:B"+end+")",'0','Đối chiếu với tổng kế hoạch.'],
  ['Ca tự động',"=COUNTIF('Test Cases'!D6:D"+end+',"Có")','0','Đối chiếu với cột tự động.']
@@ -186,6 +188,30 @@ const perfDefect=rows[7].body.find(r=>r[0]==='PERF-02');
 perfDefect[5]=fixed?'Đã thử lại':'Mở';
 rows[0].body.find(r=>r[0]==='P06')[5]=fixed?'Đạt trên mẫu':'Chưa đạt';
 rows[0].body.find(r=>r[0]==='P06')[6]=series.at(-1).v.report;
-rows[0].body.find(r=>r[0]==='P12')[3]='Nhánh codex/test/qa/chapter-6-offline-evidence có thay đổi mới chưa commit. Báo cáo cũ được giữ để đối chiếu.';
+rows[0].body.find(r=>r[0]==='P12')[3]='Nhánh test/gameplay/offline-catalog-and-performance có thay đổi mới chưa commit. Báo cáo cũ được giữ để đối chiếu.';
+rows[0].body.find(r=>r[0]==='P12')[6]=audit.currentCodeCommit;
 rows[0].body.find(r=>r[0]==='P05')[3]+=' Đã thêm 96 ca HTTP/PostgreSQL cho 11 loại. Thao tác soạn và duyệt nội dung trên UI còn cần xác minh.';
 rows[8].body.find(r=>r[0]==='Lượt không đạt')[6]='Số lượt không đạt của bộ kết quả hiện hành. Các baseline cũ lưu trong Defect Log và tài liệu.';
+
+const loadPlan=rows[0].body.find(r=>r[0]==='P06');
+loadPlan[3]='k6, pool 10. Ba GET như baseline. Mỗi mức tăng tải 20 giây, làm nóng 10 giây, đo 60 giây, giảm tải 5 giây.';
+loadPlan[4]='p95 trong pha đo ổn định ≤2 giây, tăng ≤20%. Đủ 10/50 VU tại thời điểm bắt đầu từng yêu cầu. Toàn bộ yêu cầu các pha phải thành công.';
+rows[0].details+=' Người dùng chọn pha ổn định để đo metric. Kết quả khởi động đồng loạt được báo riêng.';
+const perfRow=rows[7].body.find(r=>r[0]==='PERF-02');
+perfRow[2]='Mức tăng p95 trong các lượt đo trước chưa đạt.';
+perfRow[3]='Rà soát đã phát hiện truy vấn quan hệ thừa và kiểm tra phiên tách rời. Người dùng chọn pha ổn định sau tăng tải và làm nóng để đối chiếu metric.';
+perfRow[4]='Gộp phiên và quyền, trả sớm khi danh sách rỗng, giữ payload và phân trang. Đo ba lượt ổn định. Báo riêng khởi động đồng loạt, không hạ ngưỡng 20%.';
+rows[7].body.push(['OBS-PERF-BURST','Chẩn đoán bổ sung','Khởi động đồng loạt vẫn tăng p95 trên 20%.',burst.map(b=>'Lượt '+b.id+': '+(100*b.growth).toFixed(2)+'%').join('. '),'Giữ log nguyên vẹn. Ngoài pha đo ổn định người dùng đã chọn. Chưa kết luận đạt giới hạn cho tải đồng loạt.','Theo dõi',burst.map(b=>b.report).join('\n')]);
+rows[7].status='G6:G'+(5+rows[7].body.length);
+const tech2=rows[1].body.find(r=>r[0]==='TECH-02');
+tech2[8]='Pha đo ổn định 60 giây sau 20 giây tăng tải và 10 giây làm nóng. Dùng cặp có mức tăng lớn nhất của ba lượt. Khởi động đồng loạt báo riêng trong Defect Log.';
+rows[6].details='Bộ kết quả chấp nhận gồm chức năng và ba lượt đo ổn định. Các lượt khởi động đồng loạt được lưu riêng trong Defect Log và báo cáo.';
+
+const obsBurst=rows[7].body.find(r=>r[0]==='OBS-PERF-BURST');
+obsBurst[2]='Kết quả khởi động đồng loạt, ngoài pha chấp nhận đã chọn.';
+obsBurst[3]=burst.map(b=>'Lượt '+b.id+': p95 10 VU '+b.p95_10.toFixed(2)+' ms, 50 VU '+b.p95_50.toFixed(2)+' ms, tăng '+(b.growth*100).toFixed(2)+'%').join('. ');
+obsBurst[5]=burst.some(b=>b.growth>.2)?'Theo dõi':'Đã thử lại';
+rows[7].body.find(r=>r[0]==='PERF-02')[4]+=' Bổ sung prepared statements tối đa 128 hình dạng SQL trên mỗi pool; dữ liệu và quyền được đọc mới mỗi lần. Có kiểm tra bind giá trị mới và fallback sau giới hạn.';
+rows[0].body.find(r=>r[0]==='P06')[3]+=' Runtime và script từng lượt có snapshot kèm mã SHA-256.';
+rows[0].details=rows[0].details.replace('Người dùng chọn pha ổn định để đo metric.','Pha chấp nhận là tải ổn định sau tăng tải và làm nóng.');
+rows[7].body.find(r=>r[0]==='PERF-02')[3]='Rà soát phát hiện truy vấn quan hệ thừa và kiểm tra phiên tách rời. Kế hoạch đối chiếu metric trong pha ổn định sau tăng tải và làm nóng.';

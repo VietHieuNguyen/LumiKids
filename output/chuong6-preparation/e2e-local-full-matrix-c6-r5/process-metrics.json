@@ -1,0 +1,162 @@
+[
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T09:08:01.457Z",
+    "cpuPercent": 9.834495337924505,
+    "rssMiB": 159.3828125,
+    "eventLoopP95Ms": 16.228351,
+    "eventLoopMaxMs": 55.377919,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "settings",
+        "count": 4,
+        "meanMs": 9.761299999999665,
+        "p95Ms": 18.931500000000597,
+        "maxMs": 18.931500000000597
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 4,
+        "meanMs": 14.23627500000066,
+        "p95Ms": 24.00970000000052,
+        "maxMs": 24.00970000000052
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T09:08:11.458Z",
+    "cpuPercent": 0.6299364394132632,
+    "rssMiB": 161.96875,
+    "eventLoopP95Ms": 16.220159,
+    "eventLoopMaxMs": 20.021247,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "settings",
+        "count": 10,
+        "meanMs": 7.036770000000797,
+        "p95Ms": 33.21559999999954,
+        "maxMs": 33.21559999999954
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 10,
+        "meanMs": 9.046149999999397,
+        "p95Ms": 34.83229999999821,
+        "maxMs": 34.83229999999821
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T09:08:21.462Z",
+    "cpuPercent": 0.9396845760783478,
+    "rssMiB": 162.35546875,
+    "eventLoopP95Ms": 16.596991,
+    "eventLoopMaxMs": 20.594687,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "settings",
+        "count": 4,
+        "meanMs": 3.3874250000008033,
+        "p95Ms": 3.641200000001845,
+        "maxMs": 3.641200000001845
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 4,
+        "meanMs": 4.683250000000953,
+        "p95Ms": 4.964100000001054,
+        "maxMs": 4.964100000001054
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T09:08:31.475Z",
+    "cpuPercent": 0.15977987286694997,
+    "rssMiB": 162.46875,
+    "eventLoopP95Ms": 16.203775,
+    "eventLoopMaxMs": 20.496383,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "settings",
+        "count": 6,
+        "meanMs": 6.19090000000142,
+        "p95Ms": 21.767800000001444,
+        "maxMs": 21.767800000001444
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 6,
+        "meanMs": 7.460666666667142,
+        "p95Ms": 23.753199999999197,
+        "maxMs": 23.753199999999197
+      }
+    ]
+  },
+  {
+    "kind": "c6-process",
+    "at": "2026-12-19T09:08:41.484Z",
+    "cpuPercent": 18.264047997838205,
+    "rssMiB": 183.0703125,
+    "eventLoopP95Ms": 16.654335,
+    "eventLoopMaxMs": 28.688383,
+    "stagePercentile": "nearest rank, per 10-second interval",
+    "stages": [
+      {
+        "label": "settings",
+        "count": 8,
+        "meanMs": 3.3936125000018365,
+        "p95Ms": 4.3061000000016065,
+        "maxMs": 4.3061000000016065
+      },
+      {
+        "label": "http /api/v1/site-settings",
+        "count": 8,
+        "meanMs": 4.68724999999904,
+        "p95Ms": 5.872699999999895,
+        "maxMs": 5.872699999999895
+      },
+      {
+        "label": "principal",
+        "count": 44,
+        "meanMs": 5.4844977272731,
+        "p95Ms": 8.459600000001956,
+        "maxMs": 13.291999999994005
+      },
+      {
+        "label": "classrooms",
+        "count": 2,
+        "meanMs": 19.296549999995477,
+        "p95Ms": 30.578499999995984,
+        "maxMs": 30.578499999995984
+      },
+      {
+        "label": "http /api/v1/teacher/classrooms",
+        "count": 2,
+        "meanMs": 30.162449999999808,
+        "p95Ms": 43.90200000000186,
+        "maxMs": 43.90200000000186
+      },
+      {
+        "label": "lessons",
+        "count": 2,
+        "meanMs": 6.115750000000844,
+        "p95Ms": 6.997400000000198,
+        "maxMs": 6.997400000000198
+      },
+      {
+        "label": "http /api/v1/teacher/lesson-plans",
+        "count": 2,
+        "meanMs": 13.78769999999713,
+        "p95Ms": 15.993299999994633,
+        "maxMs": 15.993299999994633
+      }
+    ]
+  }
+]

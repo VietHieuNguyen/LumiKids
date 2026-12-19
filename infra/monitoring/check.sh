@@ -5,10 +5,12 @@ docker compose config -q
 docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
 docker compose exec -T prometheus promtool test rules /etc/prometheus/rules.test.yml
 docker compose exec -T alertmanager amtool check-config /etc/lumi/alertmanager.yml /etc/lumi/webhook.yml
-curl -fsS --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:13001/api/health >/dev/null
-curl -fsS http://127.0.0.1:19093/-/ready >/dev/null
-
-docker compose exec -T grafana curl -fsS --retry 25 --retry-delay 2 --retry-connrefused http://loki:3100/ready
+# Docker can publish a port before the service accepts HTTP (curl 56 on CI).
+ready=(-fsS --max-time 5 --retry 30 --retry-all-errors --retry-delay 2 --retry-max-time 75)
+curl "${ready[@]}" http://127.0.0.1:13001/api/health >/dev/null
+curl "${ready[@]}" http://127.0.0.1:19093/-/ready >/dev/null
+curl "${ready[@]}" http://127.0.0.1:19090/-/ready >/dev/null
+docker compose exec -T grafana curl "${ready[@]}" http://loki:3100/ready
 docker compose exec -T vector vector validate --no-environment /etc/vector/lumi.yml
 # Only use the bootstrap password inside the fresh Grafana container on CI.
 if [[ ${1:-} == --fresh ]]; then

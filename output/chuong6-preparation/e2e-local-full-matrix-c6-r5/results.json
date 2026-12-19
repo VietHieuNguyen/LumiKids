@@ -1,0 +1,172 @@
+{
+  "startedAt": "2026-12-19T16:07:35.913465+07:00",
+  "runs": [
+    {
+      "name": "migration",
+      "command": [
+        "pnpm.cmd",
+        "--filter",
+        "api",
+        "exec",
+        "prisma",
+        "migrate",
+        "deploy"
+      ],
+      "cwd": "D:\\Mobile_dev\\TLCN-KLTN\\LumiKids",
+      "startedAt": "2026-12-19T16:07:37.569958+07:00",
+      "finishedAt": "2026-12-19T16:07:41.793890+07:00",
+      "exitCode": 0
+    },
+    {
+      "name": "seed-accounts",
+      "command": [
+        "node",
+        "dist/modules/auth/seed-development.js"
+      ],
+      "cwd": "D:\\Mobile_dev\\TLCN-KLTN\\LumiKids\\apps\\api",
+      "startedAt": "2026-12-19T16:07:41.794891+07:00",
+      "finishedAt": "2026-12-19T16:07:43.551804+07:00",
+      "exitCode": 0
+    },
+    {
+      "name": "seed-classroom",
+      "command": [
+        "node",
+        "qa/journey/seed.mjs"
+      ],
+      "cwd": "D:\\Mobile_dev\\TLCN-KLTN\\LumiKids",
+      "startedAt": "2026-12-19T16:07:43.552804+07:00",
+      "finishedAt": "2026-12-19T16:07:45.092692+07:00",
+      "exitCode": 0
+    },
+    {
+      "name": "library",
+      "command": [
+        "node",
+        "qa/metrics/library.mjs"
+      ],
+      "cwd": "D:\\Mobile_dev\\TLCN-KLTN\\LumiKids",
+      "startedAt": "2026-12-19T16:07:45.095692+07:00",
+      "finishedAt": "2026-12-19T16:07:46.605487+07:00",
+      "exitCode": 0
+    },
+    {
+      "name": "login-matrix",
+      "command": [
+        "pnpm.cmd",
+        "exec",
+        "playwright",
+        "test",
+        "--config=playwright.config.ts",
+        "--reporter=list,json,html",
+        "--output=D:\\Mobile_dev\\TLCN-KLTN\\LumiKids\\output\\chuong6-preparation\\e2e-local-full-matrix-c6-r5\\login-matrix-artifacts"
+      ],
+      "cwd": "D:\\Mobile_dev\\TLCN-KLTN\\LumiKids",
+      "startedAt": "2026-12-19T16:07:51.768527+07:00",
+      "finishedAt": "2026-12-19T16:08:19.715766+07:00",
+      "exitCode": 0
+    },
+    {
+      "name": "chromium-login",
+      "command": [
+        "pnpm.cmd",
+        "exec",
+        "playwright",
+        "test",
+        "--config=playwright.config.ts",
+        "--reporter=list,json,html",
+        "--output=D:\\Mobile_dev\\TLCN-KLTN\\LumiKids\\output\\chuong6-preparation\\e2e-local-full-matrix-c6-r5\\chromium-login-artifacts"
+      ],
+      "cwd": "D:\\Mobile_dev\\TLCN-KLTN\\LumiKids",
+      "startedAt": "2026-12-19T16:08:19.735482+07:00",
+      "finishedAt": "2026-12-19T16:08:29.589850+07:00",
+      "exitCode": 0
+    },
+    {
+      "name": "chrome-classroom",
+      "command": [
+        "pnpm.cmd",
+        "exec",
+        "playwright",
+        "test",
+        "--config=playwright.config.ts",
+        "--reporter=list,json,html",
+        "--output=D:\\Mobile_dev\\TLCN-KLTN\\LumiKids\\output\\chuong6-preparation\\e2e-local-full-matrix-c6-r5\\chrome-classroom-artifacts"
+      ],
+      "cwd": "D:\\Mobile_dev\\TLCN-KLTN\\LumiKids",
+      "startedAt": "2026-12-19T16:08:29.616925+07:00",
+      "finishedAt": "2026-12-19T16:08:42.243137+07:00",
+      "exitCode": 0
+    }
+  ],
+  "scope": "Local login, classroom, lesson and family, seeded test catalog only",
+  "commit": "4f671e421df9468332238655af210cb70329004c",
+  "testSourceHashes": {
+    "qa/e2e/login.spec.ts": "62fe3a2442d353e93aaf0628dd99c4c56c5045655a8bac1505c708a2008e5acf",
+    "qa/journey/classroom.spec.ts": "4c3111f7a9a48dd54780f5b1997731e3af59ec3f270ea2156be49a9fada45937",
+    "playwright.config.ts": "91856a6255660036997f3603752bc3b245924988ce2dff1cf951ffda17b3176e",
+    "qa\\journey\\classroom.spec.ts": "4c3111f7a9a48dd54780f5b1997731e3af59ec3f270ea2156be49a9fada45937",
+    "qa\\journey\\lesson-family.spec.ts": "3b9849e3516049b7c44d12581310bb5486fc387acbb2473ee59d5bf315a52c64"
+  },
+  "runtimeSourceHashes": {
+    "apps/api/dist/app.module.js": "9c5c6755fea97891761a3f87dd095a5eab882df70a5aaa3a2e2ace11d0c4ecba",
+    "apps/api/dist/common/http/configure-http.js": "df9daa7560518b9203e1005160cd431c6f99104c0408059ef79e0554f285a218",
+    "apps/api/dist/modules/users/users.service.js": "8450da7d99802b13bff8e2f5bbcc96f550896192dd90c5a1707cb2697deb8dd6",
+    "apps/api/dist/modules/auth/guards/jwt-auth.guard.js": "6810e9be30da48ad7ea8dacd9e7657f7aef43640888207f6882b72f5c6cff51f",
+    "apps/api/dist/modules/classrooms/classrooms.repository.js": "5a91b10adb48b19f4fe29944b78518028d54360991e79bae7c73ab761d09d2a3",
+    "apps/api/dist/modules/lesson-plans/lesson-plans.repository.js": "8e0669fb54a7f1a9d1a7f9aaf8702c336cb6dafc090fbd11adc422de888b1900",
+    "apps/api/dist/prisma/prisma.service.js": "cd7e7725a58f9bee47fbe796f164d08a1c5094ca235169ec1b4c9680b36f993c",
+    "apps/api/dist/prisma/statement-names.js": "b243cead7b74bc9a77b7641b674af520646f5831dde635a06de03eee40e1e7af",
+    "qa/journey/api.mjs": "a2b38ac36d04e05827913b0010c8c37ef16d83fee75e47553442b46fba43fc3c",
+    "qa/performance/profile.mjs": "3c44a6aea345e9db3391f43cb80c5d13ad18d3be41ab44c6a4d009d3b266b8ac",
+    "qa/performance/teacher.js": "3ffab8f49cd878907713b1b9921ab4d5a8e45d5b927460f6ef4cbd80eb2f8df2",
+    "qa/performance/teacher-steady.js": "84f63eb078825e33e251deac09b538a9c1eb6073873e89f1021cf9acbcede55b",
+    "qa/performance/teachers.mjs": "9491168ad1e5c3da152b83eaf8fce84bd2e3e766b693f1980f41514ff036ae20"
+  },
+  "servicesReady": {
+    "fastapi": true,
+    "nestjs": true,
+    "web": "Managed by original Playwright webServer config per run",
+    "isolatedDB": true
+  },
+  "browserResults": [
+    {
+      "run": "login-matrix",
+      "channel": "chrome",
+      "stats": {
+        "startTime": "2026-12-19T09:07:53.707Z",
+        "duration": 25937.159,
+        "expected": 18,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "run": "chromium-login",
+      "channel": null,
+      "stats": {
+        "startTime": "2026-12-19T09:08:21.746Z",
+        "duration": 7788.079999999999,
+        "expected": 6,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "run": "chrome-classroom",
+      "channel": "chrome",
+      "stats": {
+        "startTime": "2026-12-19T09:08:31.591Z",
+        "duration": 10579.612000000001,
+        "expected": 3,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    }
+  ],
+  "temporaryContainerStopped": true,
+  "finishedAt": "2026-12-19T16:08:43.714878+07:00"
+}

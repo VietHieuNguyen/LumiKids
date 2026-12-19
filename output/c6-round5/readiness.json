@@ -1,0 +1,44 @@
+{
+  "startedAt": "2026-12-19T15:48:46.471330+07:00",
+  "checks": {
+    "testDatabaseConfig": {
+      "configured": false,
+      "passesLocalTestNameGuard": false,
+      "existingDatabaseTouched": false
+    },
+    "runtime": {
+      "node": {
+        "exitCode": 0,
+        "version": "v22.20.0"
+      },
+      "pnpm": {
+        "exitCode": 0,
+        "version": "10.34.9"
+      }
+    },
+    "playwrightPackage": {
+      "available": true,
+      "chromiumExecutable": "C:\\Users\\ASUS\\AppData\\Local\\ms-playwright\\chromium-1194\\chrome-win\\chrome.exe"
+    },
+    "browserLaunch": {
+      "launched": true,
+      "title": "LumiKids preflight"
+    },
+    "postgres": {
+      "containerStarted": true,
+      "pgIsReady": true,
+      "migrationExit": 0,
+      "isolatedDatabase": true,
+      "integrationExit": 0,
+      "runnerCounts": {
+        "numTotalTests": 184,
+        "numPassedTests": 184,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "success": true
+      },
+      "temporaryContainerStopped": true
+    }
+  },
+  "scope": "Local preflight, not final acceptance/AI KPI benchmark"
+}

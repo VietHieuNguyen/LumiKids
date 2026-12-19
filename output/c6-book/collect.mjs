@@ -5,10 +5,11 @@ import {createHash} from 'node:crypto';
 const read=p=>fs.readFileSync(p,'utf8').replace(/^\uFEFF/,'');
 const json=p=>JSON.parse(read(p));
 const sha=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex');
-const prep='output/chuong6-preparation/',run='output/c6-round2/',browser=prep+'e2e-local-full-matrix-c6-r2/';
+const prep='output/chuong6-preparation/',run='output/c6-round5/',browser=prep+'e2e-local-full-matrix-c6-r5/';
 const audit=json(prep+'audit/ac-gap-audit.json'),metrics=json(prep+'audit/metric-gap-audit.json'),parents=audit.parentACs;
 const cond=parents.flatMap(p=>p.conditions),legacy=json('docs/minh-chung/chuong-6/2026-12-18/case-index.json').cases;
 const srs='docs/nguon/LumiKids_SRS.md';
+audit.currentCodeCommit=json(browser+'results.json').commit;
 assert.equal(sha(srs),audit.sourceSHA256);
 const rules=[...read(srs).matchAll(/^\| (BR-\d+) \| (.+?) \|\s*$/gm)].map(m=>[m[1],m[2].replaceAll('\\_','_')]);
 const cases=[],exec=[],sources=new Set(),keyToId=new Map(),oldToId=new Map();
@@ -123,23 +124,28 @@ for(const c of cond){
 }
 const summary=()=>Object.fromEntries([...new Set(cases.map(t=>t.prefix))].map(p=>[p,[cases.filter(t=>t.prefix===p).length,exec.filter(t=>t[0]===p).length]]));
 const coverage=json(run+'core/coverage-summary.json').total;
-const library=JSON.parse(read(prep+'e2e-local-catalog-c6-02/library.log').trim());
+const library=JSON.parse(read(prep+'e2e-local-catalog-c6-r5/library.log').trim());
 const key=x=>[x.gameType,x.age||x.ageGroup,x.difficulty].join('/');
 assert.deepEqual(library.combinations.map(key).sort(),json(prep+'expected-library-combinations-96.json').combinations.map(key).sort());
 const perf=[];
-for(const id of ['01','02']){
- const report=prep+'e2e-local-teachers-joined10-'+id+'/k6-teachers.log';
+for(const id of ['01','02','03']){
+ const report=prep+'e2e-local-teachers-prepared-steady10-'+id+'/k6-teachers.log';
  if(!fs.existsSync(report))continue;
  for(const line of read(report).split(/\r?\n/).filter(x=>x.startsWith('{'))){
    const v=JSON.parse(line);
-   perf.push({id,vus:v.vus,passed:v.requests.passes,failed:v.requests.fails,p95:v.latency['p(95)'],report});
+   perf.push({id,vus:v.vus,passed:v.profile==='steady'?v.measuredRequests:v.requests.passes,allPassed:v.requests.passes,profile:v.profile,activeVus:v.activeVus,measurement:v.measurement,failed:v.requests.fails,p95:v.latency['p(95)'],report});
  }
 }
+const burst=[];
+for(const id of ['01']){const report=prep+'e2e-local-teachers-final-burst10-'+id+'/k6-teachers.log';const a=read(report).split(/\r?\n/).filter(l=>l.startsWith('{')).map(JSON.parse);const lo=a.find(v=>v.vus===10),hi=a.find(v=>v.vus===50);burst.push({id,p95_10:lo.latency['p(95)'],p95_50:hi.latency['p(95)'],growth:hi.latency['p(95)']/lo.latency['p(95)']-1,report});}
 for(const c of cases)c.refs=cond.filter(a=>a.links.includes(c.id)).map(a=>a.conditionId);
 const hashes={};
-for(const p of ['qa/metrics/catalog-actions.mjs','qa/metrics/catalog-fixtures.json','qa/metrics/seed-catalog.mjs','qa/metrics/check-catalog.mjs','apps/api/src/modules/users/users.service.ts','apps/api/src/prisma/prisma.service.ts','apps/api/src/common/config/database.config.ts'])sources.add(p);
+for(const p of ['apps/api/src/prisma/statement-names.ts','qa/performance/profile.mjs'])sources.add(p);
+for(const p of ['qa/performance/teacher-steady.js','qa/metrics/check-load.mjs'])sources.add(p);
+for(const p of ['apps/api/src/modules/classrooms/classrooms.repository.ts','apps/api/src/modules/lesson-plans/lesson-plans.repository.ts','qa/performance/teacher.js','qa/performance/teachers.mjs','qa/performance/profile.mjs','output/chuong6-preparation/run_local_e2e.py'])sources.add(p);
+for(const p of ['qa/metrics/catalog-actions.mjs','qa/metrics/catalog-fixtures.json','qa/metrics/seed-catalog.mjs','qa/metrics/check-catalog.mjs','apps/api/src/modules/auth/guards/jwt-auth.guard.ts','qa/journey/api.mjs','apps/api/src/modules/users/users.service.ts','apps/api/src/prisma/prisma.service.ts','apps/api/src/common/config/database.config.ts'])sources.add(p);
 for(const src of sources)for(const filename of src.split('\n'))hashes[filename]=sha(filename);
-const bundle={audit,metrics,rules,cases,exec,coverage,library,perf,hashes,summary:summary()};
+const bundle={burst,methodology:{profile:"steady",rampSeconds:20,settleSeconds:10,holdSeconds:60,downSeconds:5,selectedByUser:true,facultyApprovalRecorded:false},audit,metrics,rules,cases,exec,coverage,library,perf,hashes,summary:summary()};
 assert.equal(rules.length,24);assert.equal(parents.length,114);assert.equal(cond.length,129);assert.equal(metrics.length,40);
 assert.equal(new Set(cases.map(c=>c.id)).size,cases.length);
 console.log(summary(),cases.length,exec.length,'nonunique',cases.filter(c=>c.source.includes('\n')).length,'unlinked',cond.filter(c=>!c.links.length).map(c=>c.auditId),'perf',perf.map(p=>[p.id,p.vus,p.p95,p.failed]));
