@@ -98,6 +98,19 @@ Các sự cố do Codex phát hiện, chưa ghi nhận vào chỉ tiêu sinh vi�
 
 Đây là checklist cho lần rà soát, không tự xác nhận các bước đã hoàn tất. Tài liệu tham khảo cho đợt này gồm [Playwright CI](https://playwright.dev/docs/ci), [runner Ubuntu 24.04](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md) và [SonarQube Scan Action](https://github.com/SonarSource/sonarqube-scan-action).
 
+## 19/12/2026 · Bảo mật và tải API sau khi cập nhật dev
+
+Sinh viên xác nhận đã nộp hồ sơ Bước 3 bên ngoài repo và đồng ý triển khai ưu tiên bảo mật, hiệu năng sau audit. Codex viết thay đổi và test trên nhánh `fix/ai-privacy-and-load`. Chưa ghi nhận sinh viên tự sửa hoặc duyệt diff ở lượt này.
+
+| Phạm vi | Thay đổi do Codex thực hiện | Minh chứng và giới hạn |
+|---|---|---|
+| BR-08, KPI-07 | `c4a0208`, `c170402`, `16f76b8` dùng chung PromptRoster và redactIdentifiers cho game, soạn và viết lại giáo án. Codex sửa lỗi thiếu import PrismaModule sau khi test HTTP thất bại. | [9 đầu vào giả](../../apps/api/test/prompt-privacy.fixtures.ts) × 3 luồng. Cả 27 payload mock khớp trường kỳ vọng. Chưa kiểm tra AI thật, tên một từ và tên ngoài danh sách lớp. |
+| Mã hóa trẻ | `86d02c6` bổ sung mã hóa cho set, createManyAndReturn và updateManyAndReturn trong PrismaService | [Test PostgreSQL](../../apps/api/test/classrooms.integration.ts) tái hiện bản ghi rõ trên DB tạm trước sửa, kiểm tra tiền tố và giải mã sau sửa. Chưa kiểm kê DB đang dùng. |
+| Phiên đăng nhập | `bfb9b72` gộp kiểm tra phiên và quyền tài khoản trong UsersService | [Test phiên](../../apps/api/test/auth-sessions.integration.ts) kiểm tra phiên đã thu hồi, hết hạn và sai chủ sở hữu. |
+| LOAD-02 | `0bf8995` thêm chế độ --teacher-load | [Ba lượt đo](../../qa/performance/results/2026-12-19/README.md). Một trong hai lượt sau sửa vượt ngưỡng tăng 20%. |
+
+Codex chạy lại API local với 826 unit, 106 HTTP và 177 integration đều qua. TypeScript qua, Oxlint còn 9 cảnh báo. PostgreSQL dùng container tạm. Không suy rộng các số này cho CI hay production.
+
 ## Mẫu bổ sung
 
 | Ngày, công cụ, issue | Prompt đã làm sạch | File và đoạn AI tạo | Phần sinh viên giữ, sửa hoặc bỏ và lý do | Lỗi do ai phát hiện, nguyên nhân | Commit sửa, test, kết quả và người kiểm tra |
