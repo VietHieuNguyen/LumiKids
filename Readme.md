@@ -11,6 +11,8 @@ LumiKids hỗ trợ giáo viên mầm non thiết kế hoạt động, giao trò
 - [x] Đã thử [giám sát local](infra/monitoring/README.md) với Prometheus, Grafana, Node Exporter, Blackbox Exporter và Alertmanager. Xem [dashboard](http://127.0.0.1:13001/d/lumikids) sau khi bật.
 - [x] Kiểm tra [log tập trung bằng Vector và Loki](infra/monitoring/README.md#log-tập-trung-trong-grafana) với Nginx và container tạm trên local.
 - [ ] Bật chuyển log trên VPS, gửi thông báo tới người trực và đo uptime từ bên ngoài.
+- [x] [Diễn tập khôi phục PostgreSQL và MinIO](infra/backup/README.md) trên dữ liệu giả. Đã kiểm tra giải mã qua Prisma và checksum tệp.
+- [ ] Cài lịch sao lưu 02:15 trên VPS, lưu bản sao và khóa tách biệt ngoài máy, đo phục hồi với dữ liệu đại diện.
 - [ ] Chọn tên miền, kiểm chứng bốn image GHCR sau push dev, triển khai staging và lưu thời gian thực tế. Hai chặng publish và SSH chưa bật. Xem [báo cáo tuần](docs/progress/2026-W51.md).
 
 ## Mốc đo rubric ngày 16/12/2026

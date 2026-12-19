@@ -364,13 +364,13 @@ Các đường dẫn có nhãn **đề xuất** là file cần tạo, chưa ph�
 
 **Cam kết:** AES-256-GCM; tách trạng thái kết quả/backup nếu chưa kiểm chứng.
 
-**Hiện có:** Có cipher tests; chưa đối soát bản lưu thực và vòng đời khóa/deployment.
+**Hiện có:** Có test mã hóa và [kiểm tra bản ghi trên PostgreSQL tạm](../../apps/api/test/classrooms.integration.ts).
 
 **File/công cụ:** [apps/api/src/common/crypto/child-data-cipher.spec.ts](../../apps/api/src/common/crypto/child-data-cipher.spec.ts), [apps/api/src/prisma/prisma.service.ts](../../apps/api/src/prisma/prisma.service.ts).
 
-**Còn phải thu/đo:** DB fullName/dob ciphertext, đọc đúng qua app, fail khi thiếu key; key ngoài source, không công bố key; kết quả/backup ghi phạm vi riêng.
+**Còn phải thu/đo:** Đối chiếu vận hành khóa trên VPS, mã hóa kết quả ngoài trường hồ sơ trẻ và bản sao ngoài máy.
 
-**Lịch:** W11, xem [backlog](BACKLOG_KIEM_THU_10_NGAY.md). **Kết quả:** chưa điền số đo mới.
+**Lịch:** W11, xem [backlog](BACKLOG_KIEM_THU_10_NGAY.md). **Kết quả:** [Diễn tập local](../../infra/backup/README.md) ngày 19/12 với 2 trẻ giả, 1 tệp. Phục hồi và đọc lại thành công qua Prisma. Sai khóa, sai tên tệp, ghép nhầm snapshot hoặc sửa dữ liệu đều bị từ chối.
 
 ## TECH-07 — Tổ hợp màn hình×viewport×browser đạt / tổng đã chốt
 

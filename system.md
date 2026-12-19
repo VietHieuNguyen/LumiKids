@@ -586,7 +586,7 @@ Các ngưỡng dưới kế thừa định hướng đo của SRS trước và �
 | NFR-3 | Tải 50 người, p95 không AI tăng ≤20% so với 10 người trên cùng kịch bản/dữ liệu/môi trường | Chưa có kết quả tải theo ngưỡng này |
 | NFR-4 | Uptime ≥99% trong 14 ngày liên tiếp, thăm dò mỗi phút | Chưa có log đủ cửa sổ. /health của FastAPI không phải kiểm tra đầy đủ web/API/database |
 | NFR-5 | Argon2id tối thiểu 19 MiB, timeCost 2, parallelism 1; TLS ≥1.2 khi triển khai | PasswordService đặt 19.456 KiB, 2, 1. Cần kiểm chứng hash thử, endpoint TLS, cookie và thu hồi phiên |
-| NFR-6 | Bảo vệ dữ liệu khi lưu, khóa tách mã nguồn; mục tiêu bảo vệ cả kết quả và backup cần phương án cụ thể | Đã có AES-256-GCM cho Child.fullName/dob qua PrismaService. Chưa xác nhận mọi kết quả/backup đều mã hóa AES-256 hoặc đã có lịch sao lưu/khôi phục tự động |
+| NFR-6 | Bảo vệ dữ liệu khi lưu, khóa tách mã nguồn; mục tiêu bảo vệ cả kết quả và backup cần phương án cụ thể | PrismaService mã hóa Child.fullName/dob. Bản sao PostgreSQL và nội dung game dùng AES-256-GCM, đã thử với dữ liệu giả. Chưa xác nhận mã hóa từng kết quả trong DB hoặc lịch chạy trên VPS |
 | NFR-7 | Lỗi kỹ thuật tạo giáo án <1% trên ít nhất 200 đầu vào hợp lệ | Chưa đo. Công bố lỗi lần đầu, thử lại và cuối cùng, gồm dịch vụ/timeout/schema |
 | NFR-8 | Không tràn ngang/che nút/cản thao tác tại 360×800, 768×1024, 1280×720 trên Chrome/Edge/Firefox | Cần ma trận màn hình và phiên bản trình duyệt thực tế, ảnh và biên bản kiểm tra |
 
@@ -605,7 +605,7 @@ Báo cáo hiệu năng phải có commit, môi trường, mạng, thời điểm
 | Đăng nhập | Phiên trẻ tách người lớn. Mã xác minh có tùy chọn log trong môi trường phát triển, cần kiểm tra cấu hình khi vận hành |
 | Outbox | Hàng chờ trong PostgreSQL, xử lý/thử lại trong tiến trình API, có thống kê số chờ/lỗi và độ trễ giao |
 | Retention | Có dọn NotificationDelivery quá 30 ngày. Chưa xác nhận cơ chế tự động giữ/xóa toàn bộ log AI 90 ngày hoặc log tương tác 12 tháng như mô tả dự kiến trước |
-| Backup | Chưa xác nhận lịch sao lưu tự động và bài thử phục hồi thành công chỉ từ mã nguồn repo |
+| Backup | infra/backup có timer 02:15 giờ Việt Nam và diễn tập trên container tạm. Chưa triển khai sao lưu ngoài máy hoặc khôi phục production |
 | Triển khai | Compose cấp PostgreSQL/MinIO. Chưa có căn cứ xác nhận staging công khai, pipeline hoạt động, monitoring/alert và các NFR đã đạt |
 
 ## 8. Thiết kế sơ bộ và từ điển dữ liệu
@@ -823,7 +823,7 @@ Cần có ma trận từng cặp yêu cầu–AC–ca kiểm thử, dữ liệu 
 | G-05 | Bộ lọc định danh là cơ chế theo hợp đồng/biểu thức và tập tên được biết, chưa có chứng minh 0% lọt ở toàn bộ văn bản tự do |
 | G-06 | promptVersion có cột và được ghi khi có phản hồi tương ứng, không bảo đảm mọi tác vụ/lỗi đều có đủ trường |
 | G-07 | Bộ tách giáo án giới hạn độ dài phần và số khối, có thể cắt nội dung dài. Giáo viên cần đối chiếu nguồn |
-| G-08 | Chưa có căn cứ xác nhận mã hóa mọi kết quả/backup, lịch sao lưu tự động, TLS triển khai, 14 ngày uptime và tải theo NFR |
+| G-08 | Chưa xác nhận mã hóa mọi kết quả trong DB, vận hành backup tự động ngoài máy, TLS triển khai, 14 ngày uptime và tải theo NFR |
 | G-09 | Outbox phát hành nhận xét có triển khai. Chưa thấy tạo sự kiện mới khi sửa bản đã PUBLISHED trong TeacherAssessmentsRepository.update; không cam kết phụ huynh luôn nhận thông báo cập nhật sau mỗi lần sửa |
 | G-10 | Xử lý outbox thành công không chứng minh phụ huynh đã đọc thông báo. Sự kiện không còn đối tượng hợp lệ có thể kết thúc mà không tạo thông báo mới |
 

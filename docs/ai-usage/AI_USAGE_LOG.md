@@ -131,3 +131,11 @@ Sinh viên yêu cầu tiếp tục sau monitoring. Codex chọn lưu các trư�
 
 - [Bài thử local](../../infra/monitoring/test-logs.py) dùng Nginx tạm, 5 sự kiện giả và một container in WARNING. Loki trả về đủ ba nhóm tuyến HTTP, các mức lỗi theo dịch vụ và cảnh báo từ trình đọc. Không thấy email giả trong kết quả truy vấn đã kiểm tra.
 - Codex chạy check.sh --fresh, nginx-test.sh, deploy/check.sh và systemd-analyze verify thành công. Grafana có panel nhật ký. Một mẫu podman stats ghi nhận khoảng 221 MB cho bảy container. Chưa đo tải dài hạn, chưa cài unit trên VPS, chưa chạy GitHub Actions. Xem [giới hạn thu log](../../infra/monitoring/README.md).
+
+## 19/12/2026 · PR #55 và diễn tập backup #47
+
+Sinh viên yêu cầu fetch, sửa conflict và push nhánh nguồn [PR #55](https://github.com/VietHieuNguyen/LumiKids/pull/55), giữ quyết định merge. Codex xử lý bốn file ở `83ca607`, giữ cả hai cấu hình k6 và kiểm tra thời hạn phiên bằng đồng hồ PostgreSQL. TypeScript, 830 unit, 106 HTTP và 189 integration qua ở lần kiểm tra local.
+
+Codex sửa quyền thực thi hai script monitoring ở `fef105e`, tính lại SHA-256 để đối chiếu 38 phát hiện Gitleaks với tệp mã nguồn hoặc snapshot runtime trước khi thêm ngoại lệ chính xác tại `63bb403`. Codex tái hiện curl 56 và kiểm tra lại chờ HTTP có giới hạn ở `f6b2ed1`. Các commit này thuộc nhánh nguồn PR #55.
+
+Trên nhánh riêng cho #47, Codex viết `9302bfa` và `5152503` để sao lưu mã hóa, đặt lịch và kiểm tra khôi phục trên container tạm. [Biên bản và giới hạn](../../infra/backup/README.md). Chưa có xác nhận sinh viên tự sửa, duyệt diff hoặc cài timer trên VPS. Các lỗi CI do Codex phân tích không tính vào số lỗi AI do sinh viên tự phát hiện.
