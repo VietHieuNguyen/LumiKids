@@ -1,6 +1,8 @@
 # Nhật ký sử dụng AI · LumiKids
 
-**Phạm vi** — Phiên Codex ngày 15–19/12/2026 theo giờ Việt Nam, từ rà soát rubric đến đóng gói Docker, cập nhật tài liệu và đo mức đáp ứng. Đây là bản tổng hợp từ hội thoại, Git và GitHub Actions của một phiên. Các phiên trước đó trong kỳ chưa được kiểm kê. Sinh viên cần đối chiếu trước khi nộp.
+**Phạm vi** — Các lượt dùng Codex từ 15 đến 19/12/2026 theo giờ Việt Nam, gồm rà soát rubric, kiểm thử, Docker, bảo mật, hiệu năng, giám sát, backup và tài liệu. Nhật ký tổng hợp hội thoại, Git và GitHub Actions. Các phiên khác trong học kỳ chưa được kiểm kê. Sinh viên cần đối chiếu trước khi nộp.
+
+[Đợt cập nhật gần nhất](#đối-chiếu-sau-merge-và-cập-nhật-tài-liệu) · [Công cụ và tài khoản](../CONG_CU_LUMIKIDS.md) · [Mẫu ghi lần tiếp theo](#mẫu-bổ-sung)
 
 **Nguồn** — [Rubric TC2.3](../Rubric.md#L110) · [Báo cáo tuần](../progress/2026-W51.md) · [Lịch sử dev](https://github.com/VietHieuNguyen/LumiKids/commits/dev/) · Phụ lục riêng `LumiKids-evidence/2026-12-15_16-Codex.md` bên cạnh thư mục repo. Mã T01–T11 chỉ các lượt trao đổi trong phụ lục.
 
@@ -111,26 +113,20 @@ Sinh viên xác nhận đã nộp hồ sơ Bước 3 bên ngoài repo và đồn
 
 Codex chạy lại API local với 826 unit, 106 HTTP và 177 integration đều qua. TypeScript qua, Oxlint còn 9 cảnh báo. PostgreSQL dùng container tạm. Không suy rộng các số này cho CI hay production.
 
-## Mẫu bổ sung
-
-| Ngày, công cụ, issue | Prompt đã làm sạch | File và đoạn AI tạo | Phần sinh viên giữ, sửa hoặc bỏ và lý do | Lỗi do ai phát hiện, nguyên nhân | Commit sửa, test, kết quả và người kiểm tra |
-|---|---|---|---|---|---|
-| | | | | | |
-
 ## 19/12/2026 · Giám sát sau đóng gói
 
 Sinh viên yêu cầu tiếp tục triển khai sau đợt bảo mật và hiệu năng. Codex viết [stack giám sát](../../infra/monitoring/README.md) tại `764d9a7` và kiểm thử tự động tại `fb7cf77`. Chưa có xác nhận sinh viên tự sửa hay duyệt diff.
 
-- Codex chạy trên Linux với Podman và Docker Compose. Cả năm probe thành công, PostgreSQL chỉ kiểm tra TCP. Grafana trả về dashboard và datasource. Prometheus trả số liệu CPU và RAM. Một mẫu podman stats ghi nhận tổng khoảng 141 MB, giới hạn cộng dồn 704 MiB.
+- Codex chạy trên Linux với Podman và Docker Compose. Cả năm probe thành công, PostgreSQL chỉ kiểm tra TCP. Grafana trả về dashboard và datasource. Prometheus trả số liệu CPU và RAM. Trước khi thêm Loki và Vector, năm container dùng khoảng 141 MB ở một lần đo với giới hạn cộng dồn 704 MiB.
 - Codex phát hiện log báo thiếu thư mục provisioning khi mount cả thư mục Grafana, sau đó chỉ mount dashboards và datasources. Không tính đây là lỗi sinh viên tự tìm.
-- `./check.sh --fresh` qua, gồm năm quy tắc với dữ liệu giả. `python3 test-webhook.py` nhận LumiTest HTTP 200 trên loopback. Chưa chạy workflow trên GitHub, chưa gửi ra kênh thật hay đo uptime VPS. TC2.6 còn thiếu log tập trung và minh chứng vận hành thực tế.
+- `./check.sh --fresh` qua, gồm năm quy tắc với dữ liệu giả. `python3 test-webhook.py` nhận LumiTest HTTP 200 trên loopback. Tại thời điểm thử local, chưa chạy workflow trên GitHub, gửi ra kênh thật hay đo uptime VPS. TC2.6 còn thiếu log tập trung và minh chứng vận hành thực tế.
 
 ## 19/12/2026 · Log tập trung cho TC2.6
 
 Sinh viên yêu cầu tiếp tục sau monitoring. Codex chọn lưu các trường giới hạn để giảm nguy cơ chuyển định danh vào Grafana, viết cấu hình Loki, Vector, Nginx, trình đọc log và unit systemd tại `7b7102c`. Codex bổ sung kiểm thử và bước CI ở `270be68`. Chưa ghi nhận sinh viên tự sửa hoặc duyệt diff.
 
 - [Bài thử local](../../infra/monitoring/test-logs.py) dùng Nginx tạm, 5 sự kiện giả và một container in WARNING. Loki trả về đủ ba nhóm tuyến HTTP, các mức lỗi theo dịch vụ và cảnh báo từ trình đọc. Không thấy email giả trong kết quả truy vấn đã kiểm tra.
-- Codex chạy check.sh --fresh, nginx-test.sh, deploy/check.sh và systemd-analyze verify thành công. Grafana có panel nhật ký. Một mẫu podman stats ghi nhận khoảng 221 MB cho bảy container. Chưa đo tải dài hạn, chưa cài unit trên VPS, chưa chạy GitHub Actions. Xem [giới hạn thu log](../../infra/monitoring/README.md).
+- Codex chạy check.sh --fresh, nginx-test.sh, deploy/check.sh và systemd-analyze verify thành công. Grafana có panel nhật ký. Một mẫu podman stats ghi nhận khoảng 221 MB cho bảy container. Tại thời điểm thử local, chưa đo tải dài hạn, cài unit trên VPS hoặc chạy GitHub Actions. Xem [giới hạn thu log](../../infra/monitoring/README.md).
 
 ## 19/12/2026 · PR #55 và diễn tập backup #47
 
@@ -141,3 +137,26 @@ Codex sửa quyền thực thi hai script monitoring ở `fef105e`, tính lại 
 Trên nhánh riêng cho #47, Codex viết `9302bfa` và `5152503` để sao lưu mã hóa, đặt lịch và kiểm tra khôi phục trên container tạm. [Biên bản và giới hạn](../../infra/backup/README.md). Chưa có xác nhận sinh viên tự sửa, duyệt diff hoặc cài timer trên VPS. Các lỗi CI do Codex phân tích không tính vào số lỗi AI do sinh viên tự phát hiện.
 
 Sau khi đồng bộ với dev `20f3fa6`, Codex tái hiện trường hợp bucket vẫn tồn tại nhưng thiếu tệp ACTIVE. Script đã công bố bản sao thiếu tệp vì chỉ kiểm tra các object MinIO liệt kê. Codex bổ sung đối chiếu với GameAsset trước khi công bố và test hồi quy trong `infra/backup/test.sh`. Bài thử phục hồi lại qua trên dữ liệu giả. Hai nguồn vẫn được đọc tuần tự, cần kiểm soát ghi trong cửa sổ sao lưu.
+
+## Đối chiếu sau merge và cập nhật tài liệu
+
+Ngày 19/12/2026 · Công cụ hỗ trợ là Codex và Graphify. Mốc đối chiếu mã nguồn là `dev@4feacdd`. Các liên kết CI dưới đây xác nhận kết quả của từng commit được ghi, chưa bao gồm đợt chỉnh tài liệu này.
+
+| Yêu cầu và quyết định của sinh viên | Phần Codex thực hiện | Minh chứng và giới hạn |
+|---|---|---|
+| Sửa conflict #55, push nhánh nguồn và để sinh viên tự merge | Kết hợp kiểm tra phiên và hai chế độ k6, sửa quyền chạy script, xác minh cảnh báo Gitleaks và chờ HTTP sẵn sàng | [PR #55](https://github.com/VietHieuNguyen/LumiKids/pull/55) vào dev ở `20f3fa6`. [CI sau merge](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50476001858) qua bốn job kiểm tra |
+| Tiếp tục #47, push nhánh riêng và mở PR vào dev. Sinh viên yêu cầu PR dùng tiếng Anh và báo đã tự merge | Viết script, kiểm thử, tài liệu backup, sửa lỗi thiếu tệp ACTIVE ở `d1d78ed`. Đổi tiêu đề và mô tả PR sang tiếng Anh | [PR #56](https://github.com/VietHieuNguyen/LumiKids/pull/56) vào dev ở `4feacdd`. [Runner Docker](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50476960962) qua kiểm tra monitoring, webhook giả, log và phục hồi. [CI sau merge](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50477089860) qua secrets, ai, application và SonarQube. Publish và staging bị bỏ qua |
+| “các công nghệ dùng như thế nào” và “ghi ra 1 file md cho tôi đi” | Kiểm tra địa chỉ local, phân biệt dịch vụ dev và Docker, viết [bảng tra cứu](../CONG_CU_LUMIKIDS.md) với tên biến cấu hình | Tám địa chỉ trả HTTP 200 sau chuyển hướng khi kiểm tra. Chưa xác minh đăng nhập bằng mật khẩu hiện tại |
+| “update lại các readme + ai usage log” | Cập nhật [tổng quan](../../Readme.md), hướng dẫn Web, API, AI, [QA](../../qa/README.md), hạ tầng và [tiến độ](../progress/README.md). Sửa cách đếm 114 AC và 129 điều kiện, tách kết quả tải ổn định và khởi động đồng loạt | Đối chiếu với [báo cáo Chương 6](../ke-hoach-chuong-6/CHUONG_6_KET_QUA_LOCAL.md), cấu hình workflow và script. Không chạy lại benchmark trong lượt viết tài liệu |
+
+**Phần sinh viên cần bổ sung khi rà soát** — Ghi các đoạn đã tự sửa, giữ hoặc bỏ, lý do và commit tương ứng. Yêu cầu đổi ngôn ngữ PR và thao tác merge là quyết định của sinh viên. Chưa có bằng chứng để tính các lỗi kỹ thuật Codex tìm thấy vào số lỗi AI do sinh viên tự phát hiện.
+
+## 19/12/2026 · Quy ước nhánh và kế hoạch sau PR #56
+
+Sinh viên yêu cầu tách nhánh, commit tài liệu và bổ sung cách đặt tên theo module bên cạnh cách đặt tên ngắn. Codex tạo nhánh `docs/project/update-guides` từ `dev@4feacdd`, ghi [hai cách đặt tên](../../Readme.md#cách-đặt-tên-nhánh-git) và [bốn phase đề xuất](../progress/README.md#các-phase-tiếp-theo). Các mốc staging, vận hành và UAT là mục tiêu cần kiểm chứng.
+
+## Mẫu bổ sung
+
+| Ngày, công cụ, issue | Prompt đã làm sạch | File và đoạn AI tạo | Phần sinh viên giữ, sửa hoặc bỏ và lý do | Lỗi do ai phát hiện, nguyên nhân | Commit sửa, test, kết quả và người kiểm tra |
+|---|---|---|---|---|---|
+| | | | | | |
