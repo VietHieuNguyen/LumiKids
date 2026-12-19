@@ -2,6 +2,7 @@ import { registerAs } from '@nestjs/config';
 import { z } from 'zod';
 
 const databaseEnvironmentSchema = z.object({
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).optional(),
   DATABASE_URL: z
     .string()
     .min(1)
@@ -28,5 +29,10 @@ export default registerAs('database', () => {
     );
   }
 
-  return { url: result.data.DATABASE_URL };
+  return {
+    url: result.data.DATABASE_URL,
+    ...(result.data.DATABASE_POOL_MAX === undefined
+      ? {}
+      : { poolMax: result.data.DATABASE_POOL_MAX }),
+  };
 });

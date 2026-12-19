@@ -37,12 +37,22 @@ export class UsersService {
   findForLogin(email: string) {
     return this.prisma.user.findUnique({
       where: { email: email.trim().toLowerCase() },
-      select: { ...accountSelect, passwordHash: true, failedLoginCount: true, lockedUntil: true },
+      select: {
+        ...accountSelect,
+        passwordHash: true,
+        failedLoginCount: true,
+        lockedUntil: true,
+      },
     });
   }
 
   /** Counts one wrong password; at the limit, locks sign-in until `lockedUntil`. Returns the new state. */
-  async recordFailedLogin(userId: string, limit: number, lockMs: number, now: Date) {
+  async recordFailedLogin(
+    userId: string,
+    limit: number,
+    lockMs: number,
+    now: Date,
+  ) {
     const row = await this.prisma.user.update({
       where: { userId },
       data: { failedLoginCount: { increment: 1 } },
@@ -65,13 +75,23 @@ export class UsersService {
   }
 
   async requireActivePrincipal(userId: string): Promise<Principal> {
-    const account = await this.prisma.user.findUnique({
-      where: { userId },
-      select: accountSelect,
-    });
-    if (!account || account.status !== 'ACTIVE')
+    // One database round trip, including current roles and permissions. Do not cache authorization.
+    const rows = await this.prisma.$queryRaw<Principal[]>`
+      SELECT u."userId", u."fullName", u.email, u.phone, u.address, u.status,
+        COALESCE(array_agg(DISTINCT r.code::text) FILTER (WHERE r.code IS NOT NULL), ARRAY[]::text[]) AS roles,
+        COALESCE(array_agg(DISTINCT p.code::text) FILTER (WHERE p.code IS NOT NULL), ARRAY[]::text[]) AS permissions
+      FROM "User" u
+      LEFT JOIN "UserRole" ur ON ur."userId" = u."userId"
+      LEFT JOIN "Role" r ON r."roleId" = ur."roleId"
+      LEFT JOIN "RolePermission" rp ON rp."roleId" = r."roleId"
+      LEFT JOIN "Permission" p ON p."permissionId" = rp."permissionId"
+      WHERE u."userId" = ${userId}::uuid AND u.status = 'ACTIVE'
+      GROUP BY u."userId"
+    `;
+    const account = rows[0];
+    if (!account)
       throw new UnauthorizedException('Authentication is required.');
-    return this.toPrincipal(account);
+    return account;
   }
 
   toPrincipal(account: Account): Principal {

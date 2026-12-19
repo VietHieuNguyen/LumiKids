@@ -11,7 +11,8 @@ const CHILD_PERSONAL_FIELDS = ['fullName', 'dob'] as const;
 
 /** Seals child name and date of birth before they are written (create, update and upsert payloads). */
 function sealChildFields(key: Buffer, data: unknown): unknown {
-  if (Array.isArray(data)) return data.map((item) => sealChildFields(key, item));
+  if (Array.isArray(data))
+    return data.map((item) => sealChildFields(key, item));
   if (!data || typeof data !== 'object') return data;
   const row: Record<string, unknown> = { ...(data as Record<string, unknown>) };
   for (const field of CHILD_PERSONAL_FIELDS)
@@ -19,7 +20,10 @@ function sealChildFields(key: Buffer, data: unknown): unknown {
   return row;
 }
 
-function sealChildArgs(key: Buffer, args: Record<string, unknown>): Record<string, unknown> {
+function sealChildArgs(
+  key: Buffer,
+  args: Record<string, unknown>,
+): Record<string, unknown> {
   const next = { ...args };
   if ('data' in next) next.data = sealChildFields(key, next.data);
   if ('create' in next) next.create = sealChildFields(key, next.create);
@@ -39,6 +43,7 @@ export class PrismaService
     super({
       adapter: new PrismaPg({
         connectionString: config.url,
+        ...(config.poolMax === undefined ? {} : { max: config.poolMax }),
         // Store instants consistently even when PostgreSQL inherits a local server timezone.
         // Calendar projections (school days, usage) explicitly select Asia/Ho_Chi_Minh.
         options: '-c timezone=UTC',
@@ -54,9 +59,11 @@ export class PrismaService
       query: {
         child: {
           create: ({ args, query }) => query(sealChildArgs(key, args) as never),
-          createMany: ({ args, query }) => query(sealChildArgs(key, args) as never),
+          createMany: ({ args, query }) =>
+            query(sealChildArgs(key, args) as never),
           update: ({ args, query }) => query(sealChildArgs(key, args) as never),
-          updateMany: ({ args, query }) => query(sealChildArgs(key, args) as never),
+          updateMany: ({ args, query }) =>
+            query(sealChildArgs(key, args) as never),
           upsert: ({ args, query }) => query(sealChildArgs(key, args) as never),
         },
       },

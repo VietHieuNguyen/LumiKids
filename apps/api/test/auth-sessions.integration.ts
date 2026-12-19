@@ -3,6 +3,7 @@ import { PrismaService } from '../src/prisma/prisma.service.js';
 import { AuthSessionsRepository } from '../src/modules/auth/auth-sessions.repository.js';
 import { PasswordService } from '../src/modules/auth/password.service.js';
 import { newRefreshToken } from '../src/modules/auth/refresh-token.js';
+import { UsersService } from '../src/modules/users/users.service.js';
 
 const testUrl = process.env.TEST_DATABASE_URL;
 
@@ -32,7 +33,10 @@ describe.skipIf(!testUrl)(
         throw new Error(
           'Integration tests require a local dedicated database whose name ends in _test.',
         );
-      prisma = new PrismaService({ url: testUrl }, { key: Buffer.alloc(32, 7) });
+      prisma = new PrismaService(
+        { url: testUrl },
+        { key: Buffer.alloc(32, 7) },
+      );
       sessions = new AuthSessionsRepository(prisma);
       await prisma.onModuleInit();
     });
@@ -57,6 +61,91 @@ describe.skipIf(!testUrl)(
     });
     afterAll(async () => {
       if (prisma) await prisma.onModuleDestroy();
+    });
+
+    it('reads current principal without roles and rejects missing or disabled users', async () => {
+      const users = new UsersService(prisma);
+      expect(await users.requireActivePrincipal(userId)).toMatchObject({
+        userId,
+        roles: [],
+        permissions: [],
+      });
+      await expect(users.requireActivePrincipal(randomUUID())).rejects.toThrow(
+        'Authentication is required.',
+      );
+      await prisma.user.update({
+        where: { userId },
+        data: { status: 'DISABLED' },
+      });
+      await expect(users.requireActivePrincipal(userId)).rejects.toThrow(
+        'Authentication is required.',
+      );
+    });
+
+    it('reads distinct current permissions and applies role revocation immediately', async () => {
+      const users = new UsersService(prisma);
+      const teacher = await prisma.role.upsert({
+        where: { code: 'ROLE_TEACHER' },
+        update: {},
+        create: { code: 'ROLE_TEACHER' },
+      });
+      const guardian = await prisma.role.upsert({
+        where: { code: 'ROLE_GUARDIAN' },
+        update: {},
+        create: { code: 'ROLE_GUARDIAN' },
+      });
+      const permission = await prisma.permission.upsert({
+        where: { code: 'READ_OWN_ACCOUNT' },
+        update: {},
+        create: { code: 'READ_OWN_ACCOUNT' },
+      });
+      for (const role of [teacher, guardian])
+        await prisma.rolePermission.upsert({
+          where: {
+            roleId_permissionId: {
+              roleId: role.roleId,
+              permissionId: permission.permissionId,
+            },
+          },
+          update: {},
+          create: {
+            roleId: role.roleId,
+            permissionId: permission.permissionId,
+          },
+        });
+      await prisma.userRole.createMany({
+        data: [teacher, guardian].map((r) => ({ userId, roleId: r.roleId })),
+      });
+      const result = await users.requireActivePrincipal(userId);
+      const expected = users.toPrincipal(
+        await prisma.user.findUniqueOrThrow({
+          where: { userId },
+          include: {
+            roles: {
+              include: {
+                role: {
+                  include: { permissions: { include: { permission: true } } },
+                },
+              },
+            },
+          },
+        }),
+      );
+      expect({
+        ...result,
+        roles: result.roles.toSorted(),
+        permissions: result.permissions.toSorted(),
+      }).toEqual({
+        ...expected,
+        roles: expected.roles.toSorted(),
+        permissions: expected.permissions.toSorted(),
+      });
+      expect(new Set(result.permissions).size).toBe(result.permissions.length);
+      await prisma.userRole.deleteMany({ where: { userId } });
+      expect(await users.requireActivePrincipal(userId)).toMatchObject({
+        roles: [],
+        permissions: [],
+      });
     });
 
     it('serializes simultaneous rotations and commits replay revocation', async () => {
