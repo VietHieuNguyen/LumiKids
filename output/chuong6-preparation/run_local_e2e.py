@@ -73,6 +73,9 @@ try:
  run('migration',['pnpm.cmd','--filter','api','exec','prisma','migrate','deploy'],env=env)
  run('seed-accounts',['node','dist/modules/auth/seed-development.js'],cwd=ROOT/'apps/api',env=env)
  run('seed-classroom',['node','qa/journey/seed.mjs'],env=env)
+ if suffix.startswith('catalog-'):
+  run('seed-catalog',['node','qa/metrics/seed-catalog.mjs'],env={**env,'DISPOSABLE_C6':'1'})
+  run('library',['node','qa/metrics/library.mjs'],env={**env,'DISPOSABLE_C6':'1'})
  if 'c6-' in suffix:
   report['scope']='Local login, classroom, lesson and family, seeded test catalog only'
   report['testSourceHashes'].update({str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'qa/journey').glob('*.spec.ts')})
@@ -99,6 +102,7 @@ try:
   schedule=[]
   report['scope']='k6 local, distinct seeded teachers, 3 GETs, auth outside timing'
   run('k6-teachers',['node','qa/performance/teachers.mjs'],env={**env,'DISPOSABLE_C6':'1'},timeout=260)
+ if suffix.startswith('catalog-'): schedule=[]
  for label,channel,journey in schedule:
   report_json=OUT/(label+'.json')
   testenv={**env,'CI':'1','PLAYWRIGHT_CHANNEL':channel,'LUMI_JOURNEY':'1' if journey else '0',

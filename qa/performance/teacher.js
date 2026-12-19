@@ -7,6 +7,7 @@ const vus = Number(__ENV.VUS);
 if (![1, 10, 50].includes(vus)) throw Error('Use 1, 10 or 50 VUs');
 const paths = ['/teacher/classrooms', '/teacher/lesson-plans', '/site-settings'];
 const latency = new Trend('application_ms', true);
+const endpointLatency = paths.map((_, i) => new Trend('endpoint_' + i + '_ms', true));
 export const options = {
   vus,
   duration: vus === 1 ? '5s' : '60s',
@@ -38,6 +39,7 @@ export default function (token) {
     redirects: 0,
   });
   latency.add(res.timings.duration, { path });
+  endpointLatency[paths.indexOf(path)].add(res.timings.duration);
   check(res, { [path]: (r) => r.status === 200 && r.json('success') === true });
   sleep(1);
 }
@@ -51,6 +53,8 @@ export function handleSummary(data) {
         sharedTeacher: !__ENV.TEACHER_SESSIONS,
         requests: m.checks?.values,
         latency: m.application_ms?.values,
+        poolMax: Number(__ENV.DATABASE_POOL_MAX || 10),
+        endpoints: paths.map((path,i)=>({path,latency:m['endpoint_'+i+'_ms']?.values})),
         checks: data.root_group.checks,
       }) + '\n',
   };

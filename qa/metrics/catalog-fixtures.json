@@ -1,0 +1,536 @@
+{
+  "SPATIAL_POSITION": {
+    "schemaVersion": 1,
+    "instruction": "Bé hãy kéo con vật tới vị trí được yêu cầu rồi bấm Hoàn thành nhé!",
+    "gameType": "SPATIAL_POSITION",
+    "boxes": {
+      "OPEN": {
+        "assetId": "47000000-0000-4000-8000-000000000001",
+        "bounds": {
+          "left": 0,
+          "top": 0,
+          "right": 1,
+          "bottom": 1
+        },
+        "frontPolygon": [
+          {
+            "x": 0,
+            "y": 0.5
+          },
+          {
+            "x": 1,
+            "y": 0.5
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 1
+          }
+        ]
+      },
+      "CLOSED": {
+        "assetId": "47000000-0000-4000-8000-000000000002",
+        "bounds": {
+          "left": 0,
+          "top": 0,
+          "right": 1,
+          "bottom": 1
+        }
+      }
+    },
+    "questions": [
+      {
+        "id": "q1",
+        "animal": {
+          "assetId": "47000000-0000-4000-8000-000000000003",
+          "label": "Con sư tử"
+        },
+        "zoneId": "FRONT",
+        "instruction": "Bé hãy đặt con sư tử phía trước chiếc hộp nhé!"
+      },
+      {
+        "id": "q2",
+        "animal": {
+          "assetId": "47000000-0000-4000-8000-000000000003",
+          "label": "Con sư tử"
+        },
+        "zoneId": "INSIDE",
+        "instruction": "Bé hãy đặt con sư tử bên trong chiếc hộp nhé!"
+      }
+    ],
+    "completionRule": "ALL_QUESTIONS_COMPLETED"
+  },
+  "QUANTITY_COMPARISON_CHANGE": {
+    "schemaVersion": 1,
+    "instruction": "So sánh, thêm, bớt",
+    "gameType": "QUANTITY_COMPARISON_CHANGE",
+    "items": [
+      {
+        "id": "apple-1",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144001",
+        "label": "Quả táo"
+      }
+    ],
+    "basketAssetId": "00000000-0000-4000-8000-000000000001",
+    "questions": [
+      {
+        "id": "compare",
+        "mode": "COMPARE",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144001",
+        "initialCount": 3,
+        "targetCount": 5,
+        "instruction": "Bé hãy kéo dấu phù hợp vào ô nhé!"
+      },
+      {
+        "id": "add",
+        "mode": "ADD",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144001",
+        "initialCount": 2,
+        "targetCount": 6,
+        "instruction": "Bé hãy thêm để có sáu đồ vật nhé!"
+      },
+      {
+        "id": "remove",
+        "mode": "REMOVE",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144001",
+        "initialCount": 7,
+        "targetCount": 4,
+        "instruction": "Bé hãy bớt để còn bốn đồ vật nhé!"
+      }
+    ],
+    "completionRule": "ALL_QUESTIONS_COMPLETED"
+  },
+  "QUANTITY": {
+    "schemaVersion": 1,
+    "instruction": "Bé hãy đưa hai quả táo vào giỏ nhé!",
+    "gameType": "QUANTITY",
+    "mode": "MERGE",
+    "items": [
+      {
+        "id": "apple-1",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144001",
+        "label": "Quả táo"
+      },
+      {
+        "id": "apple-2",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144001",
+        "label": "Quả táo"
+      }
+    ],
+    "baskets": [
+      {
+        "id": "basket",
+        "label": "Giỏ",
+        "requirements": [
+          {
+            "assetId": "8e180e94-9105-4be1-9fea-f6cf43144001",
+            "count": 2
+          }
+        ]
+      }
+    ],
+    "completionRule": "ALL_BASKETS_FILLED"
+  },
+  "COUNTING": {
+    "schemaVersion": 1,
+    "instruction": "Con hãy đếm số quả táo và chọn đáp án đúng nhé!",
+    "gameType": "COUNTING",
+    "items": [
+      {
+        "id": "apple-1",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144001",
+        "label": "Quả táo"
+      },
+      {
+        "id": "apple-2",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144001",
+        "label": "Quả táo"
+      },
+      {
+        "id": "apple-3",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144001",
+        "label": "Quả táo"
+      },
+      {
+        "id": "apple-4",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144001",
+        "label": "Quả táo"
+      }
+    ],
+    "choices": [
+      {
+        "id": "choice-3",
+        "value": 3
+      },
+      {
+        "id": "choice-4",
+        "value": 4
+      },
+      {
+        "id": "choice-5",
+        "value": 5
+      }
+    ],
+    "correctChoiceId": "choice-4",
+    "completionRule": "CORRECT_CHOICE"
+  },
+  "MATCHING": {
+    "schemaVersion": 1,
+    "instruction": "Con hãy ghép mỗi con vật với hình bóng của nó nhé!",
+    "gameType": "MATCHING",
+    "sourceItems": [
+      {
+        "id": "source-cat",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144002",
+        "label": "Con mèo"
+      },
+      {
+        "id": "source-dog",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144003",
+        "label": "Con chó"
+      }
+    ],
+    "targetItems": [
+      {
+        "id": "target-dog-shadow",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144004",
+        "label": "Bóng con chó"
+      },
+      {
+        "id": "target-cat-shadow",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144005",
+        "label": "Bóng con mèo"
+      }
+    ],
+    "pairs": [
+      {
+        "sourceId": "source-cat",
+        "targetId": "target-cat-shadow"
+      },
+      {
+        "sourceId": "source-dog",
+        "targetId": "target-dog-shadow"
+      }
+    ],
+    "completionRule": "ALL_PAIRS_CORRECT"
+  },
+  "CLASSIFICATION": {
+    "schemaVersion": 1,
+    "instruction": "Con hãy kéo mỗi quả bóng vào chiếc giỏ cùng màu nhé!",
+    "gameType": "CLASSIFICATION",
+    "items": [
+      {
+        "id": "red-ball-1",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144006",
+        "label": "Bóng đỏ",
+        "correctGroupId": "red-basket"
+      },
+      {
+        "id": "red-ball-2",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144006",
+        "label": "Bóng đỏ",
+        "correctGroupId": "red-basket"
+      },
+      {
+        "id": "red-ball-3",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144006",
+        "label": "Bóng đỏ",
+        "correctGroupId": "red-basket"
+      },
+      {
+        "id": "blue-ball-1",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144007",
+        "label": "Bóng xanh",
+        "correctGroupId": "blue-basket"
+      },
+      {
+        "id": "blue-ball-2",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144007",
+        "label": "Bóng xanh",
+        "correctGroupId": "blue-basket"
+      },
+      {
+        "id": "blue-ball-3",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144007",
+        "label": "Bóng xanh",
+        "correctGroupId": "blue-basket"
+      }
+    ],
+    "groups": [
+      {
+        "id": "red-basket",
+        "label": "Giỏ màu đỏ",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144008"
+      },
+      {
+        "id": "blue-basket",
+        "label": "Giỏ màu xanh",
+        "assetId": "8e180e94-9105-4be1-9fea-f6cf43144009"
+      }
+    ],
+    "completionRule": "ALL_ITEMS_CLASSIFIED_CORRECTLY"
+  },
+  "PATTERN": {
+    "schemaVersion": 1,
+    "instruction": "Con hãy tìm hình tiếp theo cho đúng quy tắc nhé!",
+    "gameType": "PATTERN",
+    "items": [
+      {
+        "id": "bunny",
+        "assetId": "7c1a9a10-0000-4000-8000-000000000001",
+        "label": "Thỏ"
+      },
+      {
+        "id": "chick",
+        "assetId": "7c1a9a10-0000-4000-8000-000000000002",
+        "label": "Gà con"
+      },
+      {
+        "id": "pig",
+        "assetId": "7c1a9a10-0000-4000-8000-000000000003",
+        "label": "Heo"
+      }
+    ],
+    "sequences": [
+      {
+        "id": "seq-1",
+        "rule": "AB",
+        "cells": [
+          "bunny",
+          "chick",
+          "bunny",
+          "chick",
+          "bunny"
+        ],
+        "choiceIds": [
+          "chick",
+          "bunny"
+        ],
+        "correctItemId": "chick"
+      },
+      {
+        "id": "seq-2",
+        "rule": "ABC",
+        "cells": [
+          "bunny",
+          "chick",
+          "pig",
+          "bunny",
+          "chick",
+          "pig"
+        ],
+        "choiceIds": [
+          "pig",
+          "bunny",
+          "chick"
+        ],
+        "correctItemId": "bunny"
+      },
+      {
+        "id": "seq-3",
+        "rule": "AAB",
+        "cells": [
+          "pig",
+          "pig",
+          "chick",
+          "pig",
+          "pig",
+          "chick"
+        ],
+        "choiceIds": [
+          "chick",
+          "pig",
+          "bunny"
+        ],
+        "correctItemId": "pig"
+      }
+    ],
+    "completionRule": "ALL_SEQUENCES_COMPLETED"
+  },
+  "NON_STANDARD_MEASUREMENT": {
+    "schemaVersion": 1,
+    "instruction": "Bé hãy dùng khối vuông hoặc cốc nước để đo rồi chọn kết quả nhé!",
+    "gameType": "NON_STANDARD_MEASUREMENT",
+    "difficulty": "EASY",
+    "unitAssetId": "44a00000-0000-4000-8000-000000000001",
+    "stages": [
+      {
+        "id": "stage-1",
+        "instruction": "Bé hãy kéo các khối vuông xếp từ trái sang phải để đo chiều dài nhé!",
+        "label": "Xe tải",
+        "options": [
+          2,
+          3,
+          4
+        ],
+        "kind": "HORIZONTAL_LENGTH",
+        "objectAssetId": "44a00000-0000-4000-8000-000000000002",
+        "units": 3
+      },
+      {
+        "id": "stage-2",
+        "instruction": "Bé hãy xếp các khối vuông từ dưới lên trên để đo chiều cao nhé!",
+        "label": "Cây xanh",
+        "options": [
+          3,
+          4,
+          5
+        ],
+        "kind": "VERTICAL_HEIGHT",
+        "objectAssetId": "44a00000-0000-4000-8000-000000000003",
+        "units": 4
+      },
+      {
+        "id": "stage-3",
+        "instruction": "Bé hãy dùng cốc rót nước vào bình cho đến khi đầy, rồi chọn số cốc đã dùng nhé!",
+        "label": "Bình nước",
+        "options": [
+          2,
+          3,
+          4
+        ],
+        "kind": "CAPACITY",
+        "containerAssetId": "44a00000-0000-4000-8000-000000000004",
+        "cupAssetId": "44a00000-0000-4000-8000-000000000005",
+        "capacityCups": 2
+      }
+    ],
+    "completionRule": "ALL_QUESTIONS_COMPLETED"
+  },
+  "TIME_SEQUENCE": {
+    "schemaVersion": 1,
+    "instruction": "Bé hãy lắng nghe rồi đặt các thẻ vào đúng chỗ nhé!",
+    "gameType": "TIME_SEQUENCE",
+    "stages": [
+      {
+        "id": "s1",
+        "mode": "WEEK_TRAIN",
+        "missingDays": [
+          "WEDNESDAY",
+          "FRIDAY"
+        ],
+        "cards": [
+          "MONDAY",
+          "FRIDAY",
+          "SUNDAY",
+          "WEDNESDAY",
+          "TUESDAY"
+        ],
+        "instruction": "Bé hãy tìm Thứ Tư và Thứ Sáu để hoàn thành chuyến tàu nhé!"
+      },
+      {
+        "id": "s2",
+        "mode": "DAILY_TIMELINE",
+        "cards": [
+          {
+            "id": "activity-ball",
+            "assetId": "8e180e94-9105-4be1-9fea-f6cf43144006"
+          },
+          {
+            "id": "activity-apple",
+            "assetId": "8e180e94-9105-4be1-9fea-f6cf43144001"
+          },
+          {
+            "id": "activity-cat",
+            "assetId": "8e180e94-9105-4be1-9fea-f6cf43144002"
+          }
+        ],
+        "answer": {
+          "YESTERDAY": "activity-cat",
+          "TODAY": "activity-apple",
+          "TOMORROW": "activity-ball"
+        },
+        "instruction": "Hôm qua bé chơi với mèo. Hôm nay bé ăn táo. Ngày mai bé chơi bóng. Bé hãy đặt tranh vào đúng ô nhé!"
+      }
+    ],
+    "completionRule": "ALL_QUESTIONS_COMPLETED"
+  },
+  "CLOCK_TIME": {
+    "schemaVersion": 1,
+    "instruction": "Bé hãy quay kim giờ và kim phút cho đúng giờ rồi bấm xác nhận nhé!",
+    "gameType": "CLOCK_TIME",
+    "questions": [
+      {
+        "id": "q1",
+        "hour": 3,
+        "minute": 0,
+        "start": {
+          "hour": 7,
+          "minute": 20
+        },
+        "instruction": "Bé hãy quay kim giờ và kim phút để đồng hồ chỉ ba giờ đúng, rồi bấm xác nhận nhé!"
+      },
+      {
+        "id": "q2",
+        "hour": 9,
+        "minute": 30,
+        "start": {
+          "hour": 2,
+          "minute": 0
+        },
+        "instruction": "Bé hãy quay kim giờ và kim phút để đồng hồ chỉ chín giờ ba mươi phút, rồi bấm xác nhận nhé!"
+      }
+    ],
+    "completionRule": "ALL_QUESTIONS_COMPLETED"
+  },
+  "SHAPE_RECOGNITION": {
+    "schemaVersion": 1,
+    "instruction": "Bé hãy quan sát đồ vật rồi chạm vào hình giống với đồ vật đó nhé!",
+    "gameType": "SHAPE_RECOGNITION",
+    "mode": "MIXED",
+    "questions": [
+      {
+        "id": "q1",
+        "questionMode": "FLAT_SHAPE",
+        "objectAssetId": "45a00000-0000-4000-8000-000000000001",
+        "options": [
+          {
+            "id": "q1-o1",
+            "shape": "TRIANGLE",
+            "assetId": "45a00000-0000-4000-8000-000000000011"
+          },
+          {
+            "id": "q1-o2",
+            "shape": "CIRCLE",
+            "assetId": "45a00000-0000-4000-8000-000000000012"
+          },
+          {
+            "id": "q1-o3",
+            "shape": "SQUARE",
+            "assetId": "45a00000-0000-4000-8000-000000000015"
+          }
+        ],
+        "correctOptionId": "q1-o2",
+        "instruction": "Bé hãy chọn hình giống với đồng hồ nhé!"
+      },
+      {
+        "id": "q2",
+        "questionMode": "SOLID_SHAPE",
+        "objectAssetId": "8e180e94-9105-4be1-9fea-f6cf43144006",
+        "options": [
+          {
+            "id": "q2-o1",
+            "shape": "SPHERE",
+            "assetId": "45a00000-0000-4000-8000-000000000013"
+          },
+          {
+            "id": "q2-o2",
+            "shape": "CUBE",
+            "assetId": "45a00000-0000-4000-8000-000000000014"
+          },
+          {
+            "id": "q2-o3",
+            "shape": "CYLINDER",
+            "assetId": "44a00000-0000-4000-8000-000000000005"
+          }
+        ],
+        "correctOptionId": "q2-o1",
+        "instruction": "Bé hãy chọn hình khối giống với quả bóng nhé!"
+      }
+    ],
+    "completionRule": "ALL_QUESTIONS_COMPLETED"
+  }
+}
