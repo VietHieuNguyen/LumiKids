@@ -1,3 +1,4 @@
+import { PromptRoster, redactIdentifiers } from '../../common/security/prompt-privacy.js';
 import { composeClassificationPick } from './classification-pick-composition.js';
 import {
   MATCHING_ASSET_CATEGORIES,
@@ -90,6 +91,7 @@ export class GameGenerationService {
     @Inject(aiConfig.KEY) private readonly config: ConfigType<typeof aiConfig>,
     private readonly ai: AiClient,
     private readonly usage: TokenUsageService,
+    @Inject(PromptRoster) private readonly roster: Pick<PromptRoster, 'childNamesOfTeacher'>,
   ) {}
 
   async generate(user: Principal, input: GenerateGameInput) {
@@ -178,16 +180,20 @@ export class GameGenerationService {
         );
       if (!this.config.url || !this.config.token)
         throw new ApiProblem('AI_NOT_CONFIGURED');
-      checkRequestedLimits(input.gameType, input.prompt);
-      const candidates = selectCandidates(
+      const prompt = redactIdentifiers(
         input.prompt,
+        await this.roster.childNamesOfTeacher(user.userId),
+      );
+      checkRequestedLimits(input.gameType, prompt);
+      const candidates = selectCandidates(
+        prompt,
         await this.assets.generationCandidates(
           user,
-          searchTerms(input.prompt),
+          searchTerms(prompt),
         ),
         input.gameType,
       );
-      checkRequestedLimits(input.gameType, input.prompt, candidates);
+      checkRequestedLimits(input.gameType, prompt, candidates);
       const responseSchema = gameResponseSchema(
         input.gameType,
         candidates.map((asset) => asset.id),
@@ -206,7 +212,7 @@ export class GameGenerationService {
             {
               // Only what the AI contract accepts: other adult options stay in Nest.
               gameType: input.gameType,
-              prompt: input.prompt,
+              prompt,
               requestId,
               candidates,
               responseSchema,
@@ -222,7 +228,7 @@ export class GameGenerationService {
           const validation = validateGeneratedContent(
             normalized.value,
             input.gameType,
-            input.prompt,
+            prompt,
             candidates,
           );
           if (!validation.content || validation.errors.length) {
@@ -246,7 +252,7 @@ export class GameGenerationService {
           const final = validateGeneratedContent(
             voiced.data,
             input.gameType,
-            input.prompt,
+            prompt,
             current.map(toCandidate),
           );
           if (final.errors.length) throw new ApiProblem('ASSETS_CHANGED');

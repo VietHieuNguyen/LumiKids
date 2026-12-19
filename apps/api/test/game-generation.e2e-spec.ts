@@ -29,6 +29,7 @@ describe('Game generation HTTP (offline)', () => {
   const secret = randomBytes(48).toString('base64url');
   const ai = { generate: vi.fn() };
   const usageDb = {
+    classroomEnrollment: { findMany: async () => [] },
     user: { findMany: vi.fn() },
     aiTokenUsage: {
       create: vi.fn(),

@@ -57,6 +57,7 @@ describe('quantity games', () => {
       usage as unknown as ConstructorParameters<
         typeof GameGenerationService
       >[3],
+      { childNamesOfTeacher: async () => [] },
     );
     const user = {
       ...adminFixture,

@@ -1,3 +1,4 @@
+import { PromptRoster, redactIdentifiers } from '../../common/security/prompt-privacy.js';
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
@@ -20,27 +21,6 @@ const MAX_ATTEMPTS = 2;
 /** Less time than this is not enough for another answer. */
 const MIN_CALL_MS = 3000;
 
-const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
-const PHONE = /(?<!\d)(?:\+?84|0)(?:[\s.-]?\d){8,10}(?!\d)/g;
-const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/**
- * Removes what names a child directly before text leaves the system (BR-08). Only full names are
- * matched: a one-word name such as "An" is also an ordinary word, so the form asks not to type names.
- */
-export function redactIdentifiers(text: string, names: readonly string[]): string {
-  let result = text.normalize('NFC').replace(EMAIL, '[đã ẩn]').replace(PHONE, '[đã ẩn]');
-  const full = [...new Set(names.map((name) => name.normalize('NFC').trim().replace(/\s+/g, ' ')))]
-    .filter((name) => name.includes(' '))
-    .sort((a, b) => b.length - a.length);
-  for (const name of full)
-    result = result.replace(
-      new RegExp(`(?<![\\p{L}\\p{M}])${name.split(' ').map(escape).join('\\s+')}(?![\\p{L}\\p{M}])`, 'giu'),
-      'bé',
-    );
-  return result;
-}
-
 /** AI help for lesson plans. Nothing is saved here: the teacher reviews the text and saves it (UC-AI-01, 02). */
 @Injectable()
 export class LessonAiService {
@@ -49,6 +29,7 @@ export class LessonAiService {
     private readonly repository: LessonPlansRepository,
     @Inject(LESSON_AI_WRITER) private readonly writer: LessonAiWriter,
     @Inject(aiConfig.KEY) private readonly config: ConfigType<typeof aiConfig>,
+    @Inject(PromptRoster) private readonly roster: Pick<PromptRoster, 'childNamesOfTeacher'>,
   ) {}
 
   async draft(teacher: Principal, input: LessonAiDraftRequest): Promise<LessonAiDraft> {
@@ -115,7 +96,7 @@ export class LessonAiService {
   }
 
   private async cleaner(teacher: Principal) {
-    const names = await this.repository.childNamesOfTeacher(teacher.userId);
+    const names = await this.roster.childNamesOfTeacher(teacher.userId);
     return (text: string) => redactIdentifiers(text, names);
   }
 

@@ -85,6 +85,7 @@ describe('classification built from picked animals and environments', () => {
         { url: undefined, token: undefined, timeoutMs: 1000, requestDeadlineMs: 1000 },
         ai as unknown as AiClient,
         {} as TokenUsageService,
+        { childNamesOfTeacher: async () => [] },
       );
       const user = { ...adminFixture, permissions: [...adminFixture.permissions, 'GENERATE_GAME_CONTENT' as const] };
       const input = {

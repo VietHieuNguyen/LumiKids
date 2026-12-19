@@ -100,6 +100,7 @@ describe('GameGenerationService.referenceAssetCatalog', () => {
       { diagnosticLogFile: undefined, timeoutMs: 30000 } as never,
       {} as unknown as AiClient,
       {} as unknown as TokenUsageService,
+      { childNamesOfTeacher: async () => [] },
     );
 
     const catalog = await service.referenceAssetCatalog(teacher);
@@ -145,6 +146,7 @@ describe('GameGenerationService.referenceAssetCatalog', () => {
       { diagnosticLogFile: undefined, timeoutMs: 30000 } as never,
       {} as unknown as AiClient,
       {} as unknown as TokenUsageService,
+      { childNamesOfTeacher: async () => [] },
     );
     await expect(
       service.referenceAssetCatalog({ ...teacher, permissions: [] }),

@@ -109,6 +109,7 @@ describe('spatial position deterministic generation', () => {
         },
         ai as unknown as AiClient,
         {} as TokenUsageService,
+        { childNamesOfTeacher: async () => [] },
       );
       const input = {
         gameType: 'SPATIAL_POSITION' as const,
