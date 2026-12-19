@@ -1,0 +1,16 @@
+[Unit]
+Description=LumiKids log severity forwarding
+After=docker.service
+
+[Service]
+User=lumikids
+WorkingDirectory=/opt/lumikids/infra/monitoring
+ExecStart=/usr/bin/python3 -B forward.py lumikids-prod
+Restart=on-failure
+RestartSec=10
+MemoryMax=192M
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

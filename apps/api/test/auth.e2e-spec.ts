@@ -215,10 +215,11 @@ describe('Auth HTTP contract (offline)', () => {
   it('rejects a missing access token', async () => {
     await request(app.getHttpServer()).get('/api/v1/auth/me').expect(401);
   });
-  it('rejects expired, incorrectly signed and incorrectly typed JWTs', async () => {
+  it('rejects expired, sessionless, incorrectly signed and incorrectly typed JWTs', async () => {
     const jwt = new JwtService();
     for (const variant of [
       { signingSecret: secret, tokenUse: 'access', expiresIn: -1 },
+      { signingSecret: secret, tokenUse: 'access', expiresIn: 900 },
       {
         signingSecret: randomBytes(48).toString('base64url'),
         tokenUse: 'access',

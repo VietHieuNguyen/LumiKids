@@ -1,3 +1,4 @@
+import { promptCases } from '../../../test/prompt-privacy.fixtures.js';
 import { Logger } from '@nestjs/common';
 import {
   AiClient,
@@ -295,6 +296,7 @@ describe('Generation validation and metadata selection', () => {
 });
 
 describe('GameGenerationService (no DB, storage or Gemini calls)', () => {
+  const names = { childNamesOfTeacher: vi.fn(async () => ['Nguyễn Minh An']) };
   const tracked = { record: vi.fn() };
   const assets = { generationCandidates: vi.fn(), generationAssets: vi.fn() };
   const ai = { generate: vi.fn() };
@@ -324,9 +326,31 @@ describe('GameGenerationService (no DB, storage or Gemini calls)', () => {
       config,
       ai as unknown as AiClient,
       tracked as unknown as TokenUsageService,
+      names,
     );
   });
   afterEach(() => vi.restoreAllMocks());
+  it.each(promptCases)('filters game prompt %s', async (raw, expected) => {
+    await service.generate(user, { gameType: 'COUNTING', prompt: 'Đếm bóng ' + raw });
+    expect(ai.generate.mock.calls[0][0].prompt).toBe('Đếm bóng ' + expected);
+  });
+
+  it('filters the prompt before both AI attempts and usage tracking', async () => {
+    ai.generate.mockResolvedValueOnce({ gameContent: {}, model: 'fixture' });
+    const prompt = 'Đếm bóng Nguyễn  Minh An 0912.345.678 an@example.test'.normalize('NFD');
+    await service.generate(user, { gameType: 'COUNTING', prompt });
+    expect(ai.generate).toHaveBeenCalledTimes(2);
+    for (const [request] of ai.generate.mock.calls)
+      expect(request.prompt).toBe('Đếm bóng bé [đã ẩn] [đã ẩn]');
+    expect(names.childNamesOfTeacher).toHaveBeenCalledWith(user.userId);
+    expect(names.childNamesOfTeacher).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(tracked.record.mock.calls)).not.toContain('example.test');
+  });
+  it('does not send a prompt when the roster is unavailable', async () => {
+    names.childNamesOfTeacher.mockRejectedValueOnce(new Error('offline'));
+    await expect(service.generate(user, { gameType: 'COUNTING', prompt: 'Bóng' })).rejects.toThrow();
+    expect(ai.generate).not.toHaveBeenCalled();
+  });
   it('logs safe provider status/category in the Nest summary', async () => {
     const logs = vi.spyOn(Logger.prototype, 'log');
     ai.generate.mockRejectedValue(
@@ -436,6 +460,7 @@ describe('GameGenerationService (no DB, storage or Gemini calls)', () => {
       { ...config, url: undefined },
       ai as unknown as AiClient,
       { record: vi.fn().mockResolvedValue({}) } as unknown as TokenUsageService,
+      { childNamesOfTeacher: async () => [] },
     );
     await expect(
       unconfigured.generate(user, { gameType: 'COUNTING', prompt: 'Bóng' }),
@@ -598,6 +623,7 @@ describe('PATTERN generation (no model call)', () => {
       { url: '', token: '', timeoutMs: 25000, requestDeadlineMs: 30000 },
       ai as unknown as AiClient,
       tracked as unknown as TokenUsageService,
+      { childNamesOfTeacher: async () => [] },
     );
   });
   afterEach(() => vi.restoreAllMocks());
@@ -674,6 +700,7 @@ describe('NON_STANDARD_MEASUREMENT picture choices', () => {
       { url: '', token: '', timeoutMs: 25000, requestDeadlineMs: 30000 },
       ai as unknown as AiClient,
       tracked as unknown as TokenUsageService,
+      { childNamesOfTeacher: async () => [] },
     );
   });
   afterEach(() => vi.restoreAllMocks());
@@ -778,6 +805,7 @@ describe('SHAPE_RECOGNITION generation (deterministic, no AI)', () => {
       { url: 'http://ai.test', token: 'x'.repeat(32), timeoutMs: 25000, requestDeadlineMs: 30000 },
       ai as unknown as AiClient,
       tracked as unknown as TokenUsageService,
+      { childNamesOfTeacher: async () => [] },
     );
   });
   afterEach(() => vi.restoreAllMocks());
@@ -906,6 +934,7 @@ describe('TIME_SEQUENCE generation (deterministic stages, no AI)', () => {
       { url: '', token: '', timeoutMs: 25000, requestDeadlineMs: 30000 },
       ai as unknown as AiClient,
       tracked as unknown as TokenUsageService,
+      { childNamesOfTeacher: async () => [] },
     );
   });
   afterEach(() => vi.restoreAllMocks());
@@ -1034,6 +1063,7 @@ describe('MATCHING generation (deterministic shadow pairing, no AI)', () => {
       { url: '', token: '', timeoutMs: 25000, requestDeadlineMs: 30000 },
       ai as unknown as AiClient,
       tracked as unknown as TokenUsageService,
+      { childNamesOfTeacher: async () => [] },
     );
   });
   afterEach(() => vi.restoreAllMocks());

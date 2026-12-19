@@ -386,6 +386,7 @@ describe('comparison/change', () => {
       usage as unknown as ConstructorParameters<
         typeof GameGenerationService
       >[3],
+      { childNamesOfTeacher: async () => [] },
     );
     const user = { ...adminFixture, permissions: ['GENERATE_GAME_CONTENT' as const] };
     const choices = await service.comparisonAssetChoices(user);

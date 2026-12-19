@@ -24,6 +24,20 @@ Dừng web dev trước khi build hoặc dùng một checkout riêng. Chạy `pn
 - Mở báo cáo bằng `pnpm exec playwright show-report playwright-report-classroom`. Luồng đăng nhập thật bằng tài khoản mẫu tắt trace để tránh lưu thông tin phiên.
 - Bài chơi dùng nội dung mẫu cố định. Luồng này chưa kiểm chứng dịch vụ AI bên ngoài, đánh giá thích ứng hoặc mọi dạng trò chơi.
 
+## k6 với 50 phiên giáo viên độc lập
+
+Từ thư mục gốc trên Linux, để trống cổng 4415 và chạy
+
+```bash
+bash qa/journey/run.sh --teacher-load
+```
+
+Script build API, tạo PostgreSQL 16 tạm trên cổng ngẫu nhiên và áp dụng migration vào DB này. Script tạo tài khoản thử, chạy API trên loopback và dùng image k6 1.4.2 với mạng host. Sau khi khởi động thử 1 VU trong 5 giây, k6 lần lượt chạy 10 và 50 VU trong 60 giây mỗi lượt. Pool mặc định là 10 kết nối. Khi kết thúc, script dừng API và container PostgreSQL tạm.
+
+Mỗi người dùng ảo luân phiên đọc danh sách lớp, danh sách giáo án và cài đặt trang, nghỉ 1 giây sau mỗi yêu cầu. Các tài khoản tải mới tạo chưa có lớp hoặc giáo án riêng. Bài đo này chưa đánh giá tài khoản có nhiều dữ liệu hay hoạt động ghi. Tránh chạy build hoặc test khác trong khi đo.
+
+Đọc đường dẫn log được in sau `k6 report`. So sánh lại bằng `node qa/metrics/check-load.mjs <đường-dẫn-log>`. Script trả mã lỗi khi kiểm tra HTTP thất bại, p95 vượt 2 giây hoặc p95 tăng hơn 20% từ 10 lên 50 VU. Lưu cả lượt không đạt khi lập báo cáo.
+
 ## k6
 
 Chạy API local ở cổng 4000 với dữ liệu thử nghiệm. `pnpm test:load` kiểm tra GET /api/v1/site-settings trong 5 giây. Kết quả JSON ở `test-results/k6/`. Chỉ chạy `pnpm test:load compare` trên môi trường test dành riêng cho đo tải. Lệnh dùng Docker host network và chạy lần lượt 10 rồi 50 người dùng ảo, mỗi mức 60 giây, nghỉ 1 giây giữa các yêu cầu.

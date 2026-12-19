@@ -1,0 +1,141 @@
+name: lumikids-stack
+
+x-node: &node
+  context: ../..
+  dockerfile: infra/stack/node.Dockerfile
+
+x-check: &check
+  interval: 10s
+  timeout: 5s
+  retries: 10
+  start_period: 10s
+
+x-db: &db
+  DATABASE_URL: postgresql://lumikids:${POSTGRES_PASSWORD:?Run init.sh}@postgres:5432/lumikids
+
+services:
+  postgres:
+    image: docker.io/library/postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lumikids
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run init.sh}
+      POSTGRES_DB: lumikids
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      <<: *check
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "lumikids", "-d", "lumikids"]
+
+  migrate:
+    image: localhost/lumikids-migrate:local
+    build:
+      <<: *node
+      target: migrate
+    environment: *db
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  minio:
+    image: &minio cgr.dev/chainguard/minio@sha256:0b863c65f503cdd4b6414fa327ab6597cca6eb3a9dd55be43b08cc561ea9edcc
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment: &storage
+      MINIO_ROOT_USER: stackadmin
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Run init.sh}
+    healthcheck:
+      <<: *check
+      test: ["CMD-SHELL", "MC_HOST_local=http://$$MINIO_ROOT_USER:$$MINIO_ROOT_PASSWORD@127.0.0.1:9000 mc ready local"]
+    ports: ["127.0.0.1:19010:9000"]
+    volumes:
+      - minio_data:/data
+
+  storage-init:
+    image: *minio
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      <<: *storage
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Run init.sh}
+    volumes:
+      - ../minio/game-assets-policy.json:/policy.json:ro,z
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        export MC_CONFIG_DIR=/tmp/mc
+        mc alias set store http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing store/lumikids-game-assets
+        mc admin policy create store game-assets /policy.json
+        mc admin user add store lumiapi "$$S3_SECRET_KEY"
+        mc admin policy attach store game-assets --user lumiapi
+
+  ai:
+    image: localhost/lumikids-ai:local
+    build:
+      context: ../..
+      dockerfile: infra/stack/ai.Dockerfile
+    restart: unless-stopped
+    environment:
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Run init.sh}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    healthcheck:
+      <<: *check
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+
+  api:
+    image: localhost/lumikids-api:local
+    build:
+      <<: *node
+      target: api
+    restart: unless-stopped
+    ports: ["127.0.0.1:14000:4000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      storage-init:
+        condition: service_completed_successfully
+      ai:
+        condition: service_healthy
+    environment:
+      <<: *db
+      NODE_ENV: ${API_MODE:-production}
+      APP_MODE: standard
+      AUTH_ALLOWED_ORIGINS: ${WEB_ORIGIN:?Run init.sh}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Run init.sh}
+      CHILD_DATA_KEY: ${CHILD_DATA_KEY:?Run init.sh}
+      CHILD_LOGIN_CODE_SECRET: ${CHILD_LOGIN_CODE_SECRET:?Run init.sh}
+      AI_SERVICE_URL: http://ai:8000
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Run init.sh}
+      S3_ENDPOINT: http://minio:9000
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:?Run init.sh}
+      S3_REGION: us-east-1
+      S3_BUCKET: lumikids-game-assets
+      S3_ACCESS_KEY: lumiapi
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Run init.sh}
+      EMAIL_USER: ${EMAIL_USER:-}
+      EMAIL_PASSWORD: ${EMAIL_PASSWORD:-}
+    healthcheck:
+      <<: *check
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/v1/site-settings').then(r=>process.exit(r.ok?0:1))"]
+
+  web:
+    image: localhost/lumikids-web:local
+    build:
+      <<: *node
+      target: web
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Run init.sh}
+    restart: unless-stopped
+    ports: ["127.0.0.1:13000:3000"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      <<: *check
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1))"]
+
+volumes:
+  postgres_data:
+  minio_data:

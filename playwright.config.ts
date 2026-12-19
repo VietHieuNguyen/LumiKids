@@ -2,7 +2,9 @@ import { defineConfig } from '@playwright/test';
 
 const journey = process.env.LUMI_JOURNEY === '1';
 const productionBuild = journey || !!process.env.CI;
-const baseURL = productionBuild ? 'http://127.0.0.1:3415' : 'http://localhost:3000';
+const stack = !journey && process.env.LUMI_STACK === '1';
+const baseURL = stack ? 'http://127.0.0.1:13000'
+  : productionBuild ? 'http://127.0.0.1:3415' : 'http://localhost:3000';
 
 const screens = [
   { name: 'mobile', viewport: { width: 360, height: 800 } },
@@ -24,7 +26,7 @@ export default defineConfig({
   workers: 2,
   reporter: [['list'], ['html', { open: 'never', outputFolder: journey ? 'playwright-report-classroom' : 'playwright-report' }]],
   use: { baseURL, trace: journey ? 'off' : 'retain-on-failure', screenshot: 'only-on-failure' },
-  webServer: {
+  webServer: stack ? undefined : {
     command: productionBuild
       ? 'pnpm --filter web exec next start -H 127.0.0.1 -p 3415'
       : 'pnpm dev:web',

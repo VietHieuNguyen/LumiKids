@@ -91,9 +91,8 @@ export class UsersService {
       WHERE u."userId" = ${userId}::uuid AND u.status = 'ACTIVE'
         AND (${sessionId ?? null}::uuid IS NULL OR EXISTS (
           SELECT 1 FROM "AuthSession" s
-          WHERE s."sessionId" = ${sessionId ?? null}::uuid
-            AND s."userId" = u."userId" AND s."revokedAt" IS NULL
-            AND s."expiresAt" > ${new Date()}
+          WHERE s."sessionId" = ${sessionId ?? null}::uuid AND s."userId" = u."userId"
+            AND s."revokedAt" IS NULL AND s."expiresAt" > CURRENT_TIMESTAMP
         ))
       GROUP BY u."userId"
     `;

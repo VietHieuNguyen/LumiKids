@@ -1,8 +1,10 @@
+import { promptCases } from '../../../test/prompt-privacy.fixtures.js';
 import { describe, expect, it, vi } from 'vitest';
 import type { Principal } from '../../common/security/principal.js';
 import { LessonAiCallError } from './lesson-ai.writer.js';
 import type { LessonAiCall, LessonDraftPayload, LessonRewritePayload } from './lesson-ai.writer.js';
-import { LessonAiService, redactIdentifiers } from './lesson-ai.service.js';
+import { redactIdentifiers } from '../../common/security/prompt-privacy.js';
+import { LessonAiService } from './lesson-ai.service.js';
 import type { LessonPlansRepository } from './lesson-plans.repository.js';
 
 const teacher = { userId: '11111111-1111-4111-8111-111111111111' } as Principal;
@@ -40,11 +42,23 @@ function setup() {
     draft: vi.fn((_payload: LessonDraftPayload, _call: LessonAiCall): Promise<unknown> => Promise.resolve(content)),
     rewrite: vi.fn((_payload: LessonRewritePayload, _call: LessonAiCall): Promise<unknown> => Promise.resolve({ text: 'Trẻ đếm đến mười.' })),
   };
-  const service = new LessonAiService(repository as unknown as LessonPlansRepository, writer, { requestDeadlineMs: 30000 } as never);
+  const service = new LessonAiService(repository as unknown as LessonPlansRepository, writer, { requestDeadlineMs: 30000 } as never, repository);
   return { service, repository, writer };
 }
 
 describe('LessonAiService draft (UC-AI-01)', () => {
+  it.each(promptCases)('filters draft and rewrite fields for %s', async (raw, expected) => {
+    const { service, writer } = setup();
+    await service.draft(teacher, { ...input, topic: raw, notes: raw });
+    expect(writer.draft.mock.calls[0][0]).toMatchObject({ topic: expected, notes: expected });
+    await service.rewrite(teacher, planId, {
+      ...rewriteInput, text: raw, instruction: raw, title: raw, topic: raw, activityTitle: raw,
+    });
+    expect(writer.rewrite.mock.calls[0][0]).toMatchObject({
+      text: expected, instruction: expected, title: expected, topic: expected, activityTitle: expected,
+    });
+  });
+
   it('returns four sections whose minutes fit the lesson, without saving anything', async () => {
     const { service, writer } = setup();
     const draft = await service.draft(teacher, input);

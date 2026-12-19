@@ -170,3 +170,68 @@ jobs:
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
             -Dsonar.qualitygate.wait=true
+
+  publish:
+    needs: [secrets, application, ai, sonar]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev' && vars.STAGING_DOMAIN != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    env:
+      DOMAIN: ${{ vars.STAGING_DOMAIN }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and smoke test the release images
+        working-directory: infra/stack
+        run: |
+          [[ "$DOMAIN" =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]] || exit 2
+          ./init.sh
+          NEXT_PUBLIC_API_URL="https://$DOMAIN" docker compose up --build --wait --wait-timeout 180
+          ./smoke.sh
+      - name: Push tested images to GHCR under the commit SHA
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          for service in ai api migrate web; do
+            image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/lumikids-$service:$GITHUB_SHA"
+            docker tag "localhost/lumikids-$service:local" "$image"
+            docker push "$image"
+          done
+
+  staging:
+    needs: publish
+    if: vars.STAGING_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment:
+      name: staging
+      url: https://${{ vars.STAGING_DOMAIN }}
+    permissions:
+      contents: read
+    steps:
+      - name: Deploy through verified SSH and check public endpoints
+        env:
+          HOST: ${{ secrets.STAGING_HOST }}
+          SSH_USER: ${{ secrets.STAGING_USER }}
+          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          HOST_KEYS: ${{ secrets.STAGING_KNOWN_HOSTS }}
+          DOMAIN: ${{ vars.STAGING_DOMAIN }}
+        run: |
+          set -eu
+          [[ "$DOMAIN" =~ ^[a-z0-9.-]+$ && "$HOST" =~ ^[a-zA-Z0-9.-]+$ && "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]] || exit 2
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$dir/key"
+          printf '%s\n' "$HOST_KEYS" > "$dir/known_hosts"
+          ssh -i "$dir/key" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$dir/known_hosts" "$SSH_USER@$HOST" \
+            "/opt/lumikids/infra/deploy/release.sh $GITHUB_SHA $DOMAIN"
+          curl -fsS --max-time 20 "https://$DOMAIN/login" -o /dev/null
+          curl -fsS --max-time 20 "https://$DOMAIN/api/v1/site-settings" -o /dev/null

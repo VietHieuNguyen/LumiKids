@@ -1,3 +1,4 @@
+import { PromptRoster } from '../src/common/security/prompt-privacy.js';
 import { catalogActivity } from '@lumikids/shared';
 import { adminChildQuerySchema } from '@lumikids/shared';
 import { randomUUID } from 'node:crypto';
@@ -96,6 +97,28 @@ describe.skipIf(!testUrl)(
       dob: '2021-05-01',
       gender: 'FEMALE' as const,
     };
+
+    it.each(['update', 'createManyAndReturn', 'updateManyAndReturn'])(
+      'seals child fields at rest for %s and returns readable values',
+      async (operation) => {
+        const childId = randomUUID();
+        const where = { childId };
+        fixtures.push(async () => { await prisma.child.deleteMany({ where }); });
+        if (operation === 'createManyAndReturn') {
+          await prisma.child.createManyAndReturn({ data: [{ childId, ...profile }] });
+        } else {
+          await prisma.child.create({ data: { ...profile, childId, fullName: 'Old', dob: '2020-01-01' } });
+          const data = { fullName: { set: profile.fullName }, dob: { set: profile.dob } };
+          if (operation === 'update') await prisma.child.update({ where, data });
+          else await prisma.child.updateManyAndReturn({ where, data });
+        }
+        const [raw] = await prisma.$queryRaw<{ fullName: string; dob: string }[]>
+          `SELECT "fullName", dob FROM "Child" WHERE "childId" = ${childId}::uuid`;
+        expect(raw.fullName).toMatch(/^v1:/);
+        expect(raw.dob).toMatch(/^v1:/);
+        expect(await prisma.child.findUniqueOrThrow({ where })).toMatchObject(profile);
+      },
+    );
 
     it('rolls back the child status when its mandatory audit cannot be written', async () => {
       const { childId } = await classrooms.createChild(profile, classA, new Date());
@@ -398,6 +421,22 @@ describe.skipIf(!testUrl)(
         await prisma.classroomEnrollment.deleteMany({ where: { childId } });
         await prisma.child.delete({ where: { childId } });
       }
+    });
+
+    it('only opens enrolled names from the requesting teacher’s classes for prompt filtering', async () => {
+      await classrooms.createChild(profile, classA, new Date());
+      await classrooms.createChild({ ...profile, fullName: 'Other class' }, classB, new Date());
+      const teacher = await prisma.user.create({
+        data: { fullName: 'Teacher', email: `${randomUUID()}@example.test`, address: '', passwordHash: 'fixture', phone: '' },
+      });
+      fixtures.push(async () => {
+        await prisma.classroomTeacher.deleteMany({ where: { userId: teacher.userId } });
+        await prisma.user.delete({ where: { userId: teacher.userId } });
+      });
+      await prisma.classroomTeacher.create({ data: { classId: classA, userId: teacher.userId } });
+      const roster = new PromptRoster(prisma);
+      expect(await roster.childNamesOfTeacher(teacher.userId)).toEqual([profile.fullName]);
+      expect(await roster.childNamesOfTeacher(randomUUID())).toEqual([]);
     });
 
     it('issues a first login code once under concurrent requests and checks the class and teacher', async () => {

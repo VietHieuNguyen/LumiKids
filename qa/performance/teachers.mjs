@@ -1,4 +1,5 @@
 // Disposable journey database only. Issue each fixture a normal in-memory session.
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { AppModule } from '../../apps/api/dist/app.module.js';
@@ -38,11 +39,22 @@ try {
 } finally {
   await app.close();
 }
+const container = process.argv.includes('--container');
+const script = process.env.C6_LOAD_PROFILE === 'steady'
+  ? 'qa/performance/teacher-steady.js'
+  : 'qa/performance/teacher.js';
+const args = container
+  ? [
+      'run', '--rm', '-i', '--network', 'host',
+      '-e', 'VUS', '-e', 'TEACHER_SESSIONS', '-e', 'DATABASE_POOL_MAX', '-e', 'K6_NO_USAGE_REPORT',
+      'docker.io/grafana/k6:1.4.2', 'run', '--quiet', '-',
+    ]
+  : ['run', '--quiet', script];
 for (const vus of [1, 10, 50]) {
   console.log('C6_PHASE ' + JSON.stringify({vus,startedAt:new Date().toISOString(),poolMax:Number(process.env.DATABASE_POOL_MAX||10)}));
-  const script=process.env.C6_LOAD_PROFILE==='steady'?'qa/performance/teacher-steady.js':'qa/performance/teacher.js';
-  const run = spawnSync('k6', ['run', '--quiet', script], {
-    stdio: 'inherit',
+  const run = spawnSync(container ? 'docker' : 'k6', args, {
+    stdio: ['pipe', 'inherit', 'inherit'],
+    input: container ? readFileSync(script) : undefined,
     env: {
       ...process.env,
       K6_NO_USAGE_REPORT: 'true',
@@ -50,5 +62,6 @@ for (const vus of [1, 10, 50]) {
       TEACHER_SESSIONS: JSON.stringify(tokens),
     },
   });
+  if (run.error) throw run.error;
   if (run.status !== 0) process.exitCode = 1;
 }
