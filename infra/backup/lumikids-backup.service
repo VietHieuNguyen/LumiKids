@@ -1,0 +1,18 @@
+[Unit]
+Description=Encrypted LumiKids PostgreSQL and game asset backup
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+User=lumikids
+WorkingDirectory=/opt/lumikids/infra/backup
+Environment=BACKUP_DIR=/var/backups/lumikids
+Environment=BACKUP_KEY_FILE=/etc/lumikids/backup.key
+ExecStart=/bin/bash /opt/lumikids/infra/backup/backup.sh lumikids-prod
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+MemoryMax=384M
+Nice=10
+TimeoutStartSec=1h

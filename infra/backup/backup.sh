@@ -1,0 +1,34 @@
+#!/bin/bash
+# Only read the running source. Publish a pair atomically after both streams verify.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")"
+project=${1:?Expected Compose project}
+case "$project" in lumikids-prod|lumikids-stack|lk-fixture-*) ;; *) exit 2 ;; esac
+: "${BACKUP_DIR:?}" "${BACKUP_KEY_FILE:?}"
+[[ $BACKUP_DIR == /* && $BACKUP_KEY_FILE == /* ]]
+mkdir -p "$BACKUP_DIR"
+[[ $(stat -c %a "$BACKUP_DIR") == 700 ]]
+exec 9>"$BACKUP_DIR/.backup.lock"
+flock -n 9 || exit 1
+container() {
+  local cid
+  cid=$(docker ps -q --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.service=$1")
+  [[ $cid =~ ^[a-f0-9]{12,64}$ ]] || { echo "Expected one running $1" >&2; return 1; }
+  printf '%s' "$cid"
+}
+db=$(container postgres)
+api=$(container api)
+id=$(date -u +%Y%m%dT%H%M%SZ)-$(openssl rand -hex 4)
+tmp="$BACKUP_DIR/.pending-$id"
+mkdir "$tmp"
+trap 'rm -rf -- "$tmp"' EXIT
+docker exec "$db" pg_dump -U lumikids -d lumikids -Fc --lock-wait-timeout=30s |
+  node seal.mjs seal "$tmp/database.gcm"
+docker exec "$api" node --input-type=module -e "$(cat assets.mjs)" save |
+  node seal.mjs seal "$tmp/assets.gcm"
+for archive in database assets; do
+  node seal.mjs verify "$tmp/$archive.gcm"
+done
+mv -T "$tmp" "$BACKUP_DIR/$id"
+echo "$BACKUP_DIR/$id"
