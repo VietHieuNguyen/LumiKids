@@ -116,3 +116,11 @@ Codex chạy lại API local với 826 unit, 106 HTTP và 177 integration đều
 | Ngày, công cụ, issue | Prompt đã làm sạch | File và đoạn AI tạo | Phần sinh viên giữ, sửa hoặc bỏ và lý do | Lỗi do ai phát hiện, nguyên nhân | Commit sửa, test, kết quả và người kiểm tra |
 |---|---|---|---|---|---|
 | | | | | | |
+
+## 19/12/2026 · Giám sát sau đóng gói
+
+Sinh viên yêu cầu tiếp tục triển khai sau đợt bảo mật và hiệu năng. Codex viết [stack giám sát](../../infra/monitoring/README.md) tại `764d9a7` và kiểm thử tự động tại `fb7cf77`. Chưa có xác nhận sinh viên tự sửa hay duyệt diff.
+
+- Codex chạy trên Linux với Podman và Docker Compose. Cả năm probe thành công, PostgreSQL chỉ kiểm tra TCP. Grafana trả về dashboard và datasource. Prometheus trả số liệu CPU và RAM. Một mẫu podman stats ghi nhận tổng khoảng 141 MB, giới hạn cộng dồn 704 MiB.
+- Codex phát hiện log báo thiếu thư mục provisioning khi mount cả thư mục Grafana, sau đó chỉ mount dashboards và datasources. Không tính đây là lỗi sinh viên tự tìm.
+- `./check.sh --fresh` qua, gồm năm quy tắc với dữ liệu giả. `python3 test-webhook.py` nhận LumiTest HTTP 200 trên loopback. Chưa chạy workflow trên GitHub, chưa gửi ra kênh thật hay đo uptime VPS. TC2.6 còn thiếu log tập trung và minh chứng vận hành thực tế.
