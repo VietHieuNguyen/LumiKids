@@ -1,16 +1,16 @@
 # Theo dõi tiến độ LumiKids
 
-Cập nhật ngày 19/12/2026 · [Milestones](https://github.com/VietHieuNguyen/LumiKids/milestones) · [Issue đang mở](https://github.com/VietHieuNguyen/LumiKids/issues) · [Báo cáo tuần](2026-W51.md) · [Nhật ký AI](../ai-usage/AI_USAGE_LOG.md)
+Cập nhật ngày 21/12/2026 · [Milestones](https://github.com/VietHieuNguyen/LumiKids/milestones) · [Issue đang mở](https://github.com/VietHieuNguyen/LumiKids/issues) · [Báo cáo tuần](2026-W51.md) · [Nhật ký AI](../ai-usage/AI_USAGE_LOG.md)
 
-[Tra cứu công cụ](../CONG_CU_LUMIKIDS.md) · [CI dev 4feacdd](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50477089860) · [Kiểm tra Docker và phục hồi](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50476960962)
+[Tra cứu công cụ](../CONG_CU_LUMIKIDS.md) · [Nhật ký CI/CD](../CI_CD_DEPLOYMENT.md) · [Kiểm tra Docker và phục hồi](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50653065018)
 
 **Cách đọc mã GitHub** — [Issue #44](https://github.com/VietHieuNguyen/LumiKids/issues/44) theo dõi Docker. [Issue #47](https://github.com/VietHieuNguyen/LumiKids/issues/47) theo dõi backup. Nhánh `feat/47-backup-restore` dùng số issue để truy vết. [PR #56](https://github.com/VietHieuNguyen/LumiKids/pull/56) đưa mã của công việc này vào dev.
 
 - [x] [PR #55](https://github.com/VietHieuNguyen/LumiKids/pull/55) tích hợp cải tiến truy vấn và các phép đo tải. Xem [báo cáo Chương 6](../ke-hoach-chuong-6/CHUONG_6_KET_QUA_LOCAL.md).
 - [x] PR #56 đã kiểm thử phục hồi dữ liệu giả trên máy cá nhân và GitHub Actions.
-- [ ] Thu minh chứng staging, báo động thực tế, uptime và phục hồi từ bản sao ngoài VPS. Đối chiếu từng issue trước khi đóng.
+- [ ] Đo lại CD sau PR #62, thu minh chứng cảnh báo thực tế, uptime và phục hồi từ bản sao ngoài VPS. Đối chiếu từng issue trước khi đóng.
 
-[Checklist Mức 5](RUBRIC_CHECKLIST.md) giữ số liệu ngày 16/12. Tỷ lệ đóng issue chỉ phản ánh nhóm việc được tạo trên GitHub.
+[Checklist Mức 5](RUBRIC_CHECKLIST.md) cập nhật phần kỹ thuật ngày 21/12. Tỷ lệ đóng issue chỉ phản ánh nhóm việc được tạo trên GitHub.
 
 | Mốc | Công việc trên GitHub | Dấu hiệu hoàn thành |
 |---|---|---|
@@ -21,12 +21,12 @@ Cập nhật ngày 19/12/2026 · [Milestones](https://github.com/VietHieuNguyen/
 
 ## Các phase tiếp theo
 
-Đây là thứ tự ưu tiên sau PR #56. Mỗi phase có thể liên quan nhiều milestone. Chuẩn bị người tham gia và kịch bản UAT ngay khi bắt đầu phase 1.
+Đã xác minh bản triển khai `272ef51` ngày 20/12. Mỗi phase có thể liên quan nhiều milestone. Chuẩn bị người tham gia và kịch bản UAT ngay khi bắt đầu phase 1.
 
 | Phase | Công việc | Điều kiện hoàn thành |
 |---|---|---|
-| 1 · Staging và CD (#45) | Cấu hình VPS, DNS, HTTPS, secrets, GHCR và triển khai tự động từ dev với dữ liệu giả | Truy cập được URL HTTPS, đối chiếu được SHA, có lần rollback thành công. Ghi thời gian từ commit tới staging, mục tiêu ≤15 phút |
-| 2 · Vận hành (#46–47) | Bật cảnh báo, log tập trung, đo uptime từ ngoài VPS và lưu backup ngoài máy | Nhận được cảnh báo thử, có log, đạt uptime ≥99% trong 14 ngày và phục hồi được bản sao ngoài máy trên môi trường riêng |
+| 1 · Staging và CD (#45) | Đo lại CD, lưu lịch sử deployment và diễn tập rollback trên môi trường cách ly | Truy cập được URL HTTPS, đối chiếu được SHA, có lần rollback thành công. Ghi thời gian từ commit tới staging, mục tiêu ≤15 phút |
+| 2 · Vận hành (#46–47) | Xác minh cảnh báo và log tập trung, đo uptime từ ngoài VPS và lưu backup ngoài máy | Nhận được cảnh báo thử, có log, đạt uptime ≥99% trong 14 ngày và phục hồi được bản sao ngoài máy trên môi trường riêng |
 | 3 · Kiểm thử và AI (#41–43, #49) | Rà soát 114 AC, đo tải trên dữ liệu đại diện, kiểm tra PII và chất lượng giáo án | Có kết quả cho 129 điều kiện, báo cáo tải tách hai kịch bản, thống kê lỗi AI trên ít nhất 200 đầu vào và danh sách lỗi còn mở |
 | 4 · UAT và bảo vệ (#48, #50) | Thực hiện kịch bản với người dùng mục tiêu, cải tiến, đo lại và tổng hợp minh chứng | Ít nhất 10 người dùng thật, hoàn thành ≥90% tác vụ, SUS ≥80, có biên bản ẩn danh và số liệu trước/sau ít nhất một vòng cải tiến |
 

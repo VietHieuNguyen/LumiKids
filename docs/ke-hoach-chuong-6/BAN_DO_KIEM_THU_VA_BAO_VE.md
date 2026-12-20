@@ -67,7 +67,7 @@ UC-AI-04/07 và nhiều AC quản trị cần thêm browser test/biên nghiệm 
 | Tương thích UI | `playwright.config.ts`, `qa/e2e/login.spec.ts`, `qa/journey/classroom.spec.ts` | Mặc định login 6 executions; matrix 18 executions; 1 journey. Chưa phủ mọi màn hình/11 trò. |
 | Mật khẩu, dữ liệu trẻ | `auth/password.service.ts`, `auth/password.service.spec.ts`, `common/crypto/child-data-cipher.spec.ts`, `prisma/prisma.service.ts` trong API src | Xác minh chức năng/cấu hình thư viện; TLS cần staging. Mã hóa họ tên/ngày sinh không có nghĩa toàn DB/backup đã được xác nhận. |
 | Lint, phân tích tĩnh, defect | manifest lint, `qa/sonar-ci.py`, `.github/workflows/ci.yml`, tracker thật | Issue tĩnh và product defect là hai nguồn; số failed assertions=0 không chứng minh 0 Critical/Blocker. |
-| Uptime, staging/deploy | SRS NFR-4, workflow, URL/monitoring thật | Còn 10 ngày không tự tạo được 14 ngày log. Bốn job CI chưa chứng minh deploy tự động. |
+| Uptime, staging/deploy | SRS NFR-4, [nhật ký CI/CD](../CI_CD_DEPLOYMENT.md) | Một deployment thành công trong 17 phút. Uptime cần dữ liệu quan sát đủ 14 ngày. |
 | TC1, SUS, tác vụ, cải tiến | `docs/BIEU_MAU_THUC_NGHIEM_CHUONG_8.md`, biên bản/phiếu thật | Người thật, phạm vi, cỡ mẫu và ngưỡng cam kết/rubric khác nhau; không suy từ unit test. |
 
 ## 4. Bài giải mẫu để hiểu các test lõi

@@ -217,7 +217,7 @@ Test password/cipher kiểm tra hành vi chức năng/cấu hình: Argon2id 19.4
 
 ## 9. CI cuối và bài tập bảo vệ
 
-Workflow `.github/workflows/ci.yml` có bốn job; chưa thấy deploy ứng dụng tự động. Chạy trên release candidate sau sửa lỗi, lưu URL/Run ID/headSha/job/step/timestamp và artifact trước retention 14 ngày. JSON unit/HTTP/integration, TAP và NFR cần thu thêm nếu workflow chưa upload; coverage core cần cùng phạm vi đã công bố. Job đỏ ở lint trước test làm các bước test sau đó Not Run, không phải pass.
+Theo [nhật ký triển khai](../CI_CD_DEPLOYMENT.md), dev đã có phát hành tự động. Khi đo bản nộp, lưu SHA, run ID, từng job và thời điểm chuyển trạng thái. Tải artifact theo [hướng dẫn QA](../../qa/README.md) trước khi hết hạn. Bước bị bỏ qua hoặc chưa chạy phải ghi riêng. Đối chiếu số ca, phạm vi coverage lõi và kết quả NFR cùng bản.
 
 Chỉ chốt 100% khi toàn ca bắt buộc trong kế hoạch có bằng chứng đạt trên commit chốt, không lỗi hook/suite. Skip/Blocked/Not Run không được tính pass; giữ lần lỗi đầu và cờ flaky nếu retry. Tỉ lệ đạt theo kế hoạch và tỉ lệ đạt trên ca đã thực thi là hai chỉ số khác nhau.
 
