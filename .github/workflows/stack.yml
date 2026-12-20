@@ -42,6 +42,8 @@ jobs:
         run: ../deploy/nginx-test.sh
       - name: Generate disposable local credentials
         run: ./init.sh
+      - name: Validate release image tags, cache scopes and migration versions
+        run: ./check-release-build.sh
       - name: Build and start isolated services
         run: docker compose up --build --wait --wait-timeout 180
       - name: Check the landing share image in the built web container
