@@ -2,13 +2,13 @@
 
 [Tra cứu công cụ và tài khoản](../../docs/CONG_CU_LUMIKIDS.md) · [Tổng quan LumiKids](../../Readme.md)
 
-[CI](../../.github/workflows/ci.yml) chỉ phát hành khi push vào dev, bốn job kiểm tra thành công và đã đặt `STAGING_DOMAIN`. GitHub Actions build lại trên runner với API cùng origin, chạy smoke, đẩy bốn image lên GHCR. Tag là SHA Git đủ 40 ký tự. Job SSH còn yêu cầu `STAGING_ENABLED=true`. PR chỉ chạy kiểm tra. Không cần thuê VPS để chạy [Compose local](../stack/README.md).
+[Workflow](../../.github/workflows/ci.yml) chỉ phát hành với push vào `dev` khi đủ các job kiểm tra và đã đặt `STAGING_DOMAIN`. Sau smoke test, runner đẩy bốn image lên GHCR với tag SHA đủ 40 ký tự. Job SSH còn yêu cầu `STAGING_ENABLED=true`. PR và chạy thủ công chỉ kiểm tra. [Nhật ký và số liệu](../../docs/CI_CD_DEPLOYMENT.md) phân biệt workflow đã triển khai với phiên bản trên PR #62.
 
 Bật [giám sát và log tập trung](../monitoring/README.md) sau khi stack ứng dụng tạo mạng và trước khi reload Nginx nếu cần thu access log qua Vector. Chép thêm thư mục `infra/monitoring` và chọn mạng `lumikids-prod_default`.
 
 ## Trước khi đưa dữ liệu thật lên VPS
 
-[CI dev tại 4feacdd](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50477089860) đã qua các job kiểm tra. Hai job phát hành và staging được bỏ qua. Sau khi triển khai, xác nhận URL HTTPS, SHA đang chạy, kênh nhận cảnh báo và khả năng phục hồi từ bản sao ngoài máy.
+Ngày 21/12/2026, môi trường GitHub `staging` trỏ tới [website công khai](https://lumikids.cv/login) trên VPS. [Run dev 272ef51](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50641595869) đã thành công. Trước khi dùng dữ liệu thật cần xác minh phân quyền, kênh nhận cảnh báo và khả năng phục hồi từ bản sao ngoài máy.
 
 Để bật [backup](../backup/README.md), chép thêm `infra/backup`, chuẩn bị Node.js 22, Python 3 và khóa riêng trên host. Cài timer sau khi kiểm tra thủ công. Lệnh rollback ứng dụng không phục hồi DB hoặc MinIO.
 
@@ -64,6 +64,8 @@ Trên VPS, chạy từ /opt/lumikids/infra/deploy. Với triển khai thủ côn
 ./release.sh rollback
 ```
 
+Với cấu hình hiện tại, tên project Compose là `lumikids-prod`. Dùng `docker ps -a --filter name=lumikids-prod` để kiểm tra trạng thái và `docker inspect -f '{{.Config.Image}}' lumikids-prod-web-1` để đối chiếu tag Web với SHA trên GitHub. Không in toàn bộ kết quả inspect vì có thể chứa biến môi trường nhạy cảm.
+
 Script khóa bằng flock, kéo image trước khi đổi dịch vụ, đợi Compose và kiểm tra HTTPS nội bộ qua Nginx. Nếu cập nhật thất bại, script thử đưa ba image Web, API, AI về bản tốt gần nhất trong .releases và trả mã lỗi cho CI. Giữ image hai bản trên máy. Lần đầu chưa có bản để quay lại. Lỗi DNS hoặc kết nối bên ngoài sau khi VPS tự kiểm tra thành công sẽ làm job đỏ và cần xử lý riêng.
 
-Rollback không hoàn tác migration, file cấu hình hay dữ liệu MinIO. Dùng migration tương thích ngược, kiểm tra bản sao ngoài VPS và thử khôi phục trước thay đổi phá vỡ tương thích. Đây là triển khai trên một máy, có thể gián đoạn lúc tạo lại container. Giới hạn bộ nhớ và CPU ban đầu cần kiểm chứng bằng k6. Log đã giới hạn dung lượng, chưa có hệ thống thu thập tập trung và cảnh báo.
+Rollback không hoàn tác migration, file cấu hình hay dữ liệu MinIO. Dùng migration tương thích ngược, kiểm tra bản sao ngoài VPS và thử khôi phục trước thay đổi phá vỡ tương thích. Đây là triển khai trên một máy, có thể gián đoạn lúc tạo lại container. Giới hạn bộ nhớ và CPU ban đầu cần kiểm chứng bằng k6. Trên VPS hiện tại, [Vector, Loki, Prometheus và Alertmanager](../monitoring/README.md) đã chạy. Khi đồng bộ hạ tầng, giữ nguyên cấu hình nhận cảnh báo riêng trên máy và kiểm tra lại sau khi cập nhật.

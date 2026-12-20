@@ -46,7 +46,8 @@ Chạy từ thư mục gốc dự án. Các lệnh Python cần môi trường �
 
 Dùng tài khoản GitHub của bạn.
 
-- [Actions](https://github.com/VietHieuNguyen/LumiKids/actions) chạy CI/CD. Mở job **secrets** để xem Gitleaks, **application** để xem test và **stack** để xem kiểm tra Docker.
+- [Website công khai](https://lumikids.cv/login) dùng tài khoản ứng dụng được cấp riêng. [GitHub Actions](https://github.com/VietHieuNguyen/LumiKids/actions) cung cấp log của từng lần chạy. Xem `secrets` cho Gitleaks, `ai` cho Pytest, `application` cho kiểm thử ứng dụng, `sonar` cho phân tích tĩnh, `stack` cho kiểm tra container. PR #62 tách thêm `coverage`.
+- [Nhật ký triển khai](CI_CD_DEPLOYMENT.md) đối chiếu job `publish` và `staging` với SHA trên VPS. [Giám sát VPS](../infra/monitoring/README.md#vps-và-thông-báo) cần kết nối SSH để xem dashboard từ laptop.
 - [Issues](https://github.com/VietHieuNguyen/LumiKids/issues) theo dõi công việc, [Milestones](https://github.com/VietHieuNguyen/LumiKids/milestones) nhóm việc theo giai đoạn, [Pull Requests](https://github.com/VietHieuNguyen/LumiKids/pulls) dùng để review và merge code.
 - [Nginx trên VPS](../infra/deploy/README.md) xử lý HTTPS và chuyển tiếp yêu cầu. [Systemd và backup](../infra/backup/README.md) đặt lịch sao lưu mã hóa AES-256-GCM lúc 02:15 giờ Việt Nam sau khi cài và bật timer.
 
