@@ -12,6 +12,17 @@ Bật [giám sát và log tập trung](../monitoring/README.md) sau khi stack �
 
 Để bật [backup](../backup/README.md), chép thêm `infra/backup`, chuẩn bị Node.js 22, Python 3 và khóa riêng trên host. Cài timer sau khi kiểm tra thủ công. Lệnh rollback ứng dụng không phục hồi DB hoặc MinIO.
 
+## Đo thời gian từ commit đến staging
+
+Mốc đối chiếu là [run 50641595869](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50641595869) trên `dev`. Commit lúc 15:06:57 UTC, GitHub ghi nhận deployment thành công lúc 15:23:57 UTC, tổng cộng 17 phút. Trong bước SSH, image cuối cùng tải xong là `migrate` lúc 15:22:42 UTC.
+
+- Job `coverage` chạy song song với `application`. SonarQube đọc LCOV từ artifact `api-coverage`, cùng nơi lưu báo cáo core và unit. Artifact `quality-reports` lưu HTTP, integration và Playwright.
+- Job `publish` chờ toàn bộ kiểm tra. Buildx Bake dùng cache GitHub Actions riêng cho từng image. Các image đã qua smoke test được đẩy song song lên GHCR. Chỉ một lần push lỗi cũng chặn staging.
+- Mở **Actions → LumiKids CI → Summary** để xem dung lượng image tính theo byte và thời gian từ timestamp của commit đến khi hai endpoint công khai trả thành công. Cảnh báo khi vượt 900 giây. GitHub có thể ghi nhận trạng thái deployment thành công muộn hơn vài giây.
+- Khi lập báo cáo TC2.6, ghi SHA, link run, thời điểm commit và thời điểm deployment chuyển sang `success`. Đánh dấu lần tạo cache đầu tiên và so sánh với ít nhất ba lần thay đổi thực tế tiếp theo. Kiểm tra các dòng `CACHED` trong log Bake. Tách thời gian chờ runner, build, push và tải image nếu chưa đạt mục tiêu. Không tính lần chạy thử ở máy cá nhân là deployment.
+
+Image `migrate` dùng manifest `packages/migrate/package.json` và lockfile chung. Khi nâng Prisma hoặc dotenv của API, cập nhật cả manifest này. CI kiểm tra phiên bản đồng bộ và cấu hình Bake trong workflow Container smoke test. Tối ưu này giữ nguyên lệnh deploy, tên image và đường dẫn SSH trên VPS.
+
 ## Kiểm tra trước khi mua máy
 
 Từ gốc repo, chạy `./infra/deploy/check.sh` để kiểm tra cấu hình Compose, giả lập lỗi và rollback. Chạy `./infra/deploy/nginx-test.sh` để kiểm tra cú pháp với chứng chỉ tạm. Hai lệnh không triển khai dịch vụ công khai.

@@ -59,6 +59,39 @@ jobs:
           name: ai-results
           path: services/ai/results.xml
 
+  # Sonar can start from LCOV while browser and integration tests are running.
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.23.4'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter api build
+      - name: Vitest and line coverage
+        run: pnpm --filter api exec vitest run --coverage --coverage.reporter=text --coverage.reporter=html --coverage.reporter=lcov --reporter=default --reporter=json --outputFile.json=unit.json
+      - name: Core line coverage (gameplay, evaluation and adaptation)
+        run: |
+          pnpm --filter api exec vitest run --coverage --coverage.thresholds.lines=70 \
+            '--coverage.include=src/modules/gameplay/**/*.ts' \
+            '--coverage.include=src/modules/evaluation-profile/**/*.ts' \
+            '--coverage.include=src/modules/adaptive/**/*.ts' \
+            --coverage.reporter=json-summary --coverage.reporter=text --coverage.reportsDirectory=coverage-core
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: api-coverage
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            apps/api/coverage/
+            apps/api/coverage-core/
+            apps/api/unit.json
+
   application:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -87,15 +120,6 @@ jobs:
       - run: pnpm --filter @lumikids/shared test
       - run: pnpm --filter @lumikids/ai-client test
       - run: pnpm --filter web test
-      - name: Vitest and line coverage
-        run: pnpm --filter api exec vitest run --coverage --coverage.reporter=text --coverage.reporter=html --coverage.reporter=lcov --reporter=default --reporter=json --outputFile.json=unit.json
-      - name: Core line coverage (gameplay, evaluation and adaptation)
-        run: |
-          pnpm --filter api exec vitest run --coverage --coverage.thresholds.lines=70 \
-            '--coverage.include=src/modules/gameplay/**/*.ts' \
-            '--coverage.include=src/modules/evaluation-profile/**/*.ts' \
-            '--coverage.include=src/modules/adaptive/**/*.ts' \
-            --coverage.reporter=json-summary --coverage.reporter=text --coverage.reportsDirectory=coverage-core
       - name: HTTP tests
         run: pnpm --filter api exec vitest run --config vitest.config.e2e.ts --reporter=default --reporter=json --outputFile.json=http.json
       - name: Apply migrations and test PostgreSQL
@@ -122,9 +146,6 @@ jobs:
           name: quality-reports
           retention-days: 14
           path: |
-            apps/api/coverage/
-            apps/api/coverage-core/
-            apps/api/unit.json
             apps/api/http.json
             apps/api/integration.json
             playwright-report/
@@ -133,7 +154,7 @@ jobs:
 
   sonar:
     name: SonarQube
-    needs: [application, ai]
+    needs: [coverage, ai]
     env:
       USE_CLOUD: >-
         ${{ vars.SONAR_ORGANIZATION != '' && vars.SONAR_PROJECT_KEY != '' &&
@@ -147,7 +168,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v7
         with:
-          name: quality-reports
+          name: api-coverage
+          path: apps/api
       - name: Run isolated Community analysis without Cloud credentials
         if: env.USE_CLOUD != 'true'
         run: |
@@ -173,7 +195,7 @@ jobs:
             -Dsonar.qualitygate.wait=true
 
   publish:
-    needs: [secrets, application, ai, sonar]
+    needs: [secrets, application, coverage, ai, sonar]
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev' && vars.STAGING_DOMAIN != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -186,13 +208,24 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Build and smoke test the release images
-        working-directory: infra/stack
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Prepare release build from Compose
         run: |
           [[ "$DOMAIN" =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]] || exit 2
-          ./init.sh
+          infra/stack/init.sh
           export NEXT_PUBLIC_API_URL="https://$DOMAIN" NEXT_PUBLIC_SITE_URL="https://$DOMAIN"
-          docker compose up --build --wait --wait-timeout 180
+          infra/stack/release-bake.sh > release-bake.json
+      - name: Build and load four images with independent layer caches
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: release-bake.json
+          load: true
+      - name: Smoke test the exact images to publish
+        working-directory: infra/stack
+        run: |
+          export NEXT_PUBLIC_API_URL="https://$DOMAIN" NEXT_PUBLIC_SITE_URL="https://$DOMAIN"
+          docker compose up --no-build --wait --wait-timeout 180
           ./check-share-image.sh "$NEXT_PUBLIC_SITE_URL"
           ./smoke.sh
       - name: Push tested images to GHCR under the commit SHA
@@ -201,11 +234,19 @@ jobs:
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           trap 'docker logout ghcr.io' EXIT
+          pids=()
           for service in ai api migrate web; do
             image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/lumikids-$service:$GITHUB_SHA"
             docker tag "localhost/lumikids-$service:local" "$image"
-            docker push "$image"
+            docker image inspect --format '{{.Size}}' "$image" | awk -v service="$service" '{ print service, $1, "bytes" }' >> "$GITHUB_STEP_SUMMARY"
+            docker push "$image" &
+            pids+=("$!")
           done
+          failed=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || failed=1
+          done
+          exit "$failed"
 
   staging:
     needs: publish
@@ -220,6 +261,7 @@ jobs:
     steps:
       - name: Deploy through verified SSH and check public endpoints
         env:
+          COMMITTED_AT: ${{ github.event.head_commit.timestamp }}
           HOST: ${{ secrets.STAGING_HOST }}
           SSH_USER: ${{ secrets.STAGING_USER }}
           SSH_PORT: ${{ vars.STAGING_SSH_PORT }}
@@ -244,3 +286,10 @@ jobs:
             "/opt/lumikids/infra/deploy/release.sh $GITHUB_SHA $DOMAIN"
           curl -fsS --max-time 20 "https://$DOMAIN/login" -o /dev/null
           curl -fsS --max-time 20 "https://$DOMAIN/api/v1/site-settings" -o /dev/null
+          if [[ -n "$COMMITTED_AT" ]]; then
+            elapsed=$(( $(date +%s) - $(date -d "$COMMITTED_AT" +%s) ))
+            echo "Commit $GITHUB_SHA to successful public checks: ${elapsed}s (target: 900s)" >> "$GITHUB_STEP_SUMMARY"
+            if (( elapsed > 900 )); then
+              echo "::warning::Commit to public checks exceeded 15 minutes"
+            fi
+          fi
