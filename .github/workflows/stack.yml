@@ -44,6 +44,8 @@ jobs:
         run: ./init.sh
       - name: Build and start isolated services
         run: docker compose up --build --wait --wait-timeout 180
+      - name: Check the landing share image in the built web container
+        run: ./check-share-image.sh http://127.0.0.1:13000
       - name: Check Web, API, AI and object storage
         run: ./smoke.sh
       - name: Check monitoring probes, rules and Grafana provisioning
