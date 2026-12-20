@@ -191,7 +191,9 @@ jobs:
         run: |
           [[ "$DOMAIN" =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]] || exit 2
           ./init.sh
-          NEXT_PUBLIC_API_URL="https://$DOMAIN" docker compose up --build --wait --wait-timeout 180
+          export NEXT_PUBLIC_API_URL="https://$DOMAIN" NEXT_PUBLIC_SITE_URL="https://$DOMAIN"
+          docker compose up --build --wait --wait-timeout 180
+          ./check-share-image.sh "$NEXT_PUBLIC_SITE_URL"
           ./smoke.sh
       - name: Push tested images to GHCR under the commit SHA
         env:
