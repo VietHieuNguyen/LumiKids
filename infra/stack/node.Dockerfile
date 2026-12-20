@@ -21,8 +21,19 @@ COPY apps/api/prisma apps/api/prisma
 COPY apps/api/src apps/api/src
 RUN pnpm --filter api build
 
-FROM api-build AS migrate
-WORKDIR /srv/apps/api
+# Keep CLI dependencies separate from the API build and the web toolchain.
+FROM base AS migrate-deps
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/migrate/package.json packages/migrate/
+RUN npm install -g "$(node -p 'require("./package.json").packageManager')" && pnpm --filter @lumikids/migrate install --prod --frozen-lockfile
+
+FROM base AS migrate
+COPY --from=migrate-deps /srv/node_modules ./node_modules
+WORKDIR /srv/packages/migrate
+COPY --from=migrate-deps /srv/packages/migrate/ ./
+COPY apps/api/prisma.config.ts ./
+COPY apps/api/prisma ./prisma
+RUN ./node_modules/.bin/prisma validate
 USER node
 CMD ["./node_modules/.bin/prisma", "migrate", "deploy"]
 
