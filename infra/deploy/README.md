@@ -49,7 +49,8 @@ Cấu hình reload Nginx sau khi gia hạn. Nginx giữ nguyên đường dẫn 
 ## Bật phát hành theo thứ tự
 
 - Trong GitHub Actions, đặt repository variable `STAGING_DOMAIN` đúng bằng DOMAIN, chỉ tên máy chủ, không có giao thức hoặc dấu gạch chéo. Khi đổi tên miền cần build lại Web. Cấp workflow quyền ghi packages cho các gói của repo.
-- Sau push dev, kiểm tra job publish và bốn tag cùng SHA. Đặt GitHub environment `staging` giới hạn dev. Thêm secrets `STAGING_HOST`, `STAGING_USER`, `STAGING_SSH_KEY` và `STAGING_KNOWN_HOSTS` cho SSH cổng 22. Xác minh host key bằng console VPS trước khi lưu. Dùng khóa triển khai riêng.
+- Sau push dev, kiểm tra job publish và bốn tag cùng SHA. Đặt GitHub environment `staging` giới hạn dev. Đặt repository variable `STAGING_SSH_PORT` theo cổng SSH của VPS, ví dụ `26266`. Khi để trống, workflow dùng cổng 22. Chỉ nhập số từ 1 đến 65535, không thêm số 0 ở đầu.
+- Trong environment `staging`, thêm secrets `STAGING_HOST` (chỉ hostname hoặc IPv4), `STAGING_USER`, `STAGING_SSH_KEY` (khóa riêng dành cho CD) và `STAGING_KNOWN_HOSTS`. Với cổng khác 22, dòng known_hosts phải khớp chính xác với máy đích, ví dụ `[vps.example.org]:26266 ssh-ed25519 <public-key>`. Xác minh fingerprint của khóa máy chủ qua console VPS trước khi lưu. Workflow kiểm tra nghiêm ngặt khóa máy chủ.
 - Đặt repository variable `STAGING_ENABLED` thành `true` khi máy đã sẵn sàng. Lần push dev tiếp theo sẽ gọi release.sh. Không đặt biến này nếu chỉ muốn publish. Không cần gửi thông tin đăng nhập qua chat.
 - Ghi lại URL run, thời điểm commit, SHA và thời điểm staging healthy. Đo mục tiêu 15 phút từ commit, gồm cả thời gian chờ CI. Kiểm tra đăng nhập, tài nguyên ký, gửi thư và tạo nháp trước khi mở UAT.
 
