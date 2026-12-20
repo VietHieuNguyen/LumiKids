@@ -43,6 +43,7 @@ COPY apps/web/tsconfig.json apps/web/next.config.ts apps/web/
 COPY apps/web/src apps/web/src
 COPY apps/web/public apps/web/public
 ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_SITE_URL
 RUN test -n "$NEXT_PUBLIC_API_URL" && NEXT_STANDALONE=1 pnpm --filter web build
 
 FROM base AS web
