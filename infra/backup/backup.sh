@@ -18,7 +18,17 @@ container() {
   printf '%s' "$cid"
 }
 db=$(container postgres)
-api=$(container api)
+if [[ $project == lumikids-prod && -L /etc/nginx/lumikids/active.conf ]]; then
+  exec 8>../deploy/.release.lock
+  flock -s -w 600 8 || exit 1
+  case "$(readlink /etc/nginx/lumikids/active.conf)" in
+    green.conf) api=$(container green-api) ;;
+    blue.conf) api=$(container api) ;;
+    *) exit 2 ;;
+  esac
+else
+  api=$(container api)
+fi
 seal_archive() {
   if [[ ${BACKUP_RUNTIME:-host} == host ]]; then
     node seal.mjs "$@"

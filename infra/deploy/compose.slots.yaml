@@ -1,0 +1,88 @@
+# Overlay on stack + prod. Blue keeps ai/api/web. Both slots share postgres and minio.
+services:
+  green-ai:
+    image: ${REGISTRY_PREFIX:?}/lumikids-ai:${RELEASE_SHA:?}
+    restart: unless-stopped
+    environment:
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Run init.sh}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    healthcheck:
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)
+    mem_limit: 640m
+    cpus: 1
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+  green-api:
+    image: ${REGISTRY_PREFIX:?}/lumikids-api:${RELEASE_SHA:?}
+    restart: unless-stopped
+    ports:
+    - 127.0.0.1:24001:4000
+    environment:
+      DATABASE_URL: postgresql://lumiapp:${APP_DB_PASSWORD:?}@postgres:5432/lumikids
+      NODE_ENV: production
+      APP_MODE: standard
+      AUTH_ALLOWED_ORIGINS: https://${DOMAIN:?}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Run init.sh}
+      CHILD_DATA_KEY: ${CHILD_DATA_KEY:?Run init.sh}
+      CHILD_LOGIN_CODE_SECRET: ${CHILD_LOGIN_CODE_SECRET:?Run init.sh}
+      AI_SERVICE_URL: http://green-ai:8000
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Run init.sh}
+      S3_ENDPOINT: http://minio:9000
+      S3_PUBLIC_ENDPOINT: https://assets.${DOMAIN:?}
+      S3_REGION: us-east-1
+      S3_BUCKET: lumikids-game-assets
+      S3_ACCESS_KEY: lumiapi
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Run init.sh}
+      EMAIL_USER: ${EMAIL_USER:-}
+      EMAIL_PASSWORD: ${EMAIL_PASSWORD:-}
+      AUTH_COOKIE_SECURE: 'true'
+    healthcheck:
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+      test:
+      - CMD
+      - node
+      - -e
+      - fetch('http://127.0.0.1:4000/api/v1/site-settings').then(r=>process.exit(r.ok?0:1))
+    mem_limit: 1024m
+    cpus: 1.5
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+  green-web:
+    image: ${REGISTRY_PREFIX:?}/lumikids-web:${RELEASE_SHA:?}
+    restart: unless-stopped
+    ports:
+    - 127.0.0.1:23001:3000
+    healthcheck:
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+      test:
+      - CMD
+      - node
+      - -e
+      - fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1))
+    mem_limit: 896m
+    cpus: 1.5
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'

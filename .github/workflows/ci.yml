@@ -275,7 +275,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Deploy through verified SSH and check public endpoints
+      - name: Deploy inactive slot through SSH and verify the public route
         env:
           COMMITTED_AT: ${{ github.event.head_commit.timestamp }}
           HOST: ${{ secrets.STAGING_HOST }}
@@ -300,8 +300,14 @@ jobs:
           ssh -p "$SSH_PORT" -i "$dir/key" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$dir/known_hosts" "$SSH_USER@$HOST" \
             "/opt/lumikids/infra/deploy/release.sh $GITHUB_SHA $DOMAIN"
-          curl -fsS --max-time 20 "https://$DOMAIN/login" -o /dev/null
-          curl -fsS --max-time 20 "https://$DOMAIN/api/v1/site-settings" -o /dev/null
+          active=''
+          for path in / /login /api/v1/site-settings; do
+            code=$(curl -fsS --max-time 20 -D "$dir/headers" -o /dev/null -w '%{http_code}' "https://$DOMAIN$path")
+            slot=$(awk 'tolower($1)=="x-lumi-slot:" {print $2}' "$dir/headers" | tr -d '\r')
+            [[ "$code" == 200 && "$slot" =~ ^(blue|green)$ && "${active:-$slot}" == "$slot" ]] || exit 1
+            active=$slot
+          done
+          echo "Verified $active slot over HTTPS for $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
           if [[ -n "$COMMITTED_AT" ]]; then
             elapsed=$(( $(date +%s) - $(date -d "$COMMITTED_AT" +%s) ))
             echo "Commit $GITHUB_SHA to successful public checks: ${elapsed}s (target: 900s)" >> "$GITHUB_STEP_SUMMARY"

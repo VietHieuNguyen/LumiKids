@@ -1,3 +1,5 @@
 .releases*
 .release.lock
 .env*
+.slots-enabled
+.new

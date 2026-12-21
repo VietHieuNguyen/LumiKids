@@ -180,3 +180,9 @@ Sinh viên yêu cầu xử lý CI, chuẩn bị triển khai khi chưa có VPS v
 **Lỗi phát hiện khi kiểm tra mã do AI tạo.** [Job container đầu tiên](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50652987377/job/156298517580) trả mã 126. Codex đã thử chạy script trên máy nhưng chưa kiểm tra quyền được Git lưu. Hai script Bake có mode 100644 sau checkout. Codex sửa thành 100755 tại `15a0e96` và kiểm tra lại [CI](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50653065036) cùng [container](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50653065018). Sự cố này do runner phát hiện và Codex xử lý. Chưa tính vào số lỗi sinh viên tự phát hiện ở TC2.3.
 
 **Kiểm soát thông tin nhạy cảm.** Nhật ký chỉ mô tả yêu cầu đã lược bỏ bí mật. Khi khóa hoặc token bị chia sẻ nhầm, thu hồi bản cũ, tạo lại và lưu trên hệ thống đích. Không chép giá trị vào minh chứng. Cần đối chiếu danh sách khóa còn hiệu lực khi bàn giao.
+
+## 21/12/2026 · Triển khai Blue-Green và ghi nhận kết quả
+
+- Nhóm yêu cầu diễn tập trước, đo trên VPS thật, giữ tài khoản vận hành hiện có và tự quyết định merge PR.
+- OpenAI Codex hỗ trợ cấu hình Compose, Nginx, kiểm tra sức khỏe, rollback, Telegram, backup và CI. Codex đối chiếu GitHub Deployments với log HTTPS để lập [báo cáo](../progress/2026-12-21-blue-green.md) và [nhật ký triển khai](../CI_CD_DEPLOYMENT.md).
+- Điểm cần kiểm tra khi review [PR #68](https://github.com/VietHieuNguyen/LumiKids/pull/68) gồm lỗi static khi đổi phiên bản, giới hạn rollback khi dùng chung dữ liệu và kiểm tra header tại runner sau merge. Lượt đo trên VPS chưa thử gây lỗi. Nhóm cần tự xác nhận cảnh báo nhận được và đối chiếu số liệu trước khi nộp.

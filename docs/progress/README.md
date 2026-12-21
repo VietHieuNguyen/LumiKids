@@ -8,7 +8,8 @@ Cập nhật ngày 21/12/2026 · [Milestones](https://github.com/VietHieuNguyen/
 
 - [x] [PR #55](https://github.com/VietHieuNguyen/LumiKids/pull/55) tích hợp cải tiến truy vấn và các phép đo tải. Xem [báo cáo Chương 6](../ke-hoach-chuong-6/CHUONG_6_KET_QUA_LOCAL.md).
 - [x] PR #56 đã kiểm thử phục hồi dữ liệu giả trên máy cá nhân và GitHub Actions.
-- [ ] Đo lại CD sau PR #62, thu minh chứng cảnh báo thực tế, uptime và phục hồi từ bản sao ngoài VPS. Đối chiếu từng issue trước khi đóng.
+- [x] [Đo CD và chuyển Blue sang Green](2026-12-21-blue-green.md). Đã đối chiếu 4 lần phát hành thành công với GitHub Deployments.
+- [ ] Tiếp tục theo dõi thời gian CD, thu minh chứng cảnh báo thực tế, uptime và phục hồi từ bản sao ngoài VPS. Đối chiếu từng issue trước khi đóng.
 
 [Checklist Mức 5](RUBRIC_CHECKLIST.md) cập nhật phần kỹ thuật ngày 21/12. Tỷ lệ đóng issue chỉ phản ánh nhóm việc được tạo trên GitHub.
 

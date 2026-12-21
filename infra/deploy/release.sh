@@ -8,6 +8,14 @@ flock -n 9 || { echo "Another release is in progress" >&2; exit 1; }
 domain=$(sed -n 's/^DOMAIN=//p' .env)
 [[ $domain =~ ^[a-z0-9.-]+$ ]] || exit 2
 
+# Installed hosts use the same restricted SSH command as the original CD.
+if [[ -L /etc/nginx/lumikids/active.conf || -e .slots-enabled ]]; then
+  if [[ ${1:-} != rollback ]]; then
+    [[ ${1:-} =~ ^[a-f0-9]{40}$ && ${2:-} == "$domain" ]] || exit 2
+  fi
+  exec python3 -I -B slots.py "$domain" "$1"
+fi
+
 compose() {
   docker compose --env-file .env -p lumikids-prod -f ../stack/compose.yaml -f compose.prod.yaml "$@"
 }

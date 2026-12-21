@@ -36,7 +36,7 @@ def follow(project, service):
                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                     ) as logs:
                         for line in iter(lambda: logs.stdout.readline(65536), b""):
-                            data = event(service, line)
+                            data = event(service.removeprefix("green-"), line)
                             if data:
                                 sock.sendto(data, ("127.0.0.1", 1514))
             except (OSError, subprocess.CalledProcessError):
@@ -48,7 +48,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("project", choices=["lumikids-stack", "lumikids-prod"])
     project = parser.parse_args().project
-    threads = [threading.Thread(target=follow, args=(project, s), daemon=True) for s in SERVICES]
+    services = SERVICES
+    if project == "lumikids-prod":
+        services += ("green-web", "green-api", "green-ai")
+    threads = [threading.Thread(target=follow, args=(project, s), daemon=True) for s in services]
     for worker in threads:
         worker.start()
     while all(worker.is_alive() for worker in threads):

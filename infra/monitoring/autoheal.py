@@ -39,6 +39,9 @@ def assess(state, service, generation, status, now):
 
 
 def inspect(service):
+    link = Path("/etc/nginx/lumikids/active.conf")
+    if link.is_symlink() and link.readlink().stem == "green":
+        service = "green-" + service
     fmt = ('{{index .Config.Labels "com.docker.compose.project"}} '
            '{{index .Config.Labels "com.docker.compose.service"}} '
            '{{.Id}} {{.State.StartedAt}} {{.State.Status}} '
