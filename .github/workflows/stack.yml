@@ -58,6 +58,7 @@ jobs:
           ./check.sh --fresh
           python3 test-webhook.py
           python3 -B test-logs.py
+          python3 -B -m unittest test-telegram test-autoheal
       - name: Exercise encrypted backup and restore with disposable fixtures
         working-directory: infra/backup
         run: |

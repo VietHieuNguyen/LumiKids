@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Manage one optional dashboard reader from the SSH session only."""
+from pathlib import Path
+import os
+import re
+import sys
+
+
+def main():
+    os.umask(0o077)
+    owner = (Path.home() / ".config/lumikids/telegram.owner").read_text().strip()
+    file = Path.home() / ".local/state/lumikids-dashboard/telegram.member"
+    args = sys.argv[1:]
+    if args == ["status"]:
+        print("Thành viên:", file.read_text().strip() if file.exists() else "chưa thêm")
+    elif args == ["remove"]:
+        file.unlink(missing_ok=True)
+        print("Đã tắt quyền thành viên.")
+    elif args == ["add"]:
+        if file.exists():
+            raise SystemExit("Đã có thành viên. Dùng remove trước khi đổi.")
+        uid = input("Telegram User ID của người xem: ").strip()
+        if not re.fullmatch("[1-9][0-9]{0,15}", uid) or int(uid) >= 2**52 or uid == owner:
+            raise SystemExit("ID không hợp lệ hoặc trùng chủ bot.")
+        if input(f"Cấp quyền xem menu cho {uid}? Gõ lại ID để xác nhận: ").strip() != uid:
+            raise SystemExit("Hủy.")
+        with file.open("x") as f:
+            f.write(uid)
+        print("Đã cấp quyền xem menu riêng. Người nhận cảnh báo không đổi.")
+    else:
+        raise SystemExit("telegram-access status | add | remove")
+
+
+if __name__ == "__main__":
+    main()

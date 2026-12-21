@@ -1,0 +1,22 @@
+services:
+  menu:
+    image: python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7
+    user: "1000:1000"
+    command: ["python", "-IB", "/menu.py"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    pids_limit: 16
+    mem_limit: 96m
+    cpus: 0.3
+    ulimits:
+      core: 0
+    logging:
+      driver: local
+      options: {max-size: 2m, max-file: "2"}
+    volumes:
+      - ./telegram_menu.py:/menu.py:ro
+      - ${HOME}/.config/lumikids/telegram.token:/run/private/telegram.token:ro
+      - ${HOME}/.config/lumikids/telegram.owner:/run/private/telegram.owner:ro
+      - ${HOME}/.local/state/lumikids-dashboard:/dashboard:ro
