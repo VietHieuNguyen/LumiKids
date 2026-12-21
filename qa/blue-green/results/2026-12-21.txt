@@ -1,0 +1,73 @@
+Shared limit 4 CPUs / 8 GiB / swap disabled
+26ba3fed86d4e984e4478edc41f2e010ca969931bfe6690e209e518e49b59bf9
+8288ee47d6aac1aae0ba62040f235ed8ea206102a2e16554837fc8cbe649d5d8
+2526c51a64a281b8fb7dd3c62fe27bd4d5f5b5c00bf10a4dc5076ef6ab05328b
+5914da27d31a907cdc302cf06752d403a257885d17cd9780a13ea8bab59413b1
+0532648675f2d39950c9d1e68096ceba96b717b924624e8668b93b2a1e141789
+946e5066864985749a8b3e478e354194c22cadecab5dce241fd2792b4d3f7bd4
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+
+All migrations have been successfully applied.
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+
+All migrations have been successfully applied.
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+
+No pending migrations to apply.
+NOTICE:  Old index correctly rejected after new writes
+56 migrations applied, legacy writes OK; multiple pending per recipient possible
+Absent Green blocked; Blue still responding
+blue API to AI and object store OK
+green API to AI and object store OK
+blue 116 static assets
+green 116 static assets
+blue asset manifest verified
+Start 16 requests/s
+nginx: the configuration file /lab/nginx.conf syntax is ok
+nginx: configuration file /lab/nginx.conf test is successful
+2026/12/21 04:02:05 [notice] 393#393: signal process started
+Green serving
+blue asset manifest verified
+nginx: the configuration file /lab/nginx.conf syntax is ok
+nginx: configuration file /lab/nginx.conf test is successful
+2026/12/21 04:02:19 [notice] 751#751: signal process started
+Blue serving after rollback
+green asset manifest verified
+{"http_reqs":{"count":721,"rate":16.020814648043988},"http_req_failed":{"fails":721,"rate":0,"passes":0},"http_503":{"count":0,"rate":0},"http_5xx":{"count":0,"rate":0},"checks":{"rate":1,"passes":1442,"fails":0},"dropped_iterations":{"count":0,"rate":0},"http_req_duration":{"avg":2.0999323980582534,"min":0.916549,"med":2.063385,"max":9.72664,"p(90)":2.889058,"p(95)":3.122807},"blue":{"count":496,"rate":11.021253904895726},"green":{"count":225,"rate":4.999560743148263}}
+Peak bytes 951054336
+oom 0
+oom_kill 0
+oom_group_kill 0
+Start 48 requests/s
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+
+No pending migrations to apply.
+nginx: the configuration file /lab/nginx.conf syntax is ok
+nginx: configuration file /lab/nginx.conf test is successful
+2026/12/21 04:02:45 [notice] 1115#1115: signal process started
+Green serving
+blue asset manifest verified
+nginx: the configuration file /lab/nginx.conf syntax is ok
+nginx: configuration file /lab/nginx.conf test is successful
+2026/12/21 04:02:59 [notice] 1473#1473: signal process started
+Blue serving after rollback
+green asset manifest verified
+{"http_reqs":{"count":2160,"rate":47.99950575228924},"http_req_failed":{"fails":2160,"rate":0,"passes":0},"http_503":{"count":0,"rate":0},"http_5xx":{"count":0,"rate":0},"checks":{"passes":4320,"fails":0,"rate":1},"dropped_iterations":{"count":0,"rate":0},"http_req_duration":{"med":1.955843,"max":6.552881,"p(90)":2.6991721,"p(95)":2.8499755499999995,"avg":1.9482722675925923,"min":0.845796},"blue":{"count":1489,"rate":33.0885481783142},"green":{"count":671,"rate":14.910957573975036}}
+Peak bytes 1076756480
+oom 0
+oom_kill 0
+oom_group_kill 0
+blue-web peak bytes 62234624
+blue-api peak bytes 205053952
+blue-ai peak bytes 57384960
+green-web peak bytes 54501376
+green-api peak bytes 216068096
+green-ai peak bytes 56270848
