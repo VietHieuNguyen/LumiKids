@@ -29,5 +29,39 @@ for (const scene of ['VALLEY', 'ARCTIC']) {
     await expect(root.locator('.lk-hero .lk-cta')).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(root.locator('.lk-cardPlay').first()).toBeEnabled();
+    if (scene === 'ARCTIC') {
+      await expect(root.locator('.lk-encounter')).toBeHidden();
+      return;
+    }
+    await root.locator('.lk-pinButton').first().click();
+    await expect(root.locator('.lk-card:not([hidden])')).toBeVisible();
+    await root.locator('.lk-card:not([hidden]) .lk-cardClose').click();
+    await expect(root.locator('.lk-card:not([hidden])')).toHaveCount(0);
   });
 }
+
+test('Landing | a previous fallback and software rendering still allow a new 3D attempt', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    sessionStorage.setItem('lumikids.landing.static', '1');
+    localStorage.setItem('lumikids.landingScene', 'VALLEY');
+    // Simulate a successful software probe, then context creation failing on the real stage.
+    HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+      apply(original, canvas, args) {
+        if (args[0] !== 'webgl2') return Reflect.apply(original, canvas, args);
+        if (canvas.classList.contains('lk-canvas')) {
+          canvas.dataset.attempted = 'true';
+          return null;
+        }
+        return {
+          getExtension: (name: string) => name === 'WEBGL_debug_renderer_info' ? {} : null,
+          getParameter: () => 'SwiftShader',
+        };
+      },
+    });
+  });
+  await page.goto('/');
+  await expect(page.locator('.lk-canvas')).toHaveAttribute('data-attempted', 'true', { timeout: 15000 });
+  await expect(page.locator('.lk-root')).toHaveAttribute('data-mode', 'static');
+  await expect(page.locator('.lk-retryScene')).toBeVisible();
+});

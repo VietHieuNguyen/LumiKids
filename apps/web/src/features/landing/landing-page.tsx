@@ -34,11 +34,7 @@ const NAV_PROGRESS: Record<Exclude<NavTarget, "games">, number> = { explore: 0.4
 /** Hotspots are clickable only while the scene's characters are framed. */
 const INTERACTION_ZONE = [STORY.charactersHold[0], 0.48] as const;
 
-/**
- * WebGL that is actually hardware accelerated. Browsers on some Linux/driver setups silently fall back to a
- * CPU rasteriser (SwiftShader, llvmpipe), which renders the valley at a few frames per second; those get the
- * static poster version instead of a stuttering, blurry scene.
- */
+/** Software renderers start at low quality. Actual frame times decide whether to keep 3D. */
 function webGLSupport(): "none" | "software" | "hardware" {
   try {
     const canvas = document.createElement("canvas");
@@ -92,25 +88,6 @@ function SoundIcon({ on }: { on: boolean }) {
         : <path d="m11.8 6.8 4 4.4m0-4.4-4 4.4" />}
     </svg>
   );
-}
-
-const FALLBACK_KEY = "lumikids.landing.static";
-
-/** A device that already fell back this browser session starts on the poster instead of struggling again. */
-function rememberedFallback(): boolean {
-  try {
-    return window.sessionStorage.getItem(FALLBACK_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function rememberFallback(): void {
-  try {
-    window.sessionStorage.setItem(FALLBACK_KEY, "1");
-  } catch {
-    // Storage blocked (private mode): the next visit simply tries 3D again.
-  }
 }
 
 function MiniActivity({ kind }: { kind: "shadow" | "count" }) {
@@ -234,7 +211,7 @@ export function LandingPage() {
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const support = reduceMotion.matches ? "none" : webGLSupport();
-    const staticMode = support === "none" || (!retryScene && (rememberedFallback() || support === "software"));
+    const staticMode = support === "none";
     let disposed = false;
     // Mode is only knowable in the browser; commit it after the effect instead of during it.
     queueMicrotask(() => {
@@ -250,7 +227,7 @@ export function LandingPage() {
     // WebKit on iPhone/iPad always reports 2 cores (and no deviceMemory), so the core count says nothing
     // there; trusting it rendered iPads at 1.25x on a 2x screen, which looked smeared toward the corners.
     const appleTouch = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-    const lowPower = retryScene || (!appleTouch && (nav.hardwareConcurrency ?? 8) <= 4) || (nav.deviceMemory ?? 8) <= 4;
+    const lowPower = retryScene || support === "software" || (!appleTouch && (nav.hardwareConcurrency ?? 8) <= 4) || (nav.deviceMemory ?? 8) <= 4;
 
     let valley: LandingStage | null = null;
     let raf = 0;
@@ -487,7 +464,6 @@ export function LandingPage() {
       stop();
       valley?.dispose();
       valley = null;
-      if (reason !== "load-failed") rememberFallback();
       stage.style.cursor = "";
       // Static CSS reveals all story sections. Restore focus and pointer access too.
       stage.querySelectorAll<HTMLElement>(".lk-layer, .lk-pin").forEach((layer) => {
@@ -627,7 +603,7 @@ export function LandingPage() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, []);
+  }, [mode]);
 
   // Escape closes the open card (returning focus to its pin) and the mobile menu.
   useEffect(() => {
@@ -765,43 +741,47 @@ export function LandingPage() {
               {LANDING_COPY.hero.scrollHint}
             </div>
 
-            <div id="lk-static-guide" ref={guideRef} className={`lk-layer lk-guide`}>
-              <p className="lk-guideTitle">{config.copy.guide}</p>
-              <p className="lk-guideNote">{config.copy.guideNote}</p>
-            </div>
+            <div className="lk-discovery">
+              <div id="lk-static-guide" ref={guideRef} className={`lk-layer lk-guide`}>
+                <p className="lk-guideTitle">{config.copy.guide}</p>
+                <p className="lk-guideNote">{mode !== "static" ? config.copy.guideNote : config.characterIds.length
+                  ? "Chọn Thỏ hoặc Gấu để cùng chơi nhé!"
+                  : "Cùng Gấu đến xứ tuyết và khám phá những trò chơi bên dưới nhé!"}</p>
+              </div>
 
-            <div ref={encounterRef} className={`lk-layer lk-encounter`}>
-              <p className="lk-eyebrow">{config.copy.encounterCaption}</p>
-            </div>
+              <div hidden={mode === "static" && !config.characterIds.length} ref={encounterRef} className={`lk-layer lk-encounter`}>
+                <p className="lk-eyebrow">{config.copy.encounterCaption}</p>
+              </div>
 
-            {config.characterIds.map((id) => {
-              const content = HOTSPOTS[id];
-              const open = openCard === id;
-              return (
-                <Fragment key={id}>
-                  <div ref={(el) => { pinRefs.current[id] = el; }} className="lk-pin" data-open={open} data-missing={missing.includes(id)}>
-                    <button
-                      type="button"
-                      className="lk-pinButton"
-                      aria-expanded={open}
-                      aria-controls={`hotspot-${id}`}
-                      onClick={() => setOpenCard(open ? null : id)}
-                    >
-                      <span className="lk-pinDot" aria-hidden="true" />
-                      {content.pin}
-                      <svg className="lk-chevron" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
-                    </button>
-                  </div>
-                  <div ref={(el) => { cardRefs.current[id] = el; }} id={`hotspot-${id}`} className="lk-card" role="region" aria-label={content.title} hidden={!open}>
-                    <h3>{content.title}</h3>
-                    <p>{content.body}</p>
-                    <p className="lk-cardQuestion">{content.question}</p>
-                    {open ? <MiniActivity kind={content.kind} /> : null}
-                    <button type="button" className="lk-cardClose" onClick={() => closeCard(true)}>Đóng</button>
-                  </div>
-                </Fragment>
-              );
-            })}
+              {config.characterIds.map((id) => {
+                const content = HOTSPOTS[id];
+                const open = openCard === id;
+                return (
+                  <Fragment key={id}>
+                    <div ref={(el) => { pinRefs.current[id] = el; }} className="lk-pin" data-open={open} data-missing={missing.includes(id)}>
+                      <button
+                        type="button"
+                        className="lk-pinButton"
+                        aria-expanded={open}
+                        aria-controls={`hotspot-${id}`}
+                        onClick={() => setOpenCard(open ? null : id)}
+                      >
+                        <span className="lk-pinDot" aria-hidden="true" />
+                        {content.pin}
+                        <svg className="lk-chevron" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+                      </button>
+                    </div>
+                    <div ref={(el) => { cardRefs.current[id] = el; }} id={`hotspot-${id}`} className="lk-card" role="region" aria-label={content.title} hidden={!open}>
+                      <h3>{content.title}</h3>
+                      <p>{content.body}</p>
+                      <p className="lk-cardQuestion">{content.question}</p>
+                      {open ? <MiniActivity kind={content.kind} /> : null}
+                      <button type="button" className="lk-cardClose" onClick={() => closeCard(true)}>Đóng</button>
+                    </div>
+                  </Fragment>
+                );
+              })}
+            </div>
 
             <div ref={teacherRef} id="giao-vien" className={`lk-layer lk-teacher`}>
               <p className="lk-eyebrow">{LANDING_COPY.teacher.eyebrow}</p>
@@ -845,7 +825,7 @@ export function LandingPage() {
             </div>
 
             <div ref={sayRef} className="lk-say" role="status" aria-live="polite" data-show="false" />
-            {quest && found.length > 0 ? (
+            {mode === "live" && quest && found.length > 0 ? (
               <p className="lk-quest" role="status" data-done={found.length === quest.length}>
                 <span>{found.length === quest.length ? LANDING_COPY.quest.done : `${LANDING_COPY.quest.label} ${found.length}/${quest.length}`}</span>
                 <span className="lk-questDots" aria-hidden="true">{quest.map((id) => <i key={id} data-found={found.includes(id)} />)}</span>

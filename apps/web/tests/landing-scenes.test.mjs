@@ -483,10 +483,11 @@ test("sustained slow frames lower quality before switching to the poster", async
   const budget = new LandingFrameBudget();
   const sample = (count, ms) => Array.from({ length: count }, () => budget.observe(ms)).filter(Boolean);
   assert.deepEqual(sample(10, 100), ["reduce"]);
+  assert.deepEqual(sample(20, 100), []);
   assert.deepEqual(sample(10, 100), ["static"]);
   budget.reset();
   assert.deepEqual(sample(5, 400), ["reduce"]);
-  assert.deepEqual(sample(5, 400), ["static"]);
+  assert.deepEqual(sample(15, 400), ["static"]);
 });
 
 test("a stall, a hidden tab or recovered performance cannot trigger a false fallback", async () => {
@@ -500,6 +501,7 @@ test("a stall, a hidden tab or recovered performance cannot trigger a false fall
   assert.deepEqual(sample(10, 100), ["reduce"]);
   budget.reset();
   assert.deepEqual(sample(10, 100), ["reduce"]);
+  assert.deepEqual(sample(20, 100), []);
   assert.deepEqual(sample(50, 20), []);
   assert.deepEqual(sample(10, 100), ["reduce"]);
 });
