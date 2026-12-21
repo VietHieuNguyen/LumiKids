@@ -76,9 +76,9 @@ Xem [G1–G10 và 12 hồ sơ bắt buộc](../Rubric.md#L334). Thiếu minh ch�
 ### TC2.6 · CI/CD và vận hành
 
 - [x] ≥6 chặng trong [lần chạy dev](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50641595869). Có build, lint/phân tích tĩnh, test, quét secret, Docker và triển khai tự động qua SSH.
-- [ ] ≥90% build xanh. [Lịch sử đến 21/12](../CI_CD_DEPLOYMENT.md) ghi nhận 22 thành công, 6 lỗi và 7 bị hủy. Tỷ lệ 78,57% nếu loại lần hủy và 62,86% nếu tính cả lần hủy.
-- [ ] ≥10 lần triển khai tự động trải đều trong kỳ. Đã xác minh 1 lần cho `272ef51`. Không tính PR hoặc chạy local.
-- [ ] Commit đến staging ≤15 phút. Lần đã đo mất 17 phút. Đo lại sau khi tích hợp PR #62.
+- [ ] ≥90% build xanh. [Lịch sử đến 21/12](../CI_CD_DEPLOYMENT.md) ghi nhận 31 thành công, 7 lỗi và 10 bị hủy tại `c4eafa7`. Tỷ lệ 81,58% nếu loại lần hủy và 64,58% nếu tính cả lần hủy.
+- [ ] ≥10 lần triển khai tự động trải đều trong kỳ. Đã xác minh 4 lần trong ngày 20–21/12. Không tính PR hoặc chạy local.
+- [ ] Commit đến staging ≤15 phút. 2/4 lần đạt. [Lần chuyển sang Green](2026-12-21-blue-green.md) mất 15 phút 15 giây đến khi GitHub xác nhận.
 - [ ] Có health check, log tập trung và cảnh báo. [Các dịch vụ](../../infra/monitoring/README.md) đã chạy trên VPS. Chờ lưu log đã lọc, cảnh báo và tin phục hồi thực nhận.
 
 ### TC2.7 · Thực nghiệm
