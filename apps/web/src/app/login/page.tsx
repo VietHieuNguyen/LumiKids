@@ -47,6 +47,12 @@ function LoginForm() {
   useEffect(() => { if (mode === "adult" && !loading && session) router.replace(destination); }, [mode, loading, session, router, destination]);
 
   function switchMode(value: Mode) {
+    if (mode === value) return;
+    // Classroom tablets can change hands between attempts.
+    setEmail("");
+    setPassword("");
+    setShowPassword(false);
+    setCode("");
     setMode(value);
     setError("");
   }
@@ -119,7 +125,7 @@ function LoginForm() {
             <form className="lg-form" onSubmit={handleChildSubmit} aria-busy={submitting}>
               <div className="lg-field">
                 <label htmlFor="child-code" className="lg-label">Mã của con</label>
-                <input id="child-code" name="code" className="lg-input lg-codeInput" value={code} onChange={(event) => setCode(formatLoginCodeInput(event.target.value))} placeholder="ABCD-2345" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} inputMode="text" maxLength={9} disabled={submitting} aria-describedby="child-code-hint" />
+                <input id="child-code" name="code" className="lg-input lg-codeInput" value={code} onChange={(event) => setCode(formatLoginCodeInput(event.target.value))} placeholder="ABCD-2345" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} inputMode="text" maxLength={64} disabled={submitting} aria-describedby="child-code-hint" />
                 <p id="child-code-hint" className="lg-hint">Mã có 8 kí tự, chữ in hoa và số.</p>
               </div>
               {error && <p role="alert" className="lg-error">{error}</p>}
