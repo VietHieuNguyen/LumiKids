@@ -10,10 +10,13 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A docs push must not interrupt a dev release already in progress.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/dev' }}
 
 jobs:
   secrets:
+    outputs:
+      docs_only: ${{ steps.changes.outputs.docs_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -21,6 +24,19 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Check if the dev push only changes documentation
+        id: changes
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # Missing history or an initial push must take the normal release path.
+          if git rev-parse --verify --quiet "$BEFORE^{commit}" >/dev/null &&
+             git diff --quiet --no-renames "$BEFORE" "$GITHUB_SHA" -- . \
+               ':(exclude,glob)*.md' ':(exclude,glob)docs/**/*.md' ':(exclude,glob)**/README.md'; then
+            echo 'docs_only=true' >> "$GITHUB_OUTPUT"
+            echo 'Documentation only. CI runs, image publishing and deployment are skipped.' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Scan Git history
         run: |
           docker run --rm -v "$PWD:/repo:ro" -w /repo \
@@ -196,7 +212,7 @@ jobs:
 
   publish:
     needs: [secrets, application, coverage, ai, sonar]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dev' && vars.STAGING_DOMAIN != ''
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev' && vars.STAGING_DOMAIN != '' && needs.secrets.outputs.docs_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
