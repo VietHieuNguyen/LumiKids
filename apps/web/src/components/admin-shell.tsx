@@ -7,6 +7,7 @@ import { useSiteSettings } from "@/components/site-settings-provider";
 import { useAuth } from "@/components/auth-provider";
 import { LumiLogo, LumiWordmark } from "@/components/lumi-logo";
 import { GuardianNotificationBell } from "@/features/family/guardian-notification-bell";
+import { ReviewLauncher } from "@/features/system-reviews/review-launcher";
 import "./admin-shell.css";
 
 const icons = {
@@ -37,6 +38,8 @@ const adminSections = [
   { href: "/admin/games", label: "Kho trò chơi", permission: "READ_GAMES", icon: icons.games, group: "Nội dung" },
   { href: "/admin/game-assets", label: "Hình ảnh", permission: "MANAGE_GAME_ASSETS", icon: icons.images, group: "Nội dung" },
   { href: "/admin/support", label: "Hỗ trợ kỹ thuật", permission: "MANAGE_CLASSROOMS", icon: icons.support, group: "Hệ thống" },
+  { href: "/admin/system-reviews", label: "Đánh giá hệ thống", permission: "MANAGE_USERS", icon: "M12 2l3 6.5 7 .9-5.2 5 1.4 7-6.2-3.5-6.2 3.5 1.4-7-5.2-5 7-.9Z", group: "Hệ thống" },
+  { href: "/admin/improvement-surveys", label: "Khảo sát cải thiện", permission: "MANAGE_USERS", icon: "M8 5H5v16h14V5h-3M8 3h8v4H8zM8 12l2 2 5-4M8 17h8", group: "Hệ thống" },
   { href: "/admin/token-usage", label: "Mức sử dụng AI", permission: "MANAGE_USERS", icon: icons.usage, group: "Hệ thống" },
   { href: "/admin/settings", label: "Cài đặt trang", permission: "MANAGE_USERS", icon: icons.settings, group: "Hệ thống" },
 ];
@@ -123,6 +126,9 @@ export function AdminShell({
     <div className={`admin-shell ${variant !== "admin" ? "teacher-dashboard" : ""}`} data-staff-area={variant}>
       <a className="admin-skip" href="#admin-content">Đến nội dung chính</a>
       <aside className="admin-sidebar">{links}</aside>
+      {variant !== "admin" && session?.user.roles.some((role) => role === "ROLE_TEACHER" || role === "ROLE_GUARDIAN") && (
+        <ReviewLauncher key={session.user.userId} userId={session.user.userId} siteName={siteName} />
+      )}
       <dialog ref={drawer} className="admin-drawer" aria-label={`Menu ${area.toLowerCase()}`} onClick={(event) => { if (event.target === event.currentTarget) closeDrawer(); }} onClose={() => trigger.current?.focus()}>
         <div className="admin-drawer-content"><button type="button" className="admin-drawer-close" onClick={closeDrawer} aria-label="Đóng menu"><Icon path="M6 6l12 12M18 6 6 18" /></button>{links}</div>
       </dialog>
