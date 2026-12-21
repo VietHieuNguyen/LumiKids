@@ -1,4 +1,5 @@
 # Triển khai LumiKids trên một VPS
+> VPS LumiKids đã dùng [Blue-Green](BLUE_GREEN.md). Đọc hướng dẫn này trước khi cập nhật máy hiện có. Mục cài đặt một bộ ứng dụng bên dưới dành cho máy mới, trước khi cài bộ chuyển Nginx.
 
 [Tra cứu công cụ và tài khoản](../../docs/CONG_CU_LUMIKIDS.md) · [Tổng quan LumiKids](../../Readme.md)
 
