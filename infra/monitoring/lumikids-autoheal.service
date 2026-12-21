@@ -1,0 +1,10 @@
+[Unit]
+Description=Recover unhealthy LumiKids application containers
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/lumikids/infra/monitoring
+ExecStart=/usr/bin/python3 -B autoheal.py
+NoNewPrivileges=true
+UMask=0077
+TimeoutStartSec=90

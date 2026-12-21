@@ -1,0 +1,13 @@
+[Unit]
+Description=Collect read-only LumiKids dashboard snapshot
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/lumikids/infra/monitoring
+ExecStart=/usr/bin/python3 -IB telegram_snapshot.py
+NoNewPrivileges=yes
+UMask=0077
+MemoryMax=64M
+RestrictAddressFamilies=AF_INET
+LimitCORE=0
+TimeoutStartSec=25

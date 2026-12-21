@@ -80,3 +80,26 @@ Nếu phục hồi thất bại, giữ nguyên môi trường đang chạy, ki�
 | systemd-analyze verify | Hai unit hợp lệ, chưa cài trên VPS |
 
 Đây là kết quả fixture nhỏ trên Podman với image có sẵn. Chưa đo RTO, RPO thực tế, sự cố mất VPS hoặc khả năng phục hồi đầy đủ trên dữ liệu vận hành.
+
+## VPS dùng systemd của tài khoản triển khai và Node trong Docker
+
+Dùng phương án này khi máy chủ chưa cài Node. Chỉ bật một timer sao lưu. Lệnh dưới đây chạy trong `/opt/lumikids/infra/backup` với tài khoản `lumikids`. Kiểm tra `loginctl show-user lumikids -p Linger` trả về `Linger=yes` để lịch chạy cả khi đã đăng xuất. Cần có sẵn API, PostgreSQL và MinIO đang chạy.
+
+```bash
+set -e
+umask 077
+install -d -m700 ~/.config/lumikids ~/.local/state/lumikids-backup
+mkdir -p ~/.config/systemd/user
+key="$HOME/.config/lumikids/backup.key"
+if [ ! -e "$key" ]; then (set -C; openssl rand 32 > "$key"); fi
+install -m600 user/lumikids-backup.service lumikids-backup.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user start lumikids-backup.service
+systemctl --user enable --now lumikids-backup.timer
+systemctl --user list-timers lumikids-backup.timer
+systemctl --user show lumikids-backup.service -p Result -p ExecMainStatus
+```
+
+Mỗi ngày lúc 02:15 giờ Việt Nam, dịch vụ dùng image của API để chạy Node trong container riêng, tắt mạng và chỉ đọc khóa. Mỗi thư mục trong `~/.local/state/lumikids-backup` chứa bản xuất PostgreSQL và các tệp dưới tiền tố `game-assets/` của MinIO. Hai tệp được mã hóa và xác minh trước khi công bố. Chỉ sau lần sao lưu thành công mới giữ lại 7 bộ gần nhất theo tên UTC. Kiểm tra quy tắc bằng `bash test-retention.sh`.
+
+Bản sao cục bộ vẫn có thể mất cùng VPS. Việc xác minh tính toàn vẹn chưa chứng minh khả năng phục hồi. Khi diễn tập theo hướng dẫn phía trên, cần máy có Node 22, khóa backup và khóa ứng dụng tương ứng. Không đưa các khóa vào Git.

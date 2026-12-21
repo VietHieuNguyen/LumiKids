@@ -97,3 +97,11 @@ Sau khi lưu thành công, đặt `ALERT_CONFIG=webhook.yml` trong .env của mo
 - `./check.sh` kiểm tra cấu hình, năm quy tắc với dữ liệu giả, cú pháp truy vấn dashboard và số liệu thật. Lần đầu có thể chờ khoảng một phút. CI dùng thêm `--fresh` để kiểm tra dashboard và datasource với mật khẩu khởi tạo.
 - `python3 test-webhook.py` chạy Alertmanager tạm ở loopback, gửi cảnh báo giả cho máy nhận HTTP tạm. Cần Linux hỗ trợ Docker host networking. Không dùng URL thật.
 - Chạy `docker compose down` trong **infra/monitoring** trước khi cần xóa mạng stack ứng dụng. Lệnh giữ các volume. Các lần cập nhật image ứng dụng thông thường không cần dừng giám sát.
+
+## Cài lại Telegram và tự phục hồi
+
+Chạy trong `/opt/lumikids/infra/monitoring` bằng tài khoản triển khai có UID 1000. Kiểm tra trước bằng `python3 -B -m unittest test-telegram test-autoheal`. Cấu hình bot cần hai tệp chỉ chủ sở hữu đọc được trong `~/.config/lumikids/` gồm `telegram.token` và `telegram.owner` chứa ID số của chủ bot đã xác minh trong chat riêng. Không đưa tệp sinh ra trên VPS vào Git.
+
+- Sau khi Alertmanager chạy với cấu hình mặc định, dùng `bash enable-telegram.sh` để kiểm tra cấu hình, chuyển thông báo sang chat riêng và bật menu chỉ đọc. Nếu tạo lại volume Alertmanager cần nạp lại token. Menu không nhận lệnh shell.
+- Kiểm tra quyền xem bổ sung bằng `./telegram-access status`. Dùng `add` hoặc `remove` thay cho `status` để cấp hoặc thu hồi quyền của một người xem. Người nhận cảnh báo vẫn là chủ bot.
+- Cài hai tệp `lumikids-autoheal.{service,timer}` vào `~/.config/systemd/user/`, chạy `systemctl --user daemon-reload` rồi `systemctl --user enable --now lumikids-autoheal.timer`. Kiểm tra bằng `systemctl --user list-timers`. Chỉ Web, API và AI được xét khởi động lại sau ba lần liên tiếp báo unhealthy, cách nhau tối thiểu 55 giây. Giới hạn hai lần mỗi giờ cho mỗi dịch vụ, cách nhau ít nhất 15 phút. Không tự khởi động lại PostgreSQL hoặc MinIO.
