@@ -1,0 +1,15 @@
+[Unit]
+Description=Encrypted local backup of LumiKids PostgreSQL and game assets
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/lumikids/infra/backup
+Environment=BACKUP_DIR=%h/.local/state/lumikids-backup
+Environment=BACKUP_KEY_FILE=%h/.config/lumikids/backup.key
+Environment=BACKUP_RUNTIME=docker
+Environment=BACKUP_KEEP=7
+ExecStart=/bin/bash ./backup.sh lumikids-prod
+UMask=0077
+NoNewPrivileges=true
+Nice=10
+TimeoutStartSec=1h

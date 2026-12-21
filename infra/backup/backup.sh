@@ -19,19 +19,38 @@ container() {
 }
 db=$(container postgres)
 api=$(container api)
+seal_archive() {
+  if [[ ${BACKUP_RUNTIME:-host} == host ]]; then
+    node seal.mjs "$@"
+    return
+  fi
+  [[ $BACKUP_RUNTIME == docker ]] || return 2
+  # Reuse the local Node runtime without sharing the API network or environment.
+  docker run --rm -i --network none --read-only --cap-drop ALL \
+    --security-opt no-new-privileges --memory 192m --user "$(id -u):$(id -g)" \
+    -v "$PWD/seal.mjs:/seal.mjs:ro" -v "$BACKUP_KEY_FILE:/backup.key:ro" \
+    -v "$tmp:/snapshot/$(basename "$tmp")" -e BACKUP_KEY_FILE=/backup.key \
+    --entrypoint node "$image" /seal.mjs "$1" "/snapshot/$(basename "$tmp")/$(basename "$2")"
+}
+if [[ ${BACKUP_RUNTIME:-host} == docker ]]; then
+  image=$(docker inspect -f '{{.Image}}' "$api")
+fi
 id=$(date -u +%Y%m%dT%H%M%SZ)-$(openssl rand -hex 4)
 tmp="$BACKUP_DIR/.pending-$id"
 mkdir "$tmp"
 trap 'rm -rf -- "$tmp"' EXIT
 docker exec "$db" pg_dump -U lumikids -d lumikids -Fc --lock-wait-timeout=30s |
-  node seal.mjs seal "$tmp/database.gcm"
+  seal_archive seal "$tmp/database.gcm"
 # Check the current active references before publishing, even if the bucket is empty.
 docker exec "$db" psql -X -U lumikids -d lumikids -v ON_ERROR_STOP=1 -Atc \
   'SELECT coalesce(json_agg("objectKey"), $$[]$$::json) FROM "GameAsset" WHERE status = $$ACTIVE$$' |
   docker exec -i "$api" node --input-type=module -e "$(cat assets.mjs)" save |
-  node seal.mjs seal "$tmp/assets.gcm"
+  seal_archive seal "$tmp/assets.gcm"
 for archive in database assets; do
-  node seal.mjs verify "$tmp/$archive.gcm"
+  seal_archive verify "$tmp/$archive.gcm"
 done
 mv -T "$tmp" "$BACKUP_DIR/$id"
+if [[ -n ${BACKUP_KEEP:-} ]]; then
+  python3 retain.py "$BACKUP_DIR" "$BACKUP_KEEP"
+fi
 echo "$BACKUP_DIR/$id"

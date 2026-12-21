@@ -62,7 +62,8 @@ jobs:
         working-directory: infra/backup
         run: |
           ./test-seal.sh
-          ./test.sh
+          bash test-retention.sh
+          BACKUP_RUNTIME=docker ./test.sh
       - name: Show service states
         if: always()
         run: docker compose ps --all
