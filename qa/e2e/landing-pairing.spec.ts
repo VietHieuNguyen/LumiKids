@@ -15,6 +15,11 @@ test('Ghép bóng | Hủy kéo khi mất tiêu điểm rồi ghép tiếp bằng
   await page.mouse.down();
   await page.mouse.move(20, 20, { steps: 5 });
   await expect(ghost).toBeVisible();
+  // The drag preview uses viewport coordinates, even in a centered dialog.
+  await expect.poll(() => ghost.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return Math.hypot(box.left + box.width / 2 - 20, box.top + box.height / 2 - 20);
+  }), { timeout: 2000 }).toBeLessThan(2);
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await expect(ghost).toHaveCount(0);
   await page.mouse.up();
