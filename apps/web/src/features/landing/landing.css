@@ -634,9 +634,45 @@
 
 /* ---------- Static mode (reduced motion or no WebGL) ---------- */
 .lk-root[data-mode="static"] .lk-story { height: auto; }
-.lk-root[data-mode="static"] .lk-stage { position: relative; height: auto; overflow: visible; display: flex; flex-direction: column; gap: 56px; padding: 120px var(--pad) 18svh; }
-.lk-root[data-mode="static"] .lk-sky { background: var(--poster) center / cover no-repeat, linear-gradient(180deg, #cfe5dd, #e3efe6); }
-.lk-root[data-mode="static"] .lk-sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(250, 248, 239, 0.1), rgba(250, 248, 239, 0.82) 60%); }
+/* Share only the opening row with the artwork. Covering the full story
+   would crop the landscape to a narrow strip and push it below the fold. */
+.lk-root[data-mode="static"] .lk-stage {
+  position: relative; height: auto; overflow: visible;
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: 56px; padding: 0 var(--pad) 12svh;
+  background: linear-gradient(#d7edf6, var(--cream) 100svh);
+}
+.lk-root[data-mode="static"] .lk-sky {
+  grid-area: 1 / 1; position: relative; margin-inline: calc(-1 * var(--pad));
+  min-height: 100svh;
+  background: var(--poster) right center / 96% auto no-repeat;
+  mask-image: linear-gradient(transparent, black 12%, black 90%, transparent),
+    linear-gradient(to right, transparent 22%, black 48%);
+  mask-composite: intersect;
+}
+.lk-root[data-mode="static"] .lk-hero {
+  grid-area: 1 / 1; align-self: center; padding-block: 100px 72px;
+}
+.lk-root[data-mode="static"] .lk-guide { scroll-margin-top: 92px; }
+.lk-retryScene {
+  display: block; min-height: 44px; margin-top: 12px;
+  font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 4px;
+}
+@media (max-width: 820px) {
+  .lk-root[data-mode="static"] .lk-stage {
+    --scene-height: min(86vw, 50svh);
+    grid-template-rows: minmax(calc(100svh - var(--scene-height) - 12px), auto);
+  }
+  .lk-root[data-mode="static"] .lk-hero {
+    max-width: none; padding-block: calc(88px + env(safe-area-inset-top)) 0;
+  }
+  .lk-root[data-mode="static"] .lk-sky {
+    grid-row: 2; min-height: 0; height: var(--scene-height);
+    margin-top: -44px; background-size: auto 100%; background-position: 100% center;
+    mask-image: linear-gradient(transparent, black 10%, black 91%, transparent);
+    mask-composite: add;
+  }
+}
 .lk-root[data-mode="static"] .lk-poster,
 .lk-root[data-mode="static"] .lk-canvas,
 .lk-root[data-mode="static"] .lk-mist,
@@ -648,7 +684,7 @@
   visibility: visible !important; opacity: 1 !important; transform: none !important; filter: none !important;
   text-align: left;
 }
-.lk-root[data-mode="static"] .lk-pin { display: inline-block; align-self: flex-start; }
+.lk-root[data-mode="static"] .lk-pin { display: inline-block; justify-self: start; }
 .lk-root[data-mode="static"] .lk-pin::after { display: none; }
 .lk-root[data-mode="static"] .lk-card { position: relative; top: auto; left: auto; bottom: auto; right: auto; margin: -40px 0 0; transform: none !important; }
 .lk-root[data-mode="static"] .lk-steps li { opacity: 1 !important; transform: none !important; }
