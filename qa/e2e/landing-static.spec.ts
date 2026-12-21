@@ -23,6 +23,11 @@ for (const scene of ['VALLEY', 'ARCTIC']) {
     await expect.poll(() => poster.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     const url = await poster.evaluate((image: HTMLImageElement) => image.src);
     await expect.poll(() => root.locator('.lk-sky').evaluate(el => getComputedStyle(el).backgroundImage)).toContain(url);
+    const sky = root.locator('.lk-sky');
+    await expect(sky).toBeInViewport({ ratio: 0.8 });
+    await expect(root.locator('.lk-guide')).not.toBeInViewport();
+    await expect(root.locator('.lk-hero .lk-cta')).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(root.locator('.lk-cardPlay').first()).toBeEnabled();
   });
 }

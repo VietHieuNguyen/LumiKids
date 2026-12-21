@@ -39,17 +39,17 @@ const INTERACTION_ZONE = [STORY.charactersHold[0], 0.48] as const;
  * CPU rasteriser (SwiftShader, llvmpipe), which renders the valley at a few frames per second; those get the
  * static poster version instead of a stuttering, blurry scene.
  */
-function supportsWebGL(): boolean {
+function webGLSupport(): "none" | "software" | "hardware" {
   try {
     const canvas = document.createElement("canvas");
     const gl = canvas.getContext("webgl2");
-    if (!gl) return false;
+    if (!gl) return "none";
     const info = gl.getExtension("WEBGL_debug_renderer_info");
     const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
     gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
+    return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer) ? "software" : "hardware";
   } catch {
-    return false;
+    return "none";
   }
 }
 
@@ -205,6 +205,8 @@ export function LandingPage() {
   const soundOnRef = useRef(false);
 
   const [mode, setMode] = useState<StageMode>("loading");
+  const [retryScene, setRetryScene] = useState(false);
+  const [canRetry, setCanRetry] = useState(false);
   const [ready, setReady] = useState(false);
   const [openCard, setOpenCard] = useState<CharacterId | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -231,11 +233,13 @@ export function LandingPage() {
     if (!story || !stage || !canvas || !sceneReady) return;
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const staticMode = reduceMotion.matches || rememberedFallback() || !supportsWebGL();
+    const support = reduceMotion.matches ? "none" : webGLSupport();
+    const staticMode = support === "none" || (!retryScene && (rememberedFallback() || support === "software"));
     let disposed = false;
     // Mode is only knowable in the browser; commit it after the effect instead of during it.
     queueMicrotask(() => {
       if (disposed) return;
+      setCanRetry(support !== "none" && !retryScene);
       setMode(staticMode ? "static" : "live");
       setCanSound(!staticMode && audioSupported());
     });
@@ -246,7 +250,7 @@ export function LandingPage() {
     // WebKit on iPhone/iPad always reports 2 cores (and no deviceMemory), so the core count says nothing
     // there; trusting it rendered iPads at 1.25x on a 2x screen, which looked smeared toward the corners.
     const appleTouch = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-    const lowPower = (!appleTouch && (nav.hardwareConcurrency ?? 8) <= 4) || (nav.deviceMemory ?? 8) <= 4;
+    const lowPower = retryScene || (!appleTouch && (nav.hardwareConcurrency ?? 8) <= 4) || (nav.deviceMemory ?? 8) <= 4;
 
     let valley: LandingStage | null = null;
     let raf = 0;
@@ -601,7 +605,7 @@ export function LandingPage() {
       document.removeEventListener("visibilitychange", onVisibility);
       valley?.dispose();
     };
-  }, [sceneReady, config]);
+  }, [sceneReady, config, retryScene]);
 
   // The nav CTA reads "skip" until the games section reaches the middle of the screen.
   useEffect(() => {
@@ -658,7 +662,7 @@ export function LandingPage() {
     setMenuOpen(false);
     const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
     if (target === "games" || mode === "static") {
-      const id = target === "games" ? "tro-choi" : target === "teacher" ? "giao-vien" : "kham-pha";
+      const id = target === "games" ? "tro-choi" : target === "teacher" ? "giao-vien" : "lk-static-guide";
       const el = document.getElementById(id);
       if (!el) return;
       event.preventDefault();
@@ -732,7 +736,7 @@ export function LandingPage() {
             {sceneReady ? <img className="lk-poster" src={config.poster} alt="" aria-hidden="true" onError={(e) => { e.currentTarget.hidden = true; }} /> : null}
             {/* Sky haze sits behind the transparent canvas so it softens the sky only, never the scene's corners. */}
             <div className="lk-mist" aria-hidden="true" />
-            <canvas ref={canvasRef} className="lk-canvas" aria-hidden="true" />
+            <canvas key={String(retryScene)} ref={canvasRef} className="lk-canvas" aria-hidden="true" />
             <div ref={teacherScrimRef} className="lk-teacherScrim" aria-hidden="true" />
             <div ref={endScrimRef} className="lk-endScrim" aria-hidden="true" />
 
@@ -749,6 +753,11 @@ export function LandingPage() {
               <a className={`lk-cta lk-ctaLarge`} href="#tro-choi" onClick={goTo("games")}>
                 {LANDING_COPY.hero.cta}<ArrowIcon />
               </a>
+              {mode === "static" && canRetry && (
+                <button type="button" className="lk-retryScene" onClick={() => setRetryScene(true)}>
+                  Thử lại chế độ 3D
+                </button>
+              )}
             </div>
 
             <div ref={hintRef} className={`lk-layer lk-hint`} aria-hidden="true">
@@ -756,7 +765,7 @@ export function LandingPage() {
               {LANDING_COPY.hero.scrollHint}
             </div>
 
-            <div ref={guideRef} className={`lk-layer lk-guide`}>
+            <div id="lk-static-guide" ref={guideRef} className={`lk-layer lk-guide`}>
               <p className="lk-guideTitle">{config.copy.guide}</p>
               <p className="lk-guideNote">{config.copy.guideNote}</p>
             </div>
