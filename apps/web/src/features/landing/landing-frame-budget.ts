@@ -2,11 +2,11 @@
 export class LandingFrameBudget {
   private elapsed = 0;
   private frames = 0;
-  private slow = false;
+  private slowWindows = 0;
 
   reset() {
     this.elapsed = this.frames = 0;
-    this.slow = false;
+    this.slowWindows = 0;
   }
 
   observe(deltaMs: number): "reduce" | "static" | null {
@@ -15,10 +15,10 @@ export class LandingFrameBudget {
     if (this.elapsed < 1000) return null;
 
     const below20Fps = this.elapsed > 50 * this.frames;
-    const repeated = below20Fps && this.slow;
-    this.slow = below20Fps;
     this.elapsed = this.frames = 0;
-    if (repeated) return "static";
-    return below20Fps ? "reduce" : null;
+    this.slowWindows = below20Fps ? this.slowWindows + 1 : 0;
+    // Give the lighter scene three full windows to recover after reducing quality.
+    if (this.slowWindows >= 4) return "static";
+    return this.slowWindows === 1 ? "reduce" : null;
   }
 }

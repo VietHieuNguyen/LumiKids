@@ -68,6 +68,7 @@
   border-bottom: 1px solid transparent;
   transition: background-color 0.35s var(--ease), border-color 0.35s, backdrop-filter 0.35s;
 }
+.lk-root[data-mode="static"] .lk-nav,
 .lk-nav[data-solid="true"], .lk-nav[data-menu="true"] {
   background: var(--glass);
   border-bottom-color: var(--line);
@@ -632,6 +633,8 @@
   .lk-footer { grid-template-columns: 1fr; }
 }
 
+.lk-discovery { display: contents; }
+
 /* ---------- Static mode (reduced motion or no WebGL) ---------- */
 .lk-root[data-mode="static"] .lk-story { height: auto; }
 /* Share only the opening row with the artwork. Covering the full story
@@ -653,7 +656,15 @@
 .lk-root[data-mode="static"] .lk-hero {
   grid-area: 1 / 1; align-self: center; padding-block: 100px 72px;
 }
-.lk-root[data-mode="static"] .lk-guide { scroll-margin-top: 92px; }
+.lk-root[data-mode="static"] :is(.lk-guide, .lk-teacher) { scroll-margin-top: 92px; }
+.lk-root[data-mode="static"] .lk-discovery {
+  display: flex; flex-wrap: wrap; align-content: start; gap: 18px 12px;
+}
+.lk-root[data-mode="static"] .lk-discovery .lk-layer { flex-basis: 100%; }
+@media (min-width: 821px) {
+  .lk-root[data-mode="static"] .lk-stage { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lk-root[data-mode="static"] :is(.lk-hero, .lk-sky) { grid-column: 1 / -1; }
+}
 .lk-retryScene {
   display: block; min-height: 44px; margin-top: 12px;
   font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 4px;
@@ -686,7 +697,7 @@
 }
 .lk-root[data-mode="static"] .lk-pin { display: inline-block; justify-self: start; }
 .lk-root[data-mode="static"] .lk-pin::after { display: none; }
-.lk-root[data-mode="static"] .lk-card { position: relative; top: auto; left: auto; bottom: auto; right: auto; margin: -40px 0 0; transform: none !important; }
+.lk-root[data-mode="static"] .lk-card { position: relative; top: auto; left: auto; bottom: auto; right: auto; order: 1; max-width: 100%; margin: 0; transform: none !important; }
 .lk-root[data-mode="static"] .lk-steps li { opacity: 1 !important; transform: none !important; }
 
 @media (max-width: 374px) {
