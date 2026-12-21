@@ -38,17 +38,21 @@ const messages: Record<number, string> = {
 async function authRequest(path: string, body?: object): Promise<unknown> {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
   if (!baseUrl) throw new AuthError("Chưa cấu hình địa chỉ API cho giao diện.", 0);
+  const signal = path === "login" || path === "refresh-token" ? AbortSignal.timeout(12000) : undefined;
+  const timeoutError = () => new AuthError("Máy chủ phản hồi quá lâu. Vui lòng thử lại.", 0);
   let response: Response;
   try {
     response = await fetch(`${baseUrl}/api/v1/auth/${path}`, {
       method: "POST",
+      signal,
       credentials: "include",
       headers: { "Content-Type": "application/json", "X-CSRF-Protection": "1" },
       body: body ? JSON.stringify(body) : undefined,
       cache: "no-store",
     });
   } catch {
-    throw new AuthError("Không kết nối được hệ thống. Vui lòng kiểm tra backend và thử lại.", 0);
+    if (signal?.aborted) throw timeoutError();
+    throw new AuthError("Không kết nối được hệ thống. Vui lòng kiểm tra kết nối mạng và thử lại.", 0);
   }
   if (!response.ok) {
     let code: string | undefined;
@@ -70,6 +74,7 @@ async function authRequest(path: string, body?: object): Promise<unknown> {
     if (typeof envelope !== "object" || envelope === null || !("data" in envelope)) throw new Error();
     return envelope.data;
   } catch {
+    if (signal?.aborted) throw timeoutError();
     throw new AuthError("Phản hồi từ hệ thống không hợp lệ.", 0);
   }
 }

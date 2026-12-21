@@ -27,16 +27,20 @@ const messages: Record<number, string> = {
 async function childAuthRequest(path: string, body?: object): Promise<unknown> {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
   if (!baseUrl) throw new ChildAuthError("Chưa cấu hình địa chỉ API cho giao diện.", 0);
+  const signal = path === "login" || path === "refresh-token" ? AbortSignal.timeout(12000) : undefined;
+  const timeoutError = () => new ChildAuthError("Chờ quá lâu rồi. Con thử lại nhé.", 0);
   let response: Response;
   try {
     response = await fetch(`${baseUrl}/api/v1/auth/child/${path}`, {
       method: "POST",
+      signal,
       credentials: "include",
       headers: { "Content-Type": "application/json", "X-CSRF-Protection": "1" },
       body: body ? JSON.stringify(body) : undefined,
       cache: "no-store",
     });
   } catch {
+    if (signal?.aborted) throw timeoutError();
     throw new ChildAuthError("Chưa kết nối được hệ thống. Nhờ người lớn kiểm tra mạng nhé.", 0);
   }
   if (!response.ok) throw new ChildAuthError(messages[response.status] ?? "Hệ thống đang bận. Con thử lại sau nhé.", response.status);
@@ -45,6 +49,7 @@ async function childAuthRequest(path: string, body?: object): Promise<unknown> {
     if (typeof envelope !== "object" || envelope === null || !("data" in envelope)) throw new Error();
     return envelope.data;
   } catch {
+    if (signal?.aborted) throw timeoutError();
     throw new ChildAuthError("Phản hồi từ hệ thống không hợp lệ.", 0);
   }
 }
