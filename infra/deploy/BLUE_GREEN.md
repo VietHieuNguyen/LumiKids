@@ -19,7 +19,7 @@
 
 ## Mỗi lần phát hành
 
-CI chạy kiểm thử và đẩy image lên GHCR. Job staging gọi release.sh qua SSH như trước. Giữ nguyên lệnh giới hạn của deploy key. Nếu schema hoặc migration giữa hai image khác nhau, script dừng trước khi migrate. Đánh giá tương thích, thử cả hai API với cùng dữ liệu và lập kế hoạch migration riêng. Không bỏ qua kiểm tra chỉ để CD qua.
+CI chạy kiểm thử và đẩy image lên GHCR. Job staging gọi release.sh qua SSH như trước. Giữ nguyên lệnh giới hạn của deploy key. Mặc định, nếu schema hoặc migration giữa hai image khác nhau, script dừng trước khi migrate. Ngoại lệ duy nhất được chuẩn bị cho [bốn migration của PR #74](PR74_RELEASE.md) cần đúng hai bộ file đã diễn tập và cặp SHA được duyệt trên máy chủ.
 
 Script kiểm tra phiên bản đang phục vụ, khởi động riêng ba dịch vụ của bộ còn lại, kiểm tra Docker health và HTTP, giữ static theo đường dẫn và từ chối xung đột nội dung. Nginx kiểm tra cấu hình và reload. Prometheus đổi target, autoheal và backup theo slot đang hoạt động. Hậu kiểm trên máy chủ dùng HTTPS với tên miền thật trỏ về loopback. Trong 10 lượt cách nhau 4 giây nếu ứng dụng hoặc HTTPS lỗi, script quay lại bộ trước. Chỉ sau khi qua hậu kiểm mới ghi lịch sử và dừng bộ cũ. Telegram dùng token và ID chủ bot đã có trên VPS. Thất bại gửi thông báo không được làm gián đoạn traffic.
 

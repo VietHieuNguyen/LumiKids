@@ -1,0 +1,26 @@
+# PR #74 · Đánh giá và khảo sát
+
+**Trạng thái khi lập biên bản ngày 21/12/2026** — Đã diễn tập trên bản sao PostgreSQL. Chưa cấp phép phát hành, chưa cài bản vá lên máy chủ. Chỉ thực hiện các bước triển khai sau khi nhóm đồng ý.
+
+## Phạm vi được thử
+
+- Bản đang phục vụ là `0bbd871b899f80e33bacebdd30ab82e5131ddeb1`, slot Green. Mã chức năng được thử là `6332349d3ded735a187b3579cae691358367b5e8` của [PR #74](https://github.com/VietHieuNguyen/LumiKids/pull/74). SHA sau merge sẽ khác.
+- Bốn thư mục theo thứ tự là `20261221120000_system_reviews`, `20261221130000_community_reviews`, `20261221140000_improvement_surveys`, `20261221150000_teacher_survey`. Chúng tạo SystemReview và ImprovementSurvey, thêm isPublic mặc định false và questionnaire mặc định GENERAL. Hai bảng có khóa ngoại về User với ON DELETE CASCADE. Xóa tài khoản sau này cũng xóa phản hồi liên quan.
+- Dùng pg_dump truyền thẳng vào pg_restore trong PostgreSQL 16.16 tạm trên VPS, dữ liệu ở tmpfs, không mở cổng. API và trình migrate dùng cùng network namespace cô lập với PostgreSQL tạm. Mọi dữ liệu thử chỉ được ghi vào DB tạm.
+- Dùng image migrate đang chạy cùng cây Prisma của PR, kết nối bằng role lumikids. Lần đầu áp dụng đủ 4 migration, tổng 56 → 60. Lần hai còn 0 migration chờ. Trước khi thêm tài khoản thử, so sánh SHA-256 của các hàng JSONB đã sắp xếp từ toàn bộ 58 bảng nghiệp vụ cũ, kết quả khớp. Bảng lịch sử migration được kiểm tra riêng.
+- Thử ứng dụng theo thứ tự cũ → mới → cũ trên DB đã nâng cấp. API mới dùng mã đã build từ PR và shared mới trên nền image API cũ. Thử qua HTTP nội bộ bằng tài khoản giả với role DB lumiapp. Cả ba lượt đăng nhập giáo viên, đọc danh sách lớp và site-settings thành công. Prisma đọc được bài giao và lượt chơi. Thử sửa đánh giá riêng tư thành công khai, xem báo cáo, chặn quyền trái vai trò, khảo sát giáo viên và phụ huynh, chặn gửi lặp. Sau lượt cuối còn 1 đánh giá và 2 phiếu đã trả lời. Đã dọn môi trường tạm.
+- Đã thử bản vá trên bản sao script VPS có ghi sự kiện Discord. Cả 9 test chuyển slot đều đạt ở hai phiên bản script. Kiểm tra Compose và mô phỏng release dùng cấu hình tạm. Chưa chuyển Nginx thật, chưa kiểm thử trình duyệt với image của commit sau merge, chưa thử MinIO hoặc giải mã hồ sơ trẻ bằng khóa thật.
+
+## Trước khi merge
+
+1. Review diff chức năng, bản vá và kết quả CI của commit cuối. Đối chiếu HEAD của dev, SHA đang phục vụ trong .releases, image và active.conf. Nếu bản nền thay đổi hoặc có thêm thay đổi ứng dụng, đánh giá và thử lại phần liên quan. Giữ image cũ cho rollback.
+2. Thống nhất cửa sổ phát hành, tránh merge khác cùng lúc. Sau khi được phép, tạo bản sao lưu mới theo [hướng dẫn backup](../backup/README.md), kiểm tra kết quả, khả năng phục hồi và khóa. Kiểm tra trạng thái DB thật vẫn có 56 migration hoàn tất, không có migration lỗi hoặc thay đổi schema ngoài lịch sử. Dừng nếu có sai lệch.
+3. Cài riêng phần thay đổi của slots.py trong lúc giữ .release.lock. Giữ bản gốc và kiểm tra bản sao đã vá trước khi thay file nguyên tử. VPS có thêm record_release cho Discord. Không chép đè bằng toàn bộ file từ Git. Bản đã thử có SHA-256 trước vá là `21fd7ea7632ece3e2e6277683cbb4f6194aa1a1f12c6f2471ab3a53ae8387868`. Nếu file đã thay đổi, kiểm tra lại diff. CD không tự cập nhật script máy chủ.
+
+## Duyệt và vận hành sau khi merge
+
+1. Lấy SHA đầy đủ của commit **trên dev sau merge** từ run push. Xác minh nó đúng với thay đổi đã duyệt. Không dùng SHA đầu nhánh PR hoặc giá trị do workflow tự ghi. Chỉ sau khi được phép, người vận hành dùng tài khoản triển khai tạo file riêng `~/.config/lumikids/pr74-release` với quyền 0600, thư mục 0700. File có đúng hai mã SHA cách nhau bằng khoảng trắng, theo thứ tự SHA bản nền và SHA commit sau merge. Tạo bằng file tạm rồi đổi tên nguyên tử. Không lưu file này trong Git.
+2. Cơ chế duyệt kiểm tra người sở hữu file, quyền riêng tư, cặp SHA và dấu vân tay của toàn bộ cây Prisma trong hai image. Đây là kiểm soát vận hành bởi tài khoản triển khai. Kiểm tra này không xác minh nội dung DB hay thay thế kiểm tra backup. Khi không có duyệt phù hợp, bước staging dừng trước migrate. Nếu job đến trước khi phê duyệt, xác minh nguyên nhân rồi chạy lại job lỗi của đúng run push, không tạo run workflow_dispatch.
+3. Khi được duyệt, quy trình chạy image migrate rồi mới dựng slot còn lại. Kiểm tra tổng 60 migration thành công, không còn migration đang lỗi, quyền lumiapp và tính toàn vẹn dữ liệu cũ. Theo dõi ba URL công khai, header X-Lumi-Slot, SHA image và .releases. Thử đăng nhập, lớp, lịch sử chơi, quyền truy cập và hai loại khảo sát bằng tài khoản demo đã thống nhất.
+4. Nếu migrate lỗi, giữ slot cũ, kiểm tra lịch sử Prisma và tình trạng từng bảng trước khi thử lại. Một số migration trước đó có thể đã hoàn tất. Không reset DB, tự đánh dấu thành công hoặc xóa bảng. Khi lỗi trong hậu kiểm, script thử chuyển về slot cũ. Sau cửa sổ này, dùng rollback của release.sh khi cần, với cùng file duyệt và đúng hai image đã kiểm tra. Rollback thủ công chỉ đổi ứng dụng và giữ hai bảng mới.
+5. Giữ file duyệt trong thời gian còn cần rollback giữa hai bản. Thu hồi sau khi kết thúc cửa sổ rollback và có bản thay thế cùng schema. Sau khi thu hồi, chuyển qua ranh giới schema này sẽ bị chặn trở lại. Nếu triển khai khác thay đổi cây Prisma, cần một lượt đánh giá riêng.
