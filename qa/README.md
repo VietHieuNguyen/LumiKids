@@ -1,5 +1,7 @@
 # Kiểm tra LumiKids
 
+[Báo cáo chất lượng, kiểm thử, lịch sử deploy và nợ kỹ thuật](../docs/progress/2026-12-21-quality.md)
+
 [Tra cứu công cụ và tài khoản](../docs/CONG_CU_LUMIKIDS.md) · [Tổng quan LumiKids](../Readme.md)
 
 Chạy từ thư mục gốc với Node 22, pnpm theo package.json và Docker trên Linux.
