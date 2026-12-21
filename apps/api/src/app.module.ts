@@ -19,6 +19,7 @@ import { SupportAccessModule } from './modules/support-access/support-access.mod
 import { LessonPlansModule } from './modules/lesson-plans/lesson-plans.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { SiteSettingsModule } from './modules/site-settings/site-settings.module.js';
+import { SystemReviewsModule } from './modules/system-reviews/system-reviews.module.js';
 import { apiEnvFiles } from './common/config/env-files.js';
 import {
   ApiExceptionFilter,
@@ -47,6 +48,7 @@ import {
     LessonPlansModule,
     NotificationsModule,
     SiteSettingsModule,
+    SystemReviewsModule,
   ],
   controllers: [AppController],
   providers: [

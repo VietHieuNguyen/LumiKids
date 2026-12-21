@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from hashlib import sha256
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
@@ -15,6 +16,9 @@ ROUTE = Path('/etc/nginx/lumikids/active.conf')
 STATIC = Path('/var/lib/lumikids-static')
 HISTORY = Path('.releases')
 SHA = re.compile('[0-9a-f]{40}')
+PR74_BASE = '0bbd871b899f80e33bacebdd30ab82e5131ddeb1'
+PR74_BEFORE = '7d85381c415caf51150660ca7bbf859a432b67100aabb1873b2a5dd577307d39'
+PR74_AFTER = '35c3fb00a63aea56ccc656ba208f1e3212e8704b2a86601c77b7fcf0dd08b723'
 SERVICES = ('ai', 'api', 'web')
 PREFIX = {'blue': '', 'green': 'green-'}
 COMPOSE = ['docker', 'compose', '--env-file', '.env', '-p', 'lumikids-prod',
@@ -103,6 +107,27 @@ def migrate_digest(sha):
                   'test -f prisma/schema.prisma && cd prisma && find . -type f -exec sha256sum {} + | sort')
 
 
+def approved_pr74(current, target, baseline, candidate, manual):
+    """Only the rehearsed expansion and its application-only rollback."""
+    old, new = (target, current) if manual else (current, target)
+    before, after = (candidate, baseline) if manual else (baseline, candidate)
+    if old != PR74_BASE:
+        return False
+    # Fingerprints cover every Prisma file, including all prior migrations.
+    if sha256(before.encode()).hexdigest() != PR74_BEFORE:
+        return False
+    if sha256(after.encode()).hexdigest() != PR74_AFTER:
+        return False
+    # Host-only approval, outside the checkout. Never accept a workflow flag.
+    approval = Path.home() / '.config/lumikids/pr74-release'
+    if approval.is_symlink() or not approval.is_file():
+        return False
+    meta = approval.stat()
+    if meta.st_uid != os.geteuid() or meta.st_mode & 0o077:
+        return False
+    return approval.read_text(encoding='ascii').split() == [old, new]
+
+
 def probes(slot):
     path = Path('../monitoring/prometheus/prometheus.yml')
     if not path.exists():
@@ -182,7 +207,9 @@ def release(domain, requested):
     if not manual:
         run(*COMPOSE, 'pull', 'migrate', *services)
     baseline = migrate_digest(current)
-    if not baseline or baseline != migrate_digest(target):
+    candidate = migrate_digest(target)
+    if not baseline or (baseline != candidate and not approved_pr74(
+            current, target, baseline, candidate, manual)):
         raise RuntimeError('Schema or migration changed. Review expand/contract compatibility before release.')
     if not manual:
         run(*COMPOSE, 'run', '--rm', '--no-deps', 'migrate')

@@ -1,3 +1,4 @@
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -68,6 +69,66 @@ class Cutover(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.cutover()
         self.assertIn('thất bại', self.notify.call_args.args[0])
+        self.stop.assert_not_called()
+
+    def prepare_expansion(self):
+        home = self.history.parent
+        self.enterContext(patch.object(Path, 'home', return_value=home))
+        self.enterContext(patch.object(slots, 'PR74_BEFORE', hashlib.sha256(b'old').hexdigest()))
+        self.enterContext(patch.object(slots, 'PR74_AFTER', hashlib.sha256(b'new').hexdigest()))
+        self.approval = home / '.config/lumikids/pr74-release'
+        self.approval.parent.mkdir(parents=True)
+        self.old, self.new = slots.PR74_BASE, 'b' * 40
+        self.approval.write_text(f'{self.old} {self.new}\n')
+        self.approval.chmod(0o600)
+        self.history.write_text(f'{self.old} {"a"*40}\n')
+        link = home / 'active.conf'
+        link.symlink_to('green.conf')
+        self.enterContext(patch.object(slots, 'ROUTE', link))
+        self.enterContext(patch.object(slots, 'assets'))
+        self.run = self.enterContext(patch.object(slots, 'run'))
+        self.manifest = self.enterContext(patch.object(slots, 'migrate_digest'))
+
+    def test_expansion_then_manual_rollback_keeps_new_tables(self):
+        self.prepare_expansion()
+        self.manifest.side_effect = ['old', 'new', 'new', 'old']
+        slots.release('example.org', self.new)
+        self.assertEqual(self.history.read_text(), f'{self.new} {self.old}\n')
+        slots.ROUTE.unlink()
+        slots.ROUTE.symlink_to('blue.conf')
+        slots.release('example.org', 'rollback')
+        self.assertEqual(self.history.read_text(), f'{self.old} {self.new}\n')
+        commands = [c.args[len(slots.COMPOSE):] for c in self.run.call_args_list]
+        self.assertEqual([c[0] for c in commands], ['config', 'pull', 'run', 'up', 'config', 'up'])
+        self.assertEqual(commands[2], ('run', '--rm', '--no-deps', 'migrate'))
+
+    def test_expansion_requires_exact_pair_manifests_and_private_approval(self):
+        self.prepare_expansion()
+        for src, dst, before, after in [
+                (self.old, 'd' * 40, 'old', 'new'),
+                ('e' * 40, self.new, 'old', 'new'),
+                (self.old, self.new, 'old+', 'new'),
+                (self.old, self.new, 'old', 'new+'),
+                (self.new, self.old, 'new', 'old')]:
+            self.assertFalse(slots.approved_pr74(src, dst, before, after, False))
+        self.approval.chmod(0o644)
+        self.assertFalse(slots.approved_pr74(self.old, self.new, 'old', 'new', False))
+        self.approval.unlink()
+        self.manifest.side_effect = ['old', 'new']
+        with self.assertRaisesRegex(RuntimeError, 'Schema'):
+            slots.release('example.org', self.new)
+        self.assertFalse(any('run' in c.args or 'up' in c.args for c in self.run.call_args_list))
+        self.switch.assert_not_called()
+
+    def test_migration_failure_leaves_traffic_and_history_unchanged(self):
+        self.prepare_expansion()
+        self.manifest.side_effect = ['old', 'new']
+        self.run.side_effect = [None, None, RuntimeError('migration failed')]
+        previous = self.history.read_text()
+        with self.assertRaisesRegex(RuntimeError, 'migration failed'):
+            slots.release('example.org', self.new)
+        self.assertEqual(previous, self.history.read_text())
+        self.switch.assert_not_called()
         self.stop.assert_not_called()
 
 

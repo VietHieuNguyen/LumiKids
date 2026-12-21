@@ -46,6 +46,27 @@ describe('Admin HTTP contract (offline; services mocked)', () => {
     detail: vi.fn(() => Promise.resolve({})),
   };
   const overview = { overview: vi.fn(() => Promise.resolve({ totals: {} })) };
+  const surveys = {
+    findFirst: vi.fn<() => Promise<{ invitedAt: Date; answeredAt: Date | null } | null>>().mockResolvedValue(null),
+    create: vi.fn(async () => ({ id: randomUUID() })),
+    updateMany: vi.fn(async () => ({ count: 1 })),
+    groupBy: vi.fn(async () => [
+      { ease: 'OK', usefulness: 'VERY', priorities: ['SPEED', 'GAMES'], _count: 2 },
+      { ease: 'HARD', usefulness: 'VERY', priorities: ['GAMES'], _count: 1 },
+    ]),
+    findMany: vi.fn(async () => []),
+  };
+  const reviews = {
+    count: vi.fn(async () => 0),
+    upsert: vi.fn(async () => ({ rating: 4, comment: 'Dễ dùng' })),
+    findUnique: vi.fn(async () => null),
+    aggregate: vi.fn(async () => ({ _count: 3, _avg: { rating: 4 } })),
+    groupBy: vi.fn(async () => [
+      { rating: 5, _count: 2 },
+      { rating: 2, _count: 1 },
+    ]),
+    findMany: vi.fn(async () => []),
+  };
   const profiles = {
     get: vi.fn(() => Promise.resolve({})),
     update: vi.fn(() => Promise.resolve({})),
@@ -88,7 +109,14 @@ describe('Admin HTTP contract (offline; services mocked)', () => {
     actor = teacher;
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
-      .useValue({})
+      .useValue({
+        systemReview: reviews,
+        improvementSurvey: surveys,
+        $transaction: (queries: Promise<unknown>[] | ((tx: unknown) => unknown)) =>
+          typeof queries === 'function'
+            ? queries({ improvementSurvey: surveys, $queryRaw: async () => [] })
+            : Promise.all(queries),
+      })
       .overrideProvider(UsersService)
       .useValue({
         requireActivePrincipal: async (_userId: string, sid: string) => {
@@ -130,6 +158,200 @@ describe('Admin HTTP contract (offline; services mocked)', () => {
         jwtid: randomUUID(),
       },
     );
+
+  const surveyPost = async (path: string, body: object = {}) =>
+    request(app.getHttpServer())
+      .post('/api/v1/improvement-surveys/' + path)
+      .auth(await token(), { type: 'bearer' })
+      .set('Origin', 'http://localhost:3000')
+      .set('X-CSRF-Protection', '1')
+      .send(body);
+
+  it('spaces survey invitations from the last invitation or completion, across sessions', async () => {
+    const daysAgo = (days: number) => new Date(Date.now() - days * 86400000);
+    for (const [invited, answered, due] of [
+      [29, null, false], [31, null, true], [61, 59, false], [62, 61, true],
+    ] as const) {
+      surveys.findFirst.mockResolvedValueOnce({
+        invitedAt: daysAgo(invited), answeredAt: answered ? daysAgo(answered) : null,
+      });
+      const response = await surveyPost('invite');
+      expect(response.status).toBe(200);
+      expect(Boolean(response.body.data.invitationId)).toBe(due);
+    }
+    expect(surveys.create).toHaveBeenCalledTimes(2);
+    actor = admin;
+    expect((await surveyPost('invite')).status).toBe(403);
+  });
+
+  it('accepts only valid selections for an open invitation belonging to this adult', async () => {
+    actor = { ...teacher, roles: ['ROLE_GUARDIAN'] };
+    const invitationId = randomUUID();
+    const valid = { invitationId, ease: 'OK', usefulness: 'VERY', priorities: ['GAMES', 'SPEED'] };
+    for (const priorities of [[], ['GAMES', 'GAMES'], ['NONE', 'GAMES'], ['UNKNOWN']]) {
+      expect((await surveyPost('answer', { ...valid, priorities })).status).toBe(400);
+    }
+    expect((await surveyPost('answer', { ...valid, suggestion: 'a'.repeat(1001) })).status).toBe(400);
+    expect(surveys.updateMany).not.toHaveBeenCalled();
+    expect((await surveyPost('answer', valid)).status).toBe(200);
+    expect(surveys.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ userId: actor.userId, id: invitationId, answeredAt: null, role: 'ROLE_GUARDIAN', questionnaire: 'GENERAL' }),
+    }));
+    surveys.updateMany.mockResolvedValueOnce({ count: 0 });
+    expect((await surveyPost('answer', valid)).status).toBe(409);
+  });
+
+  it('binds invitations and answer choices to the authorized teaching or family context', async () => {
+    const invitationId = randomUUID();
+    const teaching = { invitationId, ease: 'SIMPLE', usefulness: 'OFTEN', priorities: ['PLANNING', 'ASSIGNING'] };
+    const family = { invitationId, ease: 'EASY', usefulness: 'VERY', priorities: ['GAMES'] };
+    expect((await surveyPost('invite', { role: 'ROLE_GUARDIAN' })).status).toBe(403);
+    expect((await surveyPost('answer', family)).status).toBe(400);
+    expect((await surveyPost('answer', { ...teaching, priorities: ['GAMES'] })).status).toBe(400);
+    expect((await surveyPost('answer', teaching)).status).toBe(200);
+    expect(surveys.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ role: 'ROLE_TEACHER', questionnaire: 'TEACHER' }),
+    }));
+    actor = { ...teacher, roles: ['ROLE_GUARDIAN'] };
+    expect((await surveyPost('answer', teaching)).status).toBe(400);
+    actor = { ...teacher, roles: ['ROLE_TEACHER', 'ROLE_GUARDIAN'] };
+    const invite = await surveyPost('invite', { role: 'ROLE_GUARDIAN' });
+    expect(invite.body.data.role).toBe('ROLE_GUARDIAN');
+    expect(surveys.create).toHaveBeenLastCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ role: 'ROLE_GUARDIAN', questionnaire: 'GENERAL' }),
+    }));
+  });
+
+  it('only lets admins read survey responses and counts each selected priority', async () => {
+    const report = async () => request(app.getHttpServer())
+      .get('/api/v1/admin/improvement-surveys').auth(await token(), { type: 'bearer' });
+    expect((await report()).status).toBe(403);
+    actor = admin;
+    const response = await report();
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({
+      total: 3, counts: { priorities: { GAMES: 3, SPEED: 2 }, usefulness: { VERY: 3 } },
+    });
+    for (const [audience, questionnaire] of [['teacher', 'TEACHER'], ['legacy', 'GENERAL']]) {
+      await request(app.getHttpServer()).get('/api/v1/admin/improvement-surveys?audience=' + audience)
+        .auth(await token(), { type: 'bearer' }).expect(200);
+      expect(surveys.findMany).toHaveBeenLastCalledWith(expect.objectContaining({
+        where: { role: 'ROLE_TEACHER', questionnaire, answeredAt: { not: null } },
+      }));
+    }
+  });
+
+  it('restricts individual feedback to its author and the admin report', async () => {
+    const self = '/api/v1/system-reviews/me';
+    const report = '/api/v1/admin/system-reviews';
+    const server = app.getHttpServer();
+    await request(server).get(self).expect(401);
+    for (const role of ['ROLE_TEACHER', 'ROLE_GUARDIAN'] as const) {
+      actor = { ...teacher, userId: randomUUID(), roles: [role] };
+      const jwt = await token();
+      await request(server)
+        .get(report)
+        .auth(jwt, { type: 'bearer' })
+        .expect(403);
+      const result = await request(server)
+        .get(self)
+        .auth(jwt, { type: 'bearer' })
+        .expect(200);
+      expect(result.body.data).toEqual({ mine: null, total: 3, average: 4 });
+      expect(reviews.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId: actor.userId },
+        }),
+      );
+      await request(server)
+        .put(self)
+        .auth(jwt, { type: 'bearer' })
+        .set('Origin', 'http://localhost:3000')
+        .set('X-CSRF-Protection', '1')
+        .send({ rating: 4, comment: ' Dễ dùng ' })
+        .expect(200);
+      expect(reviews.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId: actor.userId },
+          create: { userId: actor.userId, role, rating: 4, comment: 'Dễ dùng', isPublic: false },
+        }),
+      );
+    }
+    actor = admin;
+    const jwt = await token();
+    await request(server)
+      .put(self)
+      .auth(jwt, { type: 'bearer' })
+      .set('Origin', 'http://localhost:3000')
+      .set('X-CSRF-Protection', '1')
+      .send({ rating: 5 })
+      .expect(403);
+    const result = await request(server)
+      .get(report)
+      .auth(jwt, { type: 'bearer' })
+      .expect(200);
+    expect(result.body.data).toMatchObject({
+      average: 4,
+      total: 3,
+      counts: [0, 1, 0, 0, 2],
+    });
+  });
+
+  it('serves shared feedback to teachers and guardians without account identifiers', async () => {
+    const path = '/api/v1/system-reviews';
+    await request(app.getHttpServer()).get(path).expect(401);
+    for (const role of ['ROLE_TEACHER', 'ROLE_GUARDIAN'] as const) {
+      actor = { ...teacher, roles: [role] };
+      reviews.findMany.mockResolvedValueOnce([{
+        user: { fullName: 'Nguyễn Hà An' }, role: 'ROLE_TEACHER',
+        updatedAt: new Date('2026-12-21T12:00:00.000Z'), rating: 5, comment: 'Dễ dùng',
+      }] as never);
+      reviews.count.mockResolvedValueOnce(21);
+      const response = await request(app.getHttpServer()).get(path + '?page=2')
+        .auth(await token(), { type: 'bearer' }).expect(200);
+      expect(response.body.data).toEqual({
+        total: 21,
+        items: [{ authorName: 'An', role: 'ROLE_TEACHER', updatedAt: '2026-12-21T12:00:00.000Z', rating: 5, comment: 'Dễ dùng' }],
+      });
+      expect(reviews.findMany).toHaveBeenLastCalledWith(expect.objectContaining({
+        where: { isPublic: true }, skip: 20, take: 20,
+      }));
+      await request(app.getHttpServer()).get(path + '?page=0')
+        .auth(await token(), { type: 'bearer' }).expect(400);
+    }
+    actor = admin;
+    await request(app.getHttpServer()).get(path).auth(await token(), { type: 'bearer' }).expect(403);
+  });
+
+  it('saves the authors explicit sharing choice', async () => {
+    await request(app.getHttpServer()).put('/api/v1/system-reviews/me')
+      .auth(await token(), { type: 'bearer' })
+      .set('Origin', 'http://localhost:3000').set('X-CSRF-Protection', '1')
+      .send({ rating: 5, comment: 'Chia sẻ', isPublic: true }).expect(200);
+    expect(reviews.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      update: { role: 'ROLE_TEACHER', rating: 5, comment: 'Chia sẻ', isPublic: true },
+    }));
+  });
+
+  it('rejects invalid reviews and attempts to write for another account', async () => {
+    for (const body of [
+      { rating: 0 },
+      { rating: 6 },
+      { rating: 2.5 },
+      { rating: '4' },
+      { rating: 5, userId: randomUUID() },
+      { rating: 1, comment: 'a'.repeat(1001) },
+    ]) {
+      await request(app.getHttpServer())
+        .put('/api/v1/system-reviews/me')
+        .auth(await token(), { type: 'bearer' })
+        .set('Origin', 'http://localhost:3000')
+        .set('X-CSRF-Protection', '1')
+        .send(body)
+        .expect(400);
+    }
+    expect(reviews.upsert).not.toHaveBeenCalled();
+  });
 
   it('keeps the dashboard and teacher accounts for admins', async () => {
     for (const path of [
