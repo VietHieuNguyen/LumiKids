@@ -24,7 +24,9 @@ export default defineConfig({
   outputDir: journey ? 'test-results/classroom' : 'test-results/login',
   forbidOnly: !!process.env.CI,
   workers: 2,
-  reporter: [['list'], ['html', { open: 'never', outputFolder: journey ? 'playwright-report-classroom' : 'playwright-report' }]],
+  reporter: [
+    ...(process.env.LUMI_JUNIT ? [['junit', { outputFile: process.env.LUMI_JUNIT }] as ['junit', { outputFile: string }]] : []),
+    ['list'], ['html', { open: 'never', outputFolder: journey ? 'playwright-report-classroom' : 'playwright-report' }]],
   use: { baseURL, trace: journey ? 'off' : 'retain-on-failure', screenshot: 'only-on-failure' },
   webServer: stack ? undefined : {
     command: productionBuild

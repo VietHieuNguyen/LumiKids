@@ -8,7 +8,11 @@ Closes #
 |---|---|---|
 | | | |
 
-## Review
+## Independent review
+
+Request review from the other team member before merging. Record the reviewed SHA, one scenario checked and the result in GitHub Review. Use Approve or Request changes as appropriate. Link the follow-up commit for each requested fix.
+
+## Author checklist
 
 - [ ] Đã kiểm tra ca lỗi, phân quyền và dữ liệu nhạy cảm liên quan.
 - [ ] Đã ghi phần AI hỗ trợ và cách kiểm chứng nếu có.
