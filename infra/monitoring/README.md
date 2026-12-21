@@ -60,10 +60,24 @@ Chạy `python3 -B test-logs.py` trên local hoặc CI để tạo sự kiện g
 
 ## VPS và thông báo
 
+**Trạng thái ngày 21/12/2026.** Trên VPS, Prometheus, Alertmanager, Grafana, Node Exporter, Blackbox Exporter, Vector và Loki đang chạy. Dịch vụ thu log và các timer giám sát ứng dụng, cập nhật số liệu Telegram đang hoạt động. [Nhật ký triển khai](../../docs/CI_CD_DEPLOYMENT.md) ghi nhận phạm vi đã kiểm chứng.
+
+Bot Telegram chỉ đọc bản tổng hợp số liệu. Alertmanager gửi trực tiếp tới tài khoản riêng đã ghép. Các thành phần Telegram và autoheal được cài riêng trên máy, chưa nằm trong PR #62. Không ghi đè `alerts/alertmanager.yml` bằng cấu hình mặc định của repo trên máy đang chạy. Không đưa token hoặc ID người nhận vào Git. Kiểm tra riêng thông báo sự cố và phục hồi trên thiết bị nhận.
+
+Trên VPS có thể xem trạng thái mà không xuất bí mật.
+
+```bash
+systemctl --user is-active lumikids-logs.service lumikids-autoheal.timer lumikids-telegram.timer
+curl -fsS http://127.0.0.1:19093/-/ready
+docker ps --filter name=lumikids-monitoring --format '{{.Names}} {{.Status}}'
+```
+
+### Cài mới và kết nối từ laptop
+
 Chép thư mục bằng Git cùng hạ tầng. Chạy `./init.sh` trên VPS rồi đặt `APP_NETWORK=lumikids-prod_default` trong file .env của monitoring trước khi bật. Kiểm tra tên mạng qua `docker network ls`. Chuyển tiếp cổng từ máy cá nhân bằng SSH nếu các cổng này còn trống
 
 ```bash
-ssh -N -L 13001:127.0.0.1:13001 -L 19090:127.0.0.1:19090 -L 19093:127.0.0.1:19093 user@host
+ssh -N -p 26266 -L 13001:127.0.0.1:13001 -L 19090:127.0.0.1:19090 -L 19093:127.0.0.1:19093 user@host
 ```
 
 Mặc định chỉ xem cảnh báo local. Để gửi thông báo, dùng endpoint HTTPS riêng nhận định dạng Alertmanager. Chạy bằng Bash trong thư mục monitoring sau khi stack giám sát đã chạy. URL được lưu trong volume của Alertmanager, không đưa vào Git.

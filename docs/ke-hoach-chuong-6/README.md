@@ -2,7 +2,7 @@
 
 **Kết quả mới** có tại [Chương 6](CHUONG_6_KET_QUA_LOCAL.md), [hướng dẫn chạy và bảo vệ](HUONG_DAN_MINH_CHUNG_LOCAL.md) và [phụ lục Excel 9 sheet](../../outputs/01a28c7e-bcd3-70e2-b0b7-d7d127b0435c/LumiKids-Chuong-6.xlsx). Các phần kế hoạch, audit và số liệu trước lần chạy này là tài liệu lịch sử.
 
-**Mốc đối chiếu** — Kế hoạch ban đầu dựa trên `bd8a1c6`. [PR #55](https://github.com/VietHieuNguyen/LumiKids/pull/55) bổ sung minh chứng kiểm thử local. [PR #56](https://github.com/VietHieuNguyen/LumiKids/pull/56) bổ sung [diễn tập khôi phục](../../infra/backup/README.md). Đọc [CI dev tại 4feacdd](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50477089860) riêng với các số liệu lịch sử trong phụ lục.
+**Mốc đối chiếu** — Kế hoạch ban đầu dựa trên `bd8a1c6`. [PR #55](https://github.com/VietHieuNguyen/LumiKids/pull/55) bổ sung minh chứng kiểm thử local. [PR #56](https://github.com/VietHieuNguyen/LumiKids/pull/56) bổ sung [diễn tập khôi phục](../../infra/backup/README.md). Xem [nhật ký CI/CD và triển khai](../CI_CD_DEPLOYMENT.md) để đối chiếu bản công khai `272ef51` và lần kiểm tra PR #62 với số liệu local trong phụ lục.
 
 **Đã bổ sung kết quả audit từng mục:** [114 AC / 129 điều kiện](RA_SOAT_114_AC.md), [40 metric](RA_SOAT_40_METRIC.md), [backlog file test và minh chứng theo 10 ngày](BACKLOG_KIEM_THU_10_NGAY.md). Ba tài liệu này là đầu vào để triển khai, chưa phải kết quả chạy test mới.
 

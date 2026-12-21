@@ -280,13 +280,13 @@ Các đường dẫn có nhãn **đề xuất** là file cần tạo, chưa ph�
 
 **Cam kết:** Staging công khai và chạy các luồng chính; rubric TC2.2 còn yêu cầu người dùng thật.
 
-**Hiện có:** Workflow chưa có deploy ứng dụng; chưa xác minh URL staging bên ngoài.
+[Bản triển khai công khai](../CI_CD_DEPLOYMENT.md) tại `272ef51` trả HTTP 200 cho trang đăng nhập và API cấu hình.
 
 **File/công cụ:** [.github/workflows/ci.yml](../../.github/workflows/ci.yml).
 
-**Còn phải thu/đo:** URL staging công khai, deployedSHA, thao tác nghiệp vụ từ mạng ngoài, user thực; không suy từ localhost.
+Cần lưu biên bản thao tác nghiệp vụ từ mạng bên ngoài với người dùng thật trên cùng phiên bản.
 
-**Lịch:** W11, xem [backlog](BACKLOG_KIEM_THU_10_NGAY.md). **Kết quả:** chưa điền số đo mới.
+Đã xác minh truy cập HTTP. Chưa nghiệm thu các luồng chính.
 
 ## TC22-06 — Mẫu trò qua tạo–lưu–giao–chơi–đọc kết quả /11
 
@@ -388,13 +388,13 @@ Các đường dẫn có nhãn **đề xuất** là file cần tạo, chưa ph�
 
 **Cam kết:** ≥70%, công bố phạm vi và report cùng SHA.
 
-**Hiện có:** 79.84% là historical run lỗi hook; CI hiện chưa gate scope core đã chốt.
+[Báo cáo local](CHUONG_6_KET_QUA_LOCAL.md) ghi nhận 1.265/1.572 dòng lõi (80,47%). CI đặt ngưỡng tối thiểu 70% cho ba mô-đun.
 
 **File/công cụ:** [apps/api/vitest.config.ts](../../apps/api/vitest.config.ts), [.github/workflows/ci.yml](../../.github/workflows/ci.yml).
 
 **Còn phải thu/đo:** Fresh RC line covered/total cả3module, HTML/JSON/lcov, include/exclude manifest và threshold≥70%.
 
-**Lịch:** W01, xem [backlog](BACKLOG_KIEM_THU_10_NGAY.md). **Kết quả:** chưa điền số đo mới.
+Đã có phép đo local. Khi nộp cần đính kèm artifact của bản nghiệm thu.
 
 ## TECH-09 — Ca tự động / tổng ca logic trong kế hoạch
 
@@ -412,7 +412,7 @@ Các đường dẫn có nhãn **đề xuất** là file cần tạo, chưa ph�
 
 **Cam kết:** 100%; thêm gate CI cuối cùng SHA.
 
-**Hiện có:** Chưa xác minh CI cuối trực tiếp; historical unit hook lỗi và DB skip.
+[CI trên PR #62](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50653065036) qua các job kiểm tra. Chưa đối chiếu tất cả ca của bản nghiệm thu.
 
 **File/công cụ:** [.github/workflows/ci.yml](../../.github/workflows/ci.yml).
 
@@ -436,13 +436,13 @@ Các đường dẫn có nhãn **đề xuất** là file cần tạo, chưa ph�
 
 **Cam kết:** ≥4 theo ảnh; Mức 5 TC2.6 yêu cầu ≥6 và deploy tự động, các metric lịch sử deploy/build/lead time.
 
-**Hiện có:** Có4 job; chưa có app packaging/deploy trong workflow đọc.
+Đã xác minh sáu chặng từ build đến triển khai tự động. Xem [số liệu và cách tính](../CI_CD_DEPLOYMENT.md).
 
 **File/công cụ:** [.github/workflows/ci.yml](../../.github/workflows/ci.yml).
 
-**Còn phải thu/đo:** Đếm chặng hoạt động, không số job;≥4 cam kết, TC2.6M5≥6 có deploy +build xanh≥90%,≥10deploy,leadtime≤15min,rollback/monitor logs thật.
+Mục tiêu Mức 5 còn cần tỷ lệ xanh ≥90%, ≥10 lần deploy tự động, thời gian ≤15 phút và minh chứng vận hành.
 
-**Lịch:** W11, xem [backlog](BACKLOG_KIEM_THU_10_NGAY.md). **Kết quả:** chưa điền số đo mới.
+Ngày 21/12 ghi nhận 1 deployment thành công trong 17 phút. Chưa có thời gian CD sau tối ưu.
 
 ## TECH-13 — Giáo viên/phụ huynh tham gia thực nghiệm
 

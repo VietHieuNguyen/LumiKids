@@ -167,3 +167,16 @@ Sinh viên yêu cầu xử lý CI, chuẩn bị triển khai khi chưa có VPS v
 
 - [Kiểm tra kế hoạch Turbo](../../qa/workspace-build.test.mjs) phát hiện cả hai lệnh cũ biên dịch lại thư viện dùng chung. Sau sửa đạt 2/2. Việc ghi đồng thời vào dist là giả thuyết giải thích lỗi thiếu kiểu, chưa tái hiện chính xác thời điểm đọc file trên runner.
 - Codex kiểm tra trên bản sao sạch, cài theo lockfile. Build đạt 4/4 tác vụ, typecheck đạt 6/6 cả lần đầu và khi chạy lại với --force. Kiểm tra cấu hình triển khai, mô phỏng rollback và kiểm tra cú pháp Nginx đạt tại máy phát triển. Chưa triển khai VPS. Sinh viên cần đối chiếu thay đổi và kết quả trên GitHub trước khi hợp nhất.
+
+## 20–21/12/2026 · Triển khai, giám sát và tối ưu CI/CD
+
+| Nội dung | Quyết định của sinh viên | Phần Codex hỗ trợ | Kiểm tra và giới hạn |
+|---|---|---|---|
+| Đưa ứng dụng lên VPS | Chọn VPS Ubuntu, tên miền, Docker Compose, DNS Cloudflare và HTTPS. Sinh viên thao tác quản trị VPS, DNS và GitHub theo hướng dẫn | Hướng dẫn cấu hình SSH, Nginx, Certbot, phát hành theo SHA và kiểm tra kết nối | [Deployment ngày 20/12](../CI_CD_DEPLOYMENT.md) thành công trong 17 phút. Sinh viên yêu cầu bật lại CD cho dev |
+| Theo dõi dịch vụ | Chọn truy cập Grafana qua SSH và chỉ cho chủ bot xem menu Telegram | Chuẩn bị đường hầm SSH, kiểm tra dịch vụ giám sát, thiết lập cảnh báo và quy trình phục hồi ứng dụng trên VPS | Đã kiểm tra cấu hình và dịch vụ chạy. Cần diễn tập nhận cảnh báo, phục hồi và xác minh backup ngoài máy. Các file bot và autoheal nằm ngoài PR #62 |
+| Giảm thời gian triển khai | Yêu cầu giữ các kiểm tra, tách nhánh, mở PR tiếng Anh và tự quyết định merge | Codex phân tích log, tách dependency Prisma (`2a1607c`), sửa workflow và Bake (`0148f77`), viết cách đo (`4da9e08`) | [PR #62](https://github.com/VietHieuNguyen/LumiKids/pull/62) chưa merge tại thời điểm ghi. Image migration local giảm từ 2,41 GB còn 537 MB. PostgreSQL tạm áp dụng 56 migration và chạy lại không còn migration chờ |
+| Đồng bộ tài liệu | Yêu cầu cập nhật CI/CD, deployment và các tài liệu liên quan | Codex đối chiếu GitHub Actions, trạng thái VPS, README, tài liệu kiểm thử và checklist. Tách lần chạy PR khỏi lịch sử CD | Số liệu chốt ngày 21/12. Sinh viên cần rà lại nội dung và bổ sung kết quả sau merge |
+
+**Lỗi phát hiện khi kiểm tra mã do AI tạo.** [Job container đầu tiên](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50652987377/job/156298517580) trả mã 126. Codex đã thử chạy script trên máy nhưng chưa kiểm tra quyền được Git lưu. Hai script Bake có mode 100644 sau checkout. Codex sửa thành 100755 tại `15a0e96` và kiểm tra lại [CI](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50653065036) cùng [container](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50653065018). Sự cố này do runner phát hiện và Codex xử lý. Chưa tính vào số lỗi sinh viên tự phát hiện ở TC2.3.
+
+**Kiểm soát thông tin nhạy cảm.** Nhật ký chỉ mô tả yêu cầu đã lược bỏ bí mật. Khi khóa hoặc token bị chia sẻ nhầm, thu hồi bản cũ, tạo lại và lưu trên hệ thống đích. Không chép giá trị vào minh chứng. Cần đối chiếu danh sách khóa còn hiệu lực khi bàn giao.

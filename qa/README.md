@@ -53,7 +53,7 @@ Mỗi mức yêu cầu phản hồi thành công và p95 ≤ 2 giây. Nếu cả
 Xem [workflow](../.github/workflows/ci.yml) trên PR, khi push main/dev hoặc khi chạy thủ công. Các job kiểm tra lịch sử Git, AI và ứng dụng chạy độc lập. Mỗi lần chạy có PostgreSQL 16 riêng. Không đặt TEST_DATABASE_URL trỏ vào cơ sở dữ liệu đang sử dụng.
 
 - AI dùng Python 3.13. Chạy `pnpm --filter "@lumikids/ai-client..." run build` ở root trước để có schema. Trong services/ai, cài `python -m pip install -r requirements-dev.txt`, chạy `ruff check app tests` và `python -m pytest -q`.
-- Tải artifact ai-results để xem JUnit và quality-reports để xem coverage API, Playwright HTML và trace nếu test trình duyệt lỗi. CI kiểm tra ngưỡng 70% dòng cho ba thư mục API `gameplay`, `evaluation-profile` và `adaptive`. Xem kết quả riêng trong `coverage-core`.
+- Tải `ai-results` để xem JUnit. Với [dev 272ef51](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50641595869), báo cáo API và trình duyệt nằm trong `quality-reports`. Từ [PR #62](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50653065036), tải `api-coverage` cho `coverage/lcov.info`, `coverage-core/coverage-summary.json` và `unit.json`. Báo cáo HTTP, tích hợp, Playwright HTML và trace khi có lỗi vẫn ở `quality-reports`. CI đặt ngưỡng 70% dòng trên ba mô-đun `gameplay`, `evaluation-profile`, `adaptive`. Xem [cách thu minh chứng](../docs/CI_CD_DEPLOYMENT.md).
 - Gitleaks dùng quy tắc trong `.gitleaks.toml` và các fingerprint lịch sử trong `.gitleaksignore`. Kiểm tra nguồn từng cảnh báo trước khi thêm ngoại lệ.
 - Không đính kèm dữ liệu khảo sát gốc, phiên đăng nhập hoặc dữ liệu trẻ thật vào issue, trace hay log.
 

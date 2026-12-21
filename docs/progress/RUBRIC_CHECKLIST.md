@@ -1,6 +1,6 @@
-# LumiKids · Đối chiếu Mức 5 ngày 16/12/2026
+# LumiKids · Đối chiếu Mức 5, cập nhật kỹ thuật ngày 21/12/2026
 
-**9/42 chỉ số có bằng chứng đạt ngưỡng tham chiếu (21,4%).** Riêng TC2 về thiết kế, sản phẩm, kỹ thuật và thực nghiệm đạt **8/31 (25,8%)**. Trong đó phần chất lượng mã, kiểm thử và vận hành TC2.4–2.6 đạt **5/16 (31,3%)**.
+**11/42 chỉ số có bằng chứng đạt ngưỡng tham chiếu (26,2%).** TC2 đạt **10/31 (32,3%)**. Nhóm TC2.4–2.6 đạt **7/16 (43,8%)**. So với ngày 16/12, bổ sung độ phủ lõi và số chặng CI/CD. Các mục ngoài phạm vi cập nhật giữ kết quả kiểm kê trước.
 
 Đây là tỷ lệ có minh chứng theo [bảng metric mục 5](../Rubric.md#L255). Mỗi dòng áp dụng được tính một lần. Dấu [x] ghi nhận ngưỡng đã quan sát tại phiên bản nêu bên dưới. Ô trống có thể là đang làm, chưa đo hoặc chưa đạt. Không cộng điểm một phần. Loại dòng dành cho nhóm không dùng AI. Hai điều kiện quy trình và TC6 được kiểm riêng. Mục 4 còn có yêu cầu định tính và mục 8 quy định hồ sơ phải nộp.
 
@@ -10,11 +10,11 @@
 |---|---:|---:|---|
 | TC1 · Nhu cầu | 10 | 1/3 | Xác thực mẫu, so sánh giải pháp, chốt KPI |
 | TC2.1 · Yêu cầu và thiết kế | 10 | 3/4 | Đối chiếu sơ đồ với mã |
-| TC2.2 · Sản phẩm | 10 | 0/4 | Nghiệm thu theo cam kết và triển khai |
+| TC2.2 · Sản phẩm | 10 | 0/4 | Nghiệm thu theo cam kết và xác nhận người dùng thật |
 | TC2.3 · Kiểm soát AI | 5 | 0/3 | Đối chiếu phần sinh viên tự rà soát |
 | TC2.4 · Chất lượng mã | 10 | 4/6 | Đo lịch sử Git và review |
-| TC2.5 · Kiểm thử | 5 | 1/5 | Đo coverage core và truy vết AC |
-| TC2.6 · Vận hành | 5 | 0/5 | CD, lịch sử triển khai, cảnh báo |
+| TC2.5 · Kiểm thử | 5 | 2/5 | Chốt mẫu số ca tự động, kết quả từng ca và lỗi còn mở |
+| TC2.6 · Vận hành | 5 | 1/5 | Bổ sung lịch sử deploy, cải thiện tỷ lệ xanh, đo thời gian và xác minh cảnh báo |
 | TC2.7 · Người dùng | 5 | 0/4 | UAT và đo lại sau cải tiến |
 | TC3 · Thuyết trình | 10 | 0/2 | Demo có bấm giờ |
 | TC4 · Luận văn | 10 | 0/4 | Kiểm bản nộp |
@@ -47,7 +47,7 @@ Xem [G1–G10 và 12 hồ sơ bắt buộc](../Rubric.md#L334). Thiếu minh ch�
 
 - [ ] 100% chức năng chính cam kết hoạt động ổn định. Ghép từng chức năng với AC, bản build, bằng chứng nghiệm thu và lỗi còn mở. [Một luồng lớp học](../../qa/journey/classroom.spec.ts) đã chạy tự động.
 - [ ] Demo trực tiếp có biên bản 0 blocker, kiểm tra cả ngoại lệ, phân quyền, mất mạng và dữ liệu rỗng.
-- [ ] Có người dùng thật trên môi trường công khai. Mục 4 cho phép staging công khai, bảng mục 5 ghi production. Theo dõi mốc production cho đến khi thống nhất với GVHD. [Compose](../../infra/stack/README.md) mới chạy local.
+- [ ] [Website công khai](https://lumikids.cv/login) đã chạy qua CD. Cần đối chiếu biên bản và người dùng thật. Chỉ số truy cập HTTP không thay thế nghiệm thu.
 - [ ] Khối lượng nghiệm thu / khối lượng cam kết ≥100%. Cần bảng khối lượng đã ký để tính.
 
 ### TC2.3 · Kiểm soát AI
@@ -67,19 +67,19 @@ Xem [G1–G10 và 12 hồ sơ bắt buộc](../Rubric.md#L334). Thiếu minh ch�
 
 ### TC2.5 · Kiểm thử
 
-- [ ] Core đạt ≥70% dòng. [Số đo cũ](2026-W51.md) là 65,59% unit API và 31,5% trên phạm vi Sonar chỉ nhập LCOV API. #42 cần chốt danh sách module core rồi chia tổng dòng được chạy cho tổng dòng có thể chạy trong phạm vi này.
-- [ ] ≥70% ca tự động. #41 cần mã test duy nhất, liên kết AC, ca âm và biên, trạng thái tự động/thủ công. Không đếm lặp cùng ca trên nhiều màn hình.
-- [ ] 100% test pass ở CI cuối. Dev đạt 4/4 job, cần lưu số ca pass, fail, skip của bản nộp. Nhánh Compose hiện có 6/6 ca đăng nhập Chromium local.
+- [x] [Coverage lõi](../ke-hoach-chuong-6/CHUONG_6_KET_QUA_LOCAL.md) đạt 1.265/1.572 dòng (80,47%). [CI của PR #62](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50653065036) kiểm tra ngưỡng 70% cho gameplay, evaluation-profile và adaptive.
+- [ ] Tự động hóa ≥70%. Đã đo 1.609/1.764 (91,21%) theo danh mục đề xuất. Chờ chốt mẫu số và đối chiếu AC, ca âm, ca biên.
+- [ ] 100% test pass ở CI cuối. PR #62 qua các job kiểm tra. Cần thống kê pass, fail, skip theo từng bộ của bản nộp.
 - [ ] 0 defect Critical/Blocker còn mở. Xuất danh sách lỗi, mức độ, bước tái hiện, bản sửa và regression test. Phân biệt defect sản phẩm với cảnh báo Sonar.
-- [x] Có ít nhất 4 tầng qua [CI](../../.github/workflows/ci.yml) và [bộ QA](../../qa/README.md) gồm unit, tích hợp PostgreSQL, HTTP API, E2E trình duyệt. k6 mới smoke một endpoint.
+- [x] Có unit, tích hợp PostgreSQL, HTTP API, E2E trình duyệt và [k6](../../qa/performance/results/2026-12-19/README.md).
 
 ### TC2.6 · CI/CD và vận hành
 
-- [ ] ≥6 chặng. CI có build, lint/phân tích tĩnh, test, quét secret. [Đóng gói Docker](../../.github/workflows/stack.yml) có workflow riêng chưa xác nhận trên GitHub. Thiếu auto deploy, quản lý secret nền tảng, phiên bản và thử rollback.
-- [ ] ≥90% build xanh. [LumiKids CI](https://github.com/VietHieuNguyen/LumiKids/actions/workflows/ci.yml) đến run 49602013907 có 6/8 thành công **75%**. Tính cả push lẫn PR, mỗi run một lần. Hai run đầu lỗi, sáu run sau đạt. Nếu giữ nguyên lịch sử cần thêm 12 lần xanh liên tiếp để đạt 18/20.
-- [ ] ≥10 lần tự động triển khai trải đều trong kỳ. Chưa có lịch sử deploy, việc khởi động máy cá nhân không tính.
-- [ ] Commit đến staging sẵn sàng ≤15 phút. Lưu SHA, thời điểm commit và lúc kiểm tra sau deploy thành công.
-- [ ] Có monitoring và cảnh báo. Đã có health check local. Cần log tập trung, phép thử cảnh báo và bằng chứng nhận thông báo trên môi trường triển khai.
+- [x] ≥6 chặng trong [lần chạy dev](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50641595869). Có build, lint/phân tích tĩnh, test, quét secret, Docker và triển khai tự động qua SSH.
+- [ ] ≥90% build xanh. [Lịch sử đến 21/12](../CI_CD_DEPLOYMENT.md) ghi nhận 22 thành công, 6 lỗi và 7 bị hủy. Tỷ lệ 78,57% nếu loại lần hủy và 62,86% nếu tính cả lần hủy.
+- [ ] ≥10 lần triển khai tự động trải đều trong kỳ. Đã xác minh 1 lần cho `272ef51`. Không tính PR hoặc chạy local.
+- [ ] Commit đến staging ≤15 phút. Lần đã đo mất 17 phút. Đo lại sau khi tích hợp PR #62.
+- [ ] Có health check, log tập trung và cảnh báo. [Các dịch vụ](../../infra/monitoring/README.md) đã chạy trên VPS. Chờ lưu log đã lọc, cảnh báo và tin phục hồi thực nhận.
 
 ### TC2.7 · Thực nghiệm
 
@@ -109,4 +109,4 @@ Xem [G1–G10 và 12 hồ sơ bắt buộc](../Rubric.md#L334). Thiếu minh ch�
 
 Chưa có minh chứng đủ xác nhận kết quả nổi bật. Ví dụ phù hợp là xác nhận sử dụng thực tế của một đơn vị, kèm vai trò sinh viên. Hội đồng xét tối đa 5 điểm theo [mục TC6](../Rubric.md#L245).
 
-Khi cập nhật, ghi ngày, SHA, link báo cáo và phạm vi đo. Chỉ đếm dòng bắt đầu bằng `- [x]` trong mục Checklist đo lường, cập nhật cả bảng và [README](../../Readme.md). Đối chiếu lại số liệu sau mỗi lần đổi bản nộp. Mốc kỹ thuật của báo cáo là dev `bd8a1c6` và Compose local `71e6816`.
+Khi cập nhật, ghi ngày, SHA, link báo cáo và phạm vi đo. Chỉ đếm dòng bắt đầu bằng `- [x]` trong mục Checklist đo lường, cập nhật cả bảng và [README](../../Readme.md). Đối chiếu lại số liệu sau mỗi lần đổi bản nộp. Mốc kiểm kê ban đầu là dev `bd8a1c6` và Compose local `71e6816`.

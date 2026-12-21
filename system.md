@@ -606,7 +606,7 @@ Báo cáo hiệu năng phải có commit, môi trường, mạng, thời điểm
 | Outbox | Hàng chờ trong PostgreSQL, xử lý/thử lại trong tiến trình API, có thống kê số chờ/lỗi và độ trễ giao |
 | Retention | Có dọn NotificationDelivery quá 30 ngày. Chưa xác nhận cơ chế tự động giữ/xóa toàn bộ log AI 90 ngày hoặc log tương tác 12 tháng như mô tả dự kiến trước |
 | Backup | infra/backup có timer 02:15 giờ Việt Nam và diễn tập trên container tạm. Chưa triển khai sao lưu ngoài máy hoặc khôi phục production |
-| Triển khai | Compose cấp PostgreSQL/MinIO. Chưa có căn cứ xác nhận staging công khai, pipeline hoạt động, monitoring/alert và các NFR đã đạt |
+| Triển khai | [CI/CD](docs/CI_CD_DEPLOYMENT.md) từ dev qua GHCR và SSH đến VPS. Nginx phục vụ HTTPS, Compose chạy Web, API, AI, PostgreSQL và MinIO. Ngày 21/12/2026 có một deployment xác minh được cùng hệ thống giám sát. Cần đo riêng uptime và các NFR khác |
 
 ## 8. Thiết kế sơ bộ và từ điển dữ liệu
 
