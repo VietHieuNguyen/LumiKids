@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent, MouseEvent, KeyboardEvent, RefObject } from "react";
 
 interface Gesture {
@@ -32,16 +32,45 @@ export function usePointerPairing(
     }
     return null;
   }
-  function clearGesture() {
+  const clearGesture = useCallback(() => {
     gesture.current = null;
     setDrag(null);
     setHoverId(null);
-  }
+  }, []);
+  const cancelGesture = useCallback(() => {
+    if (!gesture.current) return;
+    suppressClick.current = true;
+    clearGesture();
+    setSelectedId(null);
+  }, [clearGesture]);
+
+  useEffect(() => {
+    // A tab switch can interrupt pointer capture without a final pointerup.
+    const onVisibility = () => {
+      if (document.hidden) cancelGesture();
+    };
+    const onEnd = (event: globalThis.PointerEvent) => {
+      // The source normally handles the drop before the event reaches window.
+      if (gesture.current?.pointerId === event.pointerId) cancelGesture();
+    };
+    window.addEventListener("blur", cancelGesture);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pointerup", onEnd);
+    window.addEventListener("pointercancel", onEnd);
+    return () => {
+      window.removeEventListener("blur", cancelGesture);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pointerup", onEnd);
+      window.removeEventListener("pointercancel", onEnd);
+    };
+  }, [cancelGesture]);
   function pointerDown(
     event: PointerEvent<HTMLButtonElement>,
     sourceId: string,
   ) {
-    if (!event.isPrimary || event.button !== 0 || gesture.current) return;
+    if (!event.isPrimary || event.button !== 0) return;
+    if (gesture.current && gesture.current.pointerId !== event.pointerId) return;
+    cancelGesture();
     suppressClick.current = false;
     gesture.current = {
       pointerId: event.pointerId,
@@ -55,6 +84,7 @@ export function usePointerPairing(
   function pointerMove(event: PointerEvent<HTMLButtonElement>) {
     const current = gesture.current;
     if (!current || current.pointerId !== event.pointerId) return;
+    if (event.buttons === 0) return cancelGesture();
     if (
       !current.dragging &&
       Math.hypot(event.clientX - current.x, event.clientY - current.y) < 8
@@ -81,10 +111,7 @@ export function usePointerPairing(
     return current.dragging;
   }
   function pointerCancel(event: PointerEvent<HTMLButtonElement>) {
-    if (gesture.current?.pointerId !== event.pointerId) return;
-    suppressClick.current = true;
-    clearGesture();
-    setSelectedId(null);
+    if (gesture.current?.pointerId === event.pointerId) cancelGesture();
   }
   function select(event: MouseEvent<HTMLButtonElement>, sourceId: string) {
     if (suppressClick.current && event.detail !== 0) {
