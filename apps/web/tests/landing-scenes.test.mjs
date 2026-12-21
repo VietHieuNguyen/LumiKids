@@ -477,3 +477,29 @@ test("arctic globe spins independently at the opening and farewell, with locked 
   assert.equal(spin.step(0.81, 0.1), 0);
   assert.equal(spin.step(1, 0), 0);
 });
+
+test("sustained slow frames lower quality before switching to the poster", async () => {
+  const { LandingFrameBudget } = await import("../src/features/landing/landing-frame-budget.ts");
+  const budget = new LandingFrameBudget();
+  const sample = (count, ms) => Array.from({ length: count }, () => budget.observe(ms)).filter(Boolean);
+  assert.deepEqual(sample(10, 100), ["reduce"]);
+  assert.deepEqual(sample(10, 100), ["static"]);
+  budget.reset();
+  assert.deepEqual(sample(5, 400), ["reduce"]);
+  assert.deepEqual(sample(5, 400), ["static"]);
+});
+
+test("a stall, a hidden tab or recovered performance cannot trigger a false fallback", async () => {
+  const { LandingFrameBudget } = await import("../src/features/landing/landing-frame-budget.ts");
+  const budget = new LandingFrameBudget();
+  const sample = (count, ms) => Array.from({ length: count }, () => budget.observe(ms)).filter(Boolean);
+  assert.deepEqual(sample(1, 4000), []);
+  assert.deepEqual(sample(50, 16), []);
+  assert.deepEqual(sample(60, 33), []);
+  budget.reset();
+  assert.deepEqual(sample(10, 100), ["reduce"]);
+  budget.reset();
+  assert.deepEqual(sample(10, 100), ["reduce"]);
+  assert.deepEqual(sample(50, 20), []);
+  assert.deepEqual(sample(10, 100), ["reduce"]);
+});
