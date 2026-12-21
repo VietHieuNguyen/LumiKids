@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"
+  />
+  <title>LumiKids · Sổ thực nghiệm</title>
+  <style>
+    [hidden] {
+      display: none !important;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      padding: 24px 16px 60px;
+      background: #f3f6f5;
+      color: #163632;
+      max-width: 1000px;
+      font: 16px/1.5 system-ui;
+    }
+    header,
+    .row,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+    }
+    b,
+    small {
+      color: #106658;
+    }
+    h1,
+    h2,
+    p {
+      margin: 6px 0 12px;
+    }
+    h1 {
+      font-size: clamp(24px, 4vw, 34px);
+    }
+    h2 {
+      font-size: 20px;
+    }
+    section,
+    details {
+      background: white;
+      border: 1px solid #d6e2dd;
+      padding: 18px;
+      border-radius: 16px;
+      margin: 14px 0;
+    }
+    input,
+    select,
+    button,
+    textarea {
+      font: inherit;
+      padding: 9px;
+      border-radius: 9px;
+      background: #fff;
+      color: inherit;
+      border: 1px solid #a2bfb8;
+      max-width: 100%;
+    }
+    button,
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover {
+      background: #e5f4ed;
+    }
+    button.primary {
+      background: #09624f;
+      color: white;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    label {
+      display: grid;
+      gap: 4px;
+    }
+    textarea {
+      width: 100%;
+    }
+    .task,
+    .question {
+      padding: 14px 0;
+      border-top: 1px solid #dce6e3;
+    }
+    .task input {
+      width: 88px;
+    }
+    .question {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .question select {
+      min-width: 72px;
+    }
+    output {
+      display: block;
+      font-weight: 600;
+      color: #81400b;
+    }
+    progress {
+      accent-color: #08745f;
+      max-width: 100%;
+    }
+    .stat {
+      flex: 1;
+      min-width: 210px;
+      background: #edf7f3;
+      border-radius: 10px;
+      padding: 14px;
+    }
+    #records button {
+      font-size: 14px;
+    }
+    #records {
+      margin-top: 12px;
+    }
+    small {
+      display: block;
+    }
+    summary {
+      color: #075949;
+    }
+  </style>
+  <header>
+    <div>
+      <b>LumiKids / TC2.7</b>
+      <h1>Sổ thực nghiệm</h1>
+    </div>
+    <b id="storage"></b>
+  </header>
+  <p>
+    Chỉ ghi mã ẩn danh. Không nhập tên, liên hệ, mật khẩu hay thông tin thật của
+    trẻ. Bản lưu trên trình duyệt không được mã hóa.
+  </p>
+  <details>
+    <summary>Hướng dẫn trước khi bắt đầu</summary>
+    <p>
+      Chọn ít nhất 10 giáo viên và phụ huynh thật. Giải thích mục đích, xin đồng
+      ý và dùng dữ liệu lớp mẫu. Chuẩn bị bài đã hoàn thành và tài khoản có
+      quyền tương ứng. Dùng cùng mã cho cùng người ở cả hai vòng.
+    </p>
+    <p>
+      Đọc yêu cầu, bấm giờ rồi quan sát. Tính đạt khi người dùng tự hoàn thành
+      đúng trong 5 phút. Dừng sớm, quá giờ hoặc cần chỉ dẫn đều tính chưa đạt.
+      Nếu lỗi chặn tác vụ, ghi kết quả và lý do. Để người tham gia tự trả lời
+      SUS ngay sau khi làm xong.
+    </p>
+    <p>
+      Giữ cả các ca thất bại. Lưu từng phiếu và tải bản sao JSON cuối buổi. Sau
+      khi triển khai cải tiến, đo lại cùng người và cùng quy trình. Không dùng
+      một mã cho hai người.
+    </p>
+  </details>
+  <section>
+    <h2>Kết quả đã lưu</h2>
+    <div id="stats" class="row"></div>
+    <p id="pair"></p>
+    <nav>
+      <button id="csv">Tải CSV</button><button id="md">Báo cáo Markdown</button
+      ><button id="backup">Sao lưu JSON</button
+      ><button id="restore">Nhập JSON</button
+      ><input id="file" type="file" hidden accept=".json" />
+    </nav>
+    <div id="records" class="row"></div>
+    <output id="notice" role="status"></output>
+  </section>
+  <form id="sheet">
+    <section>
+      <h2>01 · Phiếu quan sát</h2>
+      <div class="row">
+        <label
+          >Vai trò<select id="role">
+            <option value="GV">Giáo viên</option>
+            <option value="PH">Phụ huynh</option>
+          </select></label
+        >
+        <label
+          >Mã số (01–99)<input
+            required
+            id="num"
+            pattern="0[1-9]|[1-9][0-9]"
+            inputmode="numeric"
+            maxlength="2"
+            placeholder="01"
+            size="9"
+        /></label>
+        <label
+          >Vòng<select id="round">
+            <option value="1">1 · Trước</option>
+            <option value="2">2 · Sau</option>
+          </select></label
+        >
+        <label>Ngày<input type="date" id="date" required /></label>
+        <label
+          >Bản chạy (SHA)<input
+            id="sha"
+            required
+            pattern="[a-fA-F0-9]{7,40}"
+            size="12"
+            placeholder="7–40 ký tự"
+        /></label>
+      </div>
+      <p>
+        <label class="row"
+          ><input type="checkbox" id="agree" required /> Người tham gia đồng ý
+          và thuộc đúng nhóm đối tượng.</label
+        >
+      </p>
+      <div id="tasks"></div>
+      <label
+        >Vướng mắc, phản hồi hoặc đề xuất đã ẩn danh<textarea
+          rows="2"
+          id="note"
+          maxlength="500"
+        ></textarea>
+      </label>
+      <label id="changeLabel"
+        >Cải tiến đã triển khai trước vòng 2<textarea
+          id="change"
+          rows="2"
+          maxlength="300"
+        ></textarea>
+      </label>
+    </section>
+    <section>
+      <h2>02 · Bảng hỏi SUS</h2>
+      <p>Chọn từ 1 đến 5 theo cảm nhận của bạn sau khi dùng LumiKids.</p>
+      <b
+        >1 · Hoàn toàn không đồng ý &nbsp; / &nbsp; 3 · Trung lập &nbsp; /
+        &nbsp; 5 · Hoàn toàn đồng ý</b
+      >
+      <div id="questions"></div>
+      <div class="row">
+        <button class="primary" type="submit">Lưu phiếu</button
+        ><button type="button" id="fresh">Phiếu mới</button
+        ><button type="button" id="remove" hidden>Xóa phiếu này</button>
+      </div>
+      <output id="message" role="status"></output>
+    </section>
+  </form>
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+    const tasks = {
+      GV: [
+        "Tạo và lưu một trò chơi đếm bằng AI. Mở bản xem trước và kiểm tra đáp án.",
+        "Giao trò chơi vừa lưu cho lớp mẫu. Kiểm tra bài xuất hiện trong danh sách đã giao.",
+        "Mở kết quả một bài đã hoàn thành của trẻ mẫu và xác định kỹ năng cần hỗ trợ.",
+      ],
+      PH: [
+        "Chọn hồ sơ trẻ mẫu đã liên kết và xác định lớp của trẻ.",
+        "Tìm bài đã hoàn thành và cho biết kết quả của trẻ mẫu.",
+        "Mở hồ sơ năng lực và cho biết một kỹ năng cần hỗ trợ dựa trên nhận xét.",
+      ],
+    };
+    const questions = [
+      "Tôi muốn dùng LumiKids thường xuyên.",
+      "Tôi thấy LumiKids phức tạp hơn cần thiết.",
+      "Tôi thấy LumiKids dễ sử dụng.",
+      "Tôi cần người am hiểu kỹ thuật hỗ trợ để dùng LumiKids.",
+      "Tôi thấy các chức năng phối hợp tốt với nhau.",
+      "Tôi thấy nhiều điểm thiếu nhất quán trong LumiKids.",
+      "Tôi nghĩ đa số mọi người sẽ học cách dùng LumiKids rất nhanh.",
+      "Tôi thấy sử dụng LumiKids rất rườm rà.",
+      "Tôi cảm thấy tự tin khi dùng LumiKids.",
+      "Tôi phải học nhiều thứ trước khi bắt đầu dùng LumiKids.",
+    ];
+    const key = "lk-uat-v1";
+    let data = [],
+      editing = "",
+      dirty = false,
+      available = true,
+      running = null;
+    const id = (r) => r.code + "-" + r.round;
+    const sus = (r) =>
+      2.5 * r.answers.reduce((s, v, i) => s + (i % 2 ? 5 - v : v - 1), 0);
+    const done = (t) => t.result === "pass" && t.seconds <= 300;
+    function stats(rows) {
+      const all = rows.flatMap((r) => r.tasks);
+      const pass = all.filter(done).length;
+      return {
+        n: rows.length,
+        pass,
+        total: all.length,
+        rate: all.length ? (100 * pass) / all.length : null,
+        score: rows.length
+          ? rows.reduce((s, r) => s + sus(r), 0) / rows.length
+          : null,
+      };
+    }
+    function pairs(rows) {
+      const after = rows.filter(
+        (r) =>
+          r.round === "2" &&
+          rows.some((x) => x.code === r.code && x.round === "1"),
+      );
+      return [
+        after.map((r) =>
+          rows.find((x) => x.round === "1" && x.code === r.code),
+        ),
+        after,
+      ];
+    }
+    const fmt = (n) => (n === null ? "—" : n.toFixed(2));
+    const text = (s) => typeof s === "string";
+    function valid(r) {
+      return (
+        r &&
+        text(r.code) &&
+        /^(GV|PH)(0[1-9]|[1-9][0-9])$/.test(r.code) &&
+        ["1", "2"].includes(r.round) &&
+        text(r.sha) &&
+        /^[a-f0-9]{7,40}$/i.test(r.sha) &&
+        text(r.date) &&
+        /^\d{4}-\d\d-\d\d$/.test(r.date) &&
+        Number.isFinite(Date.parse(r.date)) &&
+        new Date(r.date).toISOString().slice(0, 10) === r.date &&
+        r.agree === true &&
+        text(r.note) &&
+        r.note.length <= 500 &&
+        text(r.change) &&
+        r.change.length <= 300 &&
+        (r.round === "1" || r.change.trim().length > 0) &&
+        Array.isArray(r.answers) &&
+        r.answers.length === 10 &&
+        r.answers.every((v) => Number.isInteger(v) && v >= 1 && v <= 5) &&
+        Array.isArray(r.tasks) &&
+        r.tasks.length === 3 &&
+        r.tasks.every(
+          (t) =>
+            t &&
+            ["pass", "help", "fail"].includes(t.result) &&
+            Number.isInteger(t.seconds) &&
+            t.seconds > 0 &&
+            t.seconds <= 86400 &&
+            Number.isInteger(t.errors) &&
+            t.errors >= 0 &&
+            t.errors <= 999,
+        )
+      );
+    }
+    function verify(rows) {
+      if (
+        !Array.isArray(rows) ||
+        !rows.every(valid) ||
+        new Set(rows.map(id)).size !== rows.length
+      )
+        throw Error("Phiếu thiếu dữ liệu hoặc trùng mã và vòng.");
+      const [before, after] = pairs(rows);
+      for (const [i, a] of before.entries()) {
+        const b = after[i];
+        if (
+          a.sha.toLowerCase().startsWith(b.sha.toLowerCase()) ||
+          b.sha.toLowerCase().startsWith(a.sha.toLowerCase()) ||
+          a.date > b.date
+        )
+          throw Error("Kiểm tra ngày và SHA của hai vòng.");
+      }
+      return rows;
+    }
+    function summary(rows) {
+      const [a, b] = pairs(rows).map(stats);
+      return a.n
+        ? "So sánh " +
+            a.n +
+            " cặp cùng người · Hoàn thành " +
+            fmt(a.rate) +
+            "% → " +
+            fmt(b.rate) +
+            "% · SUS " +
+            fmt(a.score) +
+            " → " +
+            fmt(b.score)
+        : "Chưa có cặp cùng người để so sánh.";
+    }
+    function csvCell(value) {
+      const v = String(value);
+      return (
+        '"' +
+        (/^[\s]*[=+@-]/.test(v) ? "'" : "") +
+        v.replaceAll('"', '""') +
+        '"'
+      );
+    }
+    function csv(rows) {
+      const fields = [
+        "ma",
+        "vong",
+        "ngay",
+        "sha",
+        "tac_vu",
+        "ket_qua",
+        "giay",
+        "loi",
+        "dat",
+        ...questions.map((_, i) => "SUS" + (i + 1)),
+        "SUS",
+        "phan_hoi",
+        "cai_tien",
+      ];
+      return (
+        "\uFEFF" +
+        [
+          fields,
+          ...rows.flatMap((r) =>
+            r.tasks.map((t, i) => [
+              r.code,
+              r.round,
+              r.date,
+              r.sha,
+              r.code.slice(0, 2) + (i + 1),
+              t.result,
+              t.seconds,
+              t.errors,
+              Number(done(t)),
+              ...r.answers,
+              sus(r),
+              r.note,
+              r.change,
+            ]),
+          ),
+        ]
+          .map((row) => row.map(csvCell).join(","))
+          .join("\r\n")
+      );
+    }
+    function report(rows) {
+      const lines = [
+        "# LumiKids · Thực nghiệm người dùng",
+        "",
+        new Set(rows.map((r) => r.code)).size +
+          " mã người tham gia khác nhau. Chỉ tính phiếu đã lưu.",
+        summary(rows),
+        "",
+        "| Vòng | Nhóm | Người | Tự hoàn thành | Tỷ lệ | SUS trung bình |",
+        "|---|---|---:|---:|---:|---:|",
+      ];
+      for (const round of ["1", "2"])
+        for (const group of ["", "GV", "PH"]) {
+          const s = stats(
+            rows.filter((r) => r.round === round && r.code.startsWith(group)),
+          );
+          if (s.n)
+            lines.push(
+              "| " +
+                [
+                  round,
+                  group || "Tất cả",
+                  s.n,
+                  s.pass + "/" + s.total,
+                  fmt(s.rate) + "%",
+                  fmt(s.score),
+                ].join(" | ") +
+                " |",
+            );
+        }
+      lines.push(
+        "",
+        "Đạt khi tự hoàn thành trong 300 giây. Có hỗ trợ và thất bại vẫn nằm trong mẫu số. SUS tính theo từng phiếu, thang 0–100. So sánh trước và sau chỉ dùng người có cả hai vòng.",
+        "",
+        "## Kết quả từng tác vụ",
+        "",
+        "| Vòng | Mã | Tự hoàn thành | Có hỗ trợ | Quá giờ | Giây trung bình | Tổng lỗi |",
+        "|---|---|---:|---:|---:|---:|---:|",
+      );
+      for (const round of ["1", "2"]) {
+        for (const group of ["GV", "PH"]) {
+          const participants = rows.filter(
+            (r) => r.round === round && r.code.startsWith(group),
+          );
+          if (!participants.length) continue;
+          tasks[group].forEach((_, i) => {
+            const results = participants.map((r) => r.tasks[i]);
+            const sum = (k) => results.reduce((total, t) => total + t[k], 0);
+            lines.push(
+              "| " +
+                [
+                  round,
+                  group + (i + 1),
+                  results.filter(done).length + "/" + results.length,
+                  results.filter((t) => t.result === "help").length,
+                  results.filter((t) => t.seconds > 300).length,
+                  fmt(sum("seconds") / results.length),
+                  sum("errors"),
+                ].join(" | ") +
+                " |",
+            );
+          });
+        }
+      }
+      lines.push("", "## Phiếu và phản hồi");
+      const clean = (s) => s.replace(/[\r\n<>\[\]*_#`|!]/g, " ");
+      for (const r of rows)
+        lines.push(
+          "",
+          "### " + id(r) + " · " + r.date + " · " + r.sha,
+          ...r.tasks.map(
+            (t, i) =>
+              "- " +
+              tasks[r.code.slice(0, 2)][i] +
+              " " +
+              (done(t)
+                ? "Đạt"
+                : t.result === "help"
+                  ? "Có hỗ trợ"
+                  : "Chưa đạt") +
+              " · " +
+              t.seconds +
+              " giây · " +
+              t.errors +
+              " lỗi",
+          ),
+          "- SUS " + sus(r),
+          "- Phản hồi " + clean(r.note || "—"),
+          "- Cải tiến " + clean(r.change || "—"),
+        );
+      return lines.join("\n");
+    }
+    function draw() {
+      $("stats").replaceChildren();
+      for (const round of ["1", "2"]) {
+        const s = stats(data.filter((r) => r.round === round));
+        const box = document.createElement("div");
+        box.className = "stat";
+        box.innerHTML =
+          "<b>Vòng " +
+          round +
+          " · " +
+          s.n +
+          " người</b><br>" +
+          s.pass +
+          "/" +
+          s.total +
+          " tác vụ · " +
+          fmt(s.rate) +
+          '%<br><progress max="100" value="' +
+          (s.rate || 0) +
+          '"></progress><br>SUS ' +
+          fmt(s.score) +
+          " / 100";
+        $("stats").append(box);
+      }
+      $("pair").textContent =
+        new Set(data.map((r) => r.code)).size +
+        " người khác nhau. " +
+        summary(data);
+      $("records").replaceChildren();
+      for (const r of data) {
+        const b = document.createElement("button");
+        b.textContent = r.code + " · Vòng " + r.round;
+        b.onclick = () => {
+          if (!dirty || confirm("Bỏ các thay đổi chưa lưu?")) load(r);
+        };
+        $("records").append(b);
+      }
+      for (const k of ["backup", "csv", "md"]) $(k).disabled = !data.length;
+    }
+    function write(rows) {
+      verify(rows);
+      if (available) {
+        try {
+          if ((localStorage.getItem(key) || "[]") !== JSON.stringify(data))
+            throw Error(
+              "Dữ liệu đã đổi ở tab khác. Sao lưu rồi tải lại trang.",
+            );
+          localStorage.setItem(key, JSON.stringify(rows));
+        } catch (e) {
+          throw Error("Chưa lưu được. " + e.message);
+        }
+      }
+      data = rows;
+      draw();
+    }
+    function stop() {
+      if (running !== null) {
+        clearInterval(running.timer);
+        running.tick();
+        running.button.textContent = "Bấm giờ";
+        running = null;
+      }
+    }
+    function taskFields() {
+      stop();
+      $("tasks").innerHTML = tasks[$("role").value]
+        .map(
+          (name, i) =>
+            '<div class="task"><p><b>' +
+            $("role").value +
+            (i + 1) +
+            "</b> · " +
+            name +
+            '</p><div class="row"><label>Kết quả<select id="result' +
+            i +
+            '" required><option value="">Chưa đo</option><option value="pass">Tự hoàn thành</option><option value="help">Có hỗ trợ</option><option value="fail">Chưa hoàn thành</option></select></label><label>Giây<input id="seconds' +
+            i +
+            '" type="number" min="1" max="86400" required></label><button id="timer' +
+            i +
+            '" type="button">Bấm giờ</button><label>Số lỗi<input id="errors' +
+            i +
+            '" type="number" min="0" max="999" required></label></div></div>',
+        )
+        .join("");
+      for (let i = 0; i < 3; i++) {
+        const button = $("timer" + i),
+          field = $("seconds" + i);
+        button.onclick = () => {
+          if (running?.button === button) {
+            stop();
+            return;
+          }
+          if (running) {
+            $("message").textContent = "Dừng đồng hồ đang chạy trước.";
+            return;
+          }
+          if (field.value && !confirm("Đo lại thời gian tác vụ này?")) return;
+          dirty = true;
+          const start = Date.now();
+          const tick = () => {
+            field.value = Math.max(1, Math.ceil((Date.now() - start) / 1000));
+          };
+          button.textContent = "Dừng";
+          tick();
+          running = { tick, button, timer: setInterval(tick, 500) };
+        };
+      }
+    }
+    $("questions").innerHTML = questions
+      .map(
+        (q, i) =>
+          '<label class="question">' +
+          (i + 1) +
+          ". " +
+          q +
+          '<select required id="q' +
+          i +
+          '"><option value="">—</option>' +
+          [1, 2, 3, 4, 5].map((x) => "<option>" + x + "</option>").join("") +
+          "</select></label>",
+      )
+      .join("");
+    function roundFields() {
+      $("changeLabel").hidden = $("round").value === "1";
+      $("change").required = $("round").value === "2";
+    }
+    function load(r) {
+      const current = ["role", "date", "round", "sha"].map((k) => $(k).value);
+      $("sheet").reset();
+      ["role", "date", "round", "sha"].forEach(
+        (k, i) => ($(k).value = current[i]),
+      );
+      editing = r ? id(r) : "";
+      if (r) {
+        $("role").value = r.code.slice(0, 2);
+        $("num").value = r.code.slice(2);
+        for (const k of ["date", "round", "sha", "note", "change"])
+          $(k).value = r[k];
+        $("agree").checked = true;
+        r.answers.forEach((x, i) => ($("q" + i).value = x));
+      }
+      for (const k of ["role", "num", "round"]) $(k).disabled = !!r;
+      $("remove").hidden = !r;
+      roleBefore = $("role").value;
+      taskFields();
+      roundFields();
+      if (r)
+        r.tasks.forEach((t, i) => {
+          for (const k of ["result", "seconds", "errors"])
+            $(k + i).value = t[k];
+        });
+      $("message").textContent = r ? "Đang sửa " + editing : "";
+      dirty = false;
+    }
+    $("sheet").oninput = () => {
+      dirty = true;
+      $("message").textContent = "Chưa lưu";
+    };
+    let roleBefore;
+    $("role").onchange = () => {
+      if (
+        running !== null ||
+        [0, 1, 2].some((i) =>
+          ["seconds", "errors", "result"].some((k) => $(k + i).value),
+        )
+      ) {
+        if (
+          !confirm("Đổi vai trò sẽ xóa kết quả ba tác vụ đang nhập. Tiếp tục?")
+        ) {
+          $("role").value = roleBefore;
+          return;
+        }
+      }
+      roleBefore = $("role").value;
+      taskFields();
+      dirty = true;
+    };
+    $("round").onchange = roundFields;
+    $("fresh").onclick = () => {
+      if (!dirty || confirm("Bỏ thay đổi chưa lưu?")) load();
+    };
+    $("remove").onclick = () => {
+      if (editing && confirm("Xóa phiếu " + editing + "?")) {
+        try {
+          write(data.filter((x) => id(x) !== editing));
+          load();
+        } catch (e) {
+          $("message").textContent = e.message;
+        }
+      }
+    };
+    $("sheet").onsubmit = (e) => {
+      e.preventDefault();
+      stop();
+      const r = {
+        code: $("role").value + $("num").value,
+        round: $("round").value,
+        agree: $("agree").checked,
+        date: $("date").value,
+        sha: $("sha").value.toLowerCase(),
+        note: $("note").value.trim(),
+        change: $("round").value === "2" ? $("change").value.trim() : "",
+        tasks: [0, 1, 2].map((i) => ({
+          result: $("result" + i).value,
+          seconds: +$("seconds" + i).value,
+          errors: +$("errors" + i).value,
+        })),
+        answers: questions.map((_, i) => +$("q" + i).value),
+      };
+      try {
+        if (data.some((x) => id(x) === id(r) && id(x) !== editing))
+          throw Error("Mã và vòng đã có. Chọn phiếu đã lưu để sửa.");
+        write([...data.filter((x) => id(x) !== editing), r]);
+        load();
+        $("message").textContent =
+          "Đã ghi " +
+          id(r) +
+          (available ? " trên máy này." : " tạm trong bộ nhớ. Tải JSON ngay.");
+        $("notice").textContent = $("message").textContent;
+      } catch (err) {
+        $("message").textContent = err.message;
+      }
+    };
+    function download(ext, body) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([body], { type: "text/plain;charset=utf-8" }),
+      );
+      a.download = "lumikids-uat-" + Date.now() + "." + ext;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    }
+    $("backup").onclick = () => download("json", JSON.stringify(data, null, 2));
+    $("md").onclick = () => download("md", report(data));
+    $("csv").onclick = () => download("csv", csv(data));
+    $("restore").onclick = () => $("file").click();
+    $("file").onchange = async () => {
+      const file = $("file").files[0];
+      if (!file) return;
+      try {
+        if (file.size > 2000000) throw Error("Tệp quá lớn.");
+        const rows = verify(JSON.parse(await file.text()));
+        if (!rows.length) throw Error("Không có phiếu.");
+        const merged = [...data];
+        for (const r of rows) {
+          const old = data.find((x) => id(x) === id(r));
+          if (!old) merged.push(r);
+          else if (JSON.stringify(old) !== JSON.stringify(r))
+            throw Error("Xung đột " + id(r) + ". Chưa nhập tệp.");
+        }
+        write(merged);
+        $("notice").textContent = "Đã đối chiếu " + rows.length + " phiếu.";
+      } catch (e) {
+        $("notice").textContent =
+          e instanceof SyntaxError
+            ? "Tệp không đúng định dạng JSON."
+            : e.message;
+      }
+      $("file").value = "";
+    };
+    try {
+      data = verify(JSON.parse(localStorage.getItem(key) || "[]"));
+      $("storage").textContent = "Ngoại tuyến · Lưu trên thiết bị";
+    } catch {
+      available = false;
+      $("storage").textContent = "Bộ nhớ tạm · Cần tải JSON trước khi đóng";
+    }
+    window.onbeforeunload = (e) => {
+      if (dirty || (!available && data.length)) {
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    };
+    $("date").value = new Date(
+      Date.now() - new Date().getTimezoneOffset() * 60000,
+    )
+      .toISOString()
+      .slice(0, 10);
+    load();
+    draw();
+  </script>
+</html>

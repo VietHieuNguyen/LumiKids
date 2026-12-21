@@ -6,6 +6,10 @@
 
 Chạy từ thư mục gốc với Node 22, pnpm theo package.json và Docker trên Linux.
 
+## Thực nghiệm và phân tích tĩnh
+
+[Sổ UAT ngoại tuyến và kịch bản](uat/README.md) · [Rà soát SonarQube](../docs/progress/2026-12-21-sonar-review.md)
+
 ## Playwright
 
 ```bash

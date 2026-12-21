@@ -65,58 +65,8 @@ function DailyBars({ daily, metric, currency }: { daily: Daily; metric: Metric; 
   </div>;
 }
 
-export function DailyUsageChart({ daily, metric, currency, admin = false }: { daily: Daily; metric: Metric; currency: Currency; admin?: boolean }) {
+export function DailyUsageChart({ daily, metric, currency }: { daily: Daily; metric: Metric; currency: Currency; admin?: boolean }) {
   return <DailyBars daily={daily} metric={metric} currency={currency} />;
-  const values = daily.map(day => dayValue(day, metric, currency));
-  const max = Math.max(1e-12, ...values.flatMap(value => value === null ? [] : [value]));
-  const firstX = admin ? 5 : 96;
-  const lastX = admin ? 815 : 780;
-  const x = (index: number) => daily.length === 1 && admin ? (firstX + lastX) / 2 : firstX + index * (lastX - firstX) / Math.max(1, daily.length - 1);
-  const y = (value: number) => 218 - value * 180 / max;
-  const segments: string[][] = [[]];
-  values.forEach((value, index) => { if (value === null) segments.push([]); else segments[segments.length - 1].push(`${x(index).toFixed(2)},${y(value).toFixed(2)}`); });
-  const label = metric === "cost" ? `Chi phí ước tính (${currency})` : metric === "tokens" ? "Tổng token" : "Số lần gọi AI";
-  const display = (day: Daily[number], value: number | null) => {
-    if (value === null) return "Chưa xác định";
-    if (metric !== "cost") return value.toLocaleString("vi-VN");
-    const amount = formatCost(String(value), currency);
-    const missing = currency === "USD" ? day.costs.unpricedCalls : day.costs.unconvertedCalls;
-    return missing ? `${amount} · Thiếu ${missing.toLocaleString("vi-VN")} lượt` : amount;
-  };
-  const axis = (value: number) => value > 0 && value < 0.0001 ? value.toExponential(2) : new Intl.NumberFormat("vi-VN", { notation: "compact", maximumFractionDigits: metric === "cost" ? 4 : 1 }).format(value);
-  return <>
-    <div className={admin ? "admin-ai-chart" : undefined}>
-    {admin && <div className="admin-ai-chart-scale" aria-hidden="true">
-      {[1, 0.5, 0].map((ratio) => <span key={ratio}>{axis(max === 1e-12 ? 0 : max * ratio)}</span>)}
-    </div>}
-    <svg viewBox={admin ? "0 34 820 188" : "0 0 820 270"} preserveAspectRatio={admin ? "none" : undefined}
-      role="img" aria-label={`${label} theo ngày. Xem giá trị và lượt thiếu dữ liệu trong bảng phía dưới.`}
-      className={admin ? "min-w-0 w-full" : "h-auto w-full"}>
-      <title>{`${label} theo ngày`}</title>
-      {[0, 0.5, 1].map(ratio => <g key={ratio}>
-        <line x1={firstX} x2={lastX} y1={y(max * ratio)} y2={y(max * ratio)} stroke="currentColor" className="text-line" vectorEffect={admin ? "non-scaling-stroke" : undefined} />
-        {!admin && <text x="88" y={y(max * ratio) + 4} textAnchor="end" fill="currentColor" className="text-ink-soft" fontSize="11">{axis(max === 1e-12 ? 0 : max * ratio)}</text>}
-      </g>)}
-      {segments.filter(segment => segment.length > 1).map((segment, i) => <polyline key={i} points={segment.join(" ")} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" className="text-ink" vectorEffect={admin ? "non-scaling-stroke" : undefined} />)}
-      {values.map((value, index) => value === null ? null : <circle key={daily[index].date} cx={x(index)} cy={y(value)} r="3" fill="currentColor" className="text-ink"><title>{`${daily[index].date}: ${display(daily[index], value)}`}</title></circle>)}
-      {!admin && daily.length > 0 && <>
-        <text x="96" y="250" fill="currentColor" className="text-ink-soft" fontSize="12">{daily[0].date}</text>
-        {daily.length > 1 && <text x="780" y="250" textAnchor="end" fill="currentColor" className="text-ink-soft" fontSize="12">{daily[daily.length - 1].date}</text>}
-      </>}
-    </svg>
-    </div>
-    {admin && daily.length > 0 && <div className="mb-3 mt-1 flex justify-between gap-3 text-xs tabular-nums text-ink-soft" aria-hidden="true">
-      <time dateTime={daily[0].date}>{daily[0].date.split("-").reverse().join("/")}</time>
-      {daily.length > 1 && <time dateTime={daily.at(-1)?.date}>{daily.at(-1)?.date.split("-").reverse().join("/")}</time>}
-    </div>}
-    <p className="text-xs leading-5 text-ink-soft">Ngày theo giờ Việt Nam. Khoảng trống là ngày chưa xác định được giá trị.</p>
-    <details className="mt-3">
-      <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-ink">Xem số liệu từng ngày</summary>
-      <div className="max-h-80 overflow-auto rounded-lg border border-line">
-        <table className="w-full text-left text-sm"><caption className="sr-only">{label} theo ngày</caption><thead><tr><th scope="col" className="p-3">Ngày</th><th scope="col" className="p-3 text-right">{label}</th></tr></thead><tbody>{daily.map((day, index) => <tr key={day.date} className="border-t border-line"><th scope="row" className="p-3 font-normal">{day.date}</th><td className="p-3 text-right tabular-nums">{display(day, values[index])}</td></tr>)}</tbody></table>
-      </div>
-    </details>
-  </>;
 }
 
 export function UsageAnalytics({ data, onModel, onSyncRate, admin = false }: { data: TokenUsageReport; onModel: (model: string) => void; onSyncRate: () => Promise<void>; admin?: boolean }) {
