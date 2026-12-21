@@ -15,6 +15,7 @@ import type { CharacterId } from "./landing-assets";
 import { GAME_CARD_TYPES, HOTSPOTS, LANDING_COPY } from "./landing-copy";
 import { loginHref } from "@/lib/safe-return-path";
 import { clamp, easeInOutCubic, seg, smooth } from "./scroll-math";
+import { LandingFrameBudget } from "./landing-frame-budget";
 import type { LandingStage } from "./landing-stage";
 import { landingSceneConfig } from "./scene-config";
 import { chooseLandingScene, SCENE_MEMORY_KEY } from "./landing-scene-choice";
@@ -41,7 +42,7 @@ const INTERACTION_ZONE = [STORY.charactersHold[0], 0.48] as const;
 function supportsWebGL(): boolean {
   try {
     const canvas = document.createElement("canvas");
-    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+    const gl = canvas.getContext("webgl2");
     if (!gl) return false;
     const info = gl.getExtension("WEBGL_debug_renderer_info");
     const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
@@ -93,8 +94,6 @@ function SoundIcon({ on }: { on: boolean }) {
   );
 }
 
-/** Average frame time (ms) that still counts as unusable once quality is at its floor (~20 fps). */
-const FALLBACK_FRAME_MS = 50;
 const FALLBACK_KEY = "lumikids.landing.static";
 
 /** A device that already fell back this browser session starts on the poster instead of struggling again. */
@@ -232,7 +231,7 @@ export function LandingPage() {
     if (!story || !stage || !canvas || !sceneReady) return;
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const staticMode = reduceMotion.matches || !supportsWebGL() || rememberedFallback();
+    const staticMode = reduceMotion.matches || rememberedFallback() || !supportsWebGL();
     let disposed = false;
     // Mode is only knowable in the browser; commit it after the effect instead of during it.
     queueMicrotask(() => {
@@ -271,8 +270,7 @@ export function LandingPage() {
     let degraded = false;
     let settled = false;
     let stepFrom: { dpr: number; average: number } | null = null;
-    // Still too slow after every quality step (or the GPU dropped the context): swap the 3D for the poster.
-    let slowWindows = 0;
+    const budget = new LandingFrameBudget();
     let fellBack = false;
     let width = 0;
     let height = 0;
@@ -295,7 +293,8 @@ export function LandingPage() {
     const frame = (now: number) => {
       raf = 0;
       if (!running) return;
-      const dt = Math.min(64, now - last);
+      const elapsed = now - last;
+      const dt = Math.min(64, elapsed);
       last = now;
 
       const p = rawProgress();
@@ -318,6 +317,19 @@ export function LandingPage() {
         // Adaptive quality: every ~45 frames, if the average frame is slower than ~45 fps, lower the
         // render resolution by one notch; at 1x, drop shadows and fine terrain detail as the last step.
         if (warm) {
+          // Severe stalls need a time budget. Waiting for 45 frames at 5 fps takes nine seconds.
+          const action = budget.observe(elapsed);
+          if (action === "static") return fallBack("slow");
+          if (action === "reduce") {
+            dprLimit = 1;
+            stepFrom = null;
+            settled = true;
+            measure();
+            if (!degraded) valley.degrade();
+            degraded = true;
+          }
+        }
+        if (warm && !settled && !degraded) {
           windowFrames += 1;
           windowTime += dt;
           if (windowFrames >= 45) {
@@ -331,7 +343,7 @@ export function LandingPage() {
                 measure();
               }
               stepFrom = null;
-            } else if (!settled && average > 22) {
+            } else if (average > 22) {
               const current = valley.pixelRatio();
               if (current > 1.01) {
                 stepFrom = { dpr: current, average };
@@ -341,14 +353,6 @@ export function LandingPage() {
                 degraded = true;
                 valley.degrade();
               }
-            }
-            // Nothing left to lower (or lowering did not help) and frames still crawl below ~20 fps:
-            // two such windows in a row and the device gets the static poster story instead.
-            if ((degraded || settled) && average > FALLBACK_FRAME_MS) {
-              slowWindows += 1;
-              if (slowWindows >= 2) fallBack("slow");
-            } else {
-              slowWindows = 0;
             }
             windowFrames = 0;
             windowTime = 0;
@@ -454,6 +458,8 @@ export function LandingPage() {
 
     const start = () => {
       if (running || disposed || fellBack || !inView || document.hidden) return;
+      budget.reset();
+      windowFrames = windowTime = 0;
       running = true;
       last = performance.now();
       // Re-entering: jump straight to the current scroll position instead of easing from stale state.
@@ -479,6 +485,15 @@ export function LandingPage() {
       valley = null;
       if (reason !== "load-failed") rememberFallback();
       stage.style.cursor = "";
+      // Static CSS reveals all story sections. Restore focus and pointer access too.
+      stage.querySelectorAll<HTMLElement>(".lk-layer, .lk-pin").forEach((layer) => {
+        layer.inert = false;
+        delete layer.dataset.armed;
+        delete layer.dataset.visible;
+      });
+      for (const scrim of [duskRef, teacherScrimRef, endScrimRef]) {
+        scrim.current?.style.removeProperty("opacity");
+      }
       setReady(false);
       setCanSound(false);
       setMode("static");
@@ -541,9 +556,9 @@ export function LandingPage() {
         const result = await valley.load(() => {
           measure();
         });
-        if (disposed) return;
+        if (disposed || fellBack) return;
         await valley.warmUp();
-        if (disposed) return;
+        if (disposed || fellBack) return;
         // Judge speed only after loading and shader compiles, which are one-off costs.
         window.setTimeout(() => { warm = true; }, 600);
         setMissing(config.characterIds.filter((id) => !valley?.hasCharacter(id)));
