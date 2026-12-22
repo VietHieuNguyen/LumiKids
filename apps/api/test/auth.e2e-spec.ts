@@ -118,6 +118,21 @@ describe('Auth HTTP contract (offline)', () => {
     vi.unstubAllEnvs();
   });
 
+  it('exposes only the site key and blocks both email actions without proof', async () => {
+    vi.stubEnv('TURNSTILE_SITE_KEY', 'public-example');
+    vi.stubEnv('TURNSTILE_SECRET_KEY', 'private-example');
+    const result = await request(app.getHttpServer()).get('/api/v1/auth/turnstile').expect(200);
+    expect(result.body.data).toEqual({ siteKey: 'public-example' });
+    expect(result.text).not.toContain('private-example');
+    for (const path of ['register', 'verify-email/resend']) {
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/' + path)
+        .set('X-CSRF-Protection', '1')
+        .send({})
+        .expect(403);
+    }
+  });
+
   const login = (
     body: Record<string, unknown> = { email: 'teacher@example.test', password },
   ) =>

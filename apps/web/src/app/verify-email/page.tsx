@@ -1,4 +1,5 @@
 "use client";
+import { useTurnstile } from "@/lib/use-turnstile";
 
 import { Suspense, useState } from "react";
 import type { FormEvent } from "react";
@@ -18,6 +19,7 @@ export default function VerifyEmailPage() {
 function VerifyForm() {
   const router = useRouter();
   const params = useSearchParams();
+  const { verify, widget } = useTurnstile("resend");
   const [email, setEmail] = useState(params.get("email") ?? "");
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -48,7 +50,7 @@ function VerifyForm() {
     setResending(true);
     setError("");
     try {
-      const accepted = await resendVerification(email);
+      const accepted = await resendVerification(email, await verify());
       setNotice(`Nếu email này đang chờ xác minh, mã mới đã được gửi (hiệu lực ${accepted.expiresInMinutes} phút).`);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Chưa gửi lại được mã.");
@@ -84,6 +86,7 @@ function VerifyForm() {
             {error && <p role="alert" className="lg-error">{error}</p>}
             <button type="submit" disabled={submitting} className="lg-submit">{submitting ? "Đang xác minh…" : "Xác minh"}</button>
           </form>
+          {widget}
           <p className="lg-help">
             Chưa nhận được mã?{" "}
             <button type="button" className="lg-textButton" onClick={() => void resend()} disabled={resending || !email.trim()}>{resending ? "Đang gửi…" : "Gửi lại mã"}</button>

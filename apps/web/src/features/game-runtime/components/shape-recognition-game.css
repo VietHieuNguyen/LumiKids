@@ -21,3 +21,14 @@
 @media (prefers-reduced-motion: reduce) { .shape-option, .shape-wrong-mark, .shape-sparkle { animation: none !important; transition: none; } }
 
 .shape-preserved-picture { display: block; width: 100%; height: 100%; object-fit: contain; overflow: hidden; user-select: none; pointer-events: none; }
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .shape-game {
+    display: grid; grid-template-columns: 32% 1fr; grid-template-rows: auto 1fr;
+    min-height: 240px; gap: 8px; padding: 8px 0; justify-items: center;
+  }
+  .shape-object { grid-area: 1 / 1 / 3 / 2; width: 100%; height: 190px; padding: 12px; }
+  .shape-options { gap: 8px; }
+  .shape-option { padding: 6px; }
+  .shape-option-picture { height: 76px; }
+}

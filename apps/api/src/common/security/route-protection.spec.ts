@@ -19,6 +19,7 @@ import {
 const PUBLIC = [
   'AppController.getHello',
   'AuthController.login',
+  'AuthController.turnstile', // Public site key only, verified in auth.e2e-spec.
   'AuthController.register',
   'AuthController.verifyEmail',
   'AuthController.resendVerification',

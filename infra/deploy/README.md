@@ -81,3 +81,18 @@ Với cấu hình hiện tại, tên project Compose là `lumikids-prod`. Dùng 
 Script khóa bằng flock, kéo image trước khi đổi dịch vụ, đợi Compose và kiểm tra HTTPS nội bộ qua Nginx. Nếu cập nhật thất bại, script thử đưa ba image Web, API, AI về bản tốt gần nhất trong .releases và trả mã lỗi cho CI. Giữ image hai bản trên máy. Lần đầu chưa có bản để quay lại. Lỗi DNS hoặc kết nối bên ngoài sau khi VPS tự kiểm tra thành công sẽ làm job đỏ và cần xử lý riêng.
 
 Rollback không hoàn tác migration, file cấu hình hay dữ liệu MinIO. Dùng migration tương thích ngược, kiểm tra bản sao ngoài VPS và thử khôi phục trước thay đổi phá vỡ tương thích. Đây là triển khai trên một máy, có thể gián đoạn lúc tạo lại container. Giới hạn bộ nhớ và CPU ban đầu cần kiểm chứng bằng k6. Trên VPS hiện tại, [Vector, Loki, Prometheus và Alertmanager](../monitoring/README.md) đã chạy. Khi đồng bộ hạ tầng, giữ nguyên cấu hình nhận cảnh báo riêng trên máy và kiểm tra lại sau khi cập nhật.
+
+## Bật Cloudflare Turnstile cho phụ huynh
+
+1. Trong Cloudflare → Turnstile → Add widget, chọn **Managed**, cho phép hostname của trang đăng ký (ví dụ `lumikids.cv`). Đảm bảo hostname này cũng thuộc `AUTH_ALLOWED_ORIGINS`. Không cần bật proxy DNS.
+2. Đồng bộ `infra/stack/compose.yaml` và `infra/deploy/compose.slots.yaml` trên VPS từ bản đã review trước khi triển khai. CD chỉ đổi image. Sửa `/opt/lumikids/infra/deploy/.env` bằng trình soạn thảo trên VPS, giữ quyền 600. Thêm hai dòng sau và điền khóa tương ứng. Không đưa secret vào Git, biến NEXT_PUBLIC, ảnh chụp hay chat.
+
+   ```dotenv
+   TURNSTILE_SITE_KEY=
+   TURNSTILE_SECRET_KEY=
+   ```
+
+3. Triển khai bản có hỗ trợ Turnstile bằng CD để container API mới nhận biến. Cả hai khóa trống sẽ tắt xác minh. Thiếu một khóa sẽ chặn hai thao tác. Khi rollback về container cũ, kiểm tra lại trạng thái vì container có thể còn cấu hình trước đó.
+4. Mở `/api/v1/auth/turnstile` trên cùng tên miền. `data.siteKey` phải là khóa công khai. Mở DevTools → Network, vào `/register`, kiểm tra trình duyệt chỉ tải script Cloudflare sau khi gửi form hợp lệ. Thử đăng ký bằng hộp thư thử nghiệm và bấm **Gửi lại mã**. Mỗi thao tác cần token mới. Đăng nhập và chơi thử không gọi Turnstile.
+
+Widget dùng [interaction-only](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/widget-configurations/). API gọi [Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) và kiểm tra hostname cùng action. Khi xác minh lỗi, người dùng cần thử lại. Kiểm thử tự động dùng phản hồi mô phỏng.

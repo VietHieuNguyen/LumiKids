@@ -13,7 +13,7 @@ export function configureHttp(app: INestApplication): void {
   app.enableCors({
     origin: config.origins,
     credentials: true,
-    allowedHeaders: ['Authorization', 'Content-Type', 'X-CSRF-Protection'],
+    allowedHeaders: ['Authorization', 'Content-Type', 'X-CSRF-Protection', 'X-Turnstile-Token'],
     // Lesson plans save with PUT and are removed with DELETE.
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   });

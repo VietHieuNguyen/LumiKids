@@ -106,7 +106,7 @@
 }
 .game-picture-only:has(> .game-forest-scene) > [role="status"] { box-shadow: 0 3px 0 #aaba8a; }
 @media (max-width: 600px) {
-  .game-picture-only:has(> .game-forest-scene) { --scene-height: max(760px, calc(100dvh - 100px)); }
+  .game-picture-only:has(> .game-forest-scene) { --scene-height: clamp(360px, calc(100dvh - 160px), 760px); }
   .game-picture-only .game-forest-scene .scene-play-area { inset: 26px 7px 260px; }
 }
 
@@ -299,3 +299,60 @@ img.quantity-basket-art { content: url("/child-clay/basket.png"); object-fit: co
 .game-picture-only:fullscreen .quantity-board { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .game-picture-only:fullscreen .quantity-baskets { margin-top: auto; }
 .game-picture-only:fullscreen .quantity-status { margin-top: 12px; }
+
+.lk-demo .game-picture-only:not(.is-expanded):has(> .game-forest-scene) {
+  --scene-height: clamp(260px, calc(100dvh - 288px), 800px);
+}
+@media (max-width: 1024px), (max-height: 600px) {
+  .game-picture-only .game-forest-scene .scene-play-area:not(:has(.matching-grid-rail, .color-board)) {
+    inset: 12px 8px 36px;
+  }
+}
+
+/* The generic draggable source has a 9rem minimum, larger than a fruit cell. */
+.quantity-source .quantity-source-fruit { min-height: 44px; }
+.quantity-board .quantity-baskets { margin-top: clamp(8px, 2dvh, 24px); }
+@media (max-width: 600px) {
+  .quantity-board .quantity-source {
+    --apple: clamp(44px, calc((100vw - 82px) / 5), 64px);
+    gap: 6px; padding: 6px 0;
+  }
+  .quantity-board .quantity-basket-body { height: clamp(80px, 12dvh, 112px); }
+  .quantity-board .quantity-actions { margin-top: 0; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .game-forest-scene .quantity-board { padding: 8px; gap: 6px; }
+  .quantity-board .quantity-heading { display: none; }
+  .quantity-board .quantity-source { padding: 4px; }
+  .quantity-board .quantity-actions { margin-top: 0; }
+  .game-forest-scene .time-game { padding: 8px; }
+  .time-game .time-board { padding: 6px 8px 18px; }
+  .time-game .time-stage { gap: 8px; }
+  .time-game .time-progress { margin-bottom: 8px; }
+  .time-game .time-wagons { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .time-game .time-tray { padding: 6px; min-height: 0; }
+  .time-game .time-tray .time-card { height: 56px; width: 76px; }
+}
+
+/* Keep fruit and baskets in reach of the same drag on short, wide screens. */
+@media (min-width: 640px) and (max-height: 800px) {
+  .game-forest-scene .quantity-board {
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-content: center; align-items: center; padding: 8px; gap: 8px;
+  }
+  .quantity-board :is(.quantity-heading, .quantity-instruction, .quantity-status) { grid-column: 1 / -1; }
+  .quantity-board .quantity-source {
+    --apple: clamp(44px, 6vw, 68px);
+    grid-area: 3 / 1; padding: 0; gap: 4px;
+  }
+  .quantity-board .quantity-baskets { grid-area: 3 / 2 / 5; margin: 0; }
+  .quantity-board .quantity-actions { grid-area: 4 / 1; margin: 0; }
+  .quantity-board .quantity-basket-body { height: clamp(80px, 13dvh, 120px); }
+}
+@media (max-height: 520px) and (min-width: 640px) {
+  .quantity-board .quantity-basket { padding: 4px; }
+  .quantity-board .quantity-basket-title { font-size: 16px; }
+  .quantity-board .quantity-basket-body { margin-top: 2px; }
+  .quantity-board .quantity-instruction { padding: 4px; }
+  .quantity-board .quantity-status:empty { display: none; }
+}
