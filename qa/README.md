@@ -4,7 +4,7 @@
 
 [Tra cứu công cụ và tài khoản](../docs/CONG_CU_LUMIKIDS.md) · [Tổng quan LumiKids](../Readme.md)
 
-Chạy từ thư mục gốc với Node 22, pnpm theo package.json và Docker trên Linux.
+Chạy từ thư mục gốc với Node 22, pnpm theo package.json và Docker. Journey hỗ trợ Windows và Linux; các script Bash/k6 vẫn cần môi trường Linux.
 
 ## Thực nghiệm và phân tích tĩnh
 
@@ -20,17 +20,22 @@ pnpm test:ui
 
 Chọn từng test trong UI để chạy và xem thao tác. Dùng `pnpm test:browser` để chạy toàn bộ hoặc `pnpm test:browser --headed` để xem trình duyệt. Sau khi chạy, mở báo cáo bằng `pnpm test:report`.
 
-Playwright dùng web ở localhost:3000 nếu có, hoặc tự chạy Next.js dev. CI chạy bản build production trên 127.0.0.1:3415. Hai kịch bản kiểm tra chuyển vai trò, mã trẻ thiếu ký tự và nút hiện/ẩn mật khẩu ở 360×800, 768×1024 và 1280×720. Mặc định local dùng Chromium. CI dùng Chrome, Edge và Firefox. Để chạy ma trận này trên máy đã có Chrome và Edge, cài thêm Firefox bằng `pnpm exec playwright install firefox` rồi chạy `PLAYWRIGHT_MATRIX=1 pnpm test:browser`. Phạm vi NFR-8 mới bao gồm màn hình đăng nhập.
+Playwright dùng web ở localhost:3000 nếu có, hoặc tự chạy Next.js dev. CI chạy bản build production trên 127.0.0.1:3415. Suite UI có 10 kịch bản: 6 ca đăng nhập và 4 ca landing, ở 360×800, 768×1024 và 1280×720. Mặc định Chromium tạo 30 lượt thực thi; matrix Chrome/Edge/Firefox tạo 90. Để chạy matrix trên máy đã có Chrome/Edge/Firefox, đặt `PLAYWRIGHT_MATRIX=1` rồi chạy `pnpm test:browser`. Đây không phải 90 luồng nghiệp vụ độc lập.
 
 Các ca biểu mẫu cô lập request khôi phục phiên người lớn/trẻ bằng phản hồi chưa đăng nhập trong browser context của từng ca. Chúng không kiểm tra đăng nhập thật và không tiêu hao hạn mức refresh của backend đang chạy. Nếu để các ca này gọi API thật trên nhiều browser/viewport rồi chạy journey cùng API, refresh có thể trả 429 dù login vừa thành công. Không tăng/tắt rate limit để làm test xanh; luồng classroom bên dưới vẫn dùng login, cookie và refresh thật.
 
-## Giao bài và xem kết quả
+## Journey TC2.5: game AI, giáo án, gia đình và đánh giá
 
-Dừng web dev trước khi build hoặc dùng một checkout riêng. Chạy `pnpm test:journey` để build web và API, tạo PostgreSQL tạm, chạy migration, tạo tài khoản mẫu và mở hai phiên trình duyệt riêng. Giáo viên giao bài xem giờ, trẻ đăng nhập và hoàn thành hai câu, giáo viên xem trạng thái sau khi tải lại. Chạy `pnpm test:journey --headed` để xem trực tiếp hoặc `pnpm test:journey --ui` để mở Playwright UI. Mỗi lần chạy script tạo dữ liệu mới. Chạy lại cả script nếu cần bắt đầu từ đầu.
+Dừng web dev trước khi build hoặc dùng một checkout riêng. Chạy `pnpm test:journey` để build, tạo PostgreSQL 16 và MinIO tạm trên loopback, migrate/seed dữ liệu tổng hợp, khởi động gateway AI fixture và API, rồi chạy 15 journey. Runner tự dọn các container/process do nó tạo, kể cả khi test thất bại. Mỗi lần chạy có DB và secret mới; không seed vào DATABASE_URL của người gọi.
 
-- Cần Docker, OpenSSL và cổng 3415, 4415 trống. Bản web build này dùng API ở 127.0.0.1:4415. Khi chuyển lại môi trường thường cần build lại với URL phù hợp.
-- Mở báo cáo bằng `pnpm exec playwright show-report playwright-report-classroom`. Luồng đăng nhập thật bằng tài khoản mẫu tắt trace để tránh lưu thông tin phiên.
-- Bài chơi dùng nội dung mẫu cố định. Luồng này chưa kiểm chứng dịch vụ AI bên ngoài, đánh giá thích ứng hoặc mọi dạng trò chơi.
+- Cần Docker daemon, image `postgres:16`, `cgr.dev/chainguard/minio:latest` và browser Chromium (hoặc PLAYWRIGHT_CHANNEL=chrome). Cổng 3415/4415 phải trống; DB/storage dùng cổng ngẫu nhiên. Không cần Bash/OpenSSL cho journey.
+- `pnpm test:journey:check` kiểm tra TypeScript và contract gateway/loại thông tin phiên khỏi trace. `pnpm test:journey --built` tái sử dụng build đã tạo với NEXT_PUBLIC_API_URL=http://127.0.0.1:4415; `--grep GAME-01` chạy ca chọn lọc. Thêm `--headed` để xem browser.
+- Mỗi lượt có HTML, JSON, JUnit và artifact dưới `test-results/journey/runs/<run-id>/`; runner in đường dẫn. Mở bằng `pnpm exec playwright show-report <thư-mục-run>/html`. `journey.xml` ở root phục vụ script tổng hợp CI.
+- Các ca dùng đăng nhập/API/DB/MinIO thật, gateway AI HTTP trả fixture sau Nest. Không gọi Gemini hay chứng minh chất lượng model. Không thay đổi rate limit: helper giãn lượt gọi theo cửa sổ thật; suite chạy một worker, không retry. Thời gian test có thể bao gồm chờ limiter.
+- Khi lỗi, giữ screenshot và trace đã loại HTTP headers/bodies, token/password và resource blob. Trace phục vụ thao tác/DOM; không dùng để phân tích HTTP payload. File trace thô được xử lý trong thư mục tạm và xóa sau xử lý.
+- Phủ COUNTING → preview/duyệt/lưu; lỗi AI/quota/timeout/đầu ra sai và thử lại; AI giáo án/gắn game/viết lại/hoàn tác/COMPLETE; FAMILY practice không tính điểm; mã mời/consent/duyệt/rút chia sẻ; từ chối người ngoài; gameplay/điểm/profile/trend/Adaptive; nhận xét nháp/phát hành; mất phản hồi sau commit và dedup event.
+- Fixture đủ bằng chứng có hai session lịch sử 100 điểm, mỗi session 5 câu, ở hai ngày và hai version. Browser tạo lượt thứ ba 5 câu: kỳ vọng CS=100, Mức 4; CDP vẫn chưa đủ vì các chỉ số khác chưa có bằng chứng. Không seed snapshot kết quả.
+- Xem [kế hoạch và truy vết TC2.5](../docs/KE_HOACH_E2E_TC2_5.md). Chưa suy kết quả suite này thành toàn bộ ngưỡng nghiệm thu TC2.5 hoặc mọi dạng trò chơi.
 
 ## k6 với 50 phiên giáo viên độc lập
 

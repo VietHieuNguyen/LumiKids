@@ -104,3 +104,5 @@ Rubric.md
 /Mẫu không có tiêu đề (Câu trả lời)_30C.xlsx
 .ruff_cache/
 playwright-report-classroom/
+playwright-report-journey/
+journey.xml

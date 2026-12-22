@@ -1,18 +1,14 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, login, childLogin, go, reload } from './support';
 
 test('Giáo viên giao bài, bé hoàn thành và giáo viên xem kết quả', async ({ page, browser, baseURL }) => {
-  test.setTimeout(60000);
+  test.setTimeout(120000); // Includes deliberate pacing through the real auth limiter.
   page.setDefaultTimeout(9000);
-  await page.goto('/login');
-  await page.locator('#email').fill('teacher1@lumikids.local');
-  await page.locator('#password').fill(process.env.SEED_TEACHER_PASSWORD!);
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await expect(page).toHaveURL(/\/teacher\/classrooms/);
+  await login(page, 'teacher1');
   await page.getByText('Lớp Hoa Nắng', { exact: true }).first().click();
   await page.waitForURL(/classrooms\/[^/]+/);
-  await page.goto(page.url().split('?')[0] + '/assignments/new');
+  await go(page, page.url().split('?')[0] + '/assignments/new');
   await page.getByRole('button', { name: 'Tiếp tục chọn trò' }).click();
-  await page.getByRole('button', { name: /Xem giờ/ }).click();
+  await page.getByRole('button', { name: /Xem giờ \(v1\)/ }).click();
   await page.getByRole('button', { name: 'Kiểm tra bài' }).click();
   const title = 'Thử thách đồng hồ';
   await page.locator('#title').fill(title);
@@ -22,9 +18,7 @@ test('Giáo viên giao bài, bé hoàn thành và giáo viên xem kết quả', 
 
   const child = await browser.newPage({ baseURL });
   child.setDefaultTimeout(9000);
-  await child.goto('/login?mode=child');
-  await child.getByLabel('Mã của con').fill('ANAB2342');
-  await child.getByRole('button', { name: 'Vào chơi', exact: true }).click();
+  await childLogin(child, 'ANAB2342');
   const card = child.getByRole('article', { name: title });
   await card.getByRole('heading', { name: title }).click();
   await card.getByRole('link').click();
@@ -40,7 +34,7 @@ test('Giáo viên giao bài, bé hoàn thành và giáo viên xem kết quả', 
   expect(response.ok()).toBe(true);
   expect((await response.json()).data.status).toBe('COMPLETED');
   await child.close();
-  await page.reload();
+  await reload(page);
   await expect(page.getByText('Hoàn thành', { exact: true })).toBeVisible();
   await expect(page.getByText(/1\/1 trò đã xong/)).toBeVisible();
 });
