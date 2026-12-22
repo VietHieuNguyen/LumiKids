@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-test.use({ reducedMotion: 'reduce' });
-
 test('Ghép bóng | Hủy kéo khi mất tiêu điểm rồi ghép tiếp bằng kéo và bấm', async ({ page }) => {
+  // The game card moves when the opening scene finishes hydrating.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
+  await expect(page.locator('.lk-root')).toHaveAttribute('data-mode', 'static');
   await page.locator('.lk-cardPlay').first().click();
   const game = page.getByRole('dialog');
   const cat = game.getByRole('button', { name: 'Chọn Con mèo' });

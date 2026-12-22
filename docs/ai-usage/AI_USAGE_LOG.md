@@ -1,8 +1,8 @@
 # Nhật ký sử dụng AI · LumiKids
 
-**Phạm vi** — Các lượt dùng Codex từ 15 đến 19/12/2026 theo giờ Việt Nam, gồm rà soát rubric, kiểm thử, Docker, bảo mật, hiệu năng, giám sát, backup và tài liệu. Nhật ký tổng hợp hội thoại, Git và GitHub Actions. Các phiên khác trong học kỳ chưa được kiểm kê. Sinh viên cần đối chiếu trước khi nộp.
+**Phạm vi** — Các lượt dùng Codex từ 15 đến 22/12/2026 theo giờ Việt Nam, gồm rà soát rubric, kiểm thử, Docker, bảo mật, hiệu năng, giám sát, backup và tài liệu. Nhật ký tổng hợp hội thoại, Git và GitHub Actions. Các phiên khác trong học kỳ chưa được kiểm kê. Sinh viên cần đối chiếu trước khi nộp.
 
-[Đợt cập nhật gần nhất](#đối-chiếu-sau-merge-và-cập-nhật-tài-liệu) · [Công cụ và tài khoản](../CONG_CU_LUMIKIDS.md) · [Mẫu ghi lần tiếp theo](#mẫu-bổ-sung)
+[Đợt cập nhật gần nhất](#ci-staging) · [Công cụ và tài khoản](../CONG_CU_LUMIKIDS.md) · [Mẫu ghi lần tiếp theo](#mẫu-bổ-sung)
 
 **Nguồn** — [Rubric TC2.3](../Rubric.md#L110) · [Báo cáo tuần](../progress/2026-W51.md) · [Lịch sử dev](https://github.com/VietHieuNguyen/LumiKids/commits/dev/) · Phụ lục riêng `LumiKids-evidence/2026-12-15_16-Codex.md` bên cạnh thư mục repo. Mã T01–T11 chỉ các lượt trao đổi trong phụ lục.
 
@@ -186,3 +186,18 @@ Sinh viên yêu cầu xử lý CI, chuẩn bị triển khai khi chưa có VPS v
 - Nhóm yêu cầu diễn tập trước, đo trên VPS thật, giữ tài khoản vận hành hiện có và tự quyết định merge PR.
 - OpenAI Codex hỗ trợ cấu hình Compose, Nginx, kiểm tra sức khỏe, rollback, Telegram, backup và CI. Codex đối chiếu GitHub Deployments với log HTTPS để lập [báo cáo](../progress/2026-12-21-blue-green.md) và [nhật ký triển khai](../CI_CD_DEPLOYMENT.md).
 - Điểm cần kiểm tra khi review [PR #68](https://github.com/VietHieuNguyen/LumiKids/pull/68) gồm lỗi static khi đổi phiên bản, giới hạn rollback khi dùng chung dữ liệu và kiểm tra header tại runner sau merge. Lượt đo trên VPS chưa thử gây lỗi. Nhóm cần tự xác nhận cảnh báo nhận được và đối chiếu số liệu trước khi nộp.
+
+## 21/12/2026 · Trang chủ 3D và giám sát Discord
+
+- Yêu cầu của nhóm là thử 3D khi vào trang, giảm chất lượng trước khi chuyển sang ảnh tĩnh và cho hai thành viên xem tình trạng vận hành.
+- OpenAI Codex đối chiếu trạng thái trình duyệt, sửa cách xử lý cờ phiên cũ và bổ sung kiểm thử trong [PR 73](https://github.com/VietHieuNguyen/LumiKids/pull/73). Lần sửa trước chưa xử lý hết phần bố cục khi cuộn. Kiểm tra lại bằng Chromium với GPU, SwiftShader, mất ngữ cảnh WebGL và Playwright.
+- Nhóm tạo ứng dụng Discord, cấu hình các kênh riêng, nhập token trực tiếp trên VPS và xác nhận tài khoản thứ hai. Codex hỗ trợ mã bot, phân quyền và thử logic menu. Phần Discord ở nhánh riêng và VPS, ngoài phạm vi commit tối ưu CI. Chưa dùng kiểm thử mô phỏng làm bằng chứng tin nhắn thực tế.
+
+<a id="ci-staging"></a>
+## 22/12/2026 · Tối ưu thời gian từ commit đến staging
+
+- **Yêu cầu của nhóm.** Đối chiếu sáu chặng TC2.6 và giảm thời gian lên staging. Nhóm chọn mở PR vào dev và tự quyết định merge.
+- **Công cụ và phạm vi.** OpenAI Codex đọc thời gian từng job của [run 50964722050](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50964722050). Tại commit `87ce9e8`, Codex chỉnh `.github/workflows/ci.yml` để chia Playwright journey lên ba runner và cập nhật cách gọi pnpm trong `qa/journey/run.mjs`. Mỗi nhóm có báo cáo riêng và chặn phát hành khi thiếu báo cáo hoặc có ca lỗi, bị bỏ qua.
+- **Kiểm tra và giới hạn.** Lần chạy đầu trên laptop lỗi vì Node đọc binary pnpm như JavaScript. Launcher đã phân biệt file JS với chương trình thực thi. Build đạt 4/4 tác vụ, actionlint đạt, danh sách ba nhóm có 7, 4 và 4 ca, khớp 15 ca gốc. [Cách đo trước và sau](../CI_CD_DEPLOYMENT.md) phân biệt dự báo với kết quả triển khai thật.
+- **Quyết định còn chờ nhóm.** Kiểm tra báo cáo từng nhóm, chi phí runner và đo thời gian trên dev sau merge. Chưa ghi nhận phần mã sinh viên tự sửa trong lượt này. Codex cũng tư vấn Cloudflare Turnstile cho luồng người lớn, chưa tích hợp vào sản phẩm.
+- **Kiểm tra bổ sung.** Cả 15 hành trình đạt trên laptop. [Run PR lần đầu](https://github.com/VietHieuNguyen/LumiKids/actions/runs/51113547788) đạt cả ba nhóm journey nhưng UI chỉ đạt 89/90. Trace Edge desktop ghi nhận thao tác mở ghép bóng bắt đầu khi trang còn loading, sau đó cảnh chuyển sang live. Codex cập nhật `qa/e2e/landing-pairing.spec.ts` để đặt giảm chuyển động trên trang và đợi chế độ tĩnh trước khi bấm. Giữ nguyên timeout, số lần retry và thao tác kéo thả. Chạy lặp hai lần trên Edge và Firefox ở ba kích thước, đạt 12/12 lượt local.

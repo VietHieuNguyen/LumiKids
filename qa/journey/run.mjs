@@ -12,7 +12,10 @@ import { ids, png } from './fixtures/data.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 process.chdir(root);
 if (!process.env.npm_execpath) throw Error('Run with pnpm test:journey');
-const pnpm = [process.execPath, process.env.npm_execpath];
+// pnpm may be a standalone executable or a Node entry point (including on Windows).
+const pnpm = /[.](?:[cm]?js)$/i.test(process.env.npm_execpath)
+  ? [process.execPath, process.env.npm_execpath]
+  : [process.env.npm_execpath];
 const args = process.argv.slice(2);
 const built = args[0] === '--built'; if (built) args.shift();
 const runId = new Date().toISOString().replaceAll(/[:.]/g, '-') + '-' + randomUUID().slice(0, 8);

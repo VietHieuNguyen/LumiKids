@@ -17,7 +17,7 @@ Ngày 21/12/2026, môi trường GitHub `staging` trỏ tới [website công kha
 
 Mốc đối chiếu là [run 50641595869](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50641595869) trên `dev`. Commit lúc 15:06:57 UTC, GitHub ghi nhận deployment thành công lúc 15:23:57 UTC, tổng cộng 17 phút. Trong bước SSH, image cuối cùng tải xong là `migrate` lúc 15:22:42 UTC.
 
-- Job `coverage` chạy song song với `application`. SonarQube đọc LCOV từ artifact `api-coverage`, cùng nơi lưu báo cáo core và unit. Artifact `quality-reports` lưu HTTP, integration và Playwright.
+- Job `coverage` chạy song song với `application`. SonarQube đọc LCOV từ artifact `api-coverage`, cùng nơi lưu báo cáo core và unit. Artifact `quality-reports` lưu HTTP, integration và Playwright UI. Ba artifact `journey-reports-1` đến `journey-reports-3` lưu từng nhóm hành trình E2E.
 - Job `publish` chờ toàn bộ kiểm tra. Buildx Bake dùng cache GitHub Actions riêng cho từng image. Các image đã qua smoke test được đẩy song song lên GHCR. Chỉ một lần push lỗi cũng chặn staging.
 - Mở **Actions → LumiKids CI → Summary** để xem dung lượng image tính theo byte và thời gian từ timestamp của commit đến khi hai endpoint công khai trả thành công. Cảnh báo khi vượt 900 giây. GitHub có thể ghi nhận trạng thái deployment thành công muộn hơn vài giây.
 - Khi lập báo cáo TC2.6, ghi SHA, link run, thời điểm commit và thời điểm deployment chuyển sang `success`. Đánh dấu lần tạo cache đầu tiên và so sánh với ít nhất ba lần thay đổi thực tế tiếp theo. Kiểm tra các dòng `CACHED` trong log Bake. Tách thời gian chờ runner, build, push và tải image nếu chưa đạt mục tiêu. Không tính lần chạy thử ở máy cá nhân là deployment.
