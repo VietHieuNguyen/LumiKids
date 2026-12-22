@@ -32,6 +32,14 @@ Khi so sánh được với commit trước, thay đổi chỉ gồm Markdown �
 4. VPS khởi động bộ Web, API, AI dự phòng, kiểm tra sức khỏe và lưu static trước khi Nginx đổi tuyến. Nếu hậu kiểm trong 10 vòng cách nhau 4 giây thất bại, hệ thống chuyển về bộ cũ. PostgreSQL và MinIO dùng chung. Lỗi kiểm tra bên ngoài sau khi VPS đã chấp nhận bản mới cần xử lý riêng.
 5. [Container smoke test](../.github/workflows/stack.yml) là workflow riêng cho PR phù hợp hoặc chạy thủ công. Kết quả phục hồi dữ liệu giả trên runner không chứng minh khả năng phục hồi dữ liệu thật trên VPS.
 
+## Đo thời gian commit đến staging ngày 22/12/2026
+
+[Run 50964722050](https://github.com/VietHieuNguyen/LumiKids/actions/runs/50964722050) của `80685b1` mất 1.193 giây từ commit đến GitHub Deployment thành công, vượt ngưỡng TC2.6 293 giây. Job application mất 685 giây, trong đó UI mất 144 giây và các hành trình nghiệp vụ chạy tiếp 384 giây. Publish mất 259 giây, staging mất 237 giây. Thời gian còn lại gồm thời gian chờ.
+
+Sáu chặng theo rubric gồm build, kiểm tra tĩnh, kiểm thử, quét bảo mật, đóng gói và triển khai. Workflow phân bổ các chặng này vào nhiều job. Bản đề xuất tách journey thành ba runner chạy song song với application. Mỗi runner tự build và tạo PostgreSQL, MinIO, API cùng gateway mô phỏng riêng. Chi phí tính theo phút runner có thể tăng. Cả ba nhóm phải đạt trước khi publish. Các bước SonarQube, Gitleaks, kiểm thử image, HTTPS và rollback được giữ nguyên.
+
+Nếu nhánh chạy lâu nhất trước publish mất 301 giây (685 trừ 384) và các phần còn lại giữ nguyên, tổng dự kiến là 809 giây. Đây là phép ước tính. Thời gian xếp hàng, shard chậm nhất, cache và tải image trên VPS có thể thay đổi kết quả. Sau merge, đối chiếu timestamp commit với trạng thái success đầu tiên của deployment cùng SHA bằng `python3 qa/quality/history.py` sau khi fetch dev. Lưu cả lượt vượt 900 giây.
+
 ## Nhật ký triển khai tự động
 
 Chỉ ghi một dòng cho mỗi deployment GitHub thành công. Tra SHA ở commit, thời điểm kết thúc ở trạng thái `success` của deployment. Các mốc dưới đây dùng cùng múi giờ UTC+7.
