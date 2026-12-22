@@ -669,7 +669,7 @@
   display: block; min-height: 44px; margin-top: 12px;
   font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 4px;
 }
-@media (max-width: 820px) {
+@media (max-aspect-ratio: 9/10) {
   .lk-root[data-mode="static"] .lk-stage {
     --scene-height: min(86vw, 50svh);
     grid-template-rows: minmax(calc(100svh - var(--scene-height) - 12px), auto);
@@ -830,4 +830,47 @@
     .lk-steps li { padding: 4px 0; }
     .lk-ctaBlock { margin-top: 8px; }
   }
+}
+
+/* Align the opening copy with the portrait camera, including iPad split view. */
+@media (max-aspect-ratio: 9/10) {
+  .lk-root[data-mode="static"] .lk-hero { text-align: center; }
+  .lk-hero {
+    top: calc(clamp(76px, 11svh, 140px) + env(safe-area-inset-top));
+    right: var(--pad); max-width: none; text-align: center;
+  }
+  .lk-heroTitle { font-size: min(9.3vw, 5.3svh, 64px); line-height: 1.02; }
+  .lk-heroLine, .lk-heroSubtitle, .lk-retryScene { margin-inline: auto; }
+  .lk-heroSubtitle { text-wrap: balance; margin-top: 12px; }
+  .lk-hero .lk-cta { margin-top: 18px; }
+  .lk-hint { left: 64px; right: 64px; justify-content: center; bottom: calc(28px + env(safe-area-inset-bottom)); }
+  .lk-root[data-mode="static"] .lk-sky { grid-column: 1 / -1; }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .lk-hero .lk-eyebrow, .lk-hint { display: none; }
+  .lk-heroTitle { margin-top: 0; }
+  .lk-heroSubtitle { font-size: 14px; line-height: 1.35; margin-top: 6px; }
+  .lk-hero .lk-cta { margin-top: 10px; height: 44px; }
+}
+@media (max-width: 360px) {
+  .lk-navRight { gap: 4px; }
+  .lk-nav .lk-cta { padding-inline: 8px; }
+  .lk-brand { font-size: 17px; gap: 4px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .lk-hero { top: 82px; max-width: 49vw; }
+  .lk-heroTitle { font-size: min(4.6vw, 9svh); margin-top: 0; }
+  .lk-heroSubtitle { font-size: 14px; line-height: 1.4; margin-top: 8px; }
+  .lk-hero .lk-cta { height: 44px; margin-top: 12px; }
+  .lk-hint, .lk-hero .lk-eyebrow { display: none; }
+}
+
+/* Keep the close control reachable even when a large exercise needs scrolling. */
+.lk-demoBar { position: sticky; top: 0; z-index: 20; background: var(--paper); }
+.lk-demoPanel { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1024px), (max-height: 600px) {
+  .lk-demo { width: 100%; max-height: 100dvh; border-radius: 14px; overscroll-behavior: contain; }
+  .lk-demoPanel { padding: 0 max(6px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px, env(safe-area-inset-left)); gap: 6px; }
+  .lk-demoBar { padding-top: env(safe-area-inset-top); }
+  .lk-demoNote { font-size: 13px; line-height: 1.4; }
 }

@@ -65,3 +65,25 @@ test('Landing | a previous fallback and software rendering still allow a new 3D 
   await expect(page.locator('.lk-root')).toHaveAttribute('data-mode', 'static');
   await expect(page.locator('.lk-retryScene')).toBeVisible();
 });
+
+test('Landing | demo controls stay reachable after rotation', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('.lk-root')).toHaveAttribute('data-mode', 'static');
+  const cards = page.locator('.lk-cardPlay');
+  await expect(cards).toHaveCount(3);
+  for (const card of await cards.all()) {
+    await card.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.locator('fieldset')).toBeVisible();
+    const initial = page.viewportSize()!;
+    for (const size of [initial, { width: initial.height, height: initial.width }]) {
+      await page.setViewportSize(size);
+      await expect.poll(() => dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      await dialog.evaluate(el => { el.scrollTop = el.scrollHeight; });
+      await expect(dialog.locator('.lk-demoClose')).toBeInViewport();
+    }
+    await dialog.locator('.lk-demoClose').click();
+    await page.setViewportSize(initial);
+  }
+});

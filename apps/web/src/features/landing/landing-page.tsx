@@ -398,7 +398,7 @@ export function LandingPage() {
 
       const tIn = easeInOutCubic(seg(p, 0.475, 0.528)) * (1 - smooth(seg(progress, 0.675, 0.705)));
       // The same left-side scrim keeps hero copy readable where the valley reaches behind it (tablet widths).
-      const heroScrim = (1 - heroOut) * (width <= 1100 ? 0.9 : 0.45);
+      const heroScrim = (1 - heroOut) * (width < height * 0.9 ? 0.22 : width <= 1100 ? 0.9 : 0.45);
       if (teacherScrimRef.current) teacherScrimRef.current.style.opacity = Math.max(tIn, heroScrim).toFixed(3);
       setLayer(teacherRef.current, tIn, `translate3d(0, ${((1 - tIn) * 28).toFixed(2)}px, 0)`);
       stepRefs.current.forEach((step, index) => {

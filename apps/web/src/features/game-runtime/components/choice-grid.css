@@ -8,7 +8,7 @@
   inset: auto;
   width: min(100%, 1200px);
   margin-inline: auto;
-  padding: 28px clamp(12px, 4vw, 48px) 230px;
+  padding: 28px clamp(12px, 4vw, 48px) clamp(24px, 10dvh, 110px);
   align-content: start;
   gap: 16px;
 }
@@ -84,7 +84,7 @@
   margin: -2px 0;
   line-height: 1;
 }
-.game-picture-only.game-runtime-classification .matching-grid-rail .classification-animal-grid {
+.game-picture-only.game-runtime-classification .matching-grid-rail .matching-card-list.classification-animal-grid {
   grid-template-columns: repeat(auto-fit, minmax(clamp(82px, 8.5vw, 114px), 114px));
   gap: clamp(8px, 1.1vw, 14px);
   padding: 4px 8px;
@@ -105,7 +105,7 @@
 }
 .game-picture-only:has(.matching-grid-rail) .classification-count { display: none; }
 @media (max-width: 600px) {
-  .game-picture-only:has(.matching-grid-rail) .scene-play-area { padding: 18px 8px 200px; }
+  .game-picture-only:has(.matching-grid-rail) .scene-play-area { padding: 18px 8px 24px; }
   .game-picture-only.game-runtime-classification:has(.matching-grid-rail) .scene-play-area { padding: 12px 8px 24px; }
   .game-picture-only .matching-grid-rail .matching-card-list,
   .game-picture-only .matching-grid-rail .matching-card-list:has(.classification-environment-card),
@@ -113,15 +113,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
-  .game-picture-only.game-runtime-classification .matching-grid-rail .classification-animal-grid {
+  .game-picture-only.game-runtime-classification .matching-grid-rail .matching-card-list.classification-animal-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
-  }
-}
-@media (max-width: 479px) {
-  .game-picture-only .matching-grid-rail .matching-card-list:has(.classification-environment-card),
-  .game-picture-only .matching-grid-rail .matching-card-list:has(> .classification-environment-card:nth-child(4)) {
-    grid-template-columns: minmax(0, 360px);
   }
 }
 
@@ -150,4 +144,11 @@
 }
 .game-picture-only .matching-grid-rail .matching-card-list:has(> .matching-picture-card) :is(.matching-picture) {
   height: clamp(70px, 13vh, 120px);
+}
+
+@media (min-width: 601px) and (max-width: 1024px) {
+  .game-picture-only.game-runtime-classification .matching-grid-rail .matching-card-list.classification-animal-grid {
+    grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+  }
+  .game-picture-only .matching-grid-rail .classification-environment-scene { max-height: 18dvh; }
 }

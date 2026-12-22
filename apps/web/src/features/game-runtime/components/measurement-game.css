@@ -119,7 +119,7 @@
 }
 
 .game-picture-only.game-runtime-non_standard_measurement:not(.is-expanded):not(:fullscreen) > .game-forest-scene {
-  min-height: clamp(460px, calc(100dvh - 200px), 660px);
+  min-height: clamp(280px, calc(100dvh - 220px), 660px);
 }
 .game-runtime-non_standard_measurement > .game-forest-scene > fieldset {
   flex: 1 0 auto;

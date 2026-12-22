@@ -1109,7 +1109,8 @@ export class ValleyStage implements LandingStage {
     if (aspect < referenceAspect) {
       const hHalf = Math.atan(Math.tan(THREE.MathUtils.degToRad(fov) / 2) * referenceAspect);
       const portraitFov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hHalf * 0.8) / aspect));
-      fov = Math.min(78, Math.max(fov, portraitFov));
+      const opening = a.name === "vista" ? 1 - t : 0;
+      fov = Math.min(78 + 12 * opening, Math.max(fov, portraitFov + (portraitView ? 4 : 9) * opening));
     }
     this.camera.fov = fov;
     this.camera.aspect = aspect;
