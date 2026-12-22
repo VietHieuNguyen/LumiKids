@@ -143,6 +143,7 @@ jobs:
           NEXT_PUBLIC_API_URL: http://127.0.0.1:4415
       - run: pnpm typecheck
       - run: pnpm lint
+      - run: pnpm test:journey:check
       - shell: bash
         run: pnpm --filter @lumikids/shared test | tee shared.tap
       - shell: bash
@@ -166,7 +167,7 @@ jobs:
           microsoft-edge --version
           pnpm exec playwright install firefox
           pnpm test:browser
-      - name: Teacher and child journey with isolated PostgreSQL
+      - name: TC2.5 AI, lesson, family and assessment journeys with isolated PostgreSQL and MinIO
         env:
           LUMI_JUNIT: journey.xml
           PLAYWRIGHT_CHANNEL: chrome
@@ -186,7 +187,8 @@ jobs:
             apps/api/http.json
             apps/api/integration.json
             playwright-report/
-            playwright-report-classroom/
+            playwright-report-journey/
+            journey.xml
             test-results/
 
   sonar:

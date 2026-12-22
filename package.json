@@ -18,7 +18,8 @@
     "test:browser": "playwright test",
     "test:ui": "playwright test --ui",
     "test:report": "playwright show-report",
-    "test:journey": "bash qa/journey/run.sh",
+    "test:journey": "node qa/journey/run.mjs",
+    "test:journey:check": "pnpm --filter web exec tsc --project ../../qa/journey/tsconfig.json && node --test qa/journey-fixtures.test.mjs",
     "test:load": "bash qa/performance/run.sh"
   },
   "devDependencies": {

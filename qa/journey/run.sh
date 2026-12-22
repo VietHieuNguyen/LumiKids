@@ -2,6 +2,9 @@
 # Only use a freshly created container. Never seed a database from the caller's environment.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+if [[ "${1:-}" != --teacher-load ]]; then
+  exec pnpm test:journey "$@"
+fi
 export NEXT_PUBLIC_API_URL=http://127.0.0.1:4415
 if [[ "${1:-}" == --teacher-load ]]; then
   export DATABASE_POOL_MAX="${DATABASE_POOL_MAX:-10}"

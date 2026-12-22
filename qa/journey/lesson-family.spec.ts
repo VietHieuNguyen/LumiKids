@@ -1,11 +1,8 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, login as loginAccount, go, reload } from './support';
+import type { Page } from '@playwright/test';
 
 async function login(page: Page, role: 'teacher' | 'guardian') {
-  await page.goto('/login');
-  await page.locator('#email').fill(role + '1@lumikids.local');
-  await page.locator('#password').fill(process.env['SEED_' + role.toUpperCase() + '_PASSWORD']!);
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await expect(page).toHaveURL(role === 'teacher' ? /\/teacher\/classrooms/ : /\/family/);
+  await loginAccount(page, role + '1');
 }
 async function responsive(page: Page) {
   for (const [width, height] of [
@@ -21,7 +18,7 @@ async function responsive(page: Page) {
 }
 test('UC-AI-02 UC-AI-04 | Giáo viên tạo, sửa, lưu và mở lại bản nháp', async ({ page }) => {
   await login(page, 'teacher');
-  await page.goto('/teacher/lesson-plans');
+  await go(page, '/teacher/lesson-plans');
   await page.getByRole('button', { name: /Tạo giáo án/ }).click();
   await page.locator('#plan-title').fill('Bé đếm');
   await page.getByRole('button', { name: 'Tạo và soạn' }).click();
@@ -35,7 +32,7 @@ test('UC-AI-02 UC-AI-04 | Giáo viên tạo, sửa, lưu và mở lại bản nh
   );
   await page.getByRole('button', { name: 'Lưu nháp', exact: true }).first().click();
   expect((await saved).status()).toBe(200);
-  await page.reload();
+  await reload(page);
   await expect(title).toHaveValue('Bé đếm hoa');
   await page.getByRole('link', { name: 'Trình chiếu', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Bé đếm hoa', exact: true }).first()).toBeVisible();
