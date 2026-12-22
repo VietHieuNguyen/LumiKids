@@ -1,3 +1,4 @@
+import { turnstileGuard, turnstileKeys } from './guards/turnstile.guard.js';
 import {
   BadRequestException,
   Body,
@@ -91,11 +92,17 @@ export class AuthController {
     return this.reply(await this.auth.login(dto), response);
   }
 
+  @Public()
+  @Get('turnstile')
+  turnstile() {
+    return { siteKey: turnstileKeys().siteKey };
+  }
+
   /** Guardian self-registration (FR-1.6). Same answer whether or not the email has an account. */
   @Post('register')
   @Public()
   @HttpCode(202)
-  @UseGuards(BrowserRequestGuard)
+  @UseGuards(BrowserRequestGuard, turnstileGuard('register'))
   @Throttle({ default: { ttl: 3_600_000, limit: 10 } })
   register(@Body() value: unknown) {
     const parsed = registerGuardianSchema.safeParse(value);
@@ -122,7 +129,7 @@ export class AuthController {
   @Post('verify-email/resend')
   @Public()
   @HttpCode(202)
-  @UseGuards(BrowserRequestGuard)
+  @UseGuards(BrowserRequestGuard, turnstileGuard('resend'))
   @Throttle({ default: { ttl: 3_600_000, limit: 10 } })
   resendVerification(@Body() value: unknown) {
     const parsed = resendVerificationSchema.safeParse(value);

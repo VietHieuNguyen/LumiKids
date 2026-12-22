@@ -35,18 +35,18 @@ const messages: Record<number, string> = {
   429: "Bạn đã thử quá nhiều lần. Vui lòng chờ rồi thử lại.",
 };
 
-async function authRequest(path: string, body?: object): Promise<unknown> {
+async function authRequest(path: string, body?: object, token?: string): Promise<unknown> {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
   if (!baseUrl) throw new AuthError("Chưa cấu hình địa chỉ API cho giao diện.", 0);
-  const signal = path === "login" || path === "refresh-token" ? AbortSignal.timeout(12000) : undefined;
+  const signal = path === "turnstile" || path === "login" || path === "refresh-token" ? AbortSignal.timeout(12000) : undefined;
   const timeoutError = () => new AuthError("Máy chủ phản hồi quá lâu. Vui lòng thử lại.", 0);
   let response: Response;
   try {
     response = await fetch(`${baseUrl}/api/v1/auth/${path}`, {
-      method: "POST",
+      method: path === "turnstile" ? "GET" : "POST",
       signal,
       credentials: "include",
-      headers: { "Content-Type": "application/json", "X-CSRF-Protection": "1" },
+      headers: { "Content-Type": "application/json", "X-CSRF-Protection": "1", ...(token ? { "X-Turnstile-Token": token } : {}) },
       body: body ? JSON.stringify(body) : undefined,
       cache: "no-store",
     });
@@ -55,6 +55,7 @@ async function authRequest(path: string, body?: object): Promise<unknown> {
     throw new AuthError("Không kết nối được hệ thống. Vui lòng kiểm tra kết nối mạng và thử lại.", 0);
   }
   if (!response.ok) {
+    if (token && response.status === 403) throw new AuthError("Xác minh chưa thành công. Vui lòng thử lại.", 403);
     let code: string | undefined;
     let ownMessage: string | undefined;
     try {
@@ -165,14 +166,21 @@ function parseAccepted(value: unknown): RegistrationAccepted {
 }
 
 /** A guardian signs up; the account stays PENDING_VERIFICATION until the emailed 6-digit code is entered. */
-export async function registerGuardian(input: { fullName: string; email: string; phone: string; relationship: GuardianRelationship; password: string }): Promise<RegistrationAccepted> {
-  return parseAccepted(await authRequest("register", { ...input, fullName: input.fullName.trim(), email: input.email.trim().toLowerCase(), phone: input.phone.trim() }));
+export async function registerGuardian(input: { fullName: string; email: string; phone: string; relationship: GuardianRelationship; password: string }, token?: string): Promise<RegistrationAccepted> {
+  return parseAccepted(await authRequest("register", { ...input, fullName: input.fullName.trim(), email: input.email.trim().toLowerCase(), phone: input.phone.trim() }, token));
 }
 
 export async function verifyEmail(email: string, code: string): Promise<void> {
   await authRequest("verify-email", { email: email.trim().toLowerCase(), code: code.trim() });
 }
 
-export async function resendVerification(email: string): Promise<RegistrationAccepted> {
-  return parseAccepted(await authRequest("verify-email/resend", { email: email.trim().toLowerCase() }));
+export async function resendVerification(email: string, token?: string): Promise<RegistrationAccepted> {
+  return parseAccepted(await authRequest("verify-email/resend", { email: email.trim().toLowerCase() }, token));
+}
+
+export async function turnstileSiteKey(): Promise<string | null> {
+  const data = await authRequest("turnstile");
+  if (data && typeof data === "object" && "siteKey" in data &&
+      (data.siteKey === null || (typeof data.siteKey === "string" && data.siteKey))) return data.siteKey;
+  throw new AuthError("Không tải được cấu hình xác minh. Vui lòng thử lại.", 0);
 }

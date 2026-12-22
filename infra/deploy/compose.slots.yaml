@@ -33,6 +33,8 @@ services:
       NODE_ENV: production
       APP_MODE: standard
       AUTH_ALLOWED_ORIGINS: https://${DOMAIN:?}
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Run init.sh}
       CHILD_DATA_KEY: ${CHILD_DATA_KEY:?Run init.sh}
       CHILD_LOGIN_CODE_SECRET: ${CHILD_LOGIN_CODE_SECRET:?Run init.sh}

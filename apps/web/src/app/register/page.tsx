@@ -1,4 +1,5 @@
 "use client";
+import { useTurnstile } from "@/lib/use-turnstile";
 
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -18,6 +19,7 @@ const relationships: [GuardianRelationship, string][] = [
 export default function RegisterPage() {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
+  const { verify, widget } = useTurnstile("register");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [relationship, setRelationship] = useState<GuardianRelationship>("MOTHER");
@@ -35,7 +37,7 @@ export default function RegisterPage() {
     setError("");
     setSubmitting(true);
     try {
-      const accepted = await registerGuardian({ fullName, email, phone, relationship, password });
+      const accepted = await registerGuardian({ fullName, email, phone, relationship, password }, await verify());
       setPassword("");
       setConfirm("");
       router.push(`/verify-email?email=${encodeURIComponent(accepted.email)}&sent=1`);
@@ -85,6 +87,7 @@ export default function RegisterPage() {
           <input id="reg-confirm" type={showPassword ? "text" : "password"} className="lg-input" required maxLength={128} autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} disabled={submitting} />
         </div>
         {error && <p role="alert" className="lg-error">{error}</p>}
+        {widget}
         <button type="submit" disabled={submitting} className="lg-submit">{submitting ? "Đang tạo tài khoản…" : "Tạo tài khoản"}</button>
       </form>
       <p className="lg-help">Đã có tài khoản? <Link className="lg-link" href="/login">Đăng nhập</Link></p>
