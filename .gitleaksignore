@@ -55,3 +55,9 @@ c67012f1bee2d05284adf12c18fb439fe49b27a9:output/chuong6-preparation/e2e-local-te
 c67012f1bee2d05284adf12c18fb439fe49b27a9:output/chuong6-preparation/e2e-local-teachers-prepared-steady10-02/results.json:generic-api-key:70
 c67012f1bee2d05284adf12c18fb439fe49b27a9:output/chuong6-preparation/e2e-local-teachers-prepared-steady10-03/results.json:generic-api-key:65
 c67012f1bee2d05284adf12c18fb439fe49b27a9:output/chuong6-preparation/e2e-local-teachers-prepared-steady10-03/results.json:generic-api-key:70
+
+# TC2.5: verified env.S3_SECRET_KEY references, not literal credentials.
+# run.mjs creates the value with secret() for each disposable test run.
+# Limit this exception to the original commit; changed values must be scanned again.
+d8938f140d9007c76c2fc5fe56c4ec809c5cdf81:qa/journey/run.mjs:generic-api-key:86
+d8938f140d9007c76c2fc5fe56c4ec809c5cdf81:qa/journey/run.mjs:generic-api-key:96
