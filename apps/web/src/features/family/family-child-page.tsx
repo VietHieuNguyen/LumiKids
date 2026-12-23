@@ -207,6 +207,7 @@ function ChildDetail({
             return (
               <button
                 key={item.id}
+                data-guide={item.id}
                 type="button"
                 role="tab"
                 aria-selected={active}

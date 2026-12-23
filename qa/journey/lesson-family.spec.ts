@@ -61,22 +61,34 @@ test('FR-4.4 | Phụ huynh tạo và mở hồ sơ trẻ từ trang gia đình',
   await page.getByRole('link', { name: /Bé Bông/ }).click();
   await expect(page).toHaveURL(/family\/children\/[a-f0-9-]{36}/);
   await expect(page.getByText('Bé Bông', { exact: true }).first()).toBeVisible();
+  const question = page.getByRole('button', { name: 'Giải thích các chuẩn phát triển nhận thức' });
+  await expect(question).toBeVisible();
   const help = page.getByRole('button', { name: 'Trợ giúp', exact: true });
   await help.click();
   await page.getByRole('button', { name: 'Tiếp theo' }).click();
   await page.getByRole('button', { name: 'Tiếp theo' }).click();
   await capture(page, 'guide');
+  await page.getByRole('button', { name: 'Tiếp theo' }).click();
+  await expect(page.getByText('Hiểu từng chuẩn')).toBeVisible();
+  await capture(page, 'spotlight');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await help.click();
   await page.getByRole('button', { name: 'Thoát', exact: true }).click();
+  await question.click();
+  const modal = page.getByRole('dialog');
   for (const code of [15, 16, 17]) {
-    const summary = page.locator('summary').filter({ hasText: 'Chuẩn ' + code + ' là gì?' });
-    await summary.click();
-    await expect(page.locator('details[open]').getByText('Thử cùng con', { exact: true })).toBeVisible();
+    if (code !== 15) await modal.getByRole('button', { name: new RegExp('Chuẩn ' + code) }).click();
+    await expect(modal.locator('[aria-expanded="true"]')).toHaveCount(1);
+    await expect(modal.locator('[aria-expanded="true"]')).toContainText('Chuẩn ' + code);
     await capture(page, code === 15 ? 'standard' : 'standard' + code);
-    await summary.click();
   }
+  await modal.getByRole('button', { name: 'Mở tất cả' }).click();
+  await expect(modal.locator('[aria-expanded="true"]')).toHaveCount(3);
+  await capture(page, 'all');
+  await modal.getByRole('button', { name: 'Thu gọn tất cả' }).click();
+  await expect(modal.locator('[aria-expanded="true"]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await responsive(page);
   await help.click();
   await page.getByRole('button', { name: /Xem thông tin/ }).click();
@@ -107,8 +119,21 @@ async function capture(page: Page, name: string) {
       .toBeLessThanOrEqual(0);
     if (name.startsWith('standard'))
       await page
-        .locator('details[open] summary')
-        .evaluate((el) => el.closest('article')?.scrollIntoView({ block: 'center' }));
+        .locator('dialog [aria-expanded="true"]')
+        .evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    if (name === 'guide' || name === 'spotlight') {
+      const rect = await page
+        .getByRole('dialog')
+        .getByRole('heading')
+        .evaluate((el) => el.parentElement!.parentElement!.getBoundingClientRect().toJSON());
+      expect(rect.left).toBeGreaterThanOrEqual(8);
+      expect(rect.right).toBeLessThanOrEqual(width - 8);
+      expect(rect.top).toBeGreaterThanOrEqual(0);
+      expect(rect.bottom).toBeLessThanOrEqual(height);
+    }
     if (process.env.LUMI_CAPTURE_DIR)
       await page.screenshot({
         path: process.env.LUMI_CAPTURE_DIR + '/' + name + '-' + width + '.png',

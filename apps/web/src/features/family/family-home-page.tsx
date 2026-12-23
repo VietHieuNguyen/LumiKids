@@ -43,11 +43,11 @@ function Children({ api }: { api: ClassroomApi }) {
       eyebrow="Gia đình"
       actions={
         <>
-          <button type="button" className="lumi-button-sun" onClick={() => setAdding(true)}>
+          <button type="button" data-guide="add" className="lumi-button-sun" onClick={() => setAdding(true)}>
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
             Thêm hồ sơ con
           </button>
-          <Link className="asset-button-secondary" href="/family/join">Vào lớp bằng mã mời</Link>
+          <Link data-guide="join" className="asset-button-secondary" href="/family/join">Vào lớp bằng mã mời</Link>
           <GuardianGuide />
         </>
       }
@@ -80,7 +80,7 @@ function Children({ api }: { api: ClassroomApi }) {
             const { warning } = familyAge(child.dob);
             return (
               <li key={child.childId}>
-                <Link href={`/family/children/${child.childId}`} className="group flex h-full flex-col rounded-3xl border border-line bg-paper p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                <Link data-guide="child" href={`/family/children/${child.childId}`} className="group flex h-full flex-col rounded-3xl border border-line bg-paper p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                   <div className="flex items-start gap-3">
                     <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sun-soft font-display text-xl font-bold ring-1 ring-sun-edge/40">
                       {child.fullName.trim().split(/\s+/).pop()?.charAt(0).toUpperCase()}
