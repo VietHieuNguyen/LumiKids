@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 
 async function draftWithAI(page: Page, topic: string) {
   await go(page, '/teacher/lesson-plans');
-  await page.getByRole('button', { name: 'Soạn với AI', exact: true }).click();
+  await page.locator('header').getByRole('button', { name: 'Soạn với AI', exact: true }).click();
   await page.getByLabel('Chủ đề', { exact: true }).fill(topic);
   await page.locator('#ai-ageGroupId').selectOption('AGE_5_6');
   await page.locator('#ai-skillCode').selectOption('16');
