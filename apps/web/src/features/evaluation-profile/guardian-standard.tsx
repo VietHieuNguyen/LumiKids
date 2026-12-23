@@ -7,21 +7,21 @@ const standards = [
     code: "15",
     name: "Số, đếm, đo và biểu thị kết quả",
     scope: "Chỉ số 42–44",
-    text: "Con tập tách, gộp, so sánh và thay đổi số lượng trong phạm vi 10. Con có thể dùng vật quen thuộc để đo độ dài hoặc dung tích.",
+    text: "Con tập tách, gộp, so sánh, thêm bớt trong phạm vi 10 và đo bằng đồ vật quen thuộc.",
     example: "Mình có ba quả cam. Nếu thêm một quả nữa thì có tất cả mấy quả?",
   },
   {
     code: "16",
     name: "Hình dạng, quy tắc sắp xếp, định hướng trong không gian và thời gian",
     scope: "Chỉ số 45–48 ở nhóm 3–4 tuổi, 45–49 ở nhóm 4–6 tuổi",
-    text: "Con nhận biết hình, tìm quy luật, xác định vị trí và sắp xếp ngày trước, ngày sau. Từ nhóm 4–5 tuổi, LumiKids tính thêm việc xem giờ đúng.",
+    text: "Con nhận biết hình, tìm quy luật và xác định vị trí, thứ tự các ngày. Từ 4 tuổi, con tập xem giờ đúng.",
     example: "Khăn đỏ, khăn xanh, khăn đỏ, khăn xanh… Tiếp theo là khăn màu gì?",
   },
   {
     code: "17",
     name: "Hiểu biết và khám phá khoa học",
     scope: "Chỉ số 51",
-    text: "LumiKids ghi nhận một phần của chuẩn này qua trò ghép đôi và phân loại theo đặc điểm chung. Trò chơi chưa đánh giá việc con tự gọi tên nhóm bằng lời.",
+    text: "LumiKids chỉ ghi nhận cách con ghép đôi và phân nhóm, chưa đánh giá khả năng gọi tên nhóm.",
     example: "Con tìm giúp bố mẹ những chiếc tất giống nhau rồi ghép thành từng đôi nhé!",
   },
 ];
@@ -46,28 +46,14 @@ export function GuardianStandard() {
         </span>
       </button>
       {expanded && (
-        <Dialog title="Phát triển nhận thức" onClose={() => setExpanded(null)} wide>
+        <Dialog title="Phát triển nhận thức" onClose={() => setExpanded(null)} wide stickyHeader>
           <p className="text-sm leading-6 text-ink-soft">
-            <strong className="text-ink">Chuẩn</strong> là một nhóm kỹ năng.{" "}
-            <strong className="text-ink">Chỉ số</strong> mô tả một việc con có thể làm, như so sánh hai nhóm đồ
-            vật.
+            <strong className="text-ink">Chuẩn</strong> là nhóm kỹ năng. <strong className="text-ink">Chỉ số</strong> là việc con có thể làm, như so sánh hai nhóm đồ vật.
           </p>
-          <div className="flex flex-wrap justify-end gap-4 py-1 text-sm font-semibold text-leaf">
-            <button
-              type="button"
-              className="min-h-11 disabled:text-ink-soft"
-              disabled={expanded.length === standards.length}
-              onClick={() => setExpanded(standards.map((s) => s.code))}
-            >
-              Mở tất cả
-            </button>
-            <button
-              type="button"
-              className="min-h-11 disabled:text-ink-soft"
-              disabled={!expanded.length}
-              onClick={() => setExpanded([])}
-            >
-              Thu gọn tất cả
+          <div className="flex justify-end">
+            <button type="button" className="min-h-11 text-sm font-semibold text-leaf"
+              onClick={() => setExpanded(expanded.length === standards.length ? [] : standards.map(s => s.code))}>
+              {expanded.length === standards.length ? "Thu gọn tất cả" : "Mở tất cả"}
             </button>
           </div>
           <div className="divide-y divide-line border-y border-line">
@@ -104,14 +90,11 @@ export function GuardianStandard() {
               );
             })}
           </div>
-          <p className="mt-4 text-xs leading-5 text-ink-soft">
-            LumiKids tham khảo Chương trình giáo dục mầm non (01/VBHN-BGDĐT) và Bộ chuẩn phát triển trẻ em 5 tuổi
-            (Quyết định 4222/QĐ-BGDĐT ngày 27/12/2024). Các chỉ số trên là phần LumiKids sử dụng theo độ tuổi của
-            con.
-          </p>
-          <button type="button" className="asset-button-secondary mt-4 w-full" onClick={() => setExpanded(null)}>
-            Đã hiểu
-          </button>
+          <details className="mt-1 text-xs leading-5 text-ink-soft">
+            <summary className="cursor-pointer py-3 text-sm font-semibold">Nguồn và phạm vi áp dụng</summary>
+            LumiKids chọn chỉ số theo độ tuổi, tham khảo Chương trình giáo dục mầm non (01/VBHN-BGDĐT)
+            và Bộ chuẩn phát triển trẻ em 5 tuổi (Quyết định 4222/QĐ-BGDĐT ngày 27/12/2024).
+          </details>
         </Dialog>
       )}
     </>

@@ -74,7 +74,7 @@ test('FR-4.4 | Phụ huynh tạo và mở hồ sơ trẻ từ trang gia đình',
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await help.click();
-  await page.getByRole('button', { name: 'Thoát', exact: true }).click();
+  await page.getByRole('button', { name: 'Thoát hướng dẫn', exact: true }).click();
   await question.click();
   const modal = page.getByRole('dialog');
   for (const code of [15, 16, 17]) {
@@ -88,7 +88,9 @@ test('FR-4.4 | Phụ huynh tạo và mở hồ sơ trẻ từ trang gia đình',
   await capture(page, 'all');
   await modal.getByRole('button', { name: 'Thu gọn tất cả' }).click();
   await expect(modal.locator('[aria-expanded="true"]')).toHaveCount(0);
-  await page.keyboard.press('Escape');
+  await modal.getByText('Nguồn và phạm vi áp dụng').click();
+  await expect(modal.getByText(/4222/)).toBeVisible();
+  await modal.getByRole('button', { name: 'Đóng', exact: true }).click();
   await responsive(page);
   await help.click();
   await page.getByRole('button', { name: /Xem thông tin/ }).click();
@@ -125,6 +127,10 @@ async function capture(page: Page, name: string) {
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     );
     if (name === 'guide' || name === 'spotlight') {
+      const exit = page.getByRole('button', { name: 'Thoát hướng dẫn' });
+      await expect(exit).toBeInViewport();
+      const size = await exit.boundingBox();
+      expect(Math.min(size!.width, size!.height)).toBeGreaterThanOrEqual(44);
       const rect = await page
         .getByRole('dialog')
         .getByRole('heading')

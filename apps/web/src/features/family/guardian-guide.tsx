@@ -1,5 +1,6 @@
 "use client";
 import { useLayoutEffect, useRef, useState } from "react";
+import { DialogClose } from "../classrooms/classroom-ui";
 import type { GuardianTabId } from "./family-child-page";
 
 type Step = { target: string; title: string; text: string; tab?: GuardianTabId; action?: string };
@@ -7,17 +8,17 @@ const home: Step[] = [
   {
     target: "add",
     title: "Thêm hồ sơ của con",
-    text: "Nhập ngày sinh để chọn trò cho trẻ từ đủ 3 đến dưới 6 tuổi. Bạn có thể kiểm tra và sửa lại nếu nhập nhầm.",
+    text: "Ngày sinh giúp chọn trò cho trẻ từ đủ 3 đến dưới 6 tuổi.",
   },
   {
     target: "join",
     title: "Kết nối với lớp",
-    text: "Nếu có mã mời của giáo viên, nhập mã tại đây. Con vẫn có thể chơi ở nhà khi chưa vào lớp.",
+    text: "Nhập mã mời của giáo viên. Chưa có mã, con vẫn có thể chơi ở nhà.",
   },
   {
     target: "child",
     title: "Mở hồ sơ của con",
-    text: "Chọn tên con để xem kết quả, tìm trò chơi và đọc nhận xét của giáo viên.",
+    text: "Chọn tên con để xem kết quả và tìm trò chơi.",
   },
 ];
 const child: Step[] = [
@@ -25,33 +26,33 @@ const child: Step[] = [
     target: "info",
     tab: "info",
     title: "Kiểm tra ngày sinh",
-    text: "Ngày sinh quyết định nhóm trò của con. Bạn có thể sửa hồ sơ tại nhà hoặc nhờ giáo viên kiểm tra hồ sơ ở trường.",
+    text: "Bạn có thể sửa ngày sinh ở hồ sơ gia đình. Với hồ sơ ở trường, hãy nhờ giáo viên kiểm tra.",
     action: "Xem thông tin",
   },
   {
     target: "catalog",
     tab: "catalog",
     title: "Chọn trò đầu tiên",
-    text: "Chọn trò phù hợp rồi bấm Chơi để bắt đầu. Bạn có thể lọc theo độ khó Dễ.",
+    text: "Lọc theo mức Dễ, chọn một trò rồi bấm Chơi.",
     action: "Mở kho trò chơi",
   },
   {
     target: "results",
     tab: "results",
     title: "Đọc kết quả của con",
-    text: "Mở Kết quả để xem những kỹ năng con đã luyện và nhận xét của giáo viên.",
+    text: "Xem tiến bộ của con và nhận xét của giáo viên.",
     action: "Xem kết quả",
   },
   {
     target: "standards",
     title: "Hiểu từng chuẩn",
-    text: "Bấm dấu hỏi cạnh Phát triển nhận thức để xem từng nhóm kỹ năng và ví dụ có thể thử cùng con.",
+    text: "Bấm dấu hỏi để xem ví dụ và cách luyện tập cùng con.",
   },
   {
     target: "adaptive",
     tab: "adaptive",
     title: "Cùng con luyện thêm",
-    text: "Khi đã có đủ lượt chơi, bạn có thể xem gợi ý luyện tập theo kết quả của con.",
+    text: "Sau vài lượt chơi, xem gợi ý phù hợp với con.",
     action: "Xem gợi ý",
   },
 ];
@@ -180,9 +181,7 @@ export function GuardianGuide({ onNavigate }: { onNavigate?: (tab: GuardianTabId
               <span className="text-sm font-semibold text-leaf">
                 Bước {index + 1} / {steps.length}
               </span>
-              <button type="button" onClick={close} className="min-h-11 px-1 text-sm font-semibold">
-                Thoát <span aria-hidden="true">×</span>
-              </button>
+              <DialogClose onClose={close} label="Thoát hướng dẫn" />
             </div>
             <div aria-live="polite" aria-atomic="true">
               <h2 className="font-display text-xl font-bold">{step.title}</h2>
