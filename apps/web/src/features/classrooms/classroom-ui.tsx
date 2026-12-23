@@ -41,8 +41,19 @@ export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: (
   );
 }
 
+export function DialogClose({ onClose, label = "Đóng" }: { onClose: () => void; label?: string }) {
+  return (
+    <button type="button" aria-label={label} title={label} onClick={onClose}
+      className="group -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-ink focus-visible:outline-2 focus-visible:outline-leaf">
+      <span className="grid size-8 place-items-center rounded-full border border-line bg-cream group-hover:border-leaf group-hover:text-leaf">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+      </span>
+    </button>
+  );
+}
+
 /** A native <dialog> opened as a modal on mount; Escape and the close button both call onClose. */
-export function Dialog({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Dialog({ title, onClose, children, wide = false, stickyHeader = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; stickyHeader?: boolean }) {
   const titleId = useId();
   return (
     <dialog
@@ -56,14 +67,14 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
         onClose();
       }}
     >
-      <div className="p-5 sm:p-7">
-        <div className="flex items-start justify-between gap-3">
+      <div className={stickyHeader ? "px-5 pb-5 sm:px-7 sm:pb-7" : "p-5 sm:p-7"}>
+        <div className={stickyHeader ? "sticky top-0 z-10 flex items-center justify-between gap-3 bg-paper pt-3 pb-2" : "flex items-start justify-between gap-3"}>
           <h2 id={titleId} className="min-w-0 break-words font-display text-2xl font-bold leading-tight">{title}</h2>
-          <button type="button" className="asset-icon-button min-h-11 min-w-11 -mr-2 -mt-1" onClick={onClose} aria-label="Đóng">
+          {stickyHeader ? <DialogClose onClose={onClose} /> : <button type="button" className="asset-icon-button min-h-11 min-w-11 -mr-2 -mt-1" onClick={onClose} aria-label="Đóng">
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-          </button>
+          </button>}
         </div>
-        <div className="mt-4">{children}</div>
+        <div className={stickyHeader ? undefined : "mt-4"}>{children}</div>
       </div>
     </dialog>
   );

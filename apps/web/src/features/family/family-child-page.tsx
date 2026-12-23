@@ -17,6 +17,8 @@ import { GameGenerationApi } from "../game-creation/api";
 import type { GameLibraryApi } from "../game-library/api";
 import { FamilyApi } from "./api";
 import { SharingConsent } from "./sharing-consent";
+import { GuardianGuide } from "./guardian-guide";
+import { familyAge } from "./family-age";
 import { ChildFormDialog } from "./child-form-dialog";
 import { GuardianAdaptiveTab } from "./guardian-adaptive-tab";
 import { GuardianFamilyGamesTab } from "./guardian-family-games-tab";
@@ -169,6 +171,7 @@ function ChildDetail({
     }
   }
 
+  const { warning } = familyAge(child.dob);
   const age = ageInYears(child.dob, localToday());
   const pending = child.joinRequests.filter((request) => request.status === "PENDING");
   const breadcrumbs = [
@@ -182,22 +185,34 @@ function ChildDetail({
       <main className="classroom-workspace mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-6">
         {actionError && <ErrorBanner message={actionError} />}
 
-      {/* 4 clean main tabs */}
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h1 className="min-w-0 break-words font-display text-xl font-bold">{child.fullName}</h1>
+        <GuardianGuide onNavigate={next => {
+          setTab(next);
+          requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-label="Mục dành cho phụ huynh"] [aria-selected="true"]')?.scrollIntoView({ block:"nearest", inline:"nearest" }));
+        }} />
+      </div>
+      {warning && <aside className="mb-4 rounded-2xl bg-sun-soft px-4 py-3 text-sm leading-6">
+        <strong>{warning}</strong>
+        <p>Ngày sinh đã lưu: {formatDateOnly(child.dob)}. {atHome ? "Nếu nhập nhầm, bạn có thể sửa tại đây." : "Nếu ngày sinh chưa đúng, hãy nhờ giáo viên kiểm tra với nhà trường."}</p>
+        {atHome && <button type="button" className="min-h-11 font-semibold text-leaf underline underline-offset-4" onClick={()=>setDialog("edit")}>Sửa ngày sinh</button>}
+      </aside>}
       <nav aria-label="Mục dành cho phụ huynh" className="mb-5 overflow-x-auto">
         <div
           role="tablist"
-          className="inline-flex min-w-full gap-1.5 rounded-2xl border border-line bg-cream/60 p-1.5 sm:min-w-0"
+          className="flex flex-wrap gap-1.5 rounded-2xl border border-line bg-cream/60 p-1.5 sm:min-w-0"
         >
           {GUARDIAN_TABS.map((item) => {
             const active = tab === item.id;
             return (
               <button
                 key={item.id}
+                data-guide={item.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTab(item.id)}
-                className={`min-h-10 flex-1 whitespace-nowrap rounded-xl px-4 text-sm font-semibold transition sm:flex-none ${
+                className={`min-h-11 flex-auto whitespace-nowrap rounded-xl px-3 text-sm font-semibold transition sm:flex-none ${
                   active
                     ? "bg-leaf text-paper shadow-sm"
                     : "text-ink-soft hover:bg-paper/70 hover:text-ink"

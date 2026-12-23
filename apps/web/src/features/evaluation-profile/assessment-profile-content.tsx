@@ -1,4 +1,5 @@
 "use client";
+import { GuardianStandard } from "./guardian-standard";
 import { useState } from "react";
 import { LEARNING_DOMAINS, activeCurriculumSkills, assessmentCriterionLabels, curriculumByDomain } from "@lumikids/shared";
 import type {
@@ -155,11 +156,14 @@ export function AssessmentProfileContent({
         if (!domain.activeInTlcn || domainSkills.length === 0) return null;
         return (
       <section key={domain.code} aria-label={domain.name} className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-sm font-semibold text-ink">{domain.name}</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div data-guide={guardian ? "standards" : undefined} className="flex items-center">
+            <h3 className="text-sm font-semibold text-ink">{domain.name}</h3>
+            {guardian && <GuardianStandard />}
+          </div>
           <span className="text-xs text-ink-soft">{domainSkills.length} chuẩn</span>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className={guardian ? "grid items-start gap-3 lg:grid-cols-3" : "grid gap-3 sm:grid-cols-3"}>
         {domainSkills.map(({ skillCode, name, criterions }) => {
           const skill = profile?.skills.find((entry) => entry.skillCode === skillCode);
           const level = skill?.level ?? "LEVEL_0";
