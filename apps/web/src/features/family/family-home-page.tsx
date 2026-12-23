@@ -1,4 +1,6 @@
 "use client";
+import { GuardianGuide } from "./guardian-guide";
+import { familyAge } from "./family-age";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { FamilyChild } from "@lumikids/shared";
@@ -46,6 +48,7 @@ function Children({ api }: { api: ClassroomApi }) {
             Thêm hồ sơ con
           </button>
           <Link className="asset-button-secondary" href="/family/join">Vào lớp bằng mã mời</Link>
+          <GuardianGuide />
         </>
       }
     >
@@ -74,6 +77,7 @@ function Children({ api }: { api: ClassroomApi }) {
           {list.data.map((child) => {
             const place = childPlace(child);
             const age = ageInYears(child.dob, today);
+            const { warning } = familyAge(child.dob);
             return (
               <li key={child.childId}>
                 <Link href={`/family/children/${child.childId}`} className="group flex h-full flex-col rounded-3xl border border-line bg-paper p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
@@ -90,6 +94,7 @@ function Children({ api }: { api: ClassroomApi }) {
                     <StatusPill tone={place.tone}>{place.label}</StatusPill>
                     {!child.currentClass && <StatusPill tone={child.loginCodeIssuedAt ? "green" : "slate"}>{child.loginCodeIssuedAt ? "Đã có mã" : "Chưa có mã"}</StatusPill>}
                   </div>
+                  {warning && <p className="mt-3 rounded-xl bg-sun-soft p-3 text-sm leading-5">{warning}</p>}
                   <span className="mt-auto pt-4 text-sm font-semibold text-leaf">Xem hồ sơ và kết quả →</span>
                 </Link>
               </li>

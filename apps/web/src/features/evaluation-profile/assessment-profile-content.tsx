@@ -1,4 +1,5 @@
 "use client";
+import { GuardianStandard } from "./guardian-standard";
 import { useState } from "react";
 import { LEARNING_DOMAINS, activeCurriculumSkills, assessmentCriterionLabels, curriculumByDomain } from "@lumikids/shared";
 import type {
@@ -149,6 +150,7 @@ export function AssessmentProfileContent({
         Điểm và mức là chỉ số theo quy tắc của hệ thống, không phải chẩn đoán. Ô &ldquo;Chưa có&rdquo; nghĩa là chưa đủ lượt chơi để đánh giá, không phải điểm 0.
       </p>
 
+      {guardian && <p className="text-sm leading-6 text-ink-soft"><strong className="text-ink">Chuẩn</strong> là một nhóm kỹ năng. <strong className="text-ink">Chỉ số</strong> là một việc cụ thể con tập làm, như đếm đồ vật. Bấm “Chuẩn 15 là gì?” để xem ví dụ.</p>}
       {LEARNING_DOMAINS.map((domain) => {
         const domainSkills = curriculumByDomain[domain.code];
         // Inactive domains stay hidden until they are switched on (activeInTlcn), so no empty placeholders show.
@@ -159,7 +161,7 @@ export function AssessmentProfileContent({
           <h3 className="text-sm font-semibold text-ink">{domain.name}</h3>
           <span className="text-xs text-ink-soft">{domainSkills.length} chuẩn</span>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className={guardian ? "grid items-start gap-3 lg:grid-cols-3" : "grid gap-3 sm:grid-cols-3"}>
         {domainSkills.map(({ skillCode, name, criterions }) => {
           const skill = profile?.skills.find((entry) => entry.skillCode === skillCode);
           const level = skill?.level ?? "LEVEL_0";
@@ -173,6 +175,7 @@ export function AssessmentProfileContent({
               <div className="min-w-0">
                 <h3 className="text-sm font-semibold leading-5 text-ink [overflow-wrap:anywhere]">Chuẩn {skillCode} · {name}</h3>
               </div>
+              {guardian && <GuardianStandard code={skillCode} />}
               <div className="flex flex-wrap items-center gap-2">
                 <LevelPill level={level} />
                 <ScoreValue score={level === "LEVEL_0" ? null : skill?.scoreSS ?? null} />
