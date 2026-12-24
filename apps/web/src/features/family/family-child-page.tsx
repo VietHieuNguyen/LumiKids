@@ -1,4 +1,5 @@
 "use client";
+import { FirstPlay } from "./first-play";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { SHARING_CONSENT_VERSION, type FamilyChild } from "@lumikids/shared";
@@ -94,6 +95,7 @@ function ChildDetail({
   const loginLock = useResource((signal) => family.childLoginLock(childId, signal), childId);
   const children = useResource((signal) => family.children(signal), "family-children");
   const child = children.data?.find((entry) => entry.childId === childId) ?? null;
+  const starting = initialTab === "start" && child && !child.currentClass && !familyAge(child.dob).warning;
   const atHome = Boolean(child && !child.currentClass);
 
   const [tab, setTab] = useState<GuardianTabId>(
@@ -103,15 +105,15 @@ function ChildDetail({
   const [acceptedEnrollment, setAcceptedEnrollment] = useState<string | null>(null);
   const [historyFilters, setHistoryFilters] = useState<PlayHistoryFilters>({});
   const historyFilterKey = playHistoryFilterKey(historyFilters);
-  const activities = useResource(child ? (signal) => family.activities(childId, signal) : null, `activities:${childId}`);
+  const activities = useResource(child && !starting ? (signal) => family.activities(childId, signal) : null, `activities:${childId}`);
   const history = useResource(
-    child && tab === "results"
+    child && !starting && tab === "results"
       ? (signal) => family.playHistory(childId, page, signal, "LIBRARY", historyFilters)
       : null,
     `history:${childId}:${page}:${tab === "results"}:${historyFilterKey}`,
   );
   const notes = useResource(
-    child && tab === "results" ? (signal) => family.teacherNotes(childId, signal) : null,
+    child && !starting && tab === "results" ? (signal) => family.teacherNotes(childId, signal) : null,
     `notes:${childId}:${tab === "results"}`,
   );
 
@@ -140,6 +142,10 @@ function ChildDetail({
         </main>
       </StaffPage>
     );
+
+  if (starting) {
+    return <StaffPage topbarBack={back}><FirstPlay child={child} family={family} library={library} /></StaffPage>;
+  }
 
   async function renewConsent(current: FamilyChild) {
     const sharing = current.currentClass?.sharing;

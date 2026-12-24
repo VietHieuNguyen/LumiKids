@@ -27,7 +27,7 @@ import {
   guardianCatalogParams,
 } from "./guardian-catalog-pagination";
 
-const DIFFICULTY_STYLES: Record<GameDifficulty, { label: string; className: string }> = {
+export const DIFFICULTY_STYLES: Record<GameDifficulty, { label: string; className: string }> = {
   EASY: { label: "Dễ", className: "bg-[#e7f4ea] text-[#1f5132]" },
   MEDIUM: { label: "Vừa", className: "bg-[#fbf2d8] text-[#7c5d14]" },
   HARD: { label: "Khó", className: "bg-[#fbe8e5] text-[#9a342a]" },

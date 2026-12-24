@@ -58,7 +58,11 @@ test('FR-4.4 | Phụ huynh tạo và mở hồ sơ trẻ từ trang gia đình',
   await capture(page, 'birthday');
   await dob.fill(new Date().getFullYear() - 5 + '-04-16');
   await submit.click();
-  await page.getByRole('link', { name: /Bé Bông/ }).click();
+  await expect(page).toHaveURL(/tab=start/);
+  await expect(page.getByRole('button', { name: /Chơi ngay · Xem giờ/ }).first()).toBeVisible();
+  await responsive(page);
+  await page.getByRole('link', { name: 'Bỏ qua', exact: true }).click();
+  await expect(page).not.toHaveURL(/tab=start/);
   await expect(page).toHaveURL(/family\/children\/[a-f0-9-]{36}/);
   await expect(page.getByText('Bé Bông', { exact: true }).first()).toBeVisible();
   const question = page.getByRole('button', { name: 'Giải thích các chuẩn phát triển nhận thức' });
