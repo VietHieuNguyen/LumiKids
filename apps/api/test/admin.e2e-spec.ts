@@ -168,12 +168,12 @@ describe('Admin HTTP contract (offline; services mocked)', () => {
       .send(body);
 
   it('spaces survey invitations from the last invitation or completion, across sessions', async () => {
-    const daysAgo = (days: number) => new Date(Date.now() - days * 86400000);
+    const secondsAgo = (seconds: number) => new Date(Date.now() - seconds * 1000);
     for (const [invited, answered, due] of [
-      [29, null, false], [31, null, true], [61, 59, false], [62, 61, true],
+      [119, null, false], [121, null, true], [180, 119, false], [180, 121, true],
     ] as const) {
       surveys.findFirst.mockResolvedValueOnce({
-        invitedAt: daysAgo(invited), answeredAt: answered ? daysAgo(answered) : null,
+        invitedAt: secondsAgo(invited), answeredAt: answered ? secondsAgo(answered) : null,
       });
       const response = await surveyPost('invite');
       expect(response.status).toBe(200);

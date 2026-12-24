@@ -8,8 +8,10 @@ import {
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 const DAY = 86_400_000;
-const SKIPPED_INTERVAL = 30 * DAY;
-const ANSWERED_INTERVAL = 60 * DAY;
+// Temporary demo cadence for both skipped and completed surveys.
+const SKIPPED_INTERVAL = 2 * 60_000;
+const ANSWERED_INTERVAL = 2 * 60_000;
+const ANSWER_VALIDITY = 30 * DAY;
 const forms = {
   guardian: { role: 'ROLE_GUARDIAN', questionnaire: 'GENERAL' },
   teacher: { role: 'ROLE_TEACHER', questionnaire: 'TEACHER' },
@@ -56,7 +58,7 @@ export class ImprovementSurveysService {
         ...(role === 'ROLE_TEACHER' ? forms.teacher : forms.guardian),
         userId,
         answeredAt: null,
-        invitedAt: { gt: new Date(now.getTime() - SKIPPED_INTERVAL) },
+        invitedAt: { gt: new Date(now.getTime() - ANSWER_VALIDITY) },
       },
       data: { ...answers, answeredAt: now },
     });
