@@ -139,18 +139,27 @@ export class ChildAuthRepository {
   }
 
   /** Atomically installs a first code only while the teacher still manages this active enrollment. */
-  async insertFirstClassCode(childId: string, classId: string, teacherId: string, digest: string, issuedAt: Date) {
+  insertFirstClassCode(childId: string, classId: string, teacherId: string, digest: string, issuedAt: Date) {
+    return this.insertFirstCode(childId, teacherId, digest, issuedAt, classId);
+  }
+
+  async insertFirstCode(childId: string, actorUserId: string, digest: string, issuedAt: Date, classId?: string) {
     try {
       return await this.prisma.$transaction(async tx => {
         const result = await tx.child.updateMany({
           where: {
             childId, status: 'ACTIVE', loginLocks: { none: { unlockedAt: null } }, loginCodeDigest: null, loginCodeIssuedAt: null,
-            enrollments: { some: { classId, endedAt: null, classroom: { status: 'ACTIVE', teachers: { some: { userId: teacherId } } } } },
+            ...(classId ? {
+              enrollments: { some: { classId, endedAt: null, classroom: { status: 'ACTIVE', teachers: { some: { userId: actorUserId } } } } },
+            } : {
+              guardians: { some: { guardianId: actorUserId } }, enrollments: { none: { endedAt: null } },
+            }),
           },
           data: { loginCodeDigest: digest, loginCodeIssuedAt: issuedAt },
         });
         if (result.count) await tx.auditLog.create({ data: {
-          actorUserId: teacherId, action: 'CHILD_LOGIN_CODE_ISSUED', targetType: 'Child', targetId: childId, detail: { channel: 'CLASS_INITIAL', classId },
+          actorUserId, action: 'CHILD_LOGIN_CODE_ISSUED', targetType: 'Child', targetId: childId,
+          detail: classId ? { channel: 'CLASS_INITIAL', classId } : { channel: 'GUARDIAN_INITIAL' },
         } });
         return result.count ? 'SAVED' as const : 'NOT_ELIGIBLE' as const;
       });

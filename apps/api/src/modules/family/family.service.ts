@@ -117,11 +117,13 @@ export class FamilyService {
   }
 
   /** At home the guardian gives the child a code; in a class the class teacher does (one code at a time). */
-  async issueLoginCode(guardian: Principal, childId: string): Promise<IssuedLoginCode> {
+  async issueLoginCode(guardian: Principal, childId: string, firstOnly = false): Promise<IssuedLoginCode> {
     const child = await this.requireChild(guardian, childId);
     if (child.enrollments.length) throw new ApiProblem('FAMILY_CHILD_CLASS_MANAGED');
     if (child.status !== 'ACTIVE') throw new ApiProblem('CHILD_DISABLED');
-    const { code, issuedAt } = await this.childAuth.issueLoginCode(childId, { actorUserId: guardian.userId, detail: { channel: 'GUARDIAN' } });
+    const { code, issuedAt } = firstOnly
+      ? await this.childAuth.issueFirstHomeCode(childId, guardian.userId)
+      : await this.childAuth.issueLoginCode(childId, { actorUserId: guardian.userId, detail: { channel: 'GUARDIAN' } });
     return { childId, code, issuedAt: issuedAt.toISOString() };
   }
 

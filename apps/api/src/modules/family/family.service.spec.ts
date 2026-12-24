@@ -26,6 +26,7 @@ function setup() {
     renewConsent: vi.fn(),
   };
   const auth = {
+    issueFirstHomeCode: vi.fn().mockResolvedValue({ code: 'K7MQ-2HXA', issuedAt: new Date(0) }),
     issueLoginCode: vi.fn().mockResolvedValue({ code: 'K7MQ-2HXA', issuedAt: new Date(0) }),
   };
   const service = new FamilyService(
@@ -58,6 +59,12 @@ describe('Family ownership and consent', () => {
       publicCode: 'FAMILY_CHILD_NOT_FOUND',
     });
     expect(repo.updateChild).not.toHaveBeenCalled();
+  });
+  it('uses the conditional insert for first play and never replaces a code', async () => {
+    const { service, auth } = setup();
+    await expect(service.issueLoginCode(actor, 'kid', true)).resolves.toMatchObject({ childId: 'kid' });
+    expect(auth.issueFirstHomeCode).toHaveBeenCalledWith('kid', 'guardian');
+    expect(auth.issueLoginCode).not.toHaveBeenCalled();
   });
   it('issues a code for an active child at home with guardian audit context', async () => {
     const { service, auth } = setup();

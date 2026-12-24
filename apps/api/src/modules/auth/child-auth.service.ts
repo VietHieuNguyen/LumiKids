@@ -154,6 +154,15 @@ export class ChildAuthService {
     return issued;
   }
 
+  async issueFirstHomeCode(childId: string, guardianId: string) {
+    if (await this.children.activeLoginLock(childId)) throw new ApiProblem('CHILD_LOGIN_LOCKED');
+    const issued = await this.generateAndStoreCode((digest, issuedAt) =>
+      this.children.insertFirstCode(childId, guardianId, digest, issuedAt),
+    );
+    if (!issued) throw new ApiProblem('CHILD_FIRST_CODE_UNAVAILABLE');
+    return issued;
+  }
+
   issueFirstCodeInClass(childId: string, classId: string, teacherId: string) {
     return this.generateAndStoreCode((digest, issuedAt) =>
       this.children.insertFirstClassCode(childId, classId, teacherId, digest, issuedAt),
