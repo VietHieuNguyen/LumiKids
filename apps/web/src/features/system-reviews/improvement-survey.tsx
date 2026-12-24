@@ -1,128 +1,39 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   SURVEY_TEXT_LIMIT, surveyChoices, surveyInviteSchema, type SurveyRole,
 } from "@lumikids/shared";
 import { classroomError, type ClassroomApi } from "../classrooms/api";
-import { useSiteSettings } from "@/components/site-settings-provider";
-import { useAuth } from "@/components/auth-provider";
-import { Kitten } from "./art";
+import { useResource } from "../classrooms/use-resource";
 import "./improvement-survey.css";
 
-// Temporary demo cadence. Keep the interruption checks below enabled.
-const IDLE_MS = 2 * 60_000;
+type SurveyProps = {
+  api: ClassroomApi; role: SurveyRole; siteName: string;
+  busy: boolean; setBusy: (value: boolean) => void;
+};
 
-function available() {
-  return document.visibilityState === "visible" && document.hasFocus() && !document.fullscreenElement &&
-    !document.querySelector('dialog[open], [aria-modal="true"], [aria-expanded="true"], [aria-busy="true"], input:focus, textarea:focus, select:focus, [contenteditable]:focus, video, canvas');
+export function ImprovementSurvey(props: SurveyProps) {
+  const draft = useResource(async (signal) => {
+    const response = surveyInviteSchema.parse(await props.api.raw("/improvement-surveys/invite", {
+      method: "POST", body: { role: props.role }, signal,
+    }));
+    if (!response.invitationId || response.role !== props.role) throw new Error("Không mở được phiếu góp ý.");
+    return response;
+  }, props.role);
+  if (draft.loading) return <p role="status">Đang mở phiếu góp ý…</p>;
+  if (draft.error || !draft.data) return <p role="alert">{draft.error || "Chưa mở được phiếu góp ý."} <button type="button" className="system-review-text-button" onClick={draft.reload}>Thử lại</button></p>;
+  return <SurveyForm key={draft.data.invitationId} {...props} invitationId={draft.data.invitationId} again={draft.reload} />;
 }
 
-// Mounted only after the teacher or guardian overview has loaded successfully.
-export function ImprovementSurvey({ api, role }: { api: ClassroomApi; role: SurveyRole }) {
-  const { siteName } = useSiteSettings().settings;
-  const userId = useAuth().session?.user.userId;
-  const [invitation, setInvitation] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
-  const card = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (!userId || invitation) return;
-    const abort = new AbortController();
-    let timer: number;
-    let lastActivity = Date.now();
-    let checking = false;
-    function reset() {
-      lastActivity = Date.now();
-      window.clearTimeout(timer);
-      if (!checking && !document.hidden) timer = window.setTimeout(check, IDLE_MS);
-    }
-    async function check() {
-      if (checking) return;
-      if (!available()) { reset(); return; }
-      checking = true;
-      let shown = false;
-      try {
-        const data = surveyInviteSchema.parse(await api.raw("/improvement-surveys/invite", {
-          method: "POST", body: { role }, signal: abort.signal,
-        }));
-        if (!abort.signal.aborted && data.invitationId && data.role === role && available() && Date.now() - lastActivity >= IDLE_MS) {
-          // Avoid following the survey immediately with the star-rating prompt.
-          try { localStorage.setItem(`system-review:${userId}`, String(Date.now() + 30 * 86400000)); } catch {}
-          shown = true;
-          setOpen(false);
-          setInvitation(data.invitationId);
-        }
-      } catch { /* An optional invitation must never interrupt the overview. */ }
-      finally {
-        checking = false;
-        if (!shown && !abort.signal.aborted) reset();
-      }
-    }
-    const events = ["pointerdown", "keydown", "scroll", "focus", "blur", "visibilitychange"];
-    for (const event of events) window.addEventListener(event, reset, true);
-    reset();
-    return () => {
-      abort.abort();
-      window.clearTimeout(timer);
-      for (const event of events) window.removeEventListener(event, reset, true);
-    };
-  }, [api, userId, role, invitation]);
-
-  useEffect(() => {
-    if (!invitation || open) return;
-    function dismiss(event: Event) {
-      if (event instanceof KeyboardEvent && event.key !== "Escape") return;
-      if (event instanceof PointerEvent && card.current?.contains(event.target as Node)) return;
-      setInvitation(null);
-    }
-    const timer = window.setTimeout(() => {
-      if (!card.current?.matches(":focus-within, :hover")) setInvitation(null);
-    }, 45_000);
-    document.addEventListener("pointerdown", dismiss, true);
-    document.addEventListener("keydown", dismiss);
-    document.addEventListener("visibilitychange", dismiss);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("pointerdown", dismiss, true);
-      document.removeEventListener("keydown", dismiss);
-      document.removeEventListener("visibilitychange", dismiss);
-    };
-  }, [invitation, open]);
-
-  if (!invitation) return null;
-  if (open) return <SurveyForm api={api} role={role} invitationId={invitation} siteName={siteName} close={() => setInvitation(null)} />;
-  return (
-    <aside ref={card} className="survey-invite" aria-label="Lời mời khảo sát">
-      <div className="survey-invite-art"><Kitten /></div>
-      <div role="status"><strong>{role === "ROLE_TEACHER" ? "Thầy cô có một phút không?" : "Bạn có một phút không?"}</strong>
-        <p>{role === "ROLE_TEACHER"
-          ? `Thầy cô góp ý để ${siteName} hỗ trợ việc giao bài và theo dõi lớp tốt hơn nhé!`
-          : `Giúp ${siteName} chọn điều cần cải thiện qua 3 câu trắc nghiệm và một góp ý tùy chọn.`}</p>
-      </div>
-      <div className="survey-actions">
-        <button type="button" onClick={() => setInvitation(null)}>Bỏ qua</button>
-        <button type="button" className="survey-primary" onClick={() => setOpen(true)}>Làm khảo sát</button>
-      </div>
-    </aside>
-  );
-}
-
-function SurveyForm({ api, role, invitationId, siteName, close }: {
-  api: ClassroomApi; role: SurveyRole; invitationId: string; siteName: string; close: () => void;
+function SurveyForm({ api, role, invitationId, siteName, busy, setBusy, again }: SurveyProps & {
+  invitationId: string; again: () => void;
 }) {
   const teacher = role === "ROLE_TEACHER";
   const choices = surveyChoices[role];
   const [priorities, setPriorities] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const node = dialog.current!;
-    node.showModal();
-    return () => node.close();
-  }, []);
 
   function toggle(code: string) {
     setPriorities((previous) => {
@@ -156,16 +67,13 @@ function SurveyForm({ api, role, invitationId, siteName, close }: {
   }
 
   return (
-    <dialog ref={dialog} className="survey-dialog" aria-labelledby="survey-title"
-      onCancel={(event) => { event.preventDefault(); if (!busy) close(); }}>
+    <section className="survey-embedded" aria-label="Góp ý cải thiện">
       <header className="survey-heading">
-        <Kitten />
-        <div><h2 id="survey-title">{saved ? "Cảm ơn bạn đã góp ý!" : `Góp ý cho ${siteName}`}</h2>
+        <div><h3>{saved ? "Cảm ơn bạn đã góp ý!" : teacher ? "Góp ý từ giáo viên" : "Góp ý từ phụ huynh"}</h3>
           <p>{saved ? "Quản trị viên đã nhận được câu trả lời của bạn." : "Khoảng 1 phút · Chỉ quản trị viên xem được câu trả lời"}</p>
         </div>
-        <button type="button" aria-label="Đóng khảo sát" disabled={busy} onClick={close}>×</button>
       </header>
-      {saved ? <div className="survey-actions" role="status"><button className="survey-primary" onClick={close}>Xong</button></div> : (
+      {saved ? <div className="survey-actions" role="status"><button type="button" className="survey-primary" onClick={again}>Gửi góp ý khác</button></div> : (
         <form onSubmit={submit}>
           <div className="survey-questions">
             <SingleChoice name="ease" choices={choices.ease} disabled={busy}
@@ -187,12 +95,11 @@ function SurveyForm({ api, role, invitationId, siteName, close }: {
           </div>
           {error && <p role="alert" className="survey-error">{error}</p>}
           <div className="survey-actions">
-            <button type="button" disabled={busy} onClick={close}>Bỏ qua</button>
             <button className="survey-primary" disabled={busy}>{busy ? "Đang gửi…" : "Gửi góp ý"}</button>
           </div>
         </form>
       )}
-    </dialog>
+    </section>
   );
 }
 

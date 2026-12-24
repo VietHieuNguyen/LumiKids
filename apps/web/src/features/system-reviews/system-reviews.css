@@ -63,11 +63,10 @@
   transform: translateX(-8px);
 }
 .system-review-invite strong { display: block; color: #007267; font-size: 12px; margin-top: 3px; }
-.system-review-launcher:is([data-invite="true"], :focus-visible) :is(.system-review-cat, .system-review-invite) {
+.system-review-launcher:focus-visible :is(.system-review-cat, .system-review-invite) {
   opacity: 1;
   transform: none;
 }
-.system-review-launcher[data-invite="true"] .system-review-invite { transition-delay: .24s; pointer-events: auto; }
 @media (hover: hover) {
   .system-review-launcher:hover :is(.system-review-cat, .system-review-invite) { opacity: 1; transform: none; pointer-events: auto; }
   .system-review-invite::before { content: ""; position: absolute; inset: 0 100% 0 -12px; }
@@ -84,7 +83,7 @@
   margin: auto;
   border: 0;
   border-radius: 24px;
-  width: min(500px, calc(100vw - 28px));
+  width: min(560px, calc(100vw - 28px));
   max-height: 92dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -124,6 +123,11 @@
 @media print { .system-review-launcher { display: none; } }
 .system-review-tabs { display: flex; padding: 5px; gap: 4px; margin: 16px 24px 0; border-radius: 12px; background: #eff4f1; }
 .system-review-tabs button { flex: 1; min-height: 42px; border-radius: 9px; color: #5c7168; font-size: 13px; cursor: pointer; }
+.system-review-tabs button { min-width: 0; padding: 8px 6px; }
+@media (max-width: 540px) {
+  .system-review-tabs { margin-inline: 14px; }
+  .system-review-tabs button { font-size: 12px; min-height: 48px; line-height: 1.4; }
+}
 .system-review-tabs button[aria-pressed="true"] { background: white; color: #08685d; box-shadow: 0 2px 5px #244f3810; font-weight: 650; }
 .system-review-list-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
 .system-review-list-heading h3 { font-weight: 650; font-size: 14px; }

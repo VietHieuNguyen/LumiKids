@@ -7,11 +7,6 @@ import {
 } from '@lumikids/shared';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
-const DAY = 86_400_000;
-// Temporary demo cadence for both skipped and completed surveys.
-const SKIPPED_INTERVAL = 2 * 60_000;
-const ANSWERED_INTERVAL = 2 * 60_000;
-const ANSWER_VALIDITY = 30 * DAY;
 const forms = {
   guardian: { role: 'ROLE_GUARDIAN', questionnaire: 'GENERAL' },
   teacher: { role: 'ROLE_TEACHER', questionnaire: 'TEACHER' },
@@ -23,30 +18,16 @@ export class ImprovementSurveysService {
   constructor(private readonly db: PrismaService) {}
 
   invite(userId: string, role: SurveyRole) {
-    return this.db.$transaction(async (tx) => {
-      // Serialize invitations for this account across tabs and devices.
-      await tx.$queryRaw`SELECT 1 FROM "User" WHERE "userId" = ${userId}::uuid FOR NO KEY UPDATE`;
-      const last = await tx.improvementSurvey.findFirst({
-        where: { userId },
-        orderBy: { invitedAt: 'desc' },
-        select: { invitedAt: true, answeredAt: true },
-      });
-      if (last) {
-        const next = last.answeredAt
-          ? last.answeredAt.getTime() + ANSWERED_INTERVAL
-          : last.invitedAt.getTime() + SKIPPED_INTERVAL;
-        if (Date.now() < next) return { invitationId: null };
-      }
-      // Reserving at display time also covers closing the tab without responding.
-      const invitation = await tx.improvementSurvey.create({
+    // Start a private response when the user opens the feedback tab.
+    return this.db.improvementSurvey
+      .create({
         data: {
           userId,
           ...(role === 'ROLE_TEACHER' ? forms.teacher : forms.guardian),
         },
         select: { id: true },
-      });
-      return { invitationId: invitation.id, role };
-    });
+      })
+      .then(({ id }) => ({ invitationId: id, role }));
   }
 
   async answer(userId: string, role: SurveyRole, input: SurveyAnswer) {
@@ -58,7 +39,6 @@ export class ImprovementSurveysService {
         ...(role === 'ROLE_TEACHER' ? forms.teacher : forms.guardian),
         userId,
         answeredAt: null,
-        invitedAt: { gt: new Date(now.getTime() - ANSWER_VALIDITY) },
       },
       data: { ...answers, answeredAt: now },
     });

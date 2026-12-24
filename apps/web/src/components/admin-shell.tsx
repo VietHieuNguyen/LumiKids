@@ -127,7 +127,7 @@ export function AdminShell({
       <a className="admin-skip" href="#admin-content">Đến nội dung chính</a>
       <aside className="admin-sidebar">{links}</aside>
       {variant !== "admin" && session?.user.roles.some((role) => role === "ROLE_TEACHER" || role === "ROLE_GUARDIAN") && (
-        <ReviewLauncher key={session.user.userId} userId={session.user.userId} siteName={siteName} />
+        <ReviewLauncher key={session.user.userId} role={variant === "guardian" && session.user.roles.includes("ROLE_GUARDIAN") ? "ROLE_GUARDIAN" : session.user.roles.includes("ROLE_TEACHER") ? "ROLE_TEACHER" : "ROLE_GUARDIAN"} siteName={siteName} />
       )}
       <dialog ref={drawer} className="admin-drawer" aria-label={`Menu ${area.toLowerCase()}`} onClick={(event) => { if (event.target === event.currentTarget) closeDrawer(); }} onClose={() => trigger.current?.focus()}>
         <div className="admin-drawer-content"><button type="button" className="admin-drawer-close" onClick={closeDrawer} aria-label="Đóng menu"><Icon path="M6 6l12 12M18 6 6 18" /></button>{links}</div>

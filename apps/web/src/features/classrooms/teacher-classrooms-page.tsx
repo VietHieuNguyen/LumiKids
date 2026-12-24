@@ -5,7 +5,6 @@ import { ClassroomShell, ErrorBanner, Notice, StatusPill } from "./classroom-she
 import { classroomStatusLabels } from "./format";
 import { useClassroomSession } from "./use-classroom-session";
 import { useResource } from "./use-resource";
-import { ImprovementSurvey } from "../system-reviews/improvement-survey";
 
 export function TeacherClassroomsPage() {
   const { session, loading, api, allowed } = useClassroomSession("READ_OWN_CLASSROOMS");
@@ -55,7 +54,6 @@ function TeacherClassrooms({ api }: { api: ClassroomApi }) {
           </li>
         ))}
       </ul>
-      {classrooms.data && !classrooms.loading && <ImprovementSurvey api={api} role="ROLE_TEACHER" />}
     </ClassroomShell>
   );
 }

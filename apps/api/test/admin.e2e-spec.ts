@@ -167,19 +167,15 @@ describe('Admin HTTP contract (offline; services mocked)', () => {
       .set('X-CSRF-Protection', '1')
       .send(body);
 
-  it('spaces survey invitations from the last invitation or completion, across sessions', async () => {
-    const secondsAgo = (seconds: number) => new Date(Date.now() - seconds * 1000);
-    for (const [invited, answered, due] of [
-      [119, null, false], [121, null, true], [180, 119, false], [180, 121, true],
-    ] as const) {
-      surveys.findFirst.mockResolvedValueOnce({
-        invitedAt: secondsAgo(invited), answeredAt: answered ? secondsAgo(answered) : null,
-      });
+  it('opens feedback on demand without a cooldown or history lookup', async () => {
+    for (let attempt = 0; attempt < 3; attempt++) {
       const response = await surveyPost('invite');
       expect(response.status).toBe(200);
-      expect(Boolean(response.body.data.invitationId)).toBe(due);
+      expect(response.body.data.invitationId).toBeTruthy();
+      expect(response.body.data.role).toBe('ROLE_TEACHER');
     }
-    expect(surveys.create).toHaveBeenCalledTimes(2);
+    expect(surveys.create).toHaveBeenCalledTimes(3);
+    expect(surveys.findFirst).not.toHaveBeenCalled();
     actor = admin;
     expect((await surveyPost('invite')).status).toBe(403);
   });
@@ -197,6 +193,9 @@ describe('Admin HTTP contract (offline; services mocked)', () => {
     expect(surveys.updateMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({ userId: actor.userId, id: invitationId, answeredAt: null, role: 'ROLE_GUARDIAN', questionnaire: 'GENERAL' }),
     }));
+    expect(surveys.updateMany.mock.calls[0]).not.toEqual(expect.arrayContaining([
+      expect.objectContaining({ where: expect.objectContaining({ invitedAt: expect.anything() }) }),
+    ]));
     surveys.updateMany.mockResolvedValueOnce({ count: 0 });
     expect((await surveyPost('answer', valid)).status).toBe(409);
   });
