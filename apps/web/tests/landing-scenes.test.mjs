@@ -505,3 +505,30 @@ test("a stall, a hidden tab or recovered performance cannot trigger a false fall
   assert.deepEqual(sample(50, 20), []);
   assert.deepEqual(sample(10, 100), ["reduce"]);
 });
+
+test("the arctic orca has one closed skeletal swim loop and no overlapping tail morph", async () => {
+  const { readFileSync } = await import("node:fs");
+  const bytes = readFileSync(new URL("../public/models/landing/arctic.glb", import.meta.url));
+  const gltf = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString("utf8"));
+  const root = gltf.nodes.find(node => node.name === "SM_Orca_below_surface");
+  const rig = gltf.nodes[root.children[0]];
+  const skinNode = rig.children.map(id => gltf.nodes[id]).find(node => node.skin != null);
+  const primitive = gltf.meshes[skinNode.mesh].primitives[0];
+  assert.equal(primitive.targets, undefined);
+  for (const key of ["WEIGHTS_0", "JOINTS_0"]) assert.ok(primitive.attributes[key] != null);
+  const clip = gltf.animations.find(clip => clip.name === "OrcaSwimCycle");
+  const bin = 28 + bytes.readUInt32LE(12);
+  for (const joint of gltf.skins[skinNode.skin].joints) {
+    const channel = clip.channels.find(c => c.target.node === joint && c.target.path === "rotation");
+    const output = gltf.accessors[clip.samplers[channel.sampler].output];
+    const view = gltf.bufferViews[output.bufferView];
+    const rotations = Array.from({ length: output.count }, (_, frame) =>
+      Array.from({ length: 4 }, (_, i) => bytes.readFloatLE(
+        bin + (view.byteOffset ?? 0) + (output.byteOffset ?? 0) + frame * (view.byteStride ?? 16) + i * 4,
+      )),
+    );
+    const dot = q => Math.abs(q.reduce((sum, x, i) => sum + x * rotations[0][i], 0));
+    assert.ok(dot(rotations.at(-1)) > 0.99999, gltf.nodes[joint].name + " loops");
+    assert.ok(rotations.some(q => dot(q) < 0.9999), gltf.nodes[joint].name + " moves");
+  }
+});

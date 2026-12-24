@@ -69,7 +69,8 @@ export class ArcticStage implements LandingStage {
   private readonly flames: { mesh: THREE.Mesh; scale: THREE.Vector3 }[] = [];
   private readonly gardens = new THREE.Group();
   private swimmingSeal: THREE.Mesh | null = null;
-  private orca: THREE.Mesh | null = null;
+  private orca: THREE.Object3D | null = null;
+  private orcaMixer: THREE.AnimationMixer | null = null;
   /** Every fish (the file's and the extra clones) with its swim path, in globe-local space. */
   private readonly swimmers: { mesh: THREE.Mesh; swim: Swimmer; parentFromRoot: THREE.Matrix4; parentTurn: THREE.Quaternion }[] = [];
   /** Tuna and dolphins (built in code), each following its own slow swim path in globe-local space. */
@@ -155,7 +156,6 @@ export class ArcticStage implements LandingStage {
         if (object.name.startsWith("SM_Goldfish") || object.parent?.name.startsWith("SM_Goldfish")) {
           if (object.morphTargetInfluences?.length) this.fish.push({ mesh: object, phase: this.fish.length * 0.83 });
         }
-        if (object.name === "SM_Orca_below_surface" && object.morphTargetInfluences?.length) this.orca = object;
       }
     });
     for (const side of ["West", "East"]) {
@@ -177,7 +177,13 @@ export class ArcticStage implements LandingStage {
     root.getObjectByName("SM_Ice_SouthShelf")?.rotateX(0.35);
     this.shadeIce(root);
     // Upright before the friends record their rest pose.
+    this.orca = root.getObjectByName("SM_Orca_below_surface") ?? null;
     this.uprightOrca(root);
+    const swim = gltf.animations.find((clip) => clip.name === "OrcaSwimCycle");
+    if (this.orca && swim) {
+      this.orcaMixer = new THREE.AnimationMixer(this.orca);
+      this.orcaMixer.clipAction(swim).play();
+    }
     for (const [prefix, id, height] of FRIEND_NODES) {
       root.traverse((object) => {
         if (!object.name.startsWith(prefix) || this.friends.some((f) => f.object === object)) return;
@@ -840,13 +846,7 @@ export class ArcticStage implements LandingStage {
         flippers[0] = Math.max(0, beat);
         flippers[1] = Math.max(0, -beat);
       }
-      const tail = this.orca?.morphTargetInfluences;
-      if (tail) {
-        // A slow, small up-and-down beat of the flukes (about a third of the Tail_Up / Tail_Down shapes).
-        const w = 0.35 * Math.sin(timeSeconds * 2.1);
-        tail[0] = Math.max(0, w);
-        if (tail.length > 1) tail[1] = Math.max(0, -w);
-      }
+      this.orcaMixer?.update(dt);
       this.updateSwimmers(timeSeconds);
       this.updateSeaLife(timeSeconds, dt);
       this.updateOrca(timeSeconds);
@@ -886,7 +886,7 @@ export class ArcticStage implements LandingStage {
       fov: clamp(this.camera.fov, 0, 180),
       friends: this.friends.length,
       fish: this.fish.length,
-      orcaTail: (this.orca?.morphTargetInfluences?.length ?? 0) >= 2,
+      orcaTail: this.orcaMixer !== null,
       seaLife: this.seaLife.length,
     };
   }
@@ -894,9 +894,11 @@ export class ArcticStage implements LandingStage {
   dispose(): void {
     this.disposed = true;
     this.mixer?.stopAllAction();
+    this.orcaMixer?.stopAllAction();
     for (const { mixer } of this.seaLife) mixer?.stopAllAction();
     this.scene.traverse((object) => {
       if (object instanceof THREE.Mesh || object instanceof THREE.Points) {
+        if (object instanceof THREE.SkinnedMesh) object.skeleton.dispose();
         object.geometry.dispose();
         const materials = Array.isArray(object.material) ? object.material : [object.material];
         for (const material of materials) {

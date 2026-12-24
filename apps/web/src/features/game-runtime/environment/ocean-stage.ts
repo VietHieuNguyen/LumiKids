@@ -1,6 +1,7 @@
 import { createOceanPenguin } from "./ocean-penguin";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
 /** Decorative actors stay around the board, never mixed with the objects being counted. */
@@ -11,6 +12,7 @@ export interface OceanActor {
   y: number;
   size: number;
   speed: number;
+  clip?: string;
   anchor?: "bottom-left" | "bottom-right";
   yaw?: number;
   roll?: number;
@@ -31,12 +33,13 @@ export const OCEAN_ACTORS: readonly OceanActor[] = [
   {
     file: "arctic.glb",
     node: "SM_Orca_below_surface",
+    clip: "OrcaSwimCycle",
     x: 0,
     y: 0,
     size: 7.5,
     speed: 0,
     anchor: "bottom-left",
-    yaw: -0.75,
+    yaw: -0.16,
     roll: 0.12,
     bob: 0.08,
   },
@@ -118,6 +121,7 @@ export function mountOceanStage(
     source: (typeof OCEAN_ACTORS)[number];
     phase: number;
     bounds: THREE.Vector3;
+    mixer?: THREE.AnimationMixer;
   }[] = [];
   // Low-poly seabed rocks, behind the learning panels.
   const rockGeometry = new THREE.IcosahedronGeometry(1, 0),
@@ -182,7 +186,7 @@ export function mountOceanStage(
     const dt = last ? Math.min((now - last) / 1000, 0.05) : 0;
     last = now;
     if (!reduced.matches) time += dt;
-    actors.forEach(({ body, source, phase, bounds }) => {
+    actors.forEach(({ body, source, phase, bounds, mixer }) => {
       body.rotation.set(
         0,
         source.yaw ?? Math.sin(time * 0.2 + phase) * 0.12,
@@ -195,7 +199,7 @@ export function mountOceanStage(
       if (source.anchor) {
         body.position.set(
           (source.anchor === "bottom-left" ? -1 : 1) *
-            Math.max(0, halfWidth - bounds.x / 2 - 0.28),
+            Math.max(0, halfWidth - bounds.x / 2 - (mixer ? 0.85 : 0.28)),
           -halfHeight +
             bounds.y / 2 +
             0.12 +
@@ -209,6 +213,10 @@ export function mountOceanStage(
           source.y + Math.sin(time * 0.3 + phase) * 0.35,
           -2,
         );
+      if (mixer) {
+        if (!reduced.matches) mixer.update(dt);
+        return;
+      }
       body.traverse((node) => {
         if (node instanceof THREE.Mesh && node.morphTargetInfluences?.length)
           node.morphTargetInfluences[0] =
@@ -289,12 +297,17 @@ export function mountOceanStage(
         OCEAN_ACTORS.filter((a) => a.file === file).forEach((source, index) => {
           const original = gltf.scene.getObjectByName(source.node);
           if (!original) return;
-          const mesh = original.clone(true);
+          const mesh = source.clip ? cloneSkinned(original) : original.clone(true);
+          const clip = gltf.animations.find((candidate) => candidate.name === source.clip);
+          const mixer = clip ? new THREE.AnimationMixer(mesh) : undefined;
+          if (clip) mixer?.clipAction(clip).play();
           mesh.position.set(0, 0, 0);
           mesh.rotation.set(0, 0, 0);
           mesh.scale.setScalar(1);
           const body = new THREE.Group();
           body.add(mesh);
+          // Skin bounds depend on the cloned bones having current world matrices.
+          body.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(body),
             size = box.getSize(new THREE.Vector3());
           mesh.position.sub(box.getCenter(new THREE.Vector3()));
@@ -306,7 +319,7 @@ export function mountOceanStage(
           const bounds = new THREE.Box3()
             .setFromObject(body)
             .getSize(new THREE.Vector3());
-          actors.push({ body, source, phase: index * 1.3, bounds });
+          actors.push({ body, source, phase: index * 1.3, bounds, mixer });
         });
         sync();
         return true;
@@ -334,6 +347,10 @@ export function mountOceanStage(
     reduced.removeEventListener("change", sync);
     canvas.removeEventListener("webglcontextlost", lost);
     release();
+    for (const actor of actors) actor.mixer?.stopAllAction();
+    scene.traverse((node) => {
+      if (node instanceof THREE.SkinnedMesh) node.skeleton.dispose();
+    });
     scene.clear();
     renderer.dispose();
   };
