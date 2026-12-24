@@ -12,7 +12,6 @@ import { useResource } from "../classrooms/use-resource";
 import type { ClassroomApi } from "../classrooms/api";
 import { FamilyApi } from "./api";
 import { ChildFormDialog } from "./child-form-dialog";
-import { ImprovementSurvey } from "../system-reviews/improvement-survey";
 
 export function FamilyHomePage() {
   const { session, loading, api, allowed } = useClassroomSession("MANAGE_FAMILY");
@@ -94,7 +93,6 @@ function Children({ api }: { api: ClassroomApi }) {
           })}
         </ul>
       )}
-      {!!list.data?.length && !list.loading && !adding && <ImprovementSurvey api={api} role="ROLE_GUARDIAN" />}
       {adding && (
         <ChildFormDialog
           family={family}

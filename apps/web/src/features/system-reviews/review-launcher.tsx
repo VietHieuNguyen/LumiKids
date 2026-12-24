@@ -1,54 +1,28 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { usePathname } from "next/navigation";
-import { communityReviewPageSchema, myReviewSchema, reviewInputSchema, REVIEW_COMMENT_LIMIT, REVIEW_PAGE_SIZE, type ReviewInput } from "@lumikids/shared";
+import { useRef, useState, type FormEvent } from "react";
+import { communityReviewPageSchema, myReviewSchema, reviewInputSchema, REVIEW_COMMENT_LIMIT, REVIEW_PAGE_SIZE, type ReviewInput, type SurveyRole } from "@lumikids/shared";
 import { classroomError, type ClassroomApi } from "../classrooms/api";
 import { useClassroomSession } from "../classrooms/use-classroom-session";
 import { useResource } from "../classrooms/use-resource";
 import { Kitten, Star } from "./art";
+import { ImprovementSurvey } from "./improvement-survey";
 import "./system-reviews.css";
 
 const labels = ["Chọn số sao", "Rất không hài lòng", "Không hài lòng", "Bình thường", "Hài lòng", "Rất hài lòng"];
 
-export function ReviewLauncher({ userId, siteName }: { userId: string; siteName: string }) {
+export function ReviewLauncher({ role, siteName }: { role: SurveyRole; siteName: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [opened, setOpened] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [hint, setHint] = useState(false);
-  const [visited, setVisited] = useState(false);
-  const key = `system-review:${userId}`;
-  const pathname = usePathname();
-
-  useEffect(() => {
-    if (visited || (pathname !== "/teacher/classrooms" && pathname !== "/family")) return;
-    let hide: number;
-    function invite() {
-      if (!document.hasFocus() || document.hidden || document.querySelector('.survey-invite, dialog[open], [aria-expanded="true"], textarea:focus, input:focus')) return;
-      try {
-        if (sessionStorage.getItem(key) === "opened" || Number(localStorage.getItem(key)) > Date.now()) return;
-        localStorage.setItem(key, String(Date.now() + 30 * 86400000));
-      } catch { return; }
-      setHint(true);
-      hide = window.setTimeout(() => setHint(false), 5500);
-    }
-    const timer = window.setTimeout(invite, 90000);
-    return () => {
-      window.clearTimeout(timer);
-      window.clearTimeout(hide);
-    };
-  }, [key, visited, pathname]);
 
   function open() {
-    setVisited(true);
-    setHint(false);
-    try { sessionStorage.setItem(key, "opened"); } catch {}
     setOpened(true);
     dialog.current?.showModal();
   }
   return (
     <>
-      <button className="system-review-launcher" type="button" aria-label="Xem và đánh giá hệ thống" aria-haspopup="dialog" data-invite={hint} onClick={open}>
+      <button className="system-review-launcher" type="button" aria-label="Đánh giá và góp ý hệ thống" aria-haspopup="dialog" onClick={open}>
         <span className="system-review-cat"><Kitten /></span>
         <span className="system-review-coin">
           <svg aria-hidden="true" width="27" height="27" viewBox="0 0 32 32" fill="none">
@@ -56,11 +30,11 @@ export function ReviewLauncher({ userId, siteName }: { userId: string; siteName:
             <path d="m16 7.5 2.4 4.8 5.3.8-3.8 3.7.9 5.2-4.8-2.5-4.8 2.5.9-5.2-3.8-3.7 5.3-.8Z" fill="#f8d77a" stroke="#fff1c7" strokeWidth="1.1" strokeLinejoin="round" />
           </svg>
         </span>
-        <span className="system-review-invite" aria-hidden="true">Bạn thấy {siteName} thế nào?<strong>Xem và đánh giá →</strong></span>
+        <span className="system-review-invite" aria-hidden="true">Bạn thấy {siteName} thế nào?<strong>Đánh giá và góp ý →</strong></span>
       </button>
       <dialog ref={dialog} aria-labelledby="review-title" className="system-review-dialog"
         onCancel={(event) => { if (busy) event.preventDefault(); }} onClose={() => setOpened(false)}>
-        {opened && <ReviewContent siteName={siteName} busy={busy} setBusy={setBusy} close={() => dialog.current?.close()} />}
+        {opened && <ReviewContent role={role} siteName={siteName} busy={busy} setBusy={setBusy} close={() => dialog.current?.close()} />}
       </dialog>
     </>
   );
@@ -109,26 +83,31 @@ function CommunityReviews({ api, revision, write }: { api: ClassroomApi; revisio
   );
 }
 
-function ReviewContent({ siteName, close, busy, setBusy }: SavingState & { siteName: string; close: () => void }) {
+function ReviewContent({ role, siteName, close, busy, setBusy }: SavingState & { role: SurveyRole; siteName: string; close: () => void }) {
   const { api } = useClassroomSession("READ_OWN_ACCOUNT");
   const result = useResource(api ? async (signal) => myReviewSchema.parse(await api.raw("/system-reviews/me", { signal })) : null, "mine");
   const [saved, setSaved] = useState(false);
-  const [view, setView] = useState<"community" | "mine">("community");
+  const [view, setView] = useState<"community" | "mine" | "feedback">("community");
+  const [feedbackOpened, setFeedbackOpened] = useState(false);
   const [revision, setRevision] = useState(0);
   return (
     <>
       <header className="system-review-hero">
         <button type="button" className="system-review-close" aria-label="Đóng" onClick={close} disabled={busy}>×</button>
         <div className="system-review-mascot"><Kitten /></div>
-        <h2 id="review-title">Cùng {siteName} tốt hơn</h2>
+        <h2 id="review-title">{siteName} lắng nghe bạn</h2>
         {result.data && <p>{result.data.average === null ? "Hãy là người đầu tiên đánh giá" : <><Star size={16} /> <b>{result.data.average.toFixed(1).replace(".", ",")}/5</b> · {result.data.total} lượt đánh giá</>}</p>}
       </header>
       <nav className="system-review-tabs" aria-label="Nội dung đánh giá">
-        <button type="button" aria-pressed={view === "community"} disabled={busy} onClick={() => setView("community")}>Mọi người đánh giá</button>
+        <button type="button" aria-pressed={view === "community"} disabled={busy} onClick={() => setView("community")}>Đánh giá cộng đồng</button>
         <button type="button" aria-pressed={view === "mine"} disabled={busy} onClick={() => { setSaved(false); setView("mine"); }}>Đánh giá của bạn</button>
+        <button type="button" aria-pressed={view === "feedback"} disabled={busy} onClick={() => { setFeedbackOpened(true); setView("feedback"); }}>Góp ý cải thiện</button>
       </nav>
       <div className="system-review-body">
-        {view === "community" ? api && <CommunityReviews api={api} revision={revision} write={() => { setSaved(false); setView("mine"); }} /> : saved ? (
+        {feedbackOpened && api && <div hidden={view !== "feedback"}>
+          <ImprovementSurvey api={api} role={role} siteName={siteName} busy={busy} setBusy={setBusy} />
+        </div>}
+        {view === "feedback" ? null : view === "community" ? api && <CommunityReviews api={api} revision={revision} write={() => { setSaved(false); setView("mine"); }} /> : saved ? (
           <div className="grid gap-5 text-center" role="status">
             <p>Đã lưu đánh giá của bạn. Bạn có thể cập nhật bất cứ lúc nào.</p>
             <button type="button" className="system-review-submit" onClick={() => setView("community")}>Xem đánh giá của mọi người</button>

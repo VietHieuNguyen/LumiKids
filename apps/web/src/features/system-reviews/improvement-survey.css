@@ -1,33 +1,14 @@
-.survey-invite, .survey-dialog {
+.survey-embedded {
   color: #20382b;
   font-size: 14px;
   line-height: 1.5;
   background: white;
-  border: 1px solid #d2e6dc;
-  border-radius: 22px;
-  box-shadow: 0 12px 44px #113c3026;
   overflow-wrap: anywhere;
 }
-.survey-invite {
-  position: fixed;
-  z-index: 42;
-  left: 14px;
-  bottom: calc(144px + env(safe-area-inset-bottom));
-  width: min(320px, calc(100vw - 28px));
-  padding: 20px;
-  background: linear-gradient(145deg, #eefaf4, white 72%);
-}
-.survey-invite-art { position: absolute; top: -35px; left: 16px; }
-.survey-invite-art svg { width: 52px; height: auto; }
-.survey-invite strong { font-size: 16px; }
-.survey-invite p, .survey-heading p, .survey-questions p { font-size: 13px; color: #526d62; margin-top: 4px; }
-.survey-dialog { margin: auto; width: min(560px, calc(100vw - 24px)); max-height: 92dvh; padding: 0; overscroll-behavior: contain; overflow-y: auto; }
-.survey-dialog::backdrop { background: #0a2d275e; backdrop-filter: blur(3px); }
-.survey-heading { display: flex; align-items: center; gap: 14px; padding: 20px 22px; background: linear-gradient(120deg,#dcf5e9,#f6fbf7); }
-.survey-heading > svg { width: 58px; height: auto; flex: none; }
-.survey-heading h2 { font-weight: 700; font-size: 20px; }
-.survey-heading button { margin-left: auto; align-self: flex-start; border-radius: 50%; font-size: 24px; min-width: 38px; cursor: pointer; }
-.survey-questions { display: grid; gap: 20px; padding: 22px 24px; }
+.survey-heading p, .survey-questions p { font-size: 13px; color: #526d62; margin-top: 4px; }
+.survey-heading { padding-bottom: 18px; }
+.survey-heading h3 { font-weight: 650; font-size: 16px; }
+.survey-questions { display: grid; gap: 20px; padding-bottom: 22px; }
 .survey-questions fieldset { min-width: 0; }
 .survey-questions legend, .survey-suggestion { font-weight: 600; }
 .survey-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
@@ -40,31 +21,17 @@
 .survey-options label:has(:checked) { border-color: #168977; color: #006557; background: #e8f7f1; }
 .survey-suggestion textarea { display: block; width: 100%; border: 1px solid #ccdcd4; border-radius: 12px; margin-top: 8px; font-weight: 400; padding: 12px; resize: vertical; }
 .survey-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
-.survey-invite .survey-actions { margin-top: 14px; }
-.survey-dialog .survey-actions { padding: 12px 24px; position: sticky; bottom: 0; background: white; border-top: 1px solid #e4ede7; }
+.survey-embedded .survey-actions { padding-top: 16px; background: white; border-top: 1px solid #e4ede7; }
 .survey-actions button { min-height: 42px; padding: 8px 16px; border-radius: 12px; cursor: pointer; color: #456256; font-weight: 600; }
 .survey-actions button:hover { background: #edf5f0; }
 .survey-actions .survey-primary { background: #007469; color: white; }
 .survey-actions .survey-primary:hover { background: #005c51; }
 .survey-actions button:disabled { opacity: .6; cursor: default; }
-.survey-error { color: #9a3828; padding: 0 24px 16px; }
-.survey-dialog :focus-visible, .survey-invite button:focus-visible { outline: 2px solid #007469; outline-offset: 3px; }
+.survey-error { color: #9a3828; padding-bottom: 16px; }
+.survey-embedded :focus-visible { outline: 2px solid #007469; outline-offset: 3px; }
 @media (max-width: 540px) {
-  .survey-heading { padding: 16px; gap: 10px; }
-  .survey-heading > svg { width: 40px; }
-  .survey-heading h2 { font-size: 17px; }
   .survey-heading p { font-size: 12px; }
-  .survey-questions { gap: 16px; padding: 16px; }
+  .survey-questions { gap: 16px; }
   .survey-options label { padding: 9px; min-height: 44px; }
-  .survey-dialog .survey-actions { padding: 10px 16px; }
   .survey-suggestion textarea { font-size: 16px; }
 }
-@media (max-height: 480px) {
-  .survey-invite { left: auto; right: 12px; bottom: 12px; max-height: calc(100dvh - 24px); overflow: auto; }
-  .survey-invite-art { display: none; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .survey-invite { animation: survey-arrive .32s ease-out; }
-  @keyframes survey-arrive { from { opacity: 0; transform: translateY(12px); } }
-}
-@media print { .survey-invite { display: none; } }
