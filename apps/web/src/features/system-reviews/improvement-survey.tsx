@@ -10,7 +10,8 @@ import { useAuth } from "@/components/auth-provider";
 import { Kitten } from "./art";
 import "./improvement-survey.css";
 
-const IDLE_MS = 30_000;
+// Temporary demo cadence. Keep the interruption checks below enabled.
+const IDLE_MS = 2 * 60_000;
 
 function available() {
   return document.visibilityState === "visible" && document.hasFocus() && !document.fullscreenElement &&
@@ -24,21 +25,23 @@ export function ImprovementSurvey({ api, role }: { api: ClassroomApi; role: Surv
   const [invitation, setInvitation] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const card = useRef<HTMLElement>(null);
-  const checked = useRef(false);
 
   useEffect(() => {
-    if (!userId || checked.current) return;
+    if (!userId || invitation) return;
     const abort = new AbortController();
     let timer: number;
     let lastActivity = Date.now();
+    let checking = false;
     function reset() {
       lastActivity = Date.now();
       window.clearTimeout(timer);
-      if (!checked.current && !document.hidden) timer = window.setTimeout(check, IDLE_MS);
+      if (!checking && !document.hidden) timer = window.setTimeout(check, IDLE_MS);
     }
     async function check() {
-      if (checked.current || !available()) return;
-      checked.current = true;
+      if (checking) return;
+      if (!available()) { reset(); return; }
+      checking = true;
+      let shown = false;
       try {
         const data = surveyInviteSchema.parse(await api.raw("/improvement-surveys/invite", {
           method: "POST", body: { role }, signal: abort.signal,
@@ -46,9 +49,15 @@ export function ImprovementSurvey({ api, role }: { api: ClassroomApi; role: Surv
         if (!abort.signal.aborted && data.invitationId && data.role === role && available() && Date.now() - lastActivity >= IDLE_MS) {
           // Avoid following the survey immediately with the star-rating prompt.
           try { localStorage.setItem(`system-review:${userId}`, String(Date.now() + 30 * 86400000)); } catch {}
+          shown = true;
+          setOpen(false);
           setInvitation(data.invitationId);
         }
       } catch { /* An optional invitation must never interrupt the overview. */ }
+      finally {
+        checking = false;
+        if (!shown && !abort.signal.aborted) reset();
+      }
     }
     const events = ["pointerdown", "keydown", "scroll", "focus", "blur", "visibilitychange"];
     for (const event of events) window.addEventListener(event, reset, true);
@@ -58,7 +67,7 @@ export function ImprovementSurvey({ api, role }: { api: ClassroomApi; role: Surv
       window.clearTimeout(timer);
       for (const event of events) window.removeEventListener(event, reset, true);
     };
-  }, [api, userId, role]);
+  }, [api, userId, role, invitation]);
 
   useEffect(() => {
     if (!invitation || open) return;
