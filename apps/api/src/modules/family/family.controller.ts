@@ -56,6 +56,11 @@ export class FamilyController {
       parse(updateFamilyChildSchema, value, 'Kiểm tra họ tên, ngày sinh và giới tính của trẻ.'),
     );
   }
+  @Post('children/:childId/first-login-code')
+  @Header('Cache-Control', 'no-store')
+  firstLoginCode(@CurrentUser() guardian: Principal, @Param('childId', ParseUUIDPipe) childId: string) {
+    return this.family.issueLoginCode(guardian, childId, true);
+  }
   @Post('children/:childId/login-code')
   @Header('Cache-Control', 'no-store')
   issueLoginCode(

@@ -1,0 +1,72 @@
+/* Counting needs the entire set in view. Keep the answers below it in normal
+   flow, including in the pond scene, where other boards use absolute insets. */
+.game-picture-only .game-forest-scene .play-board-counting {
+  display: grid;
+  align-items: center;
+  padding: 12px 10px 68px;
+}
+.game-picture-only .game-forest-scene .play-board-counting > .scene-play-area {
+  position: static;
+  gap: clamp(6px, 1.5dvh, 16px);
+}
+.play-board-counting .play-board-direction { display: none; }
+.play-board-counting .counting-set {
+  --columns: 5;
+  --gap: clamp(6px, 2cqi, 14px);
+  --limit: clamp(64px, 17dvh, 152px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
+  padding: 6px 0;
+}
+.play-board-counting .counting-set:not(:has(> :nth-child(5))) { --columns: 4; }
+.play-board-counting .counting-set:not(:has(> :nth-child(4))) { --columns: 3; }
+.play-board-counting .counting-set:not(:has(> :nth-child(3))) { --columns: 2; }
+.play-board-counting .counting-set:has(> :nth-child(11)) { --limit: clamp(44px, 11dvh, 104px); }
+.play-board-counting .counting-picture-card {
+  width: min(var(--limit), calc((100% + var(--gap)) / var(--columns) - var(--gap)));
+  aspect-ratio: 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding: min(1cqi, calc(var(--limit) * .05));
+  border: clamp(2px, .6cqi, 4px) solid #edce88;
+  border-radius: 20%;
+  background: #fffaf0;
+  box-shadow: 0 3px 0 #c4a568;
+}
+.play-board-counting .counting-picture-card::before { content: none; }
+.game-picture-only .play-board-counting .counting-picture { height: 100%; min-height: 0; }
+.game-picture-only .play-board-counting .counting-answer-grid { gap: clamp(6px, 2cqi, 14px); }
+@container game-tray (max-width: 480px) {
+  .play-board-counting .counting-set:has(> :nth-child(5)):not(:has(> :nth-child(10))) { --columns: 3; }
+  .play-board-counting .counting-set:has(> :nth-child(4)):not(:has(> :nth-child(5))) { --columns: 2; }
+  .game-picture-only .counting-answer-grid:has(> :nth-child(5)) .game-choice.counting-number-choice {
+    width: 44px;
+    height: 46px;
+    min-height: 46px;
+    font-size: 25px;
+    padding: 0;
+  }
+}
+@media (max-height: 680px) {
+  .play-board-counting .counting-set { --limit: 18dvh; --gap: 6px; }
+  .play-board-counting .counting-set:has(> :nth-child(4)):not(:has(> :nth-child(5))) { --columns: 4; }
+  .game-picture-only .game-forest-scene .play-board-counting { padding-block: 6px 60px; }
+}
+.game-runtime-counting.is-expanded > .game-forest-scene { overflow-y: auto; }
+@media (max-height: 520px) {
+  .play-board-counting .counting-set:has(> :nth-child(6)) { --limit: 44px; }
+  @container game-tray (min-width: 500px) {
+    .play-board-counting .counting-set:has(> :nth-child(10)) { --columns: 10; }
+  }
+}
+@media (max-height: 360px) {
+  .lk-demo .game-picture-only .game-forest-scene .play-board-counting { align-items: start; }
+  .game-picture-only .play-board-counting .game-choice.counting-number-choice {
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    font-size: 26px;
+    padding: 0;
+  }
+}

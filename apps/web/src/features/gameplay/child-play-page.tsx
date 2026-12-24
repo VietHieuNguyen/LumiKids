@@ -1,4 +1,6 @@
 "use client";
+import { useAuth } from "@/components/auth-provider";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GameInteraction, PlayableGameDetail } from "@lumikids/shared";
@@ -34,6 +36,7 @@ export function ChildPlayPage({ assignmentId, versionId }: { assignmentId: strin
     <ChildFrame childName={givenName(session.child.fullName)} logout={logout}>
       <PlayContent
         key={`${session.child.childId}:${assignmentId}:${versionId}`}
+        childId={session.child.childId}
         api={api}
         assignmentId={assignmentId}
         versionId={versionId}
@@ -54,14 +57,18 @@ function saveLabel(snapshot: OutboxSnapshot | null, starting: boolean) {
 }
 
 function PlayContent({
+  childId,
   api,
   assignmentId,
   versionId,
 }: {
+  childId: string;
   api: GameplayApi;
   assignmentId: string;
   versionId: string;
 }) {
+  const {session: adult} = useAuth();
+  const first = useSearchParams().get("first") === "1";
   // Token refreshes replace `api`; requests always use the latest one.
   const apiRef = useRef(api);
   useEffect(() => {
@@ -171,6 +178,17 @@ function PlayContent({
     })();
   }, []);
   const reader = useMemo(() => api.reader(versionId), [api, versionId]);
+
+  if (first && adult?.user.permissions.includes("MANAGE_FAMILY") && sessionId && saveState?.sessionStatus === "COMPLETED" && !saveState.pending && saveState.state !== "failed") {
+    return (
+      <main className="mx-auto mt-12 max-w-lg rounded-3xl bg-white p-8 text-center shadow-sm">
+        <h1 className="font-display text-3xl font-bold">Con hoàn thành rồi!</h1>
+        <p className="my-5">Đưa máy cho bố mẹ để cùng xem kết quả nhé.</p>
+        <Link className="lumi-button-sun" href={`/family/children/${childId}?tab=start&result=${sessionId}`}>Cùng bố mẹ xem kết quả</Link>
+        <Link className="mt-6 block underline" href="/child/games">Về góc của bé</Link>
+      </main>
+    );
+  }
 
   return (
     <main className="ck-play-page">

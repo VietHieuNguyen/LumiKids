@@ -5,7 +5,6 @@ import type { CountingState } from "@lumikids/shared";
 import type { RendererCommonProps } from "./types";
 import { GamePicture } from "./game-picture";
 import { PlayBoard, PlayStep } from "./play-board";
-import { MatchingCardRail } from "./matching-card-rail";
 
 export function CountingGame({
   content,
@@ -74,12 +73,7 @@ export function CountingGame({
             <span aria-hidden="true">→ ?</span>
           </div>
         )}
-        <MatchingCardRail
-          layout="rail"
-          label="Các hình để quan sát và đếm"
-          count={content.items.length}
-          trackClassName="counting-picture-rail"
-        >
+        <div className="counting-set" role="group" aria-label="Các hình để quan sát và đếm">
           {content.items.map((item) => (
             <div
               key={item.id}
@@ -96,7 +90,7 @@ export function CountingGame({
               />
             </div>
           ))}
-        </MatchingCardRail>
+        </div>
       </section>
       <div className="play-board-direction" aria-hidden="true">
         ↓

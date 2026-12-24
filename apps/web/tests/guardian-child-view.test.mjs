@@ -338,3 +338,22 @@ test("GuardianTeacherNotesSection orders notes Overall → Skill → Criterion, 
   assert.ok(html.indexOf("Nhận xét tổng quan về trẻ") < html.indexOf("Chuẩn 15"));
   assert.ok(html.indexOf("Chuẩn 15") < html.indexOf("CS 47"));
 });
+
+import { firstPicks } from "../src/features/family/first-picks.ts";
+
+test("first play filters by age and active library scope, excludes completed versions and varies activities", () => {
+  const game = (versionId, overrides = {}) => ({
+    versionId, ageGroup: { ageGroupId: "AGE_4_5" }, difficulty: "EASY",
+    gameType: "COUNTING", scope: "LIBRARY", status: "ACTIVE", ...overrides,
+  });
+  const pool = [
+    game("older", {ageGroup: {ageGroupId: "AGE_5_6"}}), game("missing", {ageGroup:null}),
+    game("private", {scope:"FAMILY"}), game("archived", {status:"ARCHIVED"}), game("played"),
+    game("hard", {difficulty:"HARD"}), game("count"), game("repeat"),
+    game("match", {gameType:"MATCHING"}), game("pattern", {gameType:"PATTERN"}),
+  ];
+  const ids = items => firstPicks(items, "AGE_4_5", new Set(["played"])).map(g => g.versionId);
+  assert.deepEqual(ids(pool), ["count", "match", "pattern"]);
+  assert.deepEqual(ids(pool.slice(0, 5)), []);
+  assert.deepEqual(ids([game("a"),game("b")]), ["a","b"]);
+});

@@ -202,6 +202,7 @@ const problems = {
     403,
     'Đăng nhập đang bị khóa. Hãy liên hệ quản trị viên.',
   ],
+  CHILD_FIRST_CODE_UNAVAILABLE: [409, 'Không thể cấp mã đầu tiên. Hãy tải lại hồ sơ và kiểm tra mã của con.'],
   CHILD_LOGIN_ALREADY_LOCKED: [409, 'Trẻ đã bị khóa đăng nhập.'],
   CHILD_LOGIN_NOT_LOCKED: [409, 'Trẻ hiện không bị khóa đăng nhập.'],
   ACCOUNT_EMAIL_TAKEN: [409, 'Email này đã có tài khoản.'],

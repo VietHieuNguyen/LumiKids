@@ -38,6 +38,9 @@ export class FamilyApi {
   async updateChild(childId: string, input: UpdateFamilyChildInput) {
     return familyChildSchema.parse(await this.api.raw(`/family/children/${id(childId)}`, { method: "PATCH", body: input }));
   }
+  async firstLoginCode(childId: string) {
+    return issuedLoginCodeSchema.parse(await this.api.raw(`/family/children/${id(childId)}/first-login-code`, { method: "POST", body: {} }));
+  }
   async issueLoginCode(childId: string) {
     return issuedLoginCodeSchema.parse(await this.api.raw(`/family/children/${id(childId)}/login-code`, { method: "POST", body: {} }));
   }

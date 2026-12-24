@@ -665,19 +665,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
   background-size: cover;
   background-repeat: no-repeat;
 }
-.counting-picture-rail { padding-top: 20px; }
-.counting-picture-rail > .counting-picture-card {
-  flex: 0 0 calc((100% - 14px) / 2);
-  width: auto; max-width: none; min-width: 0; height: 170px;
-  margin: 0; scroll-snap-align: start;
-}
-.counting-picture-rail .counting-picture { width: 100%; height: 136px; }
-@container play-board (min-width: 480px) {
-  .counting-picture-rail > .counting-picture-card { flex-basis: calc((100% - 28px) / 3); }
-}
-@container play-board (min-width: 720px) {
-  .counting-picture-rail > .counting-picture-card { flex-basis: calc((100% - 42px) / 4); }
-}
 .game-picture-only .classification-source-panel,
 .game-picture-only .classification-target-panel,
 .game-picture-only .play-panel {
