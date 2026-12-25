@@ -1,5 +1,6 @@
 "use client";
 
+import { defaultLogoUrl } from "@/components/default-logo";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { siteSettingsSchema } from "@lumikids/shared";
@@ -61,7 +62,7 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Keep the tab icon in step with the logo.
     const icon = document.querySelector<HTMLLinkElement>("link[rel~='icon']");
-    if (icon) icon.href = logoUrl ?? "/brand/lumikids-logo.png";
+    if (icon) icon.href = logoUrl ?? defaultLogoUrl;
   }, [logoUrl]);
   const replace = useCallback((next: SiteSettings) => {
     setSettings(next);

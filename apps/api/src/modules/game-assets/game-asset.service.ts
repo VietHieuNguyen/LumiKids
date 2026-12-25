@@ -1,3 +1,4 @@
+import { ThumbnailCache } from './thumbnail.js';
 import {
   BadRequestException,
   ConflictException,
@@ -101,7 +102,18 @@ export class GameAssetService {
   }
 
   // Internal only: caller must first verify the asset belongs to an accessible saved version.
+  private readonly thumbnails = new ThumbnailCache();
+
+  async savedGameThumbnail(user: Principal, id: string) {
+    const asset = await this.savedAsset(user, id);
+    return this.thumbnails.get(asset.objectKey, () => this.storage.readObject(asset.objectKey));
+  }
+
   async savedGameReadUrl(user: Principal, id: string) {
+    return this.pictureReadUrl(await this.savedAsset(user, id));
+  }
+
+  private async savedAsset(user: Principal, id: string) {
     if (!buildAbility(user).can('READ_GAMES', 'GameLibrary'))
       throw new ForbiddenException();
     const asset = await this.repository.findById(id);
@@ -109,7 +121,7 @@ export class GameAssetService {
       throw new NotFoundException('Học liệu của trò chơi không còn tồn tại.');
     if (asset.status !== 'ACTIVE')
       throw new ConflictException('Học liệu của trò chơi đang ngừng sử dụng.');
-    return this.pictureReadUrl(asset);
+    return asset;
   }
 
   // Only gameplay calls this after verifying the asset belongs to a playable version.

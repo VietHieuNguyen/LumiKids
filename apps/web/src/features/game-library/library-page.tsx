@@ -1,5 +1,5 @@
 "use client";
-/* eslint-disable @next/next/no-img-element -- Private, short-lived API URLs are loaded directly. */
+import { Thumbnail } from "./thumbnail";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { AgeGroup, GameDifficulty, GameLibraryPage, SavedGame, Skill } from "@lumikids/shared";
@@ -37,27 +37,7 @@ function groupByActivity(items: SavedGame[]) {
 }
 
 function Cover({ api, game }: { api: GameLibraryApi; game: SavedGame }) {
-  const [images, setImages] = useState<{ id: string; url: string }[]>([]);
-  useEffect(() => {
-    let current = true;
-    void Promise.allSettled(
-      game.coverAssetIds.slice(0, 3).map(async (id) => ({
-        id,
-        url: (await api.readUrl(game.versionId, id)).url,
-      })),
-    ).then((results) => {
-      if (current)
-        setImages(
-          results.flatMap((result) =>
-            result.status === "fulfilled" ? [result.value] : [],
-          ),
-        );
-    });
-    return () => {
-      current = false;
-    };
-  }, [api, game]);
-
+  const images = game.coverAssetIds.slice(0, 3);
   return (
     <div
       className="relative flex h-32 items-center justify-center gap-2 overflow-hidden border-b border-line/70 bg-[#f6f8f3] px-4"
@@ -69,16 +49,9 @@ function Cover({ api, game }: { api: GameLibraryApi; game: SavedGame }) {
         images.map((image) => (
           <div
             className="flex h-20 min-w-0 max-w-24 flex-1 items-center justify-center rounded-xl border border-line/60 bg-white p-1.5"
-            key={image.id}
+            key={image}
           >
-            <img
-              src={image.url}
-              alt=""
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              className="h-full w-full object-contain transition duration-200 group-hover:scale-105"
-              onError={() => setImages((current) => current.filter((item) => item.id !== image.id))}
-            />
+            <Thumbnail api={api} versionId={game.versionId} id={image} fallback={<Icon name={game.gameType} className="size-7 text-leaf" />} />
           </div>
         ))
       ) : (

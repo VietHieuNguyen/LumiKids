@@ -107,6 +107,7 @@ describe('Saved game library (offline)', () => {
       generationAssets: vi
         .fn()
         .mockResolvedValue([{ id: assetId, status: 'ACTIVE' }]),
+      savedGameThumbnail: vi.fn(),
       savedGameReadUrl: vi
         .fn()
         .mockResolvedValue({ url: 'https://fixture.test/image' }),
@@ -451,6 +452,10 @@ describe('Saved game library (offline)', () => {
     await expect(
       service.readUrl(user, versionId, randomUUID()),
     ).rejects.toMatchObject({ status: 403 });
+    await expect(service.thumbnail(user, versionId, randomUUID())).rejects.toMatchObject({ status: 403 });
+    expect(assets.savedGameThumbnail).not.toHaveBeenCalled();
+    await service.thumbnail(user, versionId, assetId);
+    expect(assets.savedGameThumbnail).toHaveBeenCalledWith(user, assetId);
     expect(assets.savedGameReadUrl).not.toHaveBeenCalled();
     await service.readUrl(user, versionId, assetId);
     expect(assets.savedGameReadUrl).toHaveBeenCalledWith(user, assetId);

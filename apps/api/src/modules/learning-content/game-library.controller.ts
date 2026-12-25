@@ -1,3 +1,4 @@
+import type { Response } from 'express';
 import {
   BadRequestException,
   Body,
@@ -8,6 +9,7 @@ import {
   Patch,
   Post,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
@@ -83,6 +85,26 @@ export class GameLibraryController {
       throw new BadRequestException('Nhóm tuổi không hợp lệ.');
     return this.games.ageGroup(user, id, parsed.data.ageGroupId);
   }
+  @Get(':versionId/assets/:assetId/thumbnail')
+  @Permissions('READ_GAMES')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({
+    default: { limit: 600, ttl: 60_000 },
+    private: { limit: 600, ttl: 60_000 },
+  })
+  async thumbnail(
+    @CurrentUser() user: Principal,
+    @Param('versionId', ParseUUIDPipe) versionId: string,
+    @Param('assetId', ParseUUIDPipe) assetId: string,
+    @Res() response: Response,
+  ) {
+    const image = await this.games.thumbnail(user, versionId, assetId);
+    response.type('image/webp').vary('Authorization').set({
+      'Cache-Control': 'private, max-age=300',
+      'X-Content-Type-Options': 'nosniff',
+    }).send(image);
+  }
+
   @Get(':versionId/assets/:assetId/read-url')
   @Permissions('READ_GAMES')
   @UseGuards(ThrottlerGuard)

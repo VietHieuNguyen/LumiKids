@@ -1,3 +1,4 @@
+import { defaultLogoUrl } from "@/components/default-logo";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -17,7 +18,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 export const metadata: Metadata = {
   ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
   title: "LumiKids",
-  icons: { icon: { url: "/brand/lumikids-logo.png", type: "image/png" }, apple: "/brand/lumikids-logo.png" },
+  icons: { icon: { url: defaultLogoUrl }, apple: defaultLogoUrl },
   description: "Đăng nhập hệ thống LumiKids",
 };
 

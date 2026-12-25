@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ageGroupAccepts, ageInMonths, vietnamDate } from "@lumikids/shared";
 import type { AgeGroup, FamilyActivity, FamilyChild, GameDifficulty, SavedGame } from "@lumikids/shared";
@@ -9,6 +9,7 @@ import { useResource } from "../classrooms/use-resource";
 import type { GameGenerationApi } from "../game-creation/api";
 import { GameCreator } from "../game-creation/game-creator";
 import type { GameLibraryApi } from "../game-library/api";
+import { Thumbnail } from "../game-library/thumbnail";
 import { ColorBoardCover } from "../game-library/color-board-cover";
 import { difficultyLabels, gameTypeLabels } from "../game-library/labels";
 import { GameSymbol } from "../game-runtime/components/game-symbol";
@@ -27,45 +28,10 @@ const DIFFICULTY_STYLES: Record<GameDifficulty, string> = {
 };
 
 function FamilyGameCover({ game, library }: { game: SavedGame; library: GameLibraryApi }) {
-  const assetId = game.coverAssetIds[0] ?? null;
-  const [url, setUrl] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (!assetId) return;
-    let alive = true;
-    library
-      .readUrl(game.versionId, assetId)
-      .then((res) => {
-        if (alive) setUrl(res.url);
-      })
-      .catch(() => {
-        if (alive) setFailed(true);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [library, game.versionId, assetId]);
-
   if (game.coverBoard) return <ColorBoardCover board={game.coverBoard} className="h-full p-2" />;
-  if (url && !failed) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={url}
-        alt={game.name}
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
-        className="h-full w-full object-contain p-2 transition group-hover:scale-105"
-      />
-    );
-  }
-  return (
-    <span className="grid h-12 w-12 place-items-center rounded-2xl bg-paper/90 text-leaf shadow-sm">
-      <GameSymbol type={game.gameType} />
-    </span>
-  );
+  const fallback = <span className="grid size-12 place-items-center rounded-xl bg-white text-leaf"><GameSymbol type={game.gameType} /></span>;
+  const id = game.coverAssetIds[0];
+  return id ? <Thumbnail api={library} versionId={game.versionId} id={id} fallback={fallback} /> : fallback;
 }
 
 /**
