@@ -70,3 +70,15 @@
     padding: 0;
   }
 }
+.counting-progress {
+  width: fit-content;
+  margin: 0 auto 6px;
+  padding: 3px 12px;
+  border-radius: 20px;
+  background: #fffaf0;
+  color: #274b45;
+  font-weight: 700;
+}
+@media (max-height: 420px) {
+  .counting-progress { position: absolute; left: 0; top: 10px; font-size: 13px; }
+}

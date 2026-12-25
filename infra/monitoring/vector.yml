@@ -13,8 +13,20 @@ transforms:
     source: |
       line = string!(.message)
       if starts_with(line, "<") {
-        fields = parse_regex!(line, r' lumi: (?P<service>api|web|assets) (?P<status>[1-5][0-9]{2}) (?P<duration>[0-9]{1,5}\.[0-9]{3})$')
+        fields = parse_regex!(line, r' lumi: (?P<service>api|web|assets) (?P<status>[1-5][0-9]{2}) (?P<duration>[0-9]{1,5}\.[0-9]{3})(?: (?P<method>GET|POST|PATCH|DELETE|PUT|HEAD|OPTIONS|OTHER) (?P<route>unknown|/api/v1/[a-zA-Z0-9_:/-]+) (?P<request_id>[a-f0-9]{32}))?(?: (?P<body_bytes>[0-9]+) (?P<upstream>[0-9., :\-]+))?$')
         . = {"source": "nginx", "service": fields.service, "status": fields.status, "seconds": fields.duration}
+        if fields.body_bytes != null {
+          .body_bytes = to_int!(fields.body_bytes)
+          # Retried upstream requests contain multiple timings, never treat them as one.
+          if match(string!(fields.upstream), r'^[0-9]+\.[0-9]+$') {
+            .upstream_seconds = to_float!(fields.upstream)
+          }
+        }
+        if fields.request_id != null {
+          .method = fields.method
+          .route = fields.route
+          .request_id = fields.request_id
+        }
       } else {
         fields = parse_regex!(line, r'^event (?P<service>api|web|ai|postgres|minio) (?P<level>error|warn|fatal)$')
         . = {"source": "container", "service": fields.service, "level": fields.level}

@@ -50,7 +50,7 @@ export const playableGamePageSchema = z.object({
   }),
 });
 export const startPlaySessionSchema = z
-  .object({ assignmentId: z.uuid(), versionId: z.uuid(), startRequestId: z.uuid() })
+  .object({ assignmentId: z.uuid(), versionId: z.uuid(), startRequestId: z.uuid(), practiceVersion: z.literal(1).optional() })
   .strict();
 export const submitInteractionsSchema = z
   .object({
@@ -61,6 +61,7 @@ export const submitInteractionsSchema = z
   })
   .strict();
 export const playSessionSchema = z.object({
+  practiceVersion: z.literal(1).optional(),
   sessionId: z.uuid(),
   assignmentId: z.uuid().nullable(),
   versionId: z.uuid(),

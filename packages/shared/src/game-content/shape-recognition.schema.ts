@@ -63,6 +63,7 @@ export const shapeOptionSchema = z.strictObject({
 export const shapeQuestionSchema = z.strictObject({
   id: gameElementIdSchema,
   questionMode: shapeQuestionModeSchema,
+  practiceExample: z.union([z.literal(0), z.literal(1)]).optional(),
   /** The everyday object to look at. */
   objectAssetId: gameAssetIdSchema,
   /** Part to look at when only part of the object has the shape, e.g. "mặt biển báo". */

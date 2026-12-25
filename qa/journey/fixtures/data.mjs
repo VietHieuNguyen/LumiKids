@@ -5,6 +5,8 @@ export const ids = {
   inviteClass: '71000000-0000-4000-8000-000000000002',
   freshChild: '71000000-0000-4000-8000-000000000011',
   evidenceChild: '71000000-0000-4000-8000-000000000012',
+  countingChild: '71000000-0000-4000-8000-000000000015',
+  familyCounting: '71000000-0000-4000-8000-000000000024',
   familyChild: '71000000-0000-4000-8000-000000000013',
   joinChild: '71000000-0000-4000-8000-000000000014',
   clock: '71000000-0000-4000-8000-000000000021',
@@ -34,4 +36,4 @@ export const lessonText = {
   evaluation: 'Quan sát trẻ chỉnh kim giờ và ghi nhận tiến bộ.',
   rewrite: 'Trẻ nói được giờ đúng và tự chỉnh kim giờ qua hoạt động khám phá.',
 };
-export const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64');
+export const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');

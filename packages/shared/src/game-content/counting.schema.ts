@@ -15,6 +15,7 @@ export type CountingChoice = z.infer<typeof countingChoiceSchema>;
 export const countingContentStructureSchema = z.strictObject({
   ...baseContentShape,
   gameType: z.literal("COUNTING"),
+  roundCount: z.number().int().min(3).max(5).optional(),
   items: z.array(assetItemSchema).min(1).max(20),
   choices: z.array(countingChoiceSchema).min(2).max(6),
   correctChoiceId: gameElementIdSchema,

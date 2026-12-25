@@ -89,3 +89,38 @@ test('FAMILY-03 | phụ huynh/giáo viên khác không đọc hồ sơ, lịch s
     await evidence('unrelated-access', { guardianStatuses: [404, 404, 404, 404], teacherStatus: 404 });
   } finally { await teacher.close(); }
 });
+
+test('FAMILY-04 | bìa WebP và ba câu đếm chỉ lưu một kết quả', async ({ page: guardian, browser, baseURL }) => {
+  await login(guardian, 'guardian-counting');
+  await go(guardian, `/family/children/${ids.countingChild}`);
+  const cover = guardian.waitForResponse(r => r.url().endsWith(`/${ids.familyCounting}/assets/${ids.asset}/thumbnail`));
+  await guardian.getByRole('tab', { name: 'Tạo trò riêng', exact: true }).click();
+  const image = await cover;
+  expect(image.status()).toBe(200);
+  expect(image.headers()['content-type']).toContain('image/webp');
+  expect(image.headers()['cache-control']).toContain('private');
+  const creating = guardian.waitForResponse(r => r.url().endsWith(`/children/${ids.countingChild}/activities`) && r.request().method() === 'POST');
+  await guardian.getByRole('button', { name: /Đếm bóng E2E/ }).click();
+  const assignment = (await (await creating).json()).data;
+  const page = await browser.newPage({ baseURL });
+  try {
+    await childLogin(page, 'CNTT2345');
+    const starting = page.waitForResponse(r => r.url().endsWith('/gameplay/sessions') && r.request().method() === 'POST');
+    await go(page, `/child/games/${ids.familyCounting}?assignmentId=${assignment.assignmentId}`);
+    const session = (await (await starting).json()).data;
+    expect(session.practiceVersion).toBe(1);
+    await page.getByText('Bắt đầu', { exact: true }).first().click();
+    for (const [index, count] of [2, 1, 3].entries()) {
+      await expect(page.locator('.counting-progress')).toHaveText(`Câu ${index + 1}/3`);
+      const saved = page.waitForResponse(r => r.url().endsWith('/events') && r.request().method() === 'POST');
+      await page.getByRole('button', { name: 'Chọn đáp án ' + count, exact: true }).click();
+      const result = (await (await saved).json()).data;
+      expect(result.sessionId).toBe(session.sessionId);
+      expect(result.status).toBe(index === 2 ? 'COMPLETED' : 'IN_PROGRESS');
+    }
+    const stored = await sessionEvidence(session.sessionId);
+    expect(stored.session).toMatchObject({
+      eventCount: 3, evaluation: null, performance: { criterionPerformance: { totalScoredItems: 3, firstAttemptCorrectCount: 3 } },
+    });
+  } finally { await page.close(); }
+});

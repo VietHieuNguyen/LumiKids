@@ -481,6 +481,7 @@ model PlaySession {
   ageGroup         String?                 @db.VarChar(3)
   difficulty       GameDifficulty?
   hintLimitPerTask Int?
+  practiceVersion  Int?
   status           PlaySessionStatus       @default(IN_PROGRESS)
   startRequestId   String                  @db.Uuid
   eventCount       Int                     @default(0)

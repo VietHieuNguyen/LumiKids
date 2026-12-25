@@ -1,5 +1,6 @@
 "use client";
 
+import { defaultLogoUrl } from "@/components/default-logo";
 import { useSiteSettings } from "@/components/site-settings-provider";
 
 /** One brand mark shared by public, staff and children's screens: the admin's logo when one is set. */
@@ -12,7 +13,7 @@ export function LumiLogo({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="184 144 876 1056" aria-hidden="true" focusable="false" className="shrink-0" data-lumi-logo="true">
       {/* Frame the supplied transparent artwork without changing the source image. */}
-      <image href="/brand/lumikids-logo.png" width="1169" height="1345" />
+      <image href={defaultLogoUrl} width="1169" height="1345" />
     </svg>
   );
 }

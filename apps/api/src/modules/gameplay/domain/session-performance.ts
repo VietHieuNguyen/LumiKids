@@ -17,18 +17,18 @@ import type {
   ShapeRecognitionContent,
 } from '@lumikids/shared';
 
-/** The only item of a COUNTING game: the whole question. */
+/** Legacy sessions have a single question. */
 const COUNTING_ITEM_ID = 'counting-question';
 
 /**
  * Items (nhiệm vụ) of a version, from the content — never from the events.
- * COUNTING = one question; MATCHING = one item per pair (keyed by its source);
+ * COUNTING = one item per round; MATCHING = one item per pair (keyed by its source);
  * CLASSIFICATION = one item per object to place; PATTERN = one item per sequence.
  */
 export function scoredItemIds(content: GameContent): string[] {
   switch (content.gameType) {
     case 'COUNTING':
-      return [COUNTING_ITEM_ID];
+      return content.roundCount ? getHintTargets(content).map(t => t.taskId) : [COUNTING_ITEM_ID];
     case 'MATCHING':
       return content.pairs.map((pair) => pair.sourceId);
     case 'CLASSIFICATION':
@@ -58,7 +58,8 @@ export function scoredItemIds(content: GameContent): string[] {
 function itemOf(content: GameContent, event: GameInteraction): string {
   if (content.gameType === 'QUANTITY' && event.actionType === 'QUANTITY_DROP')
     return `${event.targetId}:${content.items.find((i) => i.id === event.sourceId)?.assetId}`;
-  return content.gameType === 'COUNTING' ? COUNTING_ITEM_ID : event.sourceId;
+  if (content.gameType !== 'COUNTING') return event.sourceId;
+  return content.roundCount ? event.sourceId.split('-')[0] : COUNTING_ITEM_ID;
 }
 
 export interface PerformanceInput {

@@ -1,6 +1,7 @@
 {
   "uid": "lumikids",
   "title": "LumiKids · Vận hành",
+  "links": [{"type":"link","title":"Lưu lượng API","url":"/d/lumi-api","keepTime":true}],
   "schemaVersion": 40,
   "version": 1,
   "refresh": "30s",

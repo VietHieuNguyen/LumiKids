@@ -151,6 +151,18 @@ export class GameLibraryApi {
       }),
     );
   }
+  async thumbnail(versionId: string, id: string, signal: AbortSignal) {
+    if (!this.origin) throw new GameLibraryApiError("Chưa cấu hình địa chỉ API.", 0);
+    const response = await fetch(
+      `${this.origin.replace(/\/$/, "")}/api/v1/game-library/${encodeURIComponent(versionId)}/assets/${encodeURIComponent(id)}/thumbnail`,
+      { headers: { Authorization: `Bearer ${this.token}` }, credentials: "include", redirect: "error",
+        signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]) },
+    );
+    if (response.status === 401) this.unauthorized();
+    if (!response.ok || !response.headers.get("content-type")?.startsWith("image/webp"))
+      throw new GameLibraryApiError("Không tải được ảnh bìa.", response.status);
+    return response.blob();
+  }
   readUrl(versionId: string, id: string, force = false): Promise<AssetReadUrl> {
     const key = `${versionId}:${id}`;
     const cached = this.cache.get(key);

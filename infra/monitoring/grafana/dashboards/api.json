@@ -1,0 +1,343 @@
+{
+  "uid": "lumi-api",
+  "title": "LumiKids · API Traffic & Performance",
+  "schemaVersion": 40,
+  "version": 1,
+  "refresh": "15s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Lưu lượng API · yêu cầu/giây",
+      "description": "Trung bình trượt 60 giây, gồm yêu cầu tự động.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lumi-logs"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lumi-logs"
+          },
+          "expr": "sum(rate({job=\"lumikids\",source=\"nginx\",service=\"api\"}[1m]))",
+          "legendFormat": "RPS",
+          "queryType": "range",
+          "editorMode": "code"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Tỷ lệ lỗi HTTP",
+      "description": "Số phản hồi lỗi trên tổng phản hồi trong 60 giây. Để trống khi không có lưu lượng.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lumi-logs"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lumi-logs"
+          },
+          "expr": "((sum(rate({job=\"lumikids\",source=\"nginx\",service=\"api\"} | json status=\"status\" | status=~\"4..\" | __error__=\"\" [1m])) or (0 * sum(rate({job=\"lumikids\",source=\"nginx\",service=\"api\"}[1m])))) / (sum(rate({job=\"lumikids\",source=\"nginx\",service=\"api\"}[1m])) > 0))",
+          "legendFormat": "4xx",
+          "queryType": "range",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "lumi-logs"
+          },
+          "expr": "((sum(rate({job=\"lumikids\",source=\"nginx\",service=\"api\"} | json status=\"status\" | status=~\"5..\" | __error__=\"\" [1m])) or (0 * sum(rate({job=\"lumikids\",source=\"nginx\",service=\"api\"}[1m])))) / (sum(rate({job=\"lumikids\",source=\"nginx\",service=\"api\"}[1m])) > 0))",
+          "legendFormat": "5xx",
+          "queryType": "range",
+          "editorMode": "code"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Thời gian xử lý tại Nginx · P50 / P95 / P99",
+      "description": "Phân vị trong 5 phút gần nhất, tính cả thời gian truyền phản hồi.",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 7
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lumi-logs"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lumi-logs"
+          },
+          "expr": "quantile_over_time(0.50, {job=\"lumikids\",source=\"nginx\",service=\"api\"} | json seconds=\"seconds\" | unwrap seconds | __error__=\"\" [5m]) by (service)",
+          "legendFormat": "P50",
+          "queryType": "range",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "lumi-logs"
+          },
+          "expr": "quantile_over_time(0.95, {job=\"lumikids\",source=\"nginx\",service=\"api\"} | json seconds=\"seconds\" | unwrap seconds | __error__=\"\" [5m]) by (service)",
+          "legendFormat": "P95",
+          "queryType": "range",
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "lumi-logs"
+          },
+          "expr": "quantile_over_time(0.99, {job=\"lumikids\",source=\"nginx\",service=\"api\"} | json seconds=\"seconds\" | unwrap seconds | __error__=\"\" [5m]) by (service)",
+          "legendFormat": "P99",
+          "queryType": "range",
+          "editorMode": "code"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "bargauge",
+      "title": "10 API được gọi nhiều nhất",
+      "description": "Trong khoảng thời gian đã chọn. Chỉ tính các tuyến nhận diện được. P95 ít mẫu có thể dao động.",
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 12,
+        "h": 11
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lumi-logs"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "continuous-GrYlRd"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showUnfilled": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lumi-logs"
+          },
+          "expr": "topk(10, sum by(method,route) (count_over_time({job=\"lumikids\",source=\"nginx\",service=\"api\"} | json route=\"route\", method=\"method\" | route!=\"\" | route!=\"unknown\" | __error__=\"\" [$__range])))",
+          "legendFormat": "{{method}} {{route}}",
+          "queryType": "instant",
+          "editorMode": "code"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "bargauge",
+      "title": "10 API chậm nhất · P95",
+      "description": "Trong khoảng thời gian đã chọn. Chỉ tính các tuyến nhận diện được. P95 ít mẫu có thể dao động.",
+      "gridPos": {
+        "x": 12,
+        "y": 15,
+        "w": 12,
+        "h": 11
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lumi-logs"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "color": {
+            "mode": "continuous-GrYlRd"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showUnfilled": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lumi-logs"
+          },
+          "expr": "topk(10, quantile_over_time(0.95, {job=\"lumikids\",source=\"nginx\",service=\"api\"} | json route=\"route\", method=\"method\" | route!=\"\" | route!=\"unknown\" | json seconds=\"seconds\" | unwrap seconds | __error__=\"\" [$__range]) by (method,route))",
+          "legendFormat": "{{method}} {{route}}",
+          "queryType": "instant",
+          "editorMode": "code"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "logs",
+      "title": "Nhật ký API · tự cập nhật mỗi 15 giây",
+      "description": "Dán X-Request-ID từ phản hồi vào ô lọc. Để xem liên tục, mở Explore và chọn Live.",
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 12
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lumi-logs"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "color": {
+            "mode": "continuous-GrYlRd"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true,
+        "dedupStrategy": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lumi-logs"
+          },
+          "expr": "{job=\"lumikids\",source=\"nginx\",service=\"api\"} |= \"$request_id\" | json | __error__=\"\" | line_format \"{{.status}}  {{.method}} {{.route}}  {{.seconds}}s  upstream={{.upstream_seconds}}  bytes={{.body_bytes}}  {{.request_id}}\"",
+          "legendFormat": "",
+          "queryType": "range",
+          "editorMode": "code"
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "LumiKids",
+    "API"
+  ],
+  "links": [
+    {
+      "type": "link",
+      "title": "Vận hành",
+      "url": "/d/lumikids",
+      "keepTime": true
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "request_id",
+        "label": "Lọc nhật ký theo Request ID",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "value": "",
+          "text": ""
+        },
+        "hide": 0
+      }
+    ]
+  }
+}

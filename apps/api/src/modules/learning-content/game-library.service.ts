@@ -211,7 +211,17 @@ export class GameLibraryService {
     this.authorize(user, 'READ_GAMES');
     return this.repository.activities();
   }
+  async thumbnail(user: Principal, versionId: string, assetId: string) {
+    await this.requireAsset(user, versionId, assetId);
+    return this.assets.savedGameThumbnail(user, assetId);
+  }
+
   async readUrl(user: Principal, versionId: string, assetId: string) {
+    await this.requireAsset(user, versionId, assetId);
+    return this.assets.savedGameReadUrl(user, assetId);
+  }
+
+  private async requireAsset(user: Principal, versionId: string, assetId: string) {
     this.authorize(user, 'READ_GAMES');
     const row = await this.requireVersion(user, versionId);
     if (
@@ -220,7 +230,6 @@ export class GameLibraryService {
       ).includes(assetId)
     )
       throw new ForbiddenException('Ảnh không thuộc trò chơi đã lưu.');
-    return this.assets.savedGameReadUrl(user, assetId);
   }
   /** A colour matching game has the number of colours of one age group and stays on it. */
   private requireColorAgeGroup(content: GameContent, ageGroupId: string) {

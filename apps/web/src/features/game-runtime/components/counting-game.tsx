@@ -1,5 +1,6 @@
 "use client";
 
+import { countingRound } from "@lumikids/shared";
 import type { CountingContent } from "@lumikids/shared";
 import type { CountingState } from "@lumikids/shared";
 import type { RendererCommonProps } from "./types";
@@ -7,7 +8,7 @@ import { GamePicture } from "./game-picture";
 import { PlayBoard, PlayStep } from "./play-board";
 
 export function CountingGame({
-  content,
+  content: original,
   state,
   assetUrls,
   assetRevisions,
@@ -15,6 +16,8 @@ export function CountingGame({
   onAssetError,
   hint,
 }: RendererCommonProps & { content: CountingContent; state: CountingState }) {
+  const round = Math.min(state.roundIndex, (original.roundCount ?? 1) - 1);
+  const content = countingRound(original, round);
   // A hint lights up the pictures that are counted (never the number itself).
   const counted = new Set(
     hint
@@ -45,6 +48,7 @@ export function CountingGame({
         className="play-panel counting-observation"
         aria-label="Quan sát và đếm hình"
       >
+        {content.roundCount && <p className="counting-progress" aria-live="polite">Câu {round + 1}/{content.roundCount}</p>}
         <PlayStep number={1}>Con quan sát và đếm nhé!</PlayStep>
         {(target || color) && (
           <div
