@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { SHAPE_LABELS, currentShapeQuestion } from "@lumikids/shared";
+import { SHAPE_LABELS, shapeExample, currentShapeQuestion } from "@lumikids/shared";
 import type { ShapeRecognitionContent, ShapeRecognitionState } from "@lumikids/shared";
 import type { RendererCommonProps } from "./types";
 import { ShapePicture } from "./shape-picture";
@@ -24,12 +24,15 @@ export function ShapeRecognitionGame({ content, state, onAction, onDisplayedQues
     if (questionId) onDisplayedQuestion?.(questionId);
   }, [questionId, onDisplayedQuestion]);
   if (!question) return <div role="status" className="shape-finish"><MeasurementIcon name="star" /><p>Bé đã nhận biết xong tất cả các hình!</p></div>;
+  const example = shapeExample(question);
   const index = content.questions.findIndex((entry) => entry.id === question.id);
   const wrong = last?.sourceId === question.id && last.result === "INCORRECT";
   return <section className={`shape-game ${celebrating ? "is-celebrating" : ""}`} aria-label="Nhận biết hình">
     <p className="shape-progress">Câu {index + 1}/{content.questions.length}</p>
     <div className="shape-object" key={question.id}>
-      <ShapePicture {...props} assetId={question.objectAssetId} label="Đồ vật cần quan sát" />
+      {example ? (
+        <span className="grid h-full place-items-center text-[clamp(60px,14vmin,140px)] leading-none" aria-hidden="true">{example}</span>
+      ) : <ShapePicture {...props} assetId={question.objectAssetId} label="Đồ vật cần quan sát" />}
       {celebrating && <span className="shape-sparkle" aria-hidden="true">★</span>}
     </div>
     {question.focus && <p className="shape-focus">{question.focus}</p>}

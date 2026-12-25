@@ -9,6 +9,8 @@ import type { CriterionEvaluationDraft } from '../domain/criterion-evaluation.js
 import type { FinishedPlay } from '../domain/child-corner.js';
 
 export interface PlaySessionRecord {
+  practiceVersion?: number | null;
+  difficulty?: GameDifficulty | null;
   sessionId: string;
   assignmentId: string | null;
   versionId: string;
@@ -19,6 +21,7 @@ export interface PlaySessionRecord {
   endedAt: Date | null;
 }
 export interface StartSessionData {
+  practiceVersion?: 1;
   childId: string;
   assignmentId: string;
   versionId: string;

@@ -29,7 +29,7 @@ export function createInitialState(content: GameContent): GameState {
   const base = { attemptCount: 0, hintedItemIds: [], completed: false, lastInteraction: null };
   switch (content.gameType) {
     case "COUNTING":
-      return { ...base, gameType: "COUNTING", selectedChoiceId: null };
+      return { ...base, gameType: "COUNTING", roundIndex: 0, selectedChoiceId: null };
     case "MATCHING":
       return { ...base, gameType: "MATCHING", matches: [] };
     case "CLASSIFICATION":
@@ -58,6 +58,8 @@ export function getGameProgress(
 ): GameProgress {
   switch (content.gameType) {
     case "COUNTING":
+      if (content.roundCount)
+        return { total: content.roundCount, correct: state.gameType === "COUNTING" ? state.roundIndex : 0 };
       return {
         total: 1,
         correct:

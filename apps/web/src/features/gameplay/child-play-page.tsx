@@ -3,6 +3,7 @@ import { useAuth } from "@/components/auth-provider";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { practiceV1 } from "@lumikids/shared";
 import type { GameInteraction, PlayableGameDetail } from "@lumikids/shared";
 import { GamePreview } from "../game-preview/game-preview";
 import type { GameplayApi } from "./api";
@@ -80,6 +81,8 @@ function PlayContent({
   const [startRequestId, setStartRequestId] = useState(() =>
     crypto.randomUUID(),
   );
+  const [practice, setPractice] = useState(false);
+  const content = useMemo(() => game && (practice ? practiceV1(game.content, game.difficulty) : game.content), [game, practice]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<OutboxSnapshot | null>(null);
   const outboxRef = useRef<EventOutbox | null>(null);
@@ -106,7 +109,7 @@ function PlayContent({
     const abort = new AbortController();
     // Same startRequestId on a re-run returns the same session (server idempotency).
     apiRef.current
-      .start({ assignmentId, versionId, startRequestId }, abort.signal)
+      .start({ assignmentId, versionId, startRequestId, practiceVersion: 1 }, abort.signal)
       .then((view) => {
         if (abort.signal.aborted || sessionRef.current === view.sessionId)
           return;
@@ -121,6 +124,7 @@ function PlayContent({
         );
         sessionRef.current = id;
         setSaveState(outboxRef.current.getSnapshot());
+        setPractice(view.practiceVersion === 1);
         setSessionId(id);
       })
       .catch((failure) => {
@@ -209,7 +213,7 @@ function PlayContent({
               ← Bài của con
             </Link>
           </div>
-        ) : !game ? (
+        ) : !game || !content || !sessionId ? (
           <div className="ck-main" role="status" aria-label="Đang mở trò chơi">
             <div className="ck-skeleton" />
           </div>
@@ -217,7 +221,7 @@ function PlayContent({
           <>
             <h1 className="ck-cardTitle mb-4 px-2">{game.name}</h1>
             <GamePreview
-              content={game.content}
+              content={content}
               assetReader={reader}
               mode="PLAY"
               paused={!sessionId}

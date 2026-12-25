@@ -24,6 +24,8 @@ import type {
 } from '../application/play-session.repository.js';
 
 const sessionSelect = {
+  practiceVersion: true,
+  difficulty: true,
   sessionId: true,
   assignmentId: true,
   versionId: true,

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
   applyGameAction,
+  countingRound,
+  practiceV1,
   buildPatternContent,
   createInitialState,
   gameContentSchema,
@@ -18,6 +20,7 @@ import {
   criterionScore,
   evaluateCriterion,
 } from './criterion-evaluation.js';
+import { replaySession } from './session-replay.js';
 import { computeSessionPerformance } from './session-performance.js';
 
 const asset = () => randomUUID();
@@ -156,6 +159,39 @@ describe('computeSessionPerformance', () => {
     expect(result.completionDurationSeconds).toBeNull();
   });
 
+  it.each([
+    ['EASY', 3],
+    ['MEDIUM', 4],
+    ['HARD', 5],
+  ] as const)('scores one %s counting session across %i different questions', (difficulty, size) => {
+    const content = practiceV1(counting, difficulty);
+    if (content.gameType !== 'COUNTING') throw Error('expected counting');
+    const rounds = Array.from({ length: size }, (_, i) => countingRound(content, i));
+    expect(new Set(rounds.map((r) => r.items.length)).size).toBe(size);
+    const wrong = rounds[0].choices.find((c) => c.id !== rounds[0].correctChoiceId)!;
+    const actions: GameAction[] = [{ actionType: 'SELECT_CHOICE', sourceId: wrong.id }];
+    for (const [index, round] of rounds.entries()) {
+      if (index === 1) actions.push({ actionType: 'REQUEST_HINT', sourceId: 'q1' });
+      actions.push({ actionType: 'SELECT_CHOICE', sourceId: round.correctChoiceId });
+    }
+    const events = play(content, actions);
+    expect(replaySession(content, events.slice(0, -1)).completed).toBe(false);
+    expect(replaySession(content, events).completed).toBe(true);
+    const performance = computeSessionPerformance({
+      content,
+      events,
+      criterionCode: '50',
+      startedAt,
+      endedAt,
+    });
+    expect(performance.criterionPerformance).toMatchObject({
+      totalScoredItems: size,
+      firstAttemptCorrectCount: size - 2,
+      retryCorrectCount: 1,
+      hintCorrectCount: 1,
+      attemptCount: size + 1,
+    });
+  });
   it('treats a counting game as one item', () => {
     const events = play(counting, [
       { actionType: 'SELECT_CHOICE', sourceId: 'two' },

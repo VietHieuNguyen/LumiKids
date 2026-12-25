@@ -43,6 +43,7 @@ interface BaseState {
 }
 export interface CountingState extends BaseState {
   gameType: "COUNTING";
+  roundIndex: number;
   selectedChoiceId: string | null;
 }
 export interface MatchingState extends BaseState {

@@ -41,6 +41,7 @@ function solvedTaskIds(content: GameContent, state: GameState): Set<string> {
 export function getHintTargets(content: GameContent): HintTarget[] {
   switch (content.gameType) {
     case "COUNTING":
+      if(content.roundCount) return Array.from({length:content.roundCount},(_,i)=>({taskId:"q"+i,targetIds:["q"+i]}));
       return [{ taskId: content.correctChoiceId, targetIds: [content.correctChoiceId] }];
     case "MATCHING":
       return content.pairs.map((pair) => ({ taskId: pair.sourceId, targetIds: [pair.targetId] }));
@@ -65,6 +66,7 @@ export function getHintTargets(content: GameContent): HintTarget[] {
 /** Whether a hint may be asked for this task now: unsolved, not hinted yet, game not finished. */
 export function canRequestHint(content: GameContent, state: GameState, taskId: string): boolean {
   if (state.completed || state.gameType !== content.gameType) return false;
+  if(content.gameType==="COUNTING" && state.gameType==="COUNTING" && content.roundCount && taskId!=="q"+state.roundIndex)return false;
   if (state.hintedItemIds.includes(taskId)) return false;
   if (!getHintTargets(content).some((target) => target.taskId === taskId)) return false;
   return !solvedTaskIds(content, state).has(taskId);

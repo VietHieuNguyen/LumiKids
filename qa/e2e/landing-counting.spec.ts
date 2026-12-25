@@ -21,6 +21,11 @@ test('Đếm số lượng | Thấy đủ bốn quả và đáp án trước l�
       })).toBe(true);
     }
   }
-  await dialog.getByRole('button', { name: 'Chọn đáp án 4' }).click();
+  for (const [index, count] of [4, 3, 2].entries()) {
+    await expect(dialog.locator('.counting-progress')).toHaveText(`Câu ${index + 1}/3`);
+    await expect(pictures).toHaveCount(count);
+    await expect(dialog.locator('[data-feedback="complete"]')).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Chọn đáp án ' + count }).click();
+  }
   await expect(dialog.locator('[data-feedback="complete"]')).toHaveCount(1);
 });
