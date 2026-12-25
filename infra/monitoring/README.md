@@ -38,12 +38,12 @@ Mở bảng **Nhật ký HTTP và cảnh báo ứng dụng** cuối dashboard ho
 
 | Nguồn | Trường tập trung | Truy vấn LogQL |
 |---|---|---|
-| Nginx HTTPS trên host | Dịch vụ, mã HTTP, thời gian xử lý tính bằng giây | `{job="lumikids",source="nginx",service="api"} \| json \| status >= 500` |
+| Nginx HTTPS trên host | Dịch vụ, mã HTTP, giây xử lý và với API có thêm phương thức, mẫu tuyến, Request ID | `{job="lumikids",source="nginx",service="api"} \| json \| status >= 500` |
 | Container | Dịch vụ và mức warn, error, fatal | `{job="lumikids",source="container"} \| json \| level="error"` |
 
 Từ thư mục infra/monitoring, chạy `python3 -B forward.py lumikids-stack` để đọc dòng mới trên máy local. Nhấn Ctrl+C để dừng. Script cần quyền đọc Docker của người vận hành, không mount socket vào Vector. Script theo dõi đúng một container đang chạy cho mỗi dịch vụ của dự án. Mỗi lần kết nối, nó chỉ đọc dòng mới và nhận diện từ khóa ERROR, WARN, WARNING, FATAL viết hoa. Log khác định dạng có thể bị bỏ sót. Khi cần chi tiết, xem log gốc tại máy chủ theo thời điểm và dịch vụ. Không đưa log gốc vào tài liệu công khai.
 
-Trên VPS, dùng [mẫu Nginx](../deploy/nginx.conf.template) trong cùng bản triển khai. Bật Vector trước khi reload Nginx. Mẫu chỉ chuyển thời gian và trạng thái theo nhóm tuyến, bỏ qua đường dẫn, query, IP, header và body. Cấu hình này thay access log thông thường của hai host HTTPS. Kiểm tra riêng quyền truy cập và lưu giữ error log gốc.
+Trên VPS, dùng [mẫu Nginx](../deploy/nginx.conf.template) trong cùng bản triển khai. Bật Vector trước khi reload Nginx. Mẫu chỉ chuyển tên tuyến chuẩn hóa và trường cho phép. Không gửi URL gốc, query, IP, header của client hay body. Cấu hình này thay access log thông thường của hai host HTTPS. Kiểm tra riêng quyền truy cập và lưu giữ error log gốc.
 
 Để đọc cảnh báo container liên tục trên VPS Linux, kiểm tra `User=lumikids` trong [unit systemd](lumikids-logs.service) và thay bằng tài khoản triển khai đang có quyền chạy Docker. Kiểm tra lại đường dẫn làm việc. Sau đó từ infra/monitoring chạy
 
@@ -57,6 +57,31 @@ sudo systemctl status lumikids-logs.service
 Unit giới hạn 192 MiB cho trình đọc và các tiến trình Docker CLI. Dừng bằng `sudo systemctl disable --now lumikids-logs.service`. Loki đặt retention 72 giờ, cần theo dõi dung lượng volume vì không có hạn mức đĩa cứng. UDP có thể mất bản tin khi quá tải, lúc cập nhật hoặc khi bộ giám sát dừng. Dữ liệu này chỉ dùng để quan sát vận hành.
 
 Chạy `python3 -B test-logs.py` trên local hoặc CI để tạo sự kiện giả từ Nginx, bộ lọc và container tạm, sau đó kiểm tra lại Loki. Các sự kiện giả xuất hiện trong dashboard cho tới khi hết hạn. Không chạy bài thử này trên production.
+
+## Lưu lượng API
+
+Mở [API Traffic & Performance](http://127.0.0.1:13001/d/lumi-api) qua SSH tunnel hoặc bấm **Lưu lượng API** trên dashboard vận hành. Chọn khoảng 15 phút để bắt đầu.
+
+| Chỉ số | Cách đọc |
+|---|---|
+| RPS và tỷ lệ 4xx, 5xx | Cửa sổ trượt 60 giây, gồm cả kiểm tra tự động. Thiếu lưu lượng sẽ có khoảng trống. |
+| P50, P95, P99 | Phân vị thời gian Nginx xử lý và truyền phản hồi, cửa sổ 5 phút. |
+| Top 10 lượt gọi và Top 10 chậm | Nhóm theo phương thức và mẫu tuyến trong khoảng đã chọn, xếp theo số lượt hoặc P95. Kiểm tra số mẫu trước khi kết luận. Tuyến chưa biết và dữ liệu cũ thiếu tên tuyến được loại khỏi bảng xếp hạng. |
+| Nhật ký | Làm mới mỗi 15 giây. Để theo dõi trực tiếp, chọn Explore → LumiKids Logs → Live với truy vấn bên dưới. |
+
+~~~logql
+{job="lumikids",source="nginx",service="api"}
+~~~
+
+Mỗi phản hồi có `body_bytes` (số byte Nginx gửi, không tính header). `seconds` đo cả yêu cầu. `upstream_seconds` đo thời gian nhận phản hồi từ backend và chỉ có khi Nginx ghi đúng một lần gọi upstream. Khi Nginx tự trả lời, thử lại nhiều lần hoặc đọc log cũ, trường này có thể vắng mặt. Không quy đổi giá trị thiếu thành 0. Triển khai Vector trước khi đổi định dạng log Nginx để tránh mất bản ghi mới.
+
+Trong DevTools → Network, chọn request, sao chép **X-Request-ID** ở Response Headers. Dán 32 ký tự vào bộ lọc nhật ký, nhấn Enter và chọn đúng khoảng thời gian. Nginx tạo ID mới, ghi đè ID do client gửi và chuyển tiếp tới API. ID này tra được bản ghi HTTP tại Nginx. Log nội bộ của từng service chưa có liên kết xuyên dịch vụ. Nhật ký qua UDP có thể mất sự kiện khi quá tải. Loki lưu khoảng 72 giờ. Không dùng số request để suy ra số người dùng.
+
+Khi thêm tuyến NestJS, chạy `python3 infra/monitoring/routes.py` từ gốc dự án và rà soát thay đổi trong mẫu Nginx. Tham số đường dẫn như `:childId` chỉ hiện tên tham số. Tuyến lạ hiện `unknown`. Không dùng Request ID làm nhãn chỉ mục Loki.
+
+Trên Blue/Green, giữ nguyên `include /etc/nginx/lumikids/active.conf`, TLS và các location đang chạy. Chỉ đồng bộ khối map/log_format và ba chỉ thị X-Request-ID của máy chủ ứng dụng. Sao lưu trước khi đổi. Cập nhật Vector trước, kiểm tra `nginx -t` rồi reload Nginx. Khi cần hoàn tác, khôi phục Nginx trước, sau đó Vector và các dashboard. Không thay cả file đang định tuyến bằng mẫu cài mới.
+
+Từ thư mục monitoring, kiểm thử trên stack local dùng riêng với `python3 -B routes.py --check`, `python3 -B test-logs.py` và `python3 -B test-traffic.py`. Các bài thử tạo request giả và xác nhận mã truy vết trong Loki.
 
 ## VPS và thông báo
 

@@ -15,7 +15,7 @@ docker compose exec -T vector vector validate --no-environment /etc/vector/lumi.
 # Only use the bootstrap password inside the fresh Grafana container on CI.
 if [[ ${1:-} == --fresh ]]; then
   docker compose exec -T grafana sh -ec '
-    for path in dashboards/uid/lumikids datasources/uid/lumi-prom/health datasources/uid/lumi-logs/health; do
+    for path in dashboards/uid/lumikids dashboards/uid/lumi-api datasources/uid/lumi-prom/health datasources/uid/lumi-logs/health; do
       printf "user = \"admin:%s\"\n" "$GF_SECURITY_ADMIN_PASSWORD" |
         curl --config - -fsS "http://127.0.0.1:3000/api/$path" >/dev/null
     done'
