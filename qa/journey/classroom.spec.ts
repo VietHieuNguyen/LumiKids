@@ -32,7 +32,18 @@ test('Giáo viên giao bài, bé hoàn thành và giáo viên xem kết quả', 
   await confirm.press('Enter');
   const response = await saved;
   expect(response.ok()).toBe(true);
-  expect((await response.json()).data.status).toBe('COMPLETED');
+  const second = (await response.json()).data;
+  expect(second.status).toBe('IN_PROGRESS');
+
+  // The two authored questions are followed by a practice round from 5:00 to 4:00.
+  await expect(child.locator('.clock-progress')).toHaveText('Câu 3/3');
+  await expect(child.locator('.clock-dial')).toHaveAttribute('aria-label', /Kim giờ chỉ số 5/);
+  await child.getByRole('button', { name: 'Kim giờ: lùi một nấc' }).press('Enter');
+  const finished = child.waitForResponse(r => r.url().endsWith('/events') && r.request().method() === 'POST');
+  await confirm.press('Enter');
+  const finalResponse = await finished;
+  expect(finalResponse.ok()).toBe(true);
+  expect((await finalResponse.json()).data).toMatchObject({ sessionId: second.sessionId, status: 'COMPLETED' });
   await child.close();
   await reload(page);
   await expect(page.getByText('Hoàn thành', { exact: true })).toBeVisible();
