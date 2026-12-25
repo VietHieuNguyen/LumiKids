@@ -53,7 +53,7 @@ try {
   const people = {};
   for (const [role, names] of [
     ['teacher', ['game', 'lesson', 'assessment', 'invite', 'other']],
-    ['guardian', ['family', 'linked', 'join', 'other']],
+    ['guardian', ['family', 'linked', 'join', 'other', 'counting']],
   ]) {
     const original = await db.user.findUniqueOrThrow({ where: { email: `${role}1@lumikids.local` } });
     const roleRow = await db.role.findUniqueOrThrow({ where: { code: role === 'teacher' ? 'ROLE_TEACHER' : 'ROLE_GUARDIAN' } });
@@ -74,6 +74,7 @@ try {
   for (const [childId, fullName, code, owner, inClass] of [
     [ids.freshChild, 'Bé Điểm Mới', 'FRES2345', 'linked', true],
     [ids.evidenceChild, 'Bé Đủ Bằng Chứng', 'ASMT2345', 'linked', true],
+    [ids.countingChild, 'Bé Đếm E2E', 'CNTT2345', 'counting', false],
     [ids.familyChild, 'Bé Gia Đình E2E', 'FMMY2345', 'family', false],
     [ids.joinChild, 'Bé Xin Vào Lớp', 'JNNN2345', 'join', false],
   ]) {
@@ -97,6 +98,18 @@ try {
   await db.gameAsset.create({ data: { id: ids.asset, name: 'Bóng đỏ E2E', objectKey: `game-assets/${ids.asset}.png`,
     originalFileName: 'ball.png', mimeType: 'image/png', sizeBytes: png.length, objectType: 'BALL',
     tags: ['ball', 'red', 'bóng', 'đỏ'], attributes: { color: 'RED' }, createdBy: userId } });
+  const counting = gameContentSchema.parse({
+    schemaVersion: 1, gameType: 'COUNTING', instruction: 'Con đếm bóng nhé!',
+    items: ['a', 'b'].map(id => ({ id, assetId: ids.asset })),
+    choices: [{ id: 'one', value: 1 }, { id: 'two', value: 2 }],
+    correctChoiceId: 'two', completionRule: 'CORRECT_CHOICE',
+  });
+  await db.activityVersion.create({ data: {
+    versionId: ids.familyCounting, activityId: catalogActivity('COUNTING').activityId, versionNumber: 7,
+    createdBy: people['guardian-counting'], ageGroupId: 'AGE_5_6', description: 'Đếm bóng E2E',
+    scope: 'FAMILY', saveRequestId: randomUUID(), saveFingerprint: '3'.repeat(64), difficulty: 'EASY',
+    gameType: 'COUNTING', content: counting, instruction: counting.instruction, completionRule: counting.completionRule,
+  } });
   for (const [versionId, number, scope, owner] of [
     [ids.clock, 2, 'LIBRARY', people['teacher-assessment']],
     [ids.clockOther, 3, 'LIBRARY', people['teacher-assessment']],
