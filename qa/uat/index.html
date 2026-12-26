@@ -10,248 +10,660 @@
   />
   <title>LumiKids · Sổ thực nghiệm</title>
   <style>
+    :root {
+      --bg: #f4f7f6;
+      --surface: #ffffff;
+      --surface-soft: #f8fbfa;
+      --surface-tint: #ebf6f2;
+      --border: #d5e2dd;
+      --border-strong: #9bbcb3;
+      --text: #14322e;
+      --muted: #4b6b65;
+      --brand: #0a6b58;
+      --brand-hover: #085445;
+      --brand-soft: #dff2ec;
+      --warn-bg: #fef7e8;
+      --warn-border: #f0d08a;
+      --warn-text: #854d0e;
+      --danger: #c53030;
+      --danger-bg: #fef2f2;
+      --danger-border: #f5b8b8;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 10px rgba(13, 52, 46, 0.05);
+    }
     [hidden] {
       display: none !important;
     }
-    * {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
     }
     body {
-      margin: auto;
-      padding: 24px 16px 60px;
-      background: #f3f6f5;
-      color: #163632;
-      max-width: 1000px;
-      font: 16px/1.5 system-ui;
+      margin: 0 auto;
+      padding: 20px 14px 64px;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 960px;
+      font: 15px/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
     header,
     .row,
     nav {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
     header {
       justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 14px;
     }
-    b,
-    small {
-      color: #106658;
+    .eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--brand);
+      background: var(--brand-soft);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
     }
-    h1,
-    h2,
+    h1 {
+      margin: 0;
+      font-size: clamp(22px, 4.5vw, 30px);
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+    h2 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      line-height: 1.3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 8px;
+      background: var(--brand);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .subtitle {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 14px;
+    }
     p {
       margin: 6px 0 12px;
     }
-    h1 {
-      font-size: clamp(24px, 4vw, 34px);
+    #storage {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--brand);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      box-shadow: var(--shadow);
     }
-    h2 {
-      font-size: 20px;
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin: 0 0 12px;
+    }
+    .flow-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+    .flow-step strong {
+      display: block;
+      color: var(--text);
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+    .privacy-note {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      margin: 0 0 12px;
     }
     section,
     details {
-      background: white;
-      border: 1px solid #d6e2dd;
+      background: var(--surface);
+      border: 1px solid var(--border);
       padding: 18px;
-      border-radius: 16px;
+      border-radius: var(--radius);
       margin: 14px 0;
+      box-shadow: var(--shadow);
+    }
+    details {
+      padding: 12px 16px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--brand);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    summary::-webkit-details-marker {
+      display: none;
+    }
+    summary::after {
+      content: "▾";
+      font-size: 14px;
+      transition: transform 0.15s ease;
+    }
+    details[open] summary::after {
+      transform: rotate(180deg);
+    }
+    details p {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 10px;
+    }
+    .grid-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .hint {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--muted);
+      line-height: 1.35;
     }
     input,
     select,
     button,
     textarea {
       font: inherit;
-      padding: 9px;
-      border-radius: 9px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
       background: #fff;
-      color: inherit;
-      border: 1px solid #a2bfb8;
+      color: var(--text);
+      border: 1px solid var(--border-strong);
       max-width: 100%;
+      min-width: 0;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
     }
-    button,
-    summary {
+    input:focus,
+    select:focus,
+    textarea:focus,
+    button:focus-visible {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(10, 107, 88, 0.18);
+    }
+    input:disabled,
+    select:disabled {
+      background: #eef3f1;
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+    button {
       cursor: pointer;
       font-weight: 600;
+      font-size: 14px;
+      border-color: var(--border-strong);
+      background: var(--surface-soft);
     }
-    button:hover {
-      background: #e5f4ed;
+    button:hover:not(:disabled) {
+      background: var(--brand-soft);
+      border-color: var(--brand);
     }
     button.primary {
-      background: #09624f;
-      color: white;
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+      padding: 10px 18px;
+    }
+    button.primary:hover:not(:disabled) {
+      background: var(--brand-hover);
+      border-color: var(--brand-hover);
+    }
+    button.danger {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+    button.danger:hover:not(:disabled) {
+      background: #fde2e2;
+      border-color: var(--danger);
     }
     button:disabled {
-      opacity: 0.6;
-      cursor: default;
-    }
-    label {
-      display: grid;
-      gap: 4px;
+      opacity: 0.5;
+      cursor: not-allowed;
     }
     textarea {
       width: 100%;
+      resize: vertical;
     }
-    .task,
-    .question {
-      padding: 14px 0;
-      border-top: 1px solid #dce6e3;
+    .consent-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 6px 0 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
     }
-    .task input {
-      width: 88px;
+    .consent-box input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 2px 0 0;
+      flex: none;
+      accent-color: var(--brand);
+    }
+    .rule-bar {
+      background: var(--surface-soft);
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .task {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .task-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin: 0 0 12px;
+      font-size: 14.5px;
+      line-height: 1.45;
+    }
+    .task-code {
+      display: inline-block;
+      flex: none;
+      background: var(--brand);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-top: 2px;
+    }
+    .task-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    .time-group {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+    }
+    .time-group input {
+      width: 100%;
+      min-width: 64px;
+      font-variant-numeric: tabular-nums;
+    }
+    .timer-btn {
+      white-space: nowrap;
+      flex: none;
+      background: var(--brand-soft);
+      border-color: var(--brand);
+      color: var(--brand);
+      padding: 9px 12px;
+    }
+    .timer-btn.is-running {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+    .timer-btn.is-running:hover {
+      background: #a62626;
+      border-color: #a62626;
+    }
+    .notes-stack {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .scale-legend {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 6px;
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+    .scale-legend span strong {
+      color: var(--brand);
     }
     .question {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .question:nth-child(odd) {
+      background: var(--surface-soft);
+      border-color: #e6efec;
+    }
+    .question-text {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+    .q-num {
+      font-weight: 700;
+      color: var(--brand);
+      min-width: 22px;
+      font-variant-numeric: tabular-nums;
     }
     .question select {
-      min-width: 72px;
+      min-width: 78px;
+      flex: none;
+      font-weight: 600;
+      text-align: center;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .stat {
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--brand);
+      margin-bottom: 6px;
+    }
+    .stat-kpi {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+    }
+    .stat-meta {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    progress {
+      width: 100%;
+      height: 10px;
+      margin: 8px 0 6px;
+      accent-color: var(--brand);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    #pair {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0 0 12px;
+    }
+    .export-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    #records {
+      margin-top: 12px;
+      min-height: 8px;
+    }
+    #records button {
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #fff;
+    }
+    .actions-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
     }
     output {
       display: block;
       font-weight: 600;
-      color: #81400b;
-    }
-    progress {
-      accent-color: #08745f;
-      max-width: 100%;
-    }
-    .stat {
-      flex: 1;
-      min-width: 210px;
-      background: #edf7f3;
-      border-radius: 10px;
-      padding: 14px;
-    }
-    #records button {
       font-size: 14px;
+      color: var(--warn-text);
+      margin-top: 10px;
     }
-    #records {
-      margin-top: 12px;
+    output:empty {
+      display: none;
     }
-    small {
-      display: block;
-    }
-    summary {
-      color: #075949;
+    @media (max-width: 480px) {
+      body {
+        padding: 14px 10px 56px;
+      }
+      section {
+        padding: 14px;
+      }
+      .question {
+        padding: 10px;
+      }
     }
   </style>
   <header>
     <div>
-      <b>LumiKids / TC2.7</b>
-      <h1>Sổ thực nghiệm</h1>
+      <span class="eyebrow">LumiKids · Thực nghiệm TC2.7</span>
+      <h1>Sổ thực nghiệm người dùng (UAT)</h1>
     </div>
     <b id="storage"></b>
   </header>
-  <p>
-    Chỉ ghi mã ẩn danh. Không nhập tên, liên hệ, mật khẩu hay thông tin thật của
-    trẻ. Bản lưu trên trình duyệt không được mã hóa.
+  <div class="flow" aria-label="Quy trình 4 bước">
+    <div class="flow-step">
+      <strong>1. Nhập mã &amp; bản chạy</strong>
+      Chọn GV/PH, mã ẩn danh và SHA của lumikids.cv
+    </div>
+    <div class="flow-step">
+      <strong>2. Quan sát 3 tác vụ</strong>
+      Bấm giờ tối đa 300 giây, ghi kết quả &amp; số lỗi
+    </div>
+    <div class="flow-step">
+      <strong>3. Hỏi 10 câu SUS</strong>
+      Để người thử tự chọn mức 1–5 sau khi dùng xong
+    </div>
+    <div class="flow-step">
+      <strong>4. Lưu &amp; Sao lưu JSON</strong>
+      Lưu phiếu xong tải JSON dự phòng và xuất báo cáo
+    </div>
+  </div>
+  <p class="privacy-note">
+    <strong>Bảo mật dữ liệu:</strong> Chỉ ghi mã ẩn danh (vd <code>GV01</code>, <code>PH01</code>). Không nhập tên thật, SĐT, email, mật khẩu hay thông tin thật của trẻ.
   </p>
   <details>
-    <summary>Hướng dẫn trước khi bắt đầu</summary>
+    <summary>Xem nhanh quy tắc chấm &amp; cách thực hiện</summary>
     <p>
-      Chọn ít nhất 10 giáo viên và phụ huynh thật. Giải thích mục đích, xin đồng
-      ý và dùng dữ liệu lớp mẫu. Chuẩn bị bài đã hoàn thành và tài khoản có
-      quyền tương ứng. Dùng cùng mã cho cùng người ở cả hai vòng.
+      Mời người thật đúng vai trò (tối thiểu 5 người cho Mức 4, từ 10 người và đo 2 vòng cho Mức 5). Dùng tài khoản và lớp mẫu trên <strong>lumikids.cv</strong>. Một người giữ đúng một mã ở cả hai vòng.
     </p>
     <p>
-      Đọc yêu cầu, bấm giờ rồi quan sát. Tính đạt khi người dùng tự hoàn thành
-      đúng trong 5 phút. Dừng sớm, quá giờ hoặc cần chỉ dẫn đều tính chưa đạt.
-      Nếu lỗi chặn tác vụ, ghi kết quả và lý do. Để người tham gia tự trả lời
-      SUS ngay sau khi làm xong.
+      Đọc yêu cầu, bấm giờ rồi quan sát (không nhắc nút). Tự làm đúng trong 300 giây = <strong>Đạt</strong>; cần chỉ dẫn, quá giờ hoặc dừng sớm đều tính <strong>Chưa đạt</strong> và vẫn giữ trong mẫu số. Sau khi xong 3 tác vụ, để người tham gia tự trả lời 10 câu SUS.
     </p>
     <p>
-      Giữ cả các ca thất bại. Lưu từng phiếu và tải bản sao JSON cuối buổi. Sau
-      khi triển khai cải tiến, đo lại cùng người và cùng quy trình. Không dùng
-      một mã cho hai người.
+      Bấm <strong>Lưu phiếu</strong> và tải <strong>Sao lưu JSON</strong> ngay sau mỗi người. Khi đã sửa lỗi theo góp ý vòng 1, đo lại cùng người và cùng mã ở <strong>Vòng 2</strong> để tự động so sánh trước – sau.
     </p>
   </details>
-  <section>
-    <h2>Kết quả đã lưu</h2>
-    <div id="stats" class="row"></div>
+  <section aria-labelledby="saved-heading">
+    <h2 id="saved-heading">Tổng quan &amp; Xuất báo cáo</h2>
+    <p class="subtitle">Mục tiêu Mức 5: ≥ 10 người thật · Tự hoàn thành ≥ 90% · Điểm SUS ≥ 80 · Có so sánh Vòng 1 → Vòng 2.</p>
+    <div id="stats" class="stats-grid"></div>
     <p id="pair"></p>
-    <nav>
-      <button id="csv">Tải CSV</button><button id="md">Báo cáo Markdown</button
-      ><button id="backup">Sao lưu JSON</button
-      ><button id="restore">Nhập JSON</button
-      ><input id="file" type="file" hidden accept=".json" />
+    <nav class="export-bar" aria-label="Xuất và nhập dữ liệu">
+      <button id="csv">⬇ Tải CSV</button>
+      <button id="md">⬇ Báo cáo Markdown</button>
+      <button id="backup">⬇ Sao lưu JSON</button>
+      <button id="restore">⬆ Nhập JSON</button>
+      <input id="file" type="file" hidden accept=".json" />
     </nav>
     <div id="records" class="row"></div>
     <output id="notice" role="status"></output>
   </section>
   <form id="sheet">
     <section>
-      <h2>01 · Phiếu quan sát</h2>
-      <div class="row">
-        <label
-          >Vai trò<select id="role">
-            <option value="GV">Giáo viên</option>
-            <option value="PH">Phụ huynh</option>
-          </select></label
-        >
-        <label
-          >Mã số (01–99)<input
+      <h2><span class="step-badge">01</span> Thông tin người thử &amp; 3 tác vụ</h2>
+      <p class="subtitle">Điền mã ẩn danh, xác nhận đồng ý, rồi cho người thử thực hiện lần lượt 3 tác vụ trên lumikids.cv.</p>
+      <div class="grid-meta">
+        <label class="field"
+          >Vai trò
+          <select id="role">
+            <option value="GV">Giáo viên (GV)</option>
+            <option value="PH">Phụ huynh (PH)</option>
+          </select>
+          <span class="hint">Đổi vai trò sẽ đổi bộ 3 tác vụ bên dưới</span>
+        </label>
+        <label class="field"
+          >Mã số (01–99)
+          <input
             required
             id="num"
             pattern="0[1-9]|[1-9][0-9]"
             inputmode="numeric"
             maxlength="2"
             placeholder="01"
-            size="9"
-        /></label>
-        <label
-          >Vòng<select id="round">
-            <option value="1">1 · Trước</option>
-            <option value="2">2 · Sau</option>
-          </select></label
-        >
-        <label>Ngày<input type="date" id="date" required /></label>
-        <label
-          >Bản chạy (SHA)<input
+          />
+          <span class="hint">Vd: 01 → GV01 / PH01 (giữ nguyên ở 2 vòng)</span>
+        </label>
+        <label class="field"
+          >Vòng đo
+          <select id="round">
+            <option value="1">Vòng 1 · Trước cải tiến</option>
+            <option value="2">Vòng 2 · Sau cải tiến</option>
+          </select>
+          <span class="hint">Vòng 2 dùng để đo lại sau khi sửa góp ý</span>
+        </label>
+        <label class="field"
+          >Ngày thực hiện
+          <input type="date" id="date" required />
+          <span class="hint">Ngày chạy buổi thử thực tế</span>
+        </label>
+        <label class="field"
+          >Bản chạy (SHA)
+          <input
             id="sha"
             required
             pattern="[a-fA-F0-9]{7,40}"
-            size="12"
-            placeholder="7–40 ký tự"
-        /></label>
+            placeholder="d0dd44e"
+          />
+          <span class="hint">7 ký tự mã commit đang chạy trên lumikids.cv</span>
+        </label>
       </div>
-      <p>
-        <label class="row"
-          ><input type="checkbox" id="agree" required /> Người tham gia đồng ý
-          và thuộc đúng nhóm đối tượng.</label
-        >
-      </p>
+      <label class="consent-box">
+        <input type="checkbox" id="agree" required />
+        <span>Người tham gia đồng ý tham gia thực nghiệm và thuộc đúng nhóm đối tượng (giáo viên / phụ huynh).</span>
+      </label>
+      <div class="rule-bar">
+        <strong>Mẹo quan sát:</strong> Bấm <strong>Bấm giờ</strong> khi người thử bắt đầu đọc tác vụ, bấm <strong>Dừng</strong> khi xong. Tự hoàn thành ≤ 300 giây = Đạt; mỗi lần bấm nhầm hoặc gặp lỗi hệ thống cộng 1 lỗi.
+      </div>
       <div id="tasks"></div>
-      <label
-        >Vướng mắc, phản hồi hoặc đề xuất đã ẩn danh<textarea
-          rows="2"
-          id="note"
-          maxlength="500"
-        ></textarea>
-      </label>
-      <label id="changeLabel"
-        >Cải tiến đã triển khai trước vòng 2<textarea
-          id="change"
-          rows="2"
-          maxlength="300"
-        ></textarea>
-      </label>
+      <div class="notes-stack">
+        <label class="field"
+          >Vướng mắc, phản hồi hoặc đề xuất (đã ẩn danh)
+          <textarea
+            rows="2"
+            id="note"
+            maxlength="500"
+            placeholder="Ghi ngắn gọn chỗ người thử bị khựng, khó hiểu hoặc góp ý cải thiện..."
+          ></textarea>
+        </label>
+        <label class="field" id="changeLabel"
+          >Cải tiến đã triển khai trước vòng 2 (bắt buộc ở Vòng 2)
+          <textarea
+            id="change"
+            rows="2"
+            maxlength="300"
+            placeholder="Vd: Đổi nhãn nút giao bài rõ hơn, thêm gợi ý chọn lớp (PR #86)..."
+          ></textarea>
+        </label>
+      </div>
     </section>
     <section>
-      <h2>02 · Bảng hỏi SUS</h2>
-      <p>Chọn từ 1 đến 5 theo cảm nhận của bạn sau khi dùng LumiKids.</p>
-      <b
-        >1 · Hoàn toàn không đồng ý &nbsp; / &nbsp; 3 · Trung lập &nbsp; /
-        &nbsp; 5 · Hoàn toàn đồng ý</b
-      >
+      <h2><span class="step-badge">02</span> Bảng hỏi cảm nhận (10 câu SUS)</h2>
+      <p class="subtitle">Đưa người tham gia tự chọn mức từ 1 đến 5 ngay sau khi hoàn thành 3 tác vụ (không gợi ý đáp án).</p>
+      <div class="scale-legend">
+        <span><strong>1</strong> · Rất không đồng ý</span>
+        <span><strong>2</strong> · Không đồng ý</span>
+        <span><strong>3</strong> · Trung lập</span>
+        <span><strong>4</strong> · Đồng ý</span>
+        <span><strong>5</strong> · Rất đồng ý</span>
+      </div>
       <div id="questions"></div>
-      <div class="row">
-        <button class="primary" type="submit">Lưu phiếu</button
-        ><button type="button" id="fresh">Phiếu mới</button
-        ><button type="button" id="remove" hidden>Xóa phiếu này</button>
+      <div class="actions-bar">
+        <button class="primary" type="submit">✓ Lưu phiếu</button>
+        <button type="button" id="fresh">+ Phiếu mới</button>
+        <button type="button" id="remove" class="danger" hidden>Xóa phiếu này</button>
       </div>
       <output id="message" role="status"></output>
     </section>
@@ -541,21 +953,25 @@
         const box = document.createElement("div");
         box.className = "stat";
         box.innerHTML =
-          "<b>Vòng " +
+          '<div class="stat-title"><span>Vòng ' +
           round +
-          " · " +
+          (round === "1" ? " · Trước" : " · Sau") +
+          "</span><span>" +
           s.n +
-          " người</b><br>" +
+          " người</span></div>" +
+          '<div class="stat-kpi">' +
           s.pass +
           "/" +
           s.total +
-          " tác vụ · " +
+          " tác vụ (" +
           fmt(s.rate) +
-          '%<br><progress max="100" value="' +
+          "%)</div>" +
+          '<progress max="100" value="' +
           (s.rate || 0) +
-          '"></progress><br>SUS ' +
+          '"></progress>' +
+          '<div class="stat-meta">Điểm SUS trung bình: <strong>' +
           fmt(s.score) +
-          " / 100";
+          " / 100</strong></div>";
         $("stats").append(box);
       }
       $("pair").textContent =
@@ -594,6 +1010,7 @@
         clearInterval(running.timer);
         running.tick();
         running.button.textContent = "Bấm giờ";
+        running.button.classList.remove("is-running");
         running = null;
       }
     }
@@ -602,20 +1019,22 @@
       $("tasks").innerHTML = tasks[$("role").value]
         .map(
           (name, i) =>
-            '<div class="task"><p><b>' +
+            '<div class="task"><p class="task-head"><span class="task-code">' +
             $("role").value +
             (i + 1) +
-            "</b> · " +
+            "</span><span>" +
             name +
-            '</p><div class="row"><label>Kết quả<select id="result' +
+            '</span></p><div class="task-controls"><label class="field">Kết quả<select id="result' +
             i +
-            '" required><option value="">Chưa đo</option><option value="pass">Tự hoàn thành</option><option value="help">Có hỗ trợ</option><option value="fail">Chưa hoàn thành</option></select></label><label>Giây<input id="seconds' +
+            '" required><option value="">Chưa đo</option><option value="pass">Tự hoàn thành</option><option value="help">Có hỗ trợ</option><option value="fail">Chưa hoàn thành</option></select></label><div class="field"><label for="seconds' +
             i +
-            '" type="number" min="1" max="86400" required></label><button id="timer' +
+            '">Thời gian (giây)</label><div class="time-group"><input id="seconds' +
             i +
-            '" type="button">Bấm giờ</button><label>Số lỗi<input id="errors' +
+            '" type="number" min="1" max="86400" placeholder="0" required><button id="timer' +
             i +
-            '" type="number" min="0" max="999" required></label></div></div>',
+            '" class="timer-btn" type="button">Bấm giờ</button></div></div><label class="field">Số lỗi thao tác<input id="errors' +
+            i +
+            '" type="number" min="0" max="999" placeholder="0" required></label></div></div>',
         )
         .join("");
       for (let i = 0; i < 3; i++) {
@@ -637,6 +1056,7 @@
             field.value = Math.max(1, Math.ceil((Date.now() - start) / 1000));
           };
           button.textContent = "Dừng";
+          button.classList.add("is-running");
           tick();
           running = { tick, button, timer: setInterval(tick, 500) };
         };
@@ -645,13 +1065,13 @@
     $("questions").innerHTML = questions
       .map(
         (q, i) =>
-          '<label class="question">' +
+          '<label class="question"><span class="question-text"><span class="q-num">' +
           (i + 1) +
-          ". " +
+          '.</span><span>' +
           q +
-          '<select required id="q' +
+          '</span></span><select required id="q' +
           i +
-          '"><option value="">—</option>' +
+          '"><option value="">Chọn…</option>' +
           [1, 2, 3, 4, 5].map((x) => "<option>" + x + "</option>").join("") +
           "</select></label>",
       )
