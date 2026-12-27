@@ -156,3 +156,44 @@ test("a missing start event releases audio ducking after the bounded pending tim
   assert.equal(service.getSnapshot().isSpeaking, false);
   cleanup();
 });
+
+test("missing Vietnamese voice uses a recording, replay replaces it and pause stops it", () => {
+  const browser = device([]);
+  const clips = [];
+  const service = createSpeechService(browser, text => {
+    if (text !== "Đúng rồi!") return null;
+    const clip = { paused: false, play: async () => {}, pause() { this.paused = true; } };
+    clips.push(clip);
+    return clip;
+  });
+  const cleanup = service.connect();
+  assert.equal(service.speak("Câu mới"), false);
+  assert.equal(service.speak("Đúng rồi!"), true);
+  assert.equal(service.getSnapshot().isSpeaking, true);
+  service.replay();
+  assert.equal(clips[0].paused, true);
+  assert.equal(clips.length, 2);
+  assert.equal(browser.played.length, 0);
+  service.stop();
+  assert.equal(clips[1].paused, true);
+  assert.equal(service.getSnapshot().isSpeaking, false);
+  cleanup();
+});
+
+test("native speech error falls back once and a blocked clip leaves replay available", async () => {
+  const browser = device();
+  let attempts = 0;
+  const service = createSpeechService(browser, () => ({
+    async play() { attempts++; throw new Error("blocked"); }, pause() {},
+  }));
+  const cleanup = service.connect();
+  service.speak("Đúng rồi!");
+  assert.equal(attempts, 0);
+  browser.played[0].onerror();
+  await Promise.resolve();
+  assert.equal(attempts, 1);
+  assert.equal(service.getSnapshot().status, "error");
+  assert.equal(service.replay(), true);
+  assert.equal(browser.played.length, 2);
+  cleanup();
+});

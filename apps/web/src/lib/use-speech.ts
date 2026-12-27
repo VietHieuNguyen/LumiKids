@@ -3,8 +3,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createSpeechService } from "./speech-service";
 
-export function useSpeech() {
-  const [service] = useState(() => createSpeechService());
+export function useSpeech(recording?: (text: string) => HTMLAudioElement | null) {
+  const [service] = useState(() => createSpeechService(undefined, recording));
   const snapshot = useSyncExternalStore(service.subscribe, service.getSnapshot, service.getServerSnapshot);
   useEffect(() => {
     const disconnect = service.connect();

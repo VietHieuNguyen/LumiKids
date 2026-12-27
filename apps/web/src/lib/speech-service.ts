@@ -9,10 +9,11 @@ export interface SpeechEnvironment {
 let activeStop: (() => void) | null = null;
 const initial: SpeechSnapshot = { status: "loading", canSpeak: false, isSpeaking: false };
 
-export function createSpeechService(environment?: SpeechEnvironment) {
+export function createSpeechService(environment?: SpeechEnvironment, recording?: (text: string) => HTMLAudioElement | null) {
   let env = environment;
   let voice: SpeechSynthesisVoice | undefined;
   let snapshot = initial;
+  let audio: HTMLAudioElement | null = null;
   let current: SpeechSynthesisUtterance | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let lastText = "";
@@ -28,6 +29,11 @@ export function createSpeechService(environment?: SpeechEnvironment) {
     clearTimeout(timer);
     if (current) current.onstart = current.onend = current.onerror = null;
     current = null;
+    if (audio) {
+      audio.onended = audio.onerror = null;
+      audio.pause();
+      audio = null;
+    }
     if (activeStop === stop) activeStop = null;
     publish(status);
   }
@@ -36,14 +42,28 @@ export function createSpeechService(environment?: SpeechEnvironment) {
     finish(voice ? "ready" : snapshot.status === "unsupported" ? "unsupported" : "no-voice");
     if (owned) cancel();
   }
+  function playRecording() {
+    const clip = recording?.(lastText);
+    if (!clip) return false;
+    audio = clip;
+    activeStop = stop;
+    const fail = () => { if (audio === clip) finish("error"); };
+    clip.onerror = fail;
+    clip.onended = () => { if (audio === clip) finish(voice ? "ready" : "no-voice"); };
+    timer = setTimeout(fail, 120000);
+    publish("speaking");
+    void clip.play().catch(fail);
+    return true;
+  }
   function speak(text: string) {
-    if (!env || !voice || !text.trim()) return false;
+    if (!text.trim() || (!voice && !recording)) return false;
     activeStop?.();
     stop();
     lastText = text.trim();
+    if (!env || !voice) return playRecording();
     let utterance: SpeechSynthesisUtterance;
     try { utterance = env.createUtterance(lastText); }
-    catch { publish("error"); return false; }
+    catch { publish("error"); return playRecording(); }
     utterance.voice = voice;
     utterance.lang = "vi-VN";
     utterance.rate = 0.85;
@@ -55,6 +75,7 @@ export function createSpeechService(environment?: SpeechEnvironment) {
       if (current !== utterance) return;
       finish("error");
       cancel();
+      playRecording();
     };
     // Missing start/end events must not leave background music ducked forever.
     timer = setTimeout(fail, 5000);
@@ -80,7 +101,7 @@ export function createSpeechService(environment?: SpeechEnvironment) {
     if (!env && typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window) {
       env = { synthesis: window.speechSynthesis, createUtterance: (text) => new window.SpeechSynthesisUtterance(text) };
     }
-    if (!env) { publish("unsupported"); return () => {}; }
+    if (!env) { publish("unsupported"); return stop; }
     const synthesis = env.synthesis;
     const pick = () => {
       let voices: SpeechSynthesisVoice[];
@@ -89,7 +110,7 @@ export function createSpeechService(environment?: SpeechEnvironment) {
       voice = voices.find((item) => item.lang.toLowerCase().replace("_", "-") === "vi-vn")
         ?? voices.find((item) => /^vi(?:[-_]|$)/i.test(item.lang));
       if (!voice && current) stop();
-      publish(current ? "speaking" : voice ? "ready" : "no-voice");
+      publish(current || audio ? "speaking" : voice ? "ready" : "no-voice");
     };
     pick();
     synthesis.addEventListener("voiceschanged", pick);
