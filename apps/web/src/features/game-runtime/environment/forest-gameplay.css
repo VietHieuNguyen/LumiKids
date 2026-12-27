@@ -440,8 +440,31 @@
 }
 
 .game-picture-only.is-expanded.game-runtime-classification {
-  & .classification-stage .scene-play-area { padding: 8px; gap: 6px; }
+  & fieldset > div:has(> .classification-stage) { display: flex; flex: 1 0 auto; }
+  & .classification-stage { display: flex; flex-direction: column; }
+  & .classification-stage .matching-grid-rail { display: block; }
+  & .classification-stage .matching-grid-rail .matching-card-list > *::before { content: none; }
+  & .classification-stage .scene-play-area {
+    position: relative;
+    inset: auto;
+    margin-block: auto;
+    padding: 12px 8px;
+    gap: clamp(8px, 2dvh, 24px);
+  }
+  /* Prevent intrinsic image dimensions from sizing the flex and grid tracks. */
+  & .classification-stage .classification-animal-picture {
+    min-height: 0;
+    height: 100%;
+  }
+  & .classification-stage .classification-environment-picture {
+    position: absolute;
+    inset: 0;
+  }
+  & .classification-stage .classification-environment-picture img { object-fit: cover; }
+  & .classification-stage .classification-scene-count { z-index: 1; }
   & .classification-stage .matching-grid-rail .matching-card-list {
+    display: grid;
+    justify-content: center;
     padding: 4px;
     gap: 8px;
     grid-template-columns: repeat(auto-fit, minmax(min(27%, 190px), 1fr));
@@ -453,12 +476,23 @@
     height: clamp(54px, 10dvh, 112px);
     padding: 3px;
   }
-  & .classification-stage .classification-animal-grid .classification-source-picture { height: 100%; }
+  & .classification-stage .classification-animal-grid .classification-source-picture {
+    height: 100%;
+    min-height: 0;
+  }
+  & .classification-stage .classification-animal-card { max-width: 150px; justify-self: center; }
+  & .classification-stage .classification-environment-card { max-width: 310px; justify-self: center; }
+  & .classification-stage .matching-card-list:not(:has(> :nth-child(5))) {
+    width: min(100%, 760px);
+    margin-inline: auto;
+    & .classification-animal-card { height: clamp(68px, 15dvh, 142px); }
+    & .classification-environment-scene { height: clamp(76px, 21dvh, 192px); }
+  }
   & .classification-stage .classification-environment-scene {
     height: clamp(54px, 14dvh, 174px);
     aspect-ratio: auto;
   }
-  & .classification-stage .classification-environment-card { padding: 4px; }
+  & .classification-stage .matching-grid-rail .classification-environment-card { padding: 4px; }
 }
 @media (max-height: 700px) {
   .game-picture-only.is-expanded.game-runtime-classification .classification-stage {
@@ -528,6 +562,7 @@
     }
     & .matching-grid-rail .matching-card-list { gap: 6px; }
     & .classification-environment-scene { height: 23dvh; }
+    & .classification-scene-count { padding: 0 3px; bottom: 0; right: 0; white-space: nowrap; }
   }
 }
 /* A large set of habitats needs two rows even on narrow phones. */

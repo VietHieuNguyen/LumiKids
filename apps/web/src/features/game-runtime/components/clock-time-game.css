@@ -23,11 +23,11 @@
 .clock-stepper-minute { color: #2088a2; }
 .clock-stepper.is-selected { border-color: currentColor; }
 .clock-hand-symbol { width: 38px; height: 38px; }
-.clock-stepper button, .clock-confirm { display: grid; place-items: center; min-width: 44px; min-height: 44px; width: 62px; height: 62px; border: 2px solid #d5c69a; border-radius: 18px; background: #fffdf7; color: inherit; font-size: 40px; box-shadow: 0 4px 0 #987b3d30; }
+.clock-stepper button, .clock-confirm { display: grid; place-items: center; padding: 0; line-height: 1; min-width: 44px; min-height: 44px; width: 62px; height: 62px; border: 2px solid #d5c69a; border-radius: 18px; background: #fffdf7; color: inherit; font-size: 40px; box-shadow: 0 4px 0 #987b3d30; }
 .clock-stepper button:hover { background: #fff2cb; }
 .clock-stepper button:disabled { opacity: .4; cursor: default; }
 .clock-confirm { width: 80px; height: 80px; background: #ffcd4f; color: #526c27; border-color: #cca02d; }
-.clock-confirm svg { width: 46px; height: 46px; }
+.clock-confirm svg { width: min(70%, 46px); height: auto; aspect-ratio: 1; }
 .clock-confirm:disabled { opacity: .5; }
 .clock-dial.is-incorrect { animation: clock-shake .4s ease-in-out; }
 .clock-sparkle { position: absolute; top: 12%; right: 20%; font-size: 70px; color: #ffc33d; animation: clock-pop .5s ease-out; }
@@ -66,6 +66,7 @@
   }
   .clock-dial-wrap { grid-area: 1 / 1 / 3 / 2; height: 100%; }
   .clock-controls { gap: 6px; }
-  .clock-stepper { padding: 3px; }
+  .clock-stepper { padding: 5px; gap: 5px; }
+  .clock-hand-symbol { width: 30px; height: 30px; }
   .clock-stepper button, .clock-confirm { width: 44px; height: 44px; }
 }
