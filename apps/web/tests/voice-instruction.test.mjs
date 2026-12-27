@@ -180,7 +180,7 @@ test("missing Vietnamese voice uses a recording, replay replaces it and pause st
   cleanup();
 });
 
-test("native speech error falls back once and a blocked clip leaves replay available", async () => {
+test("recording takes priority and a blocked clip tries the device voice once", async () => {
   const browser = device();
   let attempts = 0;
   const service = createSpeechService(browser, () => ({
@@ -188,12 +188,15 @@ test("native speech error falls back once and a blocked clip leaves replay avail
   }));
   const cleanup = service.connect();
   service.speak("Đúng rồi!");
-  assert.equal(attempts, 0);
-  browser.played[0].onerror();
+  assert.equal(browser.played.length, 0);
   await Promise.resolve();
+  assert.equal(attempts, 1);
+  assert.equal(browser.played.length, 1);
+  browser.played[0].onerror();
   assert.equal(attempts, 1);
   assert.equal(service.getSnapshot().status, "error");
   assert.equal(service.replay(), true);
+  await Promise.resolve();
   assert.equal(browser.played.length, 2);
   cleanup();
 });

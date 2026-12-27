@@ -47,7 +47,11 @@ export function createSpeechService(environment?: SpeechEnvironment, recording?:
     if (!clip) return false;
     audio = clip;
     activeStop = stop;
-    const fail = () => { if (audio === clip) finish("error"); };
+    const fail = () => {
+      if (audio !== clip) return;
+      finish("error");
+      if (voice) speakNative();
+    };
     clip.onerror = fail;
     clip.onended = () => { if (audio === clip) finish(voice ? "ready" : "no-voice"); };
     timer = setTimeout(fail, 120000);
@@ -60,10 +64,13 @@ export function createSpeechService(environment?: SpeechEnvironment, recording?:
     activeStop?.();
     stop();
     lastText = text.trim();
-    if (!env || !voice) return playRecording();
+    return playRecording() || speakNative();
+  }
+  function speakNative() {
+    if (!env || !voice) return false;
     let utterance: SpeechSynthesisUtterance;
     try { utterance = env.createUtterance(lastText); }
-    catch { publish("error"); return playRecording(); }
+    catch { publish("error"); return false; }
     utterance.voice = voice;
     utterance.lang = "vi-VN";
     utterance.rate = 0.85;
@@ -75,7 +82,6 @@ export function createSpeechService(environment?: SpeechEnvironment, recording?:
       if (current !== utterance) return;
       finish("error");
       cancel();
-      playRecording();
     };
     // Missing start/end events must not leave background music ducked forever.
     timer = setTimeout(fail, 5000);

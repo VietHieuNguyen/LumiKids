@@ -26,12 +26,12 @@ Dùng Chromium mô phỏng cảm ứng, CSS bản build và GameRuntime ở ch�
 
 ## Hướng dẫn tiếng Việt
 
-Nút loa đọc lại yêu cầu hiện tại. Nút nốt nhạc điều khiển nhạc nền. Trình duyệt ưu tiên giọng Việt của thiết bị. Nếu thiếu hoặc lỗi, ứng dụng tìm tệp MP3 khớp nguyên câu. Câu mới chưa có bản đọc và máy không có giọng Việt sẽ dùng chữ. Các câu đồng hồ, vị trí và nhật ký có thêm hỗ trợ trực quan. Việc nghe lại không tạo lượt trả lời.
+Nút loa đọc lại yêu cầu hiện tại. Nút nốt nhạc điều khiển nhạc nền. Ứng dụng ưu tiên bản đọc MP3 tiếng Việt khớp nguyên câu. Khi thiếu tệp hoặc phát lỗi, trình duyệt thử giọng Việt có sẵn trên thiết bị. Câu mới chưa có bản đọc và máy không có giọng Việt sẽ dùng chữ. Các câu đồng hồ, vị trí và nhật ký có thêm hỗ trợ trực quan. Việc nghe lại không tạo lượt trả lời.
 
-Để thêm câu dự phòng, chuẩn bị JSONL chỉ chứa nội dung kho chung đã rà soát, mỗi dòng gồm `content` và `difficulty`. Không đưa thông tin trẻ hoặc bài riêng vào bộ phát hành công khai. Cài espeak-ng và ffmpeg trên máy tạo âm thanh. Sau khi build shared, chạy từ apps/web.
+Để thêm câu dự phòng, chuẩn bị JSONL chỉ chứa nội dung kho chung đã rà soát, mỗi dòng gồm `content` và `difficulty`. Không đưa thông tin trẻ hoặc bài riêng vào bộ phát hành công khai. Cài FFmpeg và piper-tts 1.9.2 trong môi trường Python 3.12. Tải [giọng VAIS1000](https://huggingface.co/rhasspy/piper-voices/tree/main/vi/vi_VN/vais1000/medium) gồm tệp .onnx và .onnx.json vào cùng thư mục. Bản đọc tổng hợp bằng Piper với hệ số độ dài 1,18. Mô hình sử dụng [VAIS-1000 Vietnamese Speech Synthesis Corpus](https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus) theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sau khi build shared, chạy từ apps/web.
 
 ```sh
-node scripts/game-voices.mjs /path/to/public-library.jsonl
+node scripts/game-voices.mjs /path/to/public-library.jsonl /path/to/vi_VN-vais1000-medium.onnx
 ```
 
 Script sinh bảng tra src/lib/game-voices.ts và bổ sung tệp còn thiếu trong public/audio/vi. Có thể thay đúng tệp MP3 bằng bản thu của người thật đã được phép sử dụng. Nghe thử trước khi phát hành. Tệp cũ được giữ lại khi chạy lại script.
