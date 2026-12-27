@@ -281,7 +281,6 @@
 .quantity-basket-badge { position: absolute; top: -10px; right: -10px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 999px; background: #2c8f62; color: #fff; border: 3px solid #fff; font-size: 20px; font-weight: 900; box-shadow: 0 3px 0 #1c6644; z-index: 20; }
 .quantity-basket-body { height: clamp(80px, 15vh, 180px); margin-top: 14px; }
 .quantity-basket-art { width: 100%; height: 100%; }
-img.quantity-basket-art { content: url("/child-clay/basket.png"); object-fit: contain; }
 .quantity-nest-fruit { width: clamp(40px, 6vw, 60px); height: clamp(40px, 6vw, 60px); }
 .quantity-nest-removable { border: 0; background: transparent; padding: 0; cursor: pointer; pointer-events: auto; }
 .quantity-nest-removable:hover { filter: brightness(1.08); }
@@ -335,7 +334,7 @@ img.quantity-basket-art { content: url("/child-clay/basket.png"); object-fit: co
 }
 
 /* Keep fruit and baskets in reach of the same drag on short, wide screens. */
-@media (min-width: 640px) and (max-height: 800px) {
+@media (min-width: 540px) and (max-height: 800px) and (orientation: landscape) {
   .game-forest-scene .quantity-board {
     display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     align-content: center; align-items: center; padding: 8px; gap: 8px;
@@ -349,10 +348,68 @@ img.quantity-basket-art { content: url("/child-clay/basket.png"); object-fit: co
   .quantity-board .quantity-actions { grid-area: 4 / 1; margin: 0; }
   .quantity-board .quantity-basket-body { height: clamp(80px, 13dvh, 120px); }
 }
-@media (max-height: 520px) and (min-width: 640px) {
+@media (max-height: 520px) and (min-width: 540px) {
   .quantity-board .quantity-basket { padding: 4px; }
   .quantity-board .quantity-basket-title { font-size: 16px; }
   .quantity-board .quantity-basket-body { margin-top: 2px; }
-  .quantity-board .quantity-instruction { padding: 4px; }
+  .quantity-board .quantity-instruction { padding: 2px; font-size: 14px; }
+  .quantity-board .quantity-status { padding: 2px; font-size: 13px; }
+  .quantity-board .quantity-basket-count { font-size: 18px; }
+  .quantity-board .quantity-order-picture { width: 24px; height: 24px; }
+  .quantity-board .quantity-basket:only-child { width: min(100%, 190px); }
+  @media (max-width: 640px) {
+    .quantity-board .quantity-source { grid-template-columns: repeat(4, var(--apple)); }
+  }
+  .quantity-board .quantity-baskets { margin-top: 0; }
+  .game-forest-scene .quantity-board { gap: 4px; padding: 4px 8px; }
   .quantity-board .quantity-status:empty { display: none; }
+}
+
+/* Reserve a full progress row rather than shrinking stars behind the controls. */
+@container (max-width: 560px) {
+  .game-picture-only:has(> .game-forest-scene) > header {
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 8px 10px;
+  }
+  .game-picture-only > header > div:first-child {
+    width: 100%;
+    justify-content: space-evenly;
+    gap: 4px;
+  }
+  .game-picture-only > header > div:last-child {
+    flex: none;
+    width: 100%;
+    gap: 8px;
+  }
+  .game-picture-only > header .game-mode-emblem { display: none; }
+  .game-picture-only > header .game-progress-count {
+    border-radius: 16px;
+    padding: 1px 8px;
+  }
+  .game-picture-only > header .asset-button-secondary { width: 44px; height: 44px; }
+  .game-picture-only > header .asset-button-primary { padding-inline: 10px; }
+}
+.game-picture-only.is-expanded:is(.game-runtime-time_sequence, .game-runtime-quantity) > .game-forest-scene {
+  overflow-y: auto;
+}
+.game-picture-only:is(.game-runtime-time_sequence, .game-runtime-quantity) > .game-forest-scene > fieldset {
+  flex: 1 0 auto;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .game-picture-only > header { padding: 5px 10px 8px; gap: 8px; }
+  .game-picture-only > header > div:first-child { gap: 6px; }
+  .game-picture-only > header .game-mode-emblem { display: none; }
+  .game-picture-only > header > div:last-child { gap: 4px; }
+  .game-picture-only .game-voice-fallback { padding-block: 3px; }
+  .time-game .time-progress { display: none; }
+  .time-game .time-train-engine { font-size: 28px; margin-bottom: 2px; }
+  .time-game .time-wagons > :is(.time-slot, .time-wagon-fixed) { height: clamp(56px, 20dvh, 100px); }
+  .time-game .time-slot-target { padding-block: 4px; }
+  .time-game .time-day-number { font-size: 26px; }
+  .time-game .time-tray { gap: 6px; }
+  .time-game .time-train-stage .time-tray .time-card { width: clamp(46px, 10vw, 80px); height: 48px; }
+  .time-game .time-tray .time-return { width: 46px; height: 46px; }
+  .time-game .time-diary .time-slot { height: 118px; }
+  .time-game .time-diary-stage .time-tray .time-card { width: 70px; height: 60px; }
 }

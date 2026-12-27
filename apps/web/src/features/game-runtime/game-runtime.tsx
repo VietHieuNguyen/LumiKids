@@ -361,7 +361,7 @@ function GameRun({
               {fullscreenActive ? "Thu nhỏ" : "Toàn màn hình"}
             </span>
           </button>
-          {(!onRest || !started || state.completed) && <button
+          {(!onRest || state.completed) && <button
             type="button"
             className="asset-button-secondary"
             aria-label="Chơi lại"
@@ -415,7 +415,7 @@ function GameRun({
         </div>
       </header>
       {(speechStatus === "unsupported" || speechStatus === "no-voice" || speechStatus === "error") && (
-        <p className={(content.gameType==="QUANTITY_COMPARISON_CHANGE" || content.gameType === "NON_STANDARD_MEASUREMENT") ? "sr-only" : "game-voice-fallback px-4 py-2 text-center text-sm text-slate-700"}>{currentVoiceInstruction(content, displayedSequence)}</p>
+        <p className={(content.gameType === "QUANTITY" || content.gameType === "QUANTITY_COMPARISON_CHANGE" || content.gameType === "NON_STANDARD_MEASUREMENT") ? "sr-only" : "game-voice-fallback px-4 py-2 text-center text-sm text-slate-700"}>{currentVoiceInstruction(content, displayedSequence)}</p>
       )}
       <div className="game-forest-scene" data-scene-theme={theme}>
         <fieldset

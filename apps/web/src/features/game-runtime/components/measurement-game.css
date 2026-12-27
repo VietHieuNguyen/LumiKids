@@ -127,3 +127,18 @@
 .game-runtime-non_standard_measurement.is-expanded > .game-forest-scene {
   overflow-y: auto;
 }
+
+/* Short landscape phones need the tools and answers in the same row. */
+@media (orientation: landscape) and (max-height: 520px) {
+  @container (min-width: 460px) {
+    .measurement-game {
+      grid-template-rows: minmax(150px, 1fr) auto;
+      min-height: 230px;
+      gap: 8px;
+      padding: 6px 0 12px;
+    }
+    .measurement-footer { grid-template-columns: auto auto 1fr; gap: 8px; }
+    .measurement-answer-bar { grid-area: 1 / 3; justify-self: end; }
+    .measurement-tool, .measurement-answers button { width: 50px; height: 50px; }
+  }
+}

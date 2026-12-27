@@ -115,6 +115,24 @@ test('FAMILY-04 | bìa WebP và ba câu đếm chỉ lưu một kết quả', as
       const progress = page.getByRole('progressbar', { name: 'Tiến độ hoàn thành' });
       await expect(progress).toHaveAttribute('aria-valuenow', String(index));
       if (index === 1) {
+        for (const [width, height] of [[360, 640], [390, 844], [820, 1180]]) {
+          await page.setViewportSize({ width, height });
+          await expect(progress.locator('svg')).toHaveCount(3);
+          for (const star of await progress.locator('svg').all()) {
+            await expect(star).toBeInViewport({ ratio: 0.99 });
+            expect((await star.boundingBox())?.width).toBeGreaterThanOrEqual(16);
+          }
+          const controls = page.locator('.game-picture-only > header');
+          const count = controls.locator('.game-progress-count');
+          await expect(count).toHaveText('1/3');
+          await expect.poll(() => count.evaluate(el => {
+            const box = el.getBoundingClientRect();
+            return !Array.from(el.closest('header')!.querySelectorAll('button')).some(button => {
+              const b = button.getBoundingClientRect();
+              return b.left < box.right && b.right > box.left && b.top < box.bottom && b.bottom > box.top;
+            });
+          })).toBe(true);
+        }
         await page.getByRole('button', { name: 'Tạm nghỉ' }).click();
         const rest = page.getByRole('dialog', { name: 'Tạm nghỉ' });
         await expect(rest.getByRole('link', { name: 'Dừng và về danh sách' })).toHaveAttribute('href', '/child/games');
