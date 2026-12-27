@@ -1,31 +1,32 @@
-"""Render approved Vietnamese lines locally with one Piper session."""
+"""Pre-render approved public prompts. No model or Python is needed at runtime."""
 import hashlib
-import io
 import json
 from pathlib import Path
 import subprocess
 import sys
-import wave
 
-from piper_tts import PiperVoice, SynthesisConfig
+from vieneu import Vieneu
 
-voice = PiperVoice.load(sys.argv[1])
 out = Path("public/audio/vi")
 out.mkdir(parents=True, exist_ok=True)
-config = SynthesisConfig(length_scale=1.18, noise_scale=0.45, noise_w_scale=0.3)
+voice = "Mai Anh"
+engine = None
 manifest = {}
 for text in json.load(sys.stdin):
-    key = hashlib.sha256(("vais1000-1.18-v1:" + text).encode()).hexdigest()[:16]
+    key = hashlib.sha256(f"vieneu-v3-turbo:{voice}:v1:{text}".encode()).hexdigest()[:16]
     dest = out / (key + ".mp3")
     if not dest.exists():
-        audio = io.BytesIO()
-        with wave.open(audio, "wb") as wav:
-            voice.synthesize_wav(text, wav, syn_config=config)
+        if engine is None:
+            engine = Vieneu(backend="onnx")
+        audio = engine.infer(text, voice=voice)
         encoded = subprocess.run(
-            ["ffmpeg", "-loglevel", "error", "-i", "pipe:0", "-ac", "1",
-             "-b:a", "64k", "-f", "mp3", "pipe:1"],
-            input=audio.getvalue(), stdout=subprocess.PIPE, check=True,
+            ["ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(engine.sample_rate),
+             "-ac", "1", "-i", "pipe:0", "-af", "loudnorm=I=-18:TP=-2:LRA=7",
+             "-ar", "24000", "-b:a", "80k", "-f", "mp3", "pipe:1"],
+            input=audio.astype("<f4").tobytes(), stdout=subprocess.PIPE, check=True,
         )
-        dest.write_bytes(encoded.stdout)
+        temp = dest.with_suffix(".tmp")
+        temp.write_bytes(encoded.stdout)
+        temp.replace(dest)
     manifest[text] = key
 print(json.dumps(manifest, ensure_ascii=False))

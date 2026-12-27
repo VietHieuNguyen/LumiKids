@@ -200,3 +200,15 @@ test("recording takes priority and a blocked clip tries the device voice once", 
   assert.equal(browser.played.length, 2);
   cleanup();
 });
+
+test("each pre-rendered instruction maps to a nonempty, versioned MP3 in the web image", async () => {
+  const { default: recordings } = await import("../src/lib/game-voices.ts");
+  const { statSync } = await import("node:fs");
+  assert.ok(Object.keys(recordings).length > 0);
+  for (const [text, key] of Object.entries(recordings)) {
+    assert.ok(text.trim() && text.trim() === text);
+    assert.match(key, /^[a-f0-9]{16}$/);
+    const file = new URL(`../public/audio/vi/${key}.mp3`, import.meta.url);
+    assert.ok(statSync(file).size > 0, text);
+  }
+});

@@ -28,10 +28,17 @@ Dùng Chromium mô phỏng cảm ứng, CSS bản build và GameRuntime ở ch�
 
 Nút loa đọc lại yêu cầu hiện tại. Nút nốt nhạc điều khiển nhạc nền. Ứng dụng ưu tiên bản đọc MP3 tiếng Việt khớp nguyên câu. Khi thiếu tệp hoặc phát lỗi, trình duyệt thử giọng Việt có sẵn trên thiết bị. Câu mới chưa có bản đọc và máy không có giọng Việt sẽ dùng chữ. Các câu đồng hồ, vị trí và nhật ký có thêm hỗ trợ trực quan. Việc nghe lại không tạo lượt trả lời.
 
-Để thêm câu dự phòng, chuẩn bị JSONL chỉ chứa nội dung kho chung đã rà soát, mỗi dòng gồm `content` và `difficulty`. Không đưa thông tin trẻ hoặc bài riêng vào bộ phát hành công khai. Cài FFmpeg và piper-tts 1.9.2 trong môi trường Python 3.12. Tải [giọng VAIS1000](https://huggingface.co/rhasspy/piper-voices/tree/main/vi/vi_VN/vais1000/medium) gồm tệp .onnx và .onnx.json vào cùng thư mục. Bản đọc tổng hợp bằng Piper với hệ số độ dài 1,18. Mô hình sử dụng [VAIS-1000 Vietnamese Speech Synthesis Corpus](https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus) theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sau khi build shared, chạy từ apps/web.
+### Tạo giọng trên máy phát triển
+
+Các câu trong kho dùng giọng Mai Anh của [VieNeu-TTS v3 Turbo](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo) qua ONNX trên CPU. VieNeu-TTS © 2025–2026 Pham Nguyen Ngoc Bao, [Apache 2.0](https://github.com/pnnbao97/VieNeu-TTS). Model chỉ cần trên máy tạo âm thanh. Website phục vụ MP3 tĩnh từ `/audio/vi/`.
+
+Dùng Node 22.23.4, FFmpeg và Python 3.12 trong môi trường ảo riêng. Sau khi build shared, chạy từ `apps/web`. Lần đầu cần mạng để tải model.
 
 ```sh
-node scripts/game-voices.mjs /path/to/public-library.jsonl /path/to/vi_VN-vais1000-medium.onnx
+python3 -m pip install vieneu==3.9.2
+node --experimental-strip-types scripts/game-voices.mjs --existing
 ```
 
-Script sinh bảng tra src/lib/game-voices.ts và bổ sung tệp còn thiếu trong public/audio/vi. Có thể thay đúng tệp MP3 bằng bản thu của người thật đã được phép sử dụng. Nghe thử trước khi phát hành. Tệp cũ được giữ lại khi chạy lại script.
+Để làm mới danh sách từ kho, thay `--existing` bằng đường dẫn JSONL đã duyệt. Mỗi dòng chứa `content` và `difficulty`. Chỉ dùng nội dung công khai. Không đưa thông tin trẻ hoặc trò chơi riêng vào bản phát hành.
+
+Script bỏ qua tệp đã có trong `public/audio/vi` và cập nhật bảng tra `src/lib/game-voices.ts`. Khi đổi giọng hoặc cấu hình phát âm, đổi phiên bản khóa trong `scripts/render-voices.py` để trình duyệt lấy đúng bản mới. Nghe thử các câu có số đếm và giờ phút trước khi phát hành.
