@@ -100,7 +100,7 @@ function TimeStage({ stage, celebrating, wrongEvent, ...props }: RendererCommonP
   function slot(slotId: string, title: string, index: number) {
     const cardId = placements[slotId];
     return <div key={slotId} className="time-slot" data-time-slot={slotId}>
-      <button type="button" className="time-slot-target" disabled={locked} aria-label={`${title}${cardId ? `, ${label(cardId)}` : ", ô trống"}`} onClick={() => { if (selected) moveCard(selected, slotId); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }}>{stage.mode === "WEEK_TRAIN" ? <span className="time-day-number" aria-hidden="true">?</span> : <><span aria-hidden="true">{["☾", "☀", "✦"][index]}</span><span>{title}</span></>}</button>
+      <button type="button" className="time-slot-target" disabled={locked} aria-label={`${title}${cardId ? `, ${label(cardId)}` : ", ô trống"}`} onClick={() => { if (selected) moveCard(selected, slotId); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }}>{stage.mode === "WEEK_TRAIN" ? <span className="time-day-number" aria-hidden="true">{cardId ? null : "?"}</span> : <><span aria-hidden="true">{["☾", "☀", "✦"][index]}</span><span>{title}</span></>}</button>
       {cardId && <div className="time-placed">{card(cardId)}</div>}
     </div>;
   }
@@ -109,7 +109,22 @@ function TimeStage({ stage, celebrating, wrongEvent, ...props }: RendererCommonP
       {stage.mode === "WEEK_TRAIN" ? <><span className="time-train-engine" aria-hidden="true">🚂</span><div className="time-wagons">{WEEK_DAYS.map((day, index) => slots.includes(day) ? slot(day, `Toa ${index + 1}`, index) : <div className="time-wagon-fixed" key={day} role="img" aria-label={`Toa ${index + 1}: ${WEEK_DAY_LABELS[day]}`}><strong className="time-day-number" aria-hidden="true">{DAY_NUMBERS[day]}</strong></div>)}</div></> : <div className="time-diary">{TIME_SLOTS.map((day, index) => slot(day, TIME_SLOT_LABELS[day], index))}</div>}
       {celebrating && <span className="time-celebration" aria-hidden="true">★ ✓ ★</span>}
     </div>
-    <div className="time-tray" aria-label="Khay thẻ"><button type="button" className="time-return" aria-label="Trả thẻ đã chọn về khay" disabled={!selected || locked} onClick={() => { if (selected) moveCard(selected, null); }}>↩</button>{cards.filter((id) => !Object.values(placements).includes(id)).map(card)}</div>
+    <div className="time-tray" aria-label="Khay thẻ">
+      <button
+        type="button"
+        className="time-return"
+        aria-label="Trả thẻ đã chọn về khay"
+        disabled={!selected || locked}
+        onClick={() => { if (selected) moveCard(selected, null); }}
+      >
+        <svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30" fill="none"
+          stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 5 5 12l7 7" />
+          <path d="M6 12h13a7 7 0 0 1 0 14h-6" />
+        </svg>
+      </button>
+      {cards.filter((id) => !Object.values(placements).includes(id)).map(card)}
+    </div>
     <p className="sr-only" role="status">{celebrating ? "Đúng rồi!" : wrongEvent ? "Bé thử xếp lại nhé!" : selected ? `Đã chọn ${label(selected)}. Chọn ô để đặt thẻ.` : "Chọn hoặc kéo thẻ vào ô trống."}</p>
     {drag && <div className="time-drag-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">{picture(drag.cardId)}</div>}
   </div>;

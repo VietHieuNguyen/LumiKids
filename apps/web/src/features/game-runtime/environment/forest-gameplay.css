@@ -54,7 +54,7 @@
   min-height: 100%;
 }
 /* Interactive full-board games render their own controls and mascot feedback; hide the stray bottom pill. */
-:is(
+.game-picture-only:is(
   .game-runtime-classification,
   .game-runtime-non_standard_measurement,
   .game-runtime-clock_time,
