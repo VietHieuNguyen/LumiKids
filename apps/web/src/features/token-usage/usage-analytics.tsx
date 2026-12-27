@@ -103,7 +103,7 @@ export function UsageAnalytics({ data, onModel, onSyncRate, admin = false }: { d
   );
   const rateDetails = <>
     <div className="usage-cost-foot">
-      <p>{fx ? <>1 USD = {Number(fx.usdToVnd).toLocaleString("vi-VN")} VND · <a href={fx.sourceUrl} target="_blank" rel="noreferrer" className="font-semibold text-ink hover:underline">Vietcombank</a>{fx.stale ? " · đã cũ" : ""}{" · "}<time dateTime={fx.fetchedAt}>cập nhật {new Date(fx.fetchedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}</time></> : "Chưa có tỷ giá"}</p>
+      <p>{fx ? <>1 USD = {Number(fx.usdToVnd).toLocaleString("vi-VN")} VND · <a href={fx.sourceUrl} target="_blank" rel="noreferrer" className="font-semibold text-ink lumi-text-action">Vietcombank</a>{fx.stale ? " · đã cũ" : ""}{" · "}<time dateTime={fx.fetchedAt}>cập nhật {new Date(fx.fetchedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}</time></> : "Chưa có tỷ giá"}</p>
       {syncButton}
     </div>
     {syncError && <p role="alert" className="mt-2 text-sm text-berry">{syncError}</p>}

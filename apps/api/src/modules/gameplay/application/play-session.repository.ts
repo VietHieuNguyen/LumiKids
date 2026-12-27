@@ -21,7 +21,7 @@ export interface PlaySessionRecord {
   endedAt: Date | null;
 }
 export interface StartSessionData {
-  practiceVersion?: 1;
+  practiceVersion?: 1 | 2;
   childId: string;
   assignmentId: string;
   versionId: string;

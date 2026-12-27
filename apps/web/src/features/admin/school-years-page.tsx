@@ -113,7 +113,7 @@ function SchoolYears({ api }: { api: ClassroomApi }) {
                       <td className="whitespace-nowrap px-3 py-3 tabular-nums">{formatDateOnly(year.startDate)} – {formatDateOnly(year.endDate)}</td>
                       <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                         {year.classroomCount > 0 ? (
-                          <Link className="text-leaf hover:underline" href={`/admin/classrooms?year=${year.schoolYearId}`}>
+                          <Link className="text-leaf lumi-text-action" href={`/admin/classrooms?year=${year.schoolYearId}`}>
                             {year.activeClassroomCount}
                             {year.classroomCount > year.activeClassroomCount && <span className="text-ink-soft"> / {year.classroomCount}</span>}
                           </Link>

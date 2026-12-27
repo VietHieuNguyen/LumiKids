@@ -21,7 +21,7 @@ export function AdminDashboardPage() {
     return (
       <Notice>
         Tài khoản này không có quyền quản trị.{" "}
-        <Link className="font-semibold text-leaf underline" href="/account">
+        <Link className="font-semibold text-leaf lumi-text-action" href="/account">
           Về trang của bạn
         </Link>
       </Notice>
@@ -214,7 +214,7 @@ function Classes({ data }: { data: AdminOverview }) {
     <Panel title="Các lớp đang mở">
       {data.classes.length === 0 ? (
         <p className="text-sm text-ink-soft">
-          Chưa có lớp nào. <Link className="font-semibold text-leaf underline" href="/admin/classrooms">Tạo lớp</Link>
+          Chưa có lớp nào. <Link className="font-semibold text-leaf lumi-text-action" href="/admin/classrooms">Tạo lớp</Link>
         </p>
       ) : (
         <>

@@ -97,8 +97,10 @@ export function GameMusic({ gameType, paused, target, ducked = false }: {
       <audio ref={audio} src={src} loop preload="none" hidden onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setFailed(true)} />
       <button type="button" className="asset-button-secondary" data-game-music-toggle aria-label={label} title={label} aria-pressed={playing} disabled={paused || failed} onClick={toggle}>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M11 5 6 9H3v6h3l5 4V5Z" />
-          {playing ? <path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" /> : <path d="m16 9 5 6m0-6-5 6" />}
+          <path d="M9 17V5l11-2v12M9 9l11-2" />
+          <ellipse cx="6" cy="17" rx="3" ry="2.5" />
+          <ellipse cx="17" cy="15" rx="3" ry="2.5" />
+          {!playing && <path d="M3 3 21 21" />}
         </svg>
         <span className="sr-only">{label}</span>
       </button>

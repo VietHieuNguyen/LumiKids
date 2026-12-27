@@ -21,10 +21,17 @@
 .time-card.is-selected { border-color: #2c9875; outline: 4px solid #c0ee9199; transform: translateY(-4px); }
 .time-card.is-dragging { opacity: .35; }
 .time-tray { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; min-height: 108px; width: 100%; padding: 14px; border: 2px dashed #fff9; border-radius: 24px; background: #fffdf73b; }
-.time-return { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #fffdf7b0; font-size: 32px; }
+.time-return {
+  display: grid; place-items: center; flex: none; width: 54px; height: 54px;
+  border-radius: 50%; border: 2px solid white; background: #fff9e8; color: #236548;
+  box-shadow: 0 4px 0 #b0c9a7; cursor: pointer;
+}
+.time-return:enabled:hover { background: #ffedb6; }
+.time-return:enabled:active { transform: translateY(2px); box-shadow: 0 2px 0 #b0c9a7; }
+.time-return:disabled { background: #f4f7ef; color: #788f81; box-shadow: 0 3px 0 #ceddc6; cursor: default; }
 .time-confirm { display: grid; place-items: center; width: 76px; height: 68px; border-radius: 22px; background: #fff4b7; color: #2e7658; border: 3px solid #e5c565; box-shadow: 0 5px 0 #9c995f38; }
 .time-confirm svg { width: 42px; height: 42px; }
-.time-confirm:disabled, .time-return:disabled { opacity: .45; cursor: default; }
+.time-confirm:disabled { opacity: .45; cursor: default; }
 .time-game button:focus-visible { outline: 4px solid #26876d; outline-offset: 4px; }
 .time-diary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .time-diary .time-slot { height: clamp(200px, 26vw, 290px); border-radius: 24px; }

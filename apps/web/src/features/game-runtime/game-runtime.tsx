@@ -11,9 +11,9 @@ import {
 } from "react";
 import {
   gameContentSchema,
+  quantityBoard,
   withLegacyInstruction,
   currentVoiceInstruction,
-  voiceInstructionText,
   getGameProgress,
   getHintTargets,
   isAnswerInteraction,
@@ -36,10 +36,13 @@ import { GameMusic } from "./components/game-music";
 import { CorrectAnswerMascot } from "./components/correct-answer-mascot";
 import { GameCompletion } from "./components/game-completion";
 import { useSpeech } from "../../lib/use-speech";
+import voices from "../../lib/game-voices";
 import { VoiceInstructionButton } from "./components/voice-instruction-button";
 
 export interface GameRuntimeProps extends RuntimeCallbacks {
   content: GameContent;
+  practice?: { version: 1 | 2; difficulty: string };
+  onRest?: (value: boolean) => void;
   assetUrls: ResolvedAssetUrls;
   assetBounds?: Readonly<Record<string, VisualBounds | null>>;
   assetRevisions?: AssetRevisions;
@@ -90,11 +93,13 @@ function useGameFullscreen(defaultExpanded: boolean) {
 }
 
 function GameRun({
-  content,
+  content: original,
+  practice,
+  onRest,
   assetUrls,
   assetBounds,
   assetRevisions,
-  paused = false,
+  paused: unavailable = false,
   mode = "PREVIEW",
   defaultExpanded = false,
   onInteraction,
@@ -108,8 +113,24 @@ function GameRun({
     active: fullscreenActive,
     toggle: toggleFullscreen,
   } = useGameFullscreen(defaultExpanded);
-  const [controller] = useState(() => createGameController(content));
-  const { speak, stop: stopSpeech, isSpeaking, status: speechStatus } = useSpeech();
+  const [controller] = useState(() => createGameController(original, {}, undefined, practice));
+  const content = controller.content;
+  const pauseDialog = useRef<HTMLDialogElement>(null);
+  const [resting, setResting] = useState(false);
+  const [tooSmall, setTooSmall] = useState(false);
+  useEffect(() => {
+    const viewport = window.matchMedia("(min-width: 320px) and (min-height: 568px), (min-width: 568px) and (min-height: 320px)");
+    const update = () => setTooSmall(!viewport.matches);
+    update();
+    viewport.addEventListener("change", update);
+    return () => viewport.removeEventListener("change", update);
+  }, []);
+  const blocked = mode === "PLAY" && !unavailable && tooSmall;
+  const paused = unavailable || resting || blocked;
+  const { speak, stop: stopSpeech, isSpeaking, status: speechStatus } = useSpeech((text) => {
+    const id = voices[text as keyof typeof voices];
+    return typeof id === "string" ? new Audio(`/audio/vi/${id}.mp3`) : null;
+  });
   const [started, setStarted] = useState(mode === "PREVIEW");
   const [displayedSequence, setDisplayedSequence] = useState<string | null>(
     content.gameType === "QUANTITY_COMPARISON_CHANGE" ? content.questions[0].id : content.gameType === "PATTERN" ? content.sequences[0]?.id ?? null : (content.gameType === "SPATIAL_POSITION" || content.gameType === "SHAPE_RECOGNITION" || content.gameType === "CLOCK_TIME") ? content.questions[0]?.id ?? null : (content.gameType === "NON_STANDARD_MEASUREMENT" || content.gameType === "TIME_SEQUENCE") ? content.stages[0].id : null,
@@ -149,14 +170,14 @@ function GameRun({
         void sound.play().catch(() => {});
         // A short spoken line after the sound, so a child who cannot read still hears the result.
         clearTimeout(feedbackTimer.current);
-        const line = event.result === "CORRECT" ? "Giỏi quá!" : "Chưa đúng rồi, con thử lại nhé.";
+        const line = event.result === "CORRECT" ? ["Giỏi quá!", "Đúng rồi!", "Con làm tốt lắm!"][event.attemptIndex % 3] : "Con thử lại nhé!";
         feedbackTimer.current = setTimeout(() => speak(line), 700);
       }
       onInteraction?.(event);
     }, onComplete });
   }, [controller, mode, onInteraction, onComplete, stopSpeech, speak]);
   useEffect(() => {
-    const stop = () => effectAudio.current?.pause();
+    const stop = () => { clearTimeout(feedbackTimer.current); effectAudio.current?.pause(); };
     const visibility = () => { if (document.hidden) stop(); };
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("pagehide", stop);
@@ -168,7 +189,7 @@ function GameRun({
   }, []);
   const [state, setState] = useState(controller.getState);
   useEffect(() => {
-    if (paused || state.completed || !started) stopSpeech();
+    if (paused || state.completed || !started) { clearTimeout(feedbackTimer.current); stopSpeech(); }
   }, [paused, state.completed, started, stopSpeech]);
   useEffect(() => {
     if (mode !== "PLAY" || !started || paused || state.completed || mascotEvent || !displayedSequence
@@ -252,16 +273,22 @@ function GameRun({
     correct: "✓ Đúng rồi! Con tiếp tục nhé.",
     incorrect: "↻ Chưa đúng rồi. Con thử lại nhé!",
   }[feedback];
-  function readInstruction(initial = false) {
+  const task = currentVoiceInstruction(content, displayedSequence);
+  const recorded = Object.hasOwn(voices, task.trim());
+  const clock = content.gameType === "CLOCK_TIME"
+    ? content.questions.find(q => q.id === displayedSequence) ?? content.questions[0] : null;
+  const showTask = clock || content.gameType === "SPATIAL_POSITION" ||
+    (content.gameType === "TIME_SEQUENCE" && content.stages.some(s => s.id === displayedSequence && s.mode === "DAILY_TIMELINE")) ||
+    speechStatus === "error" || (!recorded && (speechStatus === "unsupported" || speechStatus === "no-voice"));
+  function readInstruction() {
+    clearTimeout(feedbackTimer.current);
     effectAudio.current?.pause();
-    const task = currentVoiceInstruction(content, displayedSequence);
-    const general = voiceInstructionText(content.instructions ?? "");
-    speak(initial && general && general !== task ? `${general} ${task}` : task);
+    speak(task);
   }
   function start() {
     lastReadSequence.current = displayedSequence;
     setStarted(true);
-    readInstruction(true);
+    readInstruction();
   }
   return (
     <section
@@ -273,8 +300,26 @@ function GameRun({
           "--game-scene": `url("${SCENE_BACKGROUNDS[theme]}")`,
         } as CSSProperties
       }
-      className={`game-picture-only overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm ${fullscreenActive ? "is-expanded" : ""} ${content.gameType === "CLASSIFICATION" ? "game-runtime-classification" : `game-runtime-playful game-runtime-${content.gameType.toLowerCase()}`}`}
+      className={`game-picture-only overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm ${fullscreenActive && !unavailable ? "is-expanded" : ""} ${content.gameType === "CLASSIFICATION" ? "game-runtime-classification" : `game-runtime-playful game-runtime-${content.gameType.toLowerCase()}`}`}
     >
+      {blocked && (
+        <div className="game-size-notice" role="status">
+          <strong>Hiện trò chơi không hỗ trợ trên màn hình này.</strong>
+          <p>Xoay máy hoặc mở rộng cửa sổ để tiếp tục.</p>
+          {!defaultExpanded && <button type="button" className="asset-button-secondary" onClick={() => void toggleFullscreen()}>Thu nhỏ</button>}
+          {onRest && <a className="asset-button-secondary" href={completionHref}>Về danh sách</a>}
+        </div>
+      )}
+      {onRest && (
+        <dialog ref={pauseDialog} className="m-auto w-[min(90vw,22rem)] rounded-3xl bg-white p-6 text-center text-ink shadow-xl backdrop:bg-black/50"
+          aria-label="Tạm nghỉ" onClose={() => {setResting(false); onRest(false);}}>
+          <h2 className="font-display text-xl font-bold">Mình nghỉ một chút nhé!</h2>
+          <p className="my-4 text-sm">Nếu về danh sách, lần sau con sẽ chơi lại từ đầu.</p>
+          <button type="button" className="asset-button-primary w-full" onClick={() => pauseDialog.current?.close()}>Chơi tiếp</button>
+          <button type="button" className="asset-button-secondary mt-3 w-full" onClick={() => {pauseDialog.current?.close(); reset();}}>Chơi lại</button>
+          <a className="asset-button-secondary mt-3 w-full" href={completionHref}>Dừng và về danh sách</a>
+        </dialog>
+      )}
       {mode === "PLAY" && state.completed && <GameCompletion continueHref={completionHref} />}
       {mascotEvent && !state.completed && <CorrectAnswerMascot key={mascotEvent.id} result={mascotEvent.result} onDone={dismissMascot} />}
       <header className="border-b border-slate-100 px-5 py-6 sm:px-8">
@@ -303,7 +348,15 @@ function GameRun({
               Bắt đầu
             </button>
           )}
-          <VoiceInstructionButton status={speechStatus} disabled={paused || !started || state.completed}
+          {onRest && started && !state.completed && (
+            <button type="button" aria-label="Tạm nghỉ" title="Tạm nghỉ" className="asset-button-secondary"
+              onClick={() => {dismissMascot(); stopSpeech(); setResting(true); onRest(true); pauseDialog.current?.showModal();}}>
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                <rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/>
+              </svg>
+            </button>
+          )}
+          <VoiceInstructionButton status={recorded && speechStatus !== "speaking" && speechStatus !== "error" ? "ready" : speechStatus} disabled={paused || !started || state.completed}
             onReplay={() => readInstruction()} />
           {mode === "PLAY" && <GameMusic gameType={content.gameType} paused={paused || !started || state.completed} ducked={isSpeaking} target={fullscreenTarget} />}
           <button
@@ -334,7 +387,7 @@ function GameRun({
               {fullscreenActive ? "Thu nhỏ" : "Toàn màn hình"}
             </span>
           </button>
-          <button
+          {(!onRest || state.completed) && <button
             type="button"
             className="asset-button-secondary"
             aria-label="Chơi lại"
@@ -354,7 +407,7 @@ function GameRun({
               <path d="M3 10a9 9 0 1 1 1 7M3 4v6h6" />
             </svg>
             <span className="sr-only">Chơi lại</span>
-          </button>
+          </button>}
         </div>
         <h2
           id={headingId}
@@ -366,30 +419,42 @@ function GameRun({
           <span className="game-mode-emblem" aria-hidden="true">
             <GameSymbol type={content.gameType} />
           </span>
-          <progress
+          {mode === "PLAY" && progress.total <= 8 && progress.total > 1 ? (
+            <span role="progressbar" aria-label="Tiến độ hoàn thành" aria-valuenow={progress.correct}
+              aria-valuemin={0} aria-valuemax={progress.total} className="flex min-w-0 flex-1 justify-center gap-1">
+              {Array.from({length:progress.total},(_,i) => (
+                <svg key={i} viewBox="0 0 24 24" aria-hidden="true" className="w-6 min-w-0"
+                  fill={i<progress.correct ? "#ffc43b" : "#fff"} stroke={i<progress.correct ? "#a45e06" : "#78978b"} strokeWidth="1.6">
+                  <path d="M12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8Z"/>
+                </svg>
+              ))}
+            </span>
+          ) : <progress
             aria-label="Tiến độ hoàn thành"
             max={progress.total}
             value={progress.correct}
             className="game-progress h-3 flex-1"
-          />
+          />}
           <span className="game-progress-count text-sm font-semibold text-slate-600">
             {progress.correct}/{progress.total}
           </span>
         </div>
       </header>
-      {(speechStatus === "unsupported" || speechStatus === "no-voice" || speechStatus === "error") && (
-        <p className={(content.gameType==="QUANTITY_COMPARISON_CHANGE" || content.gameType === "NON_STANDARD_MEASUREMENT") ? "sr-only" : "game-voice-fallback px-4 py-2 text-center text-sm text-slate-700"}>{currentVoiceInstruction(content, displayedSequence)}</p>
+      {showTask && started && !state.completed && (
+        <p className="game-voice-fallback">
+          {clock ? `Đặt đồng hồ lúc ${clock.hour || 12}:${String(clock.minute).padStart(2, "0")}` : task}
+        </p>
       )}
       <div className="game-forest-scene" data-scene-theme={theme}>
         <fieldset
           disabled={paused || !started}
           aria-label="Thao tác trò chơi"
           className="min-w-0 px-5 py-6 sm:px-8 disabled:opacity-60"
-          key={content.gameType === "QUANTITY" || content.gameType === "QUANTITY_COMPARISON_CHANGE" || content.gameType === "NON_STANDARD_MEASUREMENT" || content.gameType === "CLOCK_TIME" || content.gameType === "SPATIAL_POSITION" || content.gameType === "TIME_SEQUENCE" ? round : `${round}:${paused}`}
+          key={content.gameType === "QUANTITY" && content.mode === "MERGE" ? `${round}:${progress.correct}` : content.gameType === "QUANTITY" || content.gameType === "QUANTITY_COMPARISON_CHANGE" || content.gameType === "NON_STANDARD_MEASUREMENT" || content.gameType === "CLOCK_TIME" || content.gameType === "SPATIAL_POSITION" || content.gameType === "TIME_SEQUENCE" ? round : `${round}:${unavailable}`}
         >
           {registration.render({
             presentationSeed,
-            content,
+            content: content.gameType === "QUANTITY" ? quantityBoard(content,progress.correct) : content,
             state,
             assetUrls,
             assetBounds,
@@ -435,7 +500,7 @@ export function GameRuntime(props: GameRuntimeProps) {
   // Content changes start a fresh run; changed URL/callback props preserve progress.
   return (
     <GameRun
-      key={JSON.stringify(validation.data)}
+      key={JSON.stringify([validation.data, props.practice])}
       {...props}
       content={validation.data}
     />

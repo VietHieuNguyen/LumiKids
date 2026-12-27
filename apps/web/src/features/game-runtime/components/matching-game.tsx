@@ -90,9 +90,6 @@ function PictureMatchingGame({
                         className="matching-picture"
                       />
                     </span>
-                    <span className="matching-card-note" aria-hidden="true">
-                      {pairing.selectedId === item.id ? "✓" : "↘"}
-                    </span>
                   </PairingSource>
                 ))}
               </MatchingCardRail>
@@ -161,15 +158,6 @@ function PictureMatchingGame({
                       />
                     </span>
                     <span className="matching-card-label">{displayLabel}</span>
-                    <span className="matching-card-note" aria-hidden="true">
-                      {done
-                        ? `✓ ${matchIndex + 1}`
-                        : pairing.hoverId === item.id
-                          ? "↓"
-                          : wrong
-                            ? "↻"
-                            : "↓"}
-                    </span>
                   </button>
                 );
               })}

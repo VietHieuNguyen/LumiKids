@@ -1,0 +1,220 @@
+{
+  "uid": "lumi-gameplay",
+  "title": "LumiKids · Lượt chơi trong 7 ngày gần nhất",
+  "schemaVersion": 40,
+  "version": 1,
+  "refresh": "5m",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Thời gian hoạt động trung vị · lượt hoàn thành đủ dữ liệu",
+      "type": "bargauge",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lumi-prom"
+      },
+      "targets": [
+        {
+          "expr": "(lumikids_game_median_active_seconds_7d) and on(job,instance) (time() - lumikids_game_snapshot_timestamp_seconds < 900)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{game}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Tổng lượt đã kết thúc",
+      "type": "bargauge",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lumi-prom"
+      },
+      "targets": [
+        {
+          "expr": "((lumikids_game_abandoned_7d + lumikids_game_completed_7d)) and on(job,instance) (time() - lumikids_game_snapshot_timestamp_seconds < 900)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{game}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Tỷ lệ hoàn thành",
+      "type": "bargauge",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lumi-prom"
+      },
+      "targets": [
+        {
+          "expr": "(100 * lumikids_game_completed_7d / (lumikids_game_abandoned_7d + lumikids_game_completed_7d)) and on(job,instance) (time() - lumikids_game_snapshot_timestamp_seconds < 900)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{game}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Tỷ lệ bỏ dở",
+      "type": "bargauge",
+      "gridPos": {
+        "x": 12,
+        "y": 10,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lumi-prom"
+      },
+      "targets": [
+        {
+          "expr": "(100 * lumikids_game_abandoned_7d / (lumikids_game_abandoned_7d + lumikids_game_completed_7d)) and on(job,instance) (time() - lumikids_game_snapshot_timestamp_seconds < 900)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{game}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Thời gian từ lần cập nhật cuối",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lumi-prom"
+      },
+      "targets": [
+        {
+          "expr": "time() - lumikids_game_snapshot_timestamp_seconds",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Cập nhật"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    }
+  ]
+}

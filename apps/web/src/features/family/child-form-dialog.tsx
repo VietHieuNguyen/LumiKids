@@ -52,7 +52,7 @@ export function ChildFormDialog({ family, child, onClose, onSaved }: { family: F
         </div>
         <div className={warning ? "rounded-2xl bg-sun-soft p-3 text-sm leading-5 text-ink sm:p-4 sm:leading-6" : "text-sm leading-6 text-ink-soft"}>
           <p id="dob-help" aria-live="polite">{warning && <strong className="block">{warning}</strong>}Độ tuổi chơi từ đủ 3 đến dưới 6 tuổi.</p>
-          {warning && <button type="button" className="min-h-11 font-semibold text-leaf underline underline-offset-4" onClick={() => document.getElementById("family-child-dob")?.focus()}>Kiểm tra lại ngày sinh</button>}
+          {warning && <button type="button" className="min-h-11 font-semibold text-leaf lumi-text-action" onClick={() => document.getElementById("family-child-dob")?.focus()}>Kiểm tra lại ngày sinh</button>}
           {warning && months >= 0 && dob !== child?.dob && <label className="flex min-h-11 cursor-pointer items-start gap-2 border-t border-sun-edge pt-2">
             <input type="checkbox" className="mt-1 size-4 shrink-0 accent-leaf" checked={acknowledged} onChange={e=>setAcknowledged(e.target.checked)} />
             Ngày sinh đã đúng. Vẫn lưu hồ sơ.

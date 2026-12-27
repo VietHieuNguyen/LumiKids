@@ -6,10 +6,14 @@ import classification from "../../../../../packages/shared/examples/game-content
 import pattern from "../../../../../packages/shared/examples/game-content/pattern.v1.json";
 import type { ResolvedAssetUrls } from "./components/types";
 
+// Local WebP copies of the catalog artwork keep the anonymous demo usable offline.
+// Authenticated games resolve their own asset IDs through the signed URL reader.
+const basketAssetId = "b7834e9f-3b1c-46d6-97e5-2a1e5d7b78d0";
+
 export const demoContents = {
   SPATIAL_POSITION: gameContentSchema.parse(spatial),
-  QUANTITY_COMPARISON_CHANGE: gameContentSchema.parse({schemaVersion:1,gameType:"QUANTITY_COMPARISON_CHANGE",instruction:"So sánh, thêm, bớt",items:[counting.items[0]],basketAssetId:"00000000-0000-4000-8000-000000000001",questions:[{id:"compare",mode:"COMPARE",assetId:counting.items[0].assetId,initialCount:3,targetCount:5,instruction:"Bé hãy kéo dấu phù hợp vào ô nhé!"},{id:"add",mode:"ADD",assetId:counting.items[0].assetId,initialCount:2,targetCount:6,instruction:"Bé hãy thêm để có sáu đồ vật nhé!"},{id:"remove",mode:"REMOVE",assetId:counting.items[0].assetId,initialCount:7,targetCount:4,instruction:"Bé hãy bớt để còn bốn đồ vật nhé!"}],completionRule:"ALL_QUESTIONS_COMPLETED"}),
-  QUANTITY: gameContentSchema.parse({schemaVersion:1,gameType:"QUANTITY",mode:"MERGE",instruction:"Bé hãy đưa hai quả táo vào giỏ nhé!",items:counting.items.slice(0,2),baskets:[{id:"basket",label:"Giỏ",requirements:[{assetId:counting.items[0].assetId,count:2}]}],completionRule:"ALL_BASKETS_FILLED"}),
+  QUANTITY_COMPARISON_CHANGE: gameContentSchema.parse({schemaVersion:1,gameType:"QUANTITY_COMPARISON_CHANGE",instruction:"So sánh, thêm, bớt",items:[counting.items[0]],basketAssetId,questions:[{id:"compare",mode:"COMPARE",assetId:counting.items[0].assetId,initialCount:3,targetCount:5,instruction:"Bé hãy kéo dấu phù hợp vào ô nhé!"},{id:"add",mode:"ADD",assetId:counting.items[0].assetId,initialCount:2,targetCount:6,instruction:"Bé hãy thêm để có sáu đồ vật nhé!"},{id:"remove",mode:"REMOVE",assetId:counting.items[0].assetId,initialCount:7,targetCount:4,instruction:"Bé hãy bớt để còn bốn đồ vật nhé!"}],completionRule:"ALL_QUESTIONS_COMPLETED"}),
+  QUANTITY: gameContentSchema.parse({schemaVersion:1,gameType:"QUANTITY",mode:"MERGE",basketAssetId,instruction:"Bé hãy đưa hai quả táo vào giỏ nhé!",items:counting.items.slice(0,2),baskets:[{id:"basket",label:"Giỏ",requirements:[{assetId:counting.items[0].assetId,count:2}]}],completionRule:"ALL_BASKETS_FILLED"}),
   COUNTING: practiceV1(gameContentSchema.parse(counting), "EASY"),
   MATCHING: gameContentSchema.parse(matching),
   CLASSIFICATION: gameContentSchema.parse(classification),
@@ -77,7 +81,8 @@ export const demoAssetUrls: ResolvedAssetUrls = {
   "45a00000-0000-4000-8000-000000000014": "/game-demo/shape-cube.svg",
   "45a00000-0000-4000-8000-000000000015": "/game-demo/measure-block.svg",
 
-  "8e180e94-9105-4be1-9fea-f6cf43144001": "/game-demo/apple.svg",
+  [basketAssetId]: "/game-demo/basket.webp",
+  "8e180e94-9105-4be1-9fea-f6cf43144001": "/game-demo/apple.webp",
   "8e180e94-9105-4be1-9fea-f6cf43144002": "/game-demo/cat.svg",
   "8e180e94-9105-4be1-9fea-f6cf43144003": "/game-demo/dog.svg",
   "8e180e94-9105-4be1-9fea-f6cf43144004": "/game-demo/dog-shadow.svg",

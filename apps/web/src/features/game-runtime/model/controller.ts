@@ -1,5 +1,7 @@
 import {
   applyGameAction,
+  practiceV1,
+  practiceV2,
   createInitialState,
   gameContentSchema,
 } from "@lumikids/shared";
@@ -56,11 +58,16 @@ export function createGameController(
     createEventId,
     now: () => new Date().toISOString(),
   },
+  practice?: { version: 1 | 2; difficulty: string },
 ) {
-  const content = gameContentSchema.parse(input);
+  const original = gameContentSchema.parse(input);
+  const content = practice
+    ? (practice.version === 2 ? practiceV2 : practiceV1)(original, practice.difficulty)
+    : original;
   let state = freezeSnapshot(createInitialState(content));
   let run = 0;
   return {
+    content,
     getState: () => state,
     setCallbacks(next: RuntimeCallbacks) {
       callbacks = next;

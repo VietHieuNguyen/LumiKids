@@ -375,7 +375,7 @@ function ClassCell({ child }: { child: AdminChild }) {
   if (!child.currentClass) return <span className="text-ink-soft">Chưa xếp lớp</span>;
   return (
     <span className="min-w-0">
-      <Link className="font-medium text-ink underline-offset-4 hover:text-leaf hover:underline" href={`/admin/classrooms/${child.currentClass.classId}`}>{child.currentClass.className}</Link>
+      <Link className="font-medium text-ink hover:text-leaf lumi-text-action" href={`/admin/classrooms/${child.currentClass.classId}`}>{child.currentClass.className}</Link>
       <span className="block text-xs text-ink-soft">{child.currentClass.ageGroupName} · {child.currentClass.schoolYearName}</span>
     </span>
   );
@@ -436,7 +436,7 @@ function CreateChildDialog({
             <option key={item.classId} value={item.classId}>{item.className} · {item.ageGroup.name} · {item.schoolYear.name}</option>
           ))}
         </select>
-        {!classes.length && <p className="mt-2 text-[13px] text-ink-soft">Chưa có lớp đang mở. <Link className="font-medium underline" href="/admin/classrooms">Tạo lớp</Link> trước.</p>}
+        {!classes.length && <p className="mt-2 text-[13px] text-ink-soft">Chưa có lớp đang mở. <Link className="font-medium lumi-text-action" href="/admin/classrooms">Tạo lớp</Link> trước.</p>}
       </div>
       {unassigned ? (
         <UnassignedChildForm api={api} onAdded={(name) => onAdded(name, "chưa xếp lớp")} />

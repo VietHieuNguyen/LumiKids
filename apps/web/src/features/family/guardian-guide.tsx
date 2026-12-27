@@ -190,13 +190,13 @@ export function GuardianGuide({ onNavigate }: { onNavigate?: (tab: GuardianTabId
             {step.tab && (
               <button
                 type="button"
-                className="min-h-11 text-sm font-bold text-leaf underline underline-offset-4"
+                className="group mt-1 inline-flex min-h-11 items-center gap-2 rounded-xl bg-leaf/10 px-3 text-sm font-bold text-leaf hover:bg-leaf/15 active:bg-leaf/20"
                 onClick={() => {
                   close();
                   if (step.tab) onNavigate?.(step.tab);
                 }}
               >
-                {step.action} →
+                {step.action} <span aria-hidden="true" className="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5">→</span>
               </button>
             )}
             <div className="mt-3 flex justify-between gap-2 border-t border-line pt-3">

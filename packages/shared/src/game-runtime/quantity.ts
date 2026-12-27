@@ -25,6 +25,9 @@ export function evaluateQuantity(
   state: QuantityState,
   action: GameAction,
 ): ActionEvaluation | null {
+  const sequential = content.mode === "MERGE" && content.baskets.length > 1;
+  if (sequential && (action.actionType !== "CONFIRM_QUANTITY_BASKET" ||
+    action.sourceId !== content.baskets[state.solvedBasketIds.length]?.id)) return null;
   if (action.actionType === "CONFIRM_QUANTITY_BASKET") {
     const basket = content.baskets.find((b) => b.id === action.sourceId);
     if (!basket || state.solvedBasketIds.includes(basket.id)) return null;
@@ -40,7 +43,7 @@ export function evaluateQuantity(
         ? {
             ...state,
             solvedBasketIds: [...state.solvedBasketIds, basket.id],
-            placements: [
+            placements: sequential && state.solvedBasketIds.length + 1 < content.baskets.length ? [] : [
               ...state.placements,
               ...action.itemIds.map((itemId) => ({ itemId, basketId: basket.id })),
             ],

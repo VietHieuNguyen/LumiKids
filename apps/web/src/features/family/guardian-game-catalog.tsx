@@ -459,7 +459,7 @@ export function GuardianGameCatalog({
                             setGameType(shelf.type);
                             setPage(1);
                           }}
-                          className="text-xs font-semibold text-leaf hover:underline"
+                          className="text-xs font-semibold text-leaf lumi-text-action"
                         >
                           Xem tất cả →
                         </button>

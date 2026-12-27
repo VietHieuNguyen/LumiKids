@@ -198,8 +198,7 @@ a.ck-tile:active { transform: translateY(2px); box-shadow: inset 0 -3px 0 var(--
 /* Little text for 3–6 year olds: the voice button reads the instruction. */
 .ck-play-page .quantity-heading,
 .ck-play-page .quantity-instruction,
-.ck-play-page header h2,
-.ck-play-page .game-voice-fallback { display: none; }
+.ck-play-page header h2 { display: none; }
 :fullscreen .ck-play-page { padding: 16px; background: #fffdf7; }
 .ck-playStatus { margin-top: 14px; text-align: center; font-size: 15px; font-weight: 600; color: var(--ink-soft); }
 .ck-playStatus[data-failed="true"] { color: #a3321d; }
@@ -296,4 +295,14 @@ a.ck-tile:active { transform: translateY(2px); box-shadow: inset 0 -3px 0 var(--
   .ck-meLink { padding-right: 0; min-width: 44px; gap: 0; }
   .ck-meName { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
   .ck-exit { padding-inline: 8px; }
+}
+
+.ck-play-page:has(.game-picture-only.is-expanded) .ck-playStatus[data-failed="true"] {
+  position: fixed;
+  z-index: 61;
+  bottom: 0;
+  inset-inline: 0;
+  margin: 0;
+  background: #fff4de;
+  pointer-events: none;
 }

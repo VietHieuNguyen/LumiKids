@@ -333,7 +333,7 @@ function LibraryContent({
                 )}
               </button>
               {hasFilters && (
-                <button type="button" onClick={reset} className="font-semibold text-leaf hover:underline">
+                <button type="button" onClick={reset} className="font-semibold text-leaf lumi-text-action">
                   Xóa lọc
                 </button>
               )}
@@ -512,7 +512,7 @@ function AdminGameTable({ items }: { items: SavedGame[] }) {
           {items.map((game) => (
             <tr key={game.versionId} className="align-top hover:bg-cream/50">
               <th scope="row" className="w-[38%] min-w-40 break-words px-3">
-                <Link href={`/admin/games/${game.versionId}`} className="font-semibold text-leaf hover:underline">{game.name}</Link>
+                <Link href={`/admin/games/${game.versionId}`} className="font-semibold text-leaf lumi-text-action">{game.name}</Link>
                 <p className="text-xs text-ink-soft">
                   {game.activityName}{game.criterions[0] && ` · ${game.criterions[0].criterionCode}`}
                 </p>

@@ -40,7 +40,7 @@ function RecommendationReason({ reason }: { reason: string }) {
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
-          className="min-h-8 font-semibold text-leaf underline underline-offset-4"
+          className="min-h-8 font-semibold text-leaf lumi-text-action"
         >
           {expanded ? "Thu gọn" : "Xem thêm"}
         </button>

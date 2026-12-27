@@ -669,7 +669,7 @@ export function ChildAssessmentsPanel({ api, classId, childId, readOnly }: { rea
               {currentClass && note.draftAgeGroup && <p className="text-xs text-ink-soft">Nguồn nháp · {note.draftSource === "AI" ? "AI" : note.draftSource === "MOCK" ? "Mô phỏng" : note.draftSource === "TEMPLATE" ? "Mẫu có sẵn" : "Chưa ghi nhận"}</p>}
               {currentClass && note.draftAgeGroup && editing !== note.assessmentId && (
                 <div className="mt-3 text-xs">
-                  <button type="button" className="font-bold text-leaf underline underline-offset-4"
+                  <button type="button" className="font-bold text-leaf lumi-text-action"
                     aria-expanded={openEvidence === note.assessmentId}
                     onClick={() => setOpenEvidence(openEvidence === note.assessmentId ? null : note.assessmentId)}>
                     {openEvidence === note.assessmentId ? "Ẩn bằng chứng" : "Xem bằng chứng"} · {note.draftAgeGroup} tuổi

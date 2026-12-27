@@ -7,6 +7,7 @@ import { subject } from '@casl/ability';
 import {
   gameContentSchema,
   practiceV1,
+  practiceV2,
   getHintTargets,
   withLegacyInstruction,
 } from '@lumikids/shared';
@@ -44,7 +45,7 @@ const APPEND_ATTEMPTS = 2;
 
 function view(session: PlaySessionRecord): PlaySessionView {
   return {
-    ...(session.practiceVersion === 1 ? { practiceVersion: 1 as const } : {}),
+    ...(session.practiceVersion === 1 || session.practiceVersion === 2 ? { practiceVersion: session.practiceVersion } : {}),
     sessionId: session.sessionId,
     assignmentId: session.assignmentId,
     versionId: session.versionId,
@@ -150,7 +151,8 @@ export class GameplayService {
   ): Promise<SubmitInteractionsResult> {
     let session = await this.owned(child, sessionId, 'SUBMIT_OWN_INTERACTIONS');
     const original = await this.games.versionContent(session.versionId);
-    const content = session.practiceVersion === 1 ? practiceV1(original, session.difficulty ?? 'EASY') : original;
+    const expand = session.practiceVersion === 2 ? practiceV2 : session.practiceVersion === 1 ? practiceV1 : null;
+    const content = expand ? expand(original, session.difficulty ?? 'EASY') : original;
     const foreign = await this.sessions.findForeignEventIds(
       sessionId,
       incoming.map((event) => event.eventId),

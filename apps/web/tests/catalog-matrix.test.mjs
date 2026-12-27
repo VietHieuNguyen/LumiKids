@@ -123,3 +123,74 @@ test('filtered counting keeps distractors out of the answer on each round', asyn
     assert.equal(board.choices.find((c) => c.id === board.correctChoiceId).value, 3 - i);
   }
 });
+
+test('practice v2 completes each generated board once without modifying authored content', async () => {
+  const {createGameController} = await import('../src/features/game-runtime/model/controller.ts');
+  const {practiceV2,quantityBoard,measurementAnswer} = await import('@lumikids/shared');
+  const measure = demoContents.NON_STANDARD_MEASUREMENT;
+  const sequence = demoContents.TIME_SEQUENCE;
+  for (const input of [
+    demoContents.QUANTITY,
+    ...measure.stages.map(stage=>({...measure,stages:[stage]})),
+    ...sequence.stages.map(stage=>({...sequence,stages:[stage]})),
+  ]) {
+    const original = JSON.stringify(input);
+    for (const [difficulty,size] of [['EASY',3],['MEDIUM',4],['HARD',5]]) {
+      let completions = 0;
+      const controller = createGameController(input, {onComplete:()=>completions++},undefined,{version:2,difficulty});
+      const game=controller.content;
+      assert.deepEqual(game,practiceV2(input,difficulty));
+      assert.equal(JSON.stringify(input),original);
+      const count = game.gameType==='NON_STANDARD_MEASUREMENT'?3:size;
+      if(game.gameType==='NON_STANDARD_MEASUREMENT') {
+        assert.equal(new Set(game.stages.map(measurementAnswer)).size,3);
+      }
+      const actions=game.gameType==='QUANTITY'
+        ? game.baskets.flatMap((_,i)=>answers(quantityBoard(game,i)))
+        : answers(game);
+      assert.equal(actions.length,count);
+      if(game.gameType==='QUANTITY'){
+        assert.equal(controller.dispatch(actions[1]).attemptCount,0);
+        assert.equal(new Set(game.baskets.map(b=>JSON.stringify(b.requirements))).size,count);
+      }
+      for (const [index,action] of actions.entries()) {
+        assert.equal(completions,0);
+        const state=controller.dispatch(action);
+        assert.equal(state.lastInteraction?.result,'CORRECT');
+        assert.deepEqual(getGameProgress(game,state),{correct:index+1,total:count});
+      }
+      assert.equal(completions,1);
+      assert.equal(controller.reset().completed,false);
+    }
+  }
+});
+
+test('practice v2 can vary a full tray with a single requested fruit', async () => {
+  const {practiceV2, quantityBoard} = await import('@lumikids/shared');
+  const base = demoContents.QUANTITY;
+  const target = base.baskets[0].requirements[0].assetId;
+  const fruit = base.items.find(item => item.assetId === target);
+  const other = {...fruit, assetId: '00000000-0000-4000-8000-000000000098'};
+  const input = {...base,
+    items: Array.from({length: 10}, (_, i) => ({...(i ? other : fruit), id: 'item-' + i})),
+    baskets: [{...base.baskets[0], requirements: [{assetId: target, count: 1}]}],
+  };
+  const game = practiceV2(input, 'HARD');
+  assert.equal(game.baskets.length, 5);
+  for (const i of game.baskets.keys()) assert.equal(answers(quantityBoard(game, i)).length, 1);
+});
+
+test('quantity rounds use the supplied catalog pictures for both the fruit and basket', () => {
+  const content = demoContents.QUANTITY;
+  assert.equal(demoAssetUrls[content.basketAssetId], '/game-demo/basket.webp');
+  assert.equal(demoAssetUrls[content.items[0].assetId], '/game-demo/apple.webp');
+  const assetUrls = {
+    [content.basketAssetId]: 'https://example.test/custom-basket.png',
+    [content.items[0].assetId]: 'https://example.test/custom-fruit.png',
+  };
+  const html = renderToStaticMarkup(createElement(GameRuntime, {
+    content, assetUrls, mode: 'PLAY', practice: { version: 2, difficulty: 'EASY' },
+  }));
+  for (const url of Object.values(assetUrls)) assert.ok(html.includes(url));
+  assert.doesNotMatch(html, /game-demo|child-clay/);
+});

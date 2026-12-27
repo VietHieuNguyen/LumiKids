@@ -22,7 +22,7 @@ export function LessonPlansPage() {
   if (!allowed)
     return (
       <Notice>
-        Tài khoản này chưa soạn được giáo án. <Link className="font-semibold text-leaf underline" href="/account">Về trang của bạn</Link>
+        Tài khoản này chưa soạn được giáo án. <Link className="font-semibold text-leaf lumi-text-action" href="/account">Về trang của bạn</Link>
       </Notice>
     );
   return <Plans key={session.user.userId} api={api} library={libraryApi} />;

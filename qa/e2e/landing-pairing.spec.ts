@@ -12,6 +12,9 @@ test('Ghép bóng | Hủy kéo khi mất tiêu điểm rồi ghép tiếp bằng
   const shadow = (animal: string) => game.getByRole('button', { name: 'Ghép vào Bóng con ' + animal });
   const ghost = game.locator('.game-drag-ghost');
 
+  await expect(cat).toBeVisible();
+  await expect(cat).not.toContainText('↘');
+  await expect(shadow('mèo')).not.toContainText('↓');
   await cat.hover();
   await page.mouse.down();
   await page.mouse.move(20, 20, { steps: 5 });

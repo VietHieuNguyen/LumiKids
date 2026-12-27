@@ -220,7 +220,7 @@ function InviteRow({ api, classId, invite, canEdit, onChange }: { api: Classroom
       </p>
       {error && <p role="alert" className="asset-error mt-2">{error}</p>}
       {canEdit && invite.state === "ACTIVE" && (
-        <button type="button" className="mt-2 text-sm font-semibold text-berry hover:underline disabled:opacity-60" disabled={busy} onClick={() => void revoke()}>
+        <button type="button" className="mt-2 text-sm font-semibold text-berry lumi-text-action disabled:opacity-60" disabled={busy} onClick={() => void revoke()}>
           {busy ? "Đang thu hồi…" : "Thu hồi"}
         </button>
       )}

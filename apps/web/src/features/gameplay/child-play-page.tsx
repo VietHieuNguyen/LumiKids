@@ -3,7 +3,6 @@ import { useAuth } from "@/components/auth-provider";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { practiceV1 } from "@lumikids/shared";
 import type { GameInteraction, PlayableGameDetail } from "@lumikids/shared";
 import { GamePreview } from "../game-preview/game-preview";
 import type { GameplayApi } from "./api";
@@ -81,12 +80,16 @@ function PlayContent({
   const [startRequestId, setStartRequestId] = useState(() =>
     crypto.randomUUID(),
   );
-  const [practice, setPractice] = useState(false);
-  const content = useMemo(() => game && (practice ? practiceV1(game.content, game.difficulty) : game.content), [game, practice]);
+  const [practice, setPractice] = useState<1 | 2>();
+  const sessionRef = useRef<string | null>(null);
+  const resting = useRef(false);
+  const onRest = useCallback((value: boolean) => {
+    resting.current = value;
+    if (sessionRef.current) apiRef.current.presence(sessionRef.current, value || document.hidden ? "PAUSED" : "ACTIVE");
+  }, []);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<OutboxSnapshot | null>(null);
   const outboxRef = useRef<EventOutbox | null>(null);
-  const sessionRef = useRef<string | null>(null);
   const ready = game?.versionId === versionId;
 
   useEffect(() => {
@@ -109,7 +112,7 @@ function PlayContent({
     const abort = new AbortController();
     // Same startRequestId on a re-run returns the same session (server idempotency).
     apiRef.current
-      .start({ assignmentId, versionId, startRequestId, practiceVersion: 1 }, abort.signal)
+      .start({ assignmentId, versionId, startRequestId, practiceVersion: 2 }, abort.signal)
       .then((view) => {
         if (abort.signal.aborted || sessionRef.current === view.sessionId)
           return;
@@ -124,7 +127,8 @@ function PlayContent({
         );
         sessionRef.current = id;
         setSaveState(outboxRef.current.getSnapshot());
-        setPractice(view.practiceVersion === 1);
+        resting.current = false;
+        setPractice(view.practiceVersion);
         setSessionId(id);
       })
       .catch((failure) => {
@@ -156,7 +160,7 @@ function PlayContent({
     if (!sessionId) return;
     return startPresence((state) => {
       if (outboxRef.current?.getSnapshot().sessionStatus === "IN_PROGRESS")
-        apiRef.current.presence(sessionId, state);
+        apiRef.current.presence(sessionId, resting.current ? "PAUSED" : state);
     });
   }, [sessionId]);
 
@@ -189,7 +193,7 @@ function PlayContent({
         <h1 className="font-display text-3xl font-bold">Con hoàn thành rồi!</h1>
         <p className="my-5">Đưa máy cho bố mẹ để cùng xem kết quả nhé.</p>
         <Link className="lumi-button-sun" href={`/family/children/${childId}?tab=start&result=${sessionId}`}>Cùng bố mẹ xem kết quả</Link>
-        <Link className="mt-6 block underline" href="/child/games">Về góc của bé</Link>
+        <Link className="mt-6 block lumi-text-action" href="/child/games">Về góc của bé</Link>
       </main>
     );
   }
@@ -213,7 +217,7 @@ function PlayContent({
               ← Bài của con
             </Link>
           </div>
-        ) : !game || !content || !sessionId ? (
+        ) : !game || !sessionId ? (
           <div className="ck-main" role="status" aria-label="Đang mở trò chơi">
             <div className="ck-skeleton" />
           </div>
@@ -221,9 +225,12 @@ function PlayContent({
           <>
             <h1 className="ck-cardTitle mb-4 px-2">{game.name}</h1>
             <GamePreview
-              content={content}
+              content={game.content}
+              practice={practice && {version:practice,difficulty:game.difficulty}}
+              onRest={onRest}
               assetReader={reader}
               mode="PLAY"
+              defaultExpanded
               paused={!sessionId}
               backHref="/child/games"
               backLabel="Bài của con"

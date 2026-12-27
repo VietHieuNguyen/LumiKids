@@ -45,7 +45,6 @@
 .forest-preview .forest-game .hanging-rail-rope path:last-child { stroke: #b99f70; stroke-width: 2; }
 .forest-preview .forest-game .matching-rail-arrow { background: #fff9e9; color: #94764a; border-color: #fffdf3; box-shadow: 0 4px 0 #b6bd8e80; }
 .forest-preview .forest-game .matching-rail-range { display: none; }
-.forest-preview .forest-game .matching-card-note { color: #86a58d; background: transparent; }
 .forest-preview .forest-game .matching-picture { height: calc(var(--picture-height) - 24px); }
 .forest-preview .forest-game .matching-source-complete { height: calc(var(--hanging-height) + 54px); }
 .forest-footer { position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column-reverse; align-items: center; gap: 12px; width: min(560px, 72%); }

@@ -92,7 +92,9 @@ function ClockQuestionBoard({ content, state, onAction, question, celebrating }:
     <div className="clock-controls">
       {(["hour", "minute"] as const).map((hand) => <div key={hand} className={`clock-stepper clock-stepper-${hand} ${selected === hand ? "is-selected" : ""}`} role="group" aria-label={hand === "hour" ? "Quay kim giờ" : "Quay kim phút"}>
         <span className="clock-hand-symbol" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" strokeWidth="2"/><path d={hand === "hour" ? "M20 22V12" : "M20 25V5"} stroke="currentColor" strokeWidth={hand === "hour" ? 5 : 3} strokeLinecap="round"/></svg></span>
-        {([-1, 1] as const).map((direction) => <button key={direction} type="button" disabled={celebrating} aria-label={`${hand === "hour" ? "Kim giờ" : "Kim phút"}: ${direction === 1 ? "tiến" : "lùi"} một nấc`} onClick={() => step(hand, direction)}><span aria-hidden="true">{direction === 1 ? "↻" : "↺"}</span></button>)}
+        {([-1, 1] as const).map((direction) => <button key={direction} type="button" disabled={celebrating} aria-label={`${hand === "hour" ? "Kim giờ" : "Kim phút"}: ${direction === 1 ? "tiến" : "lùi"} một nấc`} onClick={() => step(hand, direction)}><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path transform={direction === 1 ? undefined : "translate(24 0) scale(-1 1)"} d="M20 10a8 8 0 1 0-1 7M20 4v6h-6" />
+          </svg></button>)}
       </div>)}
       <button type="button" className="clock-confirm" aria-label="Xác nhận giờ" disabled={celebrating || preview !== null} onClick={() => onAction(clockConfirmation(question.id, draft))}><MeasurementIcon name="confirm" /></button>
     </div>

@@ -156,3 +156,94 @@ test("a missing start event releases audio ducking after the bounded pending tim
   assert.equal(service.getSnapshot().isSpeaking, false);
   cleanup();
 });
+
+test("missing Vietnamese voice uses a recording, replay replaces it and pause stops it", () => {
+  const browser = device([]);
+  const clips = [];
+  const service = createSpeechService(browser, text => {
+    if (text !== "Đúng rồi!") return null;
+    const clip = { paused: false, play: async () => {}, pause() { this.paused = true; } };
+    clips.push(clip);
+    return clip;
+  });
+  const cleanup = service.connect();
+  assert.equal(service.speak("Câu mới"), false);
+  assert.equal(service.speak("Đúng rồi!"), true);
+  assert.equal(service.getSnapshot().isSpeaking, true);
+  service.replay();
+  assert.equal(clips[0].paused, true);
+  assert.equal(clips.length, 2);
+  assert.equal(browser.played.length, 0);
+  service.stop();
+  assert.equal(clips[1].paused, true);
+  assert.equal(service.getSnapshot().isSpeaking, false);
+  cleanup();
+});
+
+test("recording takes priority and a blocked clip tries the device voice once", async () => {
+  const browser = device();
+  let attempts = 0;
+  const service = createSpeechService(browser, () => ({
+    async play() { attempts++; throw new Error("blocked"); }, pause() {},
+  }));
+  const cleanup = service.connect();
+  service.speak("Đúng rồi!");
+  assert.equal(browser.played.length, 0);
+  await Promise.resolve();
+  assert.equal(attempts, 1);
+  assert.equal(browser.played.length, 1);
+  browser.played[0].onerror();
+  assert.equal(attempts, 1);
+  assert.equal(service.getSnapshot().status, "error");
+  assert.equal(service.replay(), true);
+  await Promise.resolve();
+  assert.equal(browser.played.length, 2);
+  cleanup();
+});
+
+test("each pre-rendered instruction maps to a nonempty, versioned MP3 in the web image", async () => {
+  const { default: recordings } = await import("../src/lib/game-voices.ts");
+  const { statSync } = await import("node:fs");
+  assert.ok(Object.keys(recordings).length > 0);
+  for (const [text, key] of Object.entries(recordings)) {
+    assert.ok(text.trim() && text.trim() === text);
+    assert.match(key, /^[a-f0-9]{16}$/);
+    const file = new URL(`../public/audio/vi/${key}.mp3`, import.meta.url);
+    assert.ok(statSync(file).size > 0, text);
+  }
+});
+
+test("missing and stalled recordings use Vietnamese web speech, cancelled ones stay silent", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const browser = device();
+  const clip = { play: async () => {}, pause() {} };
+  const service = createSpeechService(browser, text => text === "Câu mới" ? null : clip);
+  const cleanup = service.connect();
+  service.speak("Câu mới");
+  assert.equal(browser.played[0].text, "Câu mới");
+  assert.equal(browser.played[0].lang, "vi-VN");
+  service.speak("Tệp chậm");
+  context.mock.timers.tick(5001);
+  assert.equal(browser.played[1].text, "Tệp chậm");
+  service.speak("Câu bị hủy");
+  service.stop();
+  context.mock.timers.tick(5001);
+  assert.equal(browser.played.length, 2);
+  cleanup();
+});
+
+test("a recording that starts on time can finish a long instruction", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const browser = device();
+  const clip = { play: async () => {}, pause() {} };
+  const service = createSpeechService(browser, () => clip);
+  const cleanup = service.connect();
+  service.speak("Câu dài");
+  clip.onplaying();
+  context.mock.timers.tick(8000);
+  assert.equal(browser.played.length, 0);
+  assert.equal(service.getSnapshot().isSpeaking, true);
+  clip.onended();
+  assert.equal(service.getSnapshot().isSpeaking, false);
+  cleanup();
+});

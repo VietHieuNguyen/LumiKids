@@ -69,7 +69,7 @@ export function GuardianNotificationPanel({
           <button
             type="button"
             onClick={onMarkAllRead}
-            className="text-xs font-semibold text-leaf hover:underline"
+            className="text-xs font-semibold text-leaf lumi-text-action"
           >
             Đọc tất cả
           </button>
@@ -80,7 +80,7 @@ export function GuardianNotificationPanel({
         <div className="flex items-center justify-between gap-2 bg-berry/10 px-4 py-2.5 text-xs text-berry">
           <span>{error}</span>
           {onRetry && (
-            <button type="button" onClick={onRetry} className="font-semibold underline">
+            <button type="button" onClick={onRetry} className="font-semibold lumi-text-action">
               Thử lại
             </button>
           )}

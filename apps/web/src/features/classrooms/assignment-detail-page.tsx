@@ -342,7 +342,7 @@ function Recipients({
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   {detail.maxPlays&&recipient.playCounts?.map(count=><span key={count.versionId} className="text-xs text-ink-soft">{own.find(g=>g.versionId===count.versionId)?.name} · Đã chơi {count.completedPlays} lần · Còn {count.remainingPlays} lượt</span>)}
-                  <Link className="break-words font-semibold hover:text-leaf hover:underline" href={`/${api.scope}/classrooms/${classId}/children/${recipient.childId}`}>
+                  <Link className="break-words font-semibold hover:text-leaf lumi-text-action" href={`/${api.scope}/classrooms/${classId}/children/${recipient.childId}`}>
                     {recipient.fullName}
                   </Link>
                   <StatusPill tone={completionTones[recipient.completionStatus]}>{completionLabels[recipient.completionStatus]}</StatusPill>

@@ -201,7 +201,7 @@ function ChildDetail({
       {warning && <aside className="mb-4 rounded-2xl bg-sun-soft px-4 py-3 text-sm leading-6">
         <strong>{warning}</strong>
         <p>Ngày sinh đã lưu: {formatDateOnly(child.dob)}. {atHome ? "Nếu nhập nhầm, bạn có thể sửa tại đây." : "Nếu ngày sinh chưa đúng, hãy nhờ giáo viên kiểm tra với nhà trường."}</p>
-        {atHome && <button type="button" className="min-h-11 font-semibold text-leaf underline underline-offset-4" onClick={()=>setDialog("edit")}>Sửa ngày sinh</button>}
+        {atHome && <button type="button" className="min-h-11 font-semibold text-leaf lumi-text-action" onClick={()=>setDialog("edit")}>Sửa ngày sinh</button>}
       </aside>}
       <nav aria-label="Mục dành cho phụ huynh" className="mb-5 overflow-x-auto">
         <div

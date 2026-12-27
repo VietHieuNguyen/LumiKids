@@ -45,7 +45,6 @@
   object-fit: contain;
 }
 .game-picture-only .matching-grid-rail .matching-card-window { width: 100%; }
-.game-picture-only .matching-grid-rail .matching-card-note { font-size: 14px; }
 .game-picture-only .matching-grid-rail .matching-card-list:has(.classification-environment-card) {
   grid-template-columns: repeat(auto-fit, minmax(240px, 340px));
   gap: clamp(12px, 1.8vw, 22px);

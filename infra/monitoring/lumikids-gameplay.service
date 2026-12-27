@@ -1,0 +1,9 @@
+[Unit]
+Description=Export anonymous gameplay totals for LumiKids
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/lumikids/infra/monitoring
+ExecStart=/usr/bin/bash gameplay-metrics.sh
+NoNewPrivileges=true
+TimeoutStartSec=20

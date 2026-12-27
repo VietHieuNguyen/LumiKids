@@ -82,3 +82,20 @@
 @media (max-height: 420px) {
   .counting-progress { position: absolute; left: 0; top: 10px; font-size: 13px; }
 }
+
+/* Use the tablet's extra height for small sets without enlarging ten-item grids. */
+@media (min-height: 960px) {
+  @container (min-width: 700px) {
+    .play-board-counting .counting-set:not(:has(> :nth-child(5))) {
+      --limit: min(21dvh, 220px);
+    }
+    .game-picture-only .game-forest-scene .play-board-counting > .scene-play-area {
+      gap: 28px;
+    }
+    .game-picture-only .play-board-counting .game-choice.counting-number-choice {
+      width: 84px;
+      height: 84px;
+      font-size: 40px;
+    }
+  }
+}

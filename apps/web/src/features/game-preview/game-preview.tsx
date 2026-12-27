@@ -12,6 +12,8 @@ import { usePreviewAssets } from "./use-preview-assets";
 
 export interface GamePreviewProps extends RuntimeCallbacks {
   content: unknown;
+  practice?: { version: 1 | 2; difficulty: string };
+  onRest?: (value: boolean) => void;
   assetReader: PreviewAssetReader;
   backHref?: string;
   backLabel?: string;
@@ -74,6 +76,8 @@ function getAssetLabels(content: GameContent): Map<string, string> {
 function ValidatedPreview({
   content,
   assetReader,
+  practice,
+  onRest,
   backHref = "/account",
   backLabel = "Quay lại",
   controlsPosition = "before",
@@ -178,6 +182,8 @@ function ValidatedPreview({
       <div hidden={!snapshot.hasLoaded}>
         <GameRuntime
           content={content}
+          practice={practice}
+          onRest={onRest}
           mode={mode}
           defaultExpanded={defaultExpanded}
           assetUrls={snapshot.urls}
