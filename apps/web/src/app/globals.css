@@ -583,7 +583,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
 .matching-card-window { order: 0; display: grid; width: 100%; min-width: 0; place-items: center; border: 2px solid #f0eadc; border-radius: 14px; padding: 8px; background: #fff; }
 .matching-picture { width: 100%; height: 94px; }
 .matching-card-label, .matching-picture-card.game-source > span:last-child { order: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; height: 36px; min-height: 36px; max-width: 100%; overflow-wrap: anywhere; color: inherit; font-size: 13px; font-weight: 700; line-height: 1.4; text-align: center; }
-.matching-card-note { order: 2; display: block; width: 100%; min-height: 32px; border-radius: 9px; padding: 5px 3px; color: #687380; background: #f5f7f8; font-size: 10px; font-weight: 600; line-height: 1.5; text-align: center; }
 .matching-target-card { border-color: #baa7d8; box-shadow: 0 4px 0 #cdbde3; }
 .matching-target-card:not(.is-matched) .matching-card-window { border-style: dashed; border-color: #d5cbe7; }
 .matching-picture-card.game-source:hover { border-color: #b68d39; }
@@ -592,11 +591,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
   background: #eef8ff;
   box-shadow: 0 0 0 3px #c0dff1, 0 4px 0 #a6c9dd;
 }
-.matching-picture-card.game-source.game-source-selected .matching-card-note { color: #266689; background: #dceffc; }
 .matching-picture-card.is-matched { border-color: #8ac3a8; background: #f0fbf4; color: #2c6950; box-shadow: 0 4px 0 #c3dfcd; }
-.matching-picture-card.is-matched .matching-card-note { color: #2c6950; background: #dff2e7; }
 .matching-target-card.is-incorrect { border-color: #db9a8d; background: #fff6f2; }
-.matching-target-card.is-incorrect .matching-card-note { color: #9b5144; background: #fbe5de; }
 .matching-target-card:disabled { cursor: default; }
 .play-board-help { margin-top: 22px; border: 2px solid #fff; border-radius: 16px; padding: 12px 15px; background: rgb(255 255 255 / 94%); }
 .play-board-help > p { min-height: 0; margin: 0; color: #615578; font-size: 12px; line-height: 1.7; }
@@ -605,7 +601,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
   .matching-tray { padding: 10px 12px 8px; }
   .matching-tray .play-step { min-height: 35px; font-size: 15px; }
   .matching-picture { height: 94px; }
-  .matching-card-note { min-height: 28px; font-size: 11px; }
 }
 @container play-board (min-width: 580px) {
   .counting-picture-card { width: calc((100% - 64px) / 5); }
@@ -847,7 +842,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
 .game-picture-only :is(.classification-source-picture, .counting-picture, .matching-picture) { width: 100%; height: var(--picture-height); }
 .game-picture-only .matching-picture { height: calc(var(--picture-height) - 24px); }
 .game-picture-only .matching-card-window { padding: 0; border: 0; background: transparent; }
-.game-picture-only .matching-card-note { width: fit-content; min-width: 28px; min-height: 20px; margin: 0 auto; padding: 1px 10px; border-radius: 999px; background: #fff2d2; font-size: 11px; line-height: 18px; }
 .game-picture-only .matching-picture-card { gap: 3px; }
 /* Environment scenes are shown whole (contain) in a landscape frame that grows with the scene height. */
 .game-picture-only { --environment-height: clamp(96px, calc(var(--scene-height) * 0.4 - 120px), 300px); }
