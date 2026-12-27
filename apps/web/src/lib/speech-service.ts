@@ -30,7 +30,7 @@ export function createSpeechService(environment?: SpeechEnvironment, recording?:
     if (current) current.onstart = current.onend = current.onerror = null;
     current = null;
     if (audio) {
-      audio.onended = audio.onerror = null;
+      audio.onplaying = audio.onended = audio.onerror = null;
       audio.pause();
       audio = null;
     }
@@ -54,9 +54,16 @@ export function createSpeechService(environment?: SpeechEnvironment, recording?:
     };
     clip.onerror = fail;
     clip.onended = () => { if (audio === clip) finish(voice ? "ready" : "no-voice"); };
-    timer = setTimeout(fail, 120000);
+    // A stalled MP3 must not keep a child waiting or play over the next task.
+    timer = setTimeout(fail, 5000);
+    clip.onplaying = () => {
+      if (audio !== clip) return;
+      clearTimeout(timer);
+      timer = setTimeout(fail, 120000);
+    };
     publish("speaking");
-    void clip.play().catch(fail);
+    try { void clip.play().catch(fail); }
+    catch { fail(); }
     return true;
   }
   function speak(text: string) {

@@ -9,7 +9,7 @@ from vieneu import Vieneu
 
 out = Path("public/audio/vi")
 out.mkdir(parents=True, exist_ok=True)
-voice = "Mai Anh"
+voice = "Mỹ Duyên"
 engine = None
 manifest = {}
 for text in json.load(sys.stdin):
@@ -18,7 +18,7 @@ for text in json.load(sys.stdin):
     if not dest.exists():
         if engine is None:
             engine = Vieneu(backend="onnx")
-        audio = engine.infer(text, voice=voice)
+        audio = engine.infer(text, voice=voice, temperature=0.87)
         encoded = subprocess.run(
             ["ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(engine.sample_rate),
              "-ac", "1", "-i", "pipe:0", "-af", "loudnorm=I=-18:TP=-2:LRA=7",

@@ -26,11 +26,11 @@ Dùng Chromium mô phỏng cảm ứng, CSS bản build và GameRuntime ở ch�
 
 ## Hướng dẫn tiếng Việt
 
-Nút loa đọc lại yêu cầu hiện tại. Nút nốt nhạc điều khiển nhạc nền. Ứng dụng ưu tiên bản đọc MP3 tiếng Việt khớp nguyên câu. Khi thiếu tệp hoặc phát lỗi, trình duyệt thử giọng Việt có sẵn trên thiết bị. Câu mới chưa có bản đọc và máy không có giọng Việt sẽ dùng chữ. Các câu đồng hồ, vị trí và nhật ký có thêm hỗ trợ trực quan. Việc nghe lại không tạo lượt trả lời.
+Nút loa đọc lại yêu cầu hiện tại. Nút nốt nhạc điều khiển nhạc nền. Ứng dụng ưu tiên bản đọc MP3 tiếng Việt khớp nguyên câu. Khi chưa có bản đọc, tệp lỗi hoặc sau 5 giây vẫn chưa phát được, ứng dụng thử giọng tiếng Việt của trình duyệt. Khi đổi câu hoặc tạm nghỉ, ứng dụng hủy lượt phát đang chờ. Câu mới chưa có bản đọc và máy không có giọng Việt sẽ dùng chữ. Các câu đồng hồ, vị trí và nhật ký có thêm hỗ trợ trực quan. Việc nghe lại không tạo lượt trả lời.
 
 ### Tạo giọng trên máy phát triển
 
-Các câu trong kho dùng giọng Mai Anh của [VieNeu-TTS v3 Turbo](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo) qua ONNX trên CPU. VieNeu-TTS © 2025–2026 Pham Nguyen Ngoc Bao, [Apache 2.0](https://github.com/pnnbao97/VieNeu-TTS). Model chỉ cần trên máy tạo âm thanh. Website phục vụ MP3 tĩnh từ `/audio/vi/`.
+Các câu trong kho dùng giọng Mỹ Duyên của [VieNeu-TTS v3 Turbo](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo) qua ONNX trên CPU. VieNeu-TTS © 2025–2026 Pham Nguyen Ngoc Bao, [Apache 2.0](https://github.com/pnnbao97/VieNeu-TTS). Model chỉ cần trên máy tạo âm thanh. Website phục vụ MP3 tĩnh từ `/audio/vi/`.
 
 Dùng Node 22.23.4, FFmpeg và Python 3.12 trong môi trường ảo riêng. Sau khi build shared, chạy từ `apps/web`. Lần đầu cần mạng để tải model.
 
