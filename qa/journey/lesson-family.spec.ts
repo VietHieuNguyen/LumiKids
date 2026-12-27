@@ -71,6 +71,10 @@ test('FR-4.4 | Phụ huynh tạo và mở hồ sơ trẻ từ trang gia đình',
   await help.click();
   await page.getByRole('button', { name: 'Tiếp theo' }).click();
   await page.getByRole('button', { name: 'Tiếp theo' }).click();
+  const resultsAction = page.getByRole('button', { name: 'Xem kết quả', exact: true });
+  await expect(resultsAction).toHaveCSS('text-decoration-line', 'none');
+  await resultsAction.hover();
+  await expect(resultsAction).toHaveCSS('text-decoration-line', 'none');
   await capture(page, 'guide');
   await page.getByRole('button', { name: 'Tiếp theo' }).click();
   await expect(page.getByText('Hiểu từng chuẩn')).toBeVisible();

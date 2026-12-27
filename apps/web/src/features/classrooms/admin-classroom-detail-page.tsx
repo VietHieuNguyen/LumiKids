@@ -121,7 +121,7 @@ export function ChildrenPanel({
           {paged.rows.map((child) => (
             <li key={child.childId} className="flex flex-wrap items-center gap-3 py-3">
               <div className="min-w-0 flex-1">
-                <Link className="break-words font-semibold text-leaf hover:underline" href={`/admin/classrooms/${classroom.classId}/children/${child.childId}${directoryMemoryKey ? "?from=directory" : ""}`}>
+                <Link className="break-words font-semibold text-leaf lumi-text-action" href={`/admin/classrooms/${classroom.classId}/children/${child.childId}${directoryMemoryKey ? "?from=directory" : ""}`}>
                   {child.fullName}
                 </Link>
                 <p className="text-sm text-ink-soft">

@@ -121,7 +121,7 @@ export function FirstPlay({
                 ? "Đang lấy kết quả…"
                 : "Xem chi tiết lượt chơi trong hồ sơ của con."}
           </p>
-          <Link href={profile} className="font-semibold text-leaf underline">
+          <Link href={profile} className="font-semibold text-leaf lumi-text-action">
             Xem toàn bộ kết quả
           </Link>
         </section>
@@ -130,7 +130,7 @@ export function FirstPlay({
         <p className="break-words min-w-0 font-semibold text-leaf">
           {fullName} · {Math.floor(months / 12)} tuổi
         </p>
-        <Link className="font-semibold underline" href={profile}>
+        <Link className="font-semibold lumi-text-action" href={profile}>
           {result ? "Nghỉ tại đây" : "Bỏ qua"}
         </Link>
       </div>
@@ -174,7 +174,7 @@ export function FirstPlay({
           >
             Hủy
           </button>
-          <Link className="underline" href={profile + "?tab=info"}>
+          <Link className="lumi-text-action" href={profile + "?tab=info"}>
             Quên mã?
           </Link>
         </form>
@@ -182,7 +182,7 @@ export function FirstPlay({
       {error && (
         <div role="alert" className="mt-4 text-red-800">
           {error}{" "}
-          <Link className="underline" href={profile + "?tab=info"}>
+          <Link className="lumi-text-action" href={profile + "?tab=info"}>
             Kiểm tra mã của con
           </Link>
         </div>

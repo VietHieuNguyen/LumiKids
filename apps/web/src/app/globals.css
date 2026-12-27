@@ -41,6 +41,14 @@ body {
 }
 
 html { scrollbar-gutter: stable; }
+.lumi-text-action {
+  border-radius: 0.35rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.lumi-text-action:enabled:hover, a.lumi-text-action:hover, .lumi-text-action:focus-visible {
+  background-color: color-mix(in srgb, currentColor 9%, transparent);
+}
 :focus-visible { outline: 3px solid #2f8a4d; outline-offset: 2px; }
 
 .auth-input {

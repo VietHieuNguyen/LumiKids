@@ -45,7 +45,7 @@ export function TeacherAccountsPage() {
     return (
       <Notice>
         Tài khoản này không quản lý được giáo viên.{" "}
-        <Link className="font-semibold text-leaf underline" href="/account">Về trang của bạn</Link>
+        <Link className="font-semibold text-leaf lumi-text-action" href="/account">Về trang của bạn</Link>
       </Notice>
     );
   return <Accounts key={session.user.userId} api={api} />;
@@ -198,7 +198,7 @@ function Accounts({ api }: { api: ClassroomApi }) {
                         <div className="flex items-start gap-3">
                           <Initial name={account.fullName} muted={account.status !== "ACTIVE"} />
                           <div className="min-w-0">
-                            <button type="button" className="break-words text-left font-semibold text-ink hover:text-leaf hover:underline" onClick={() => setDetailId(account.userId)}>{account.fullName}</button>
+                            <button type="button" className="break-words text-left font-semibold text-ink hover:text-leaf lumi-text-action" onClick={() => setDetailId(account.userId)}>{account.fullName}</button>
                             <p className="max-w-[260px] truncate text-xs text-ink-soft" title={account.email}>{account.email}</p>
                             {(account.specialization || account.phone) && (
                               <p className="text-xs text-ink-soft">{[account.specialization, account.phone].filter(Boolean).join(" · ")}</p>
@@ -232,7 +232,7 @@ function Accounts({ api }: { api: ClassroomApi }) {
                     </span>
                     <Initial name={account.fullName} muted={account.status !== "ACTIVE"} />
                     <div className="min-w-0 flex-1">
-                      <button type="button" className="break-words text-left font-semibold hover:text-leaf hover:underline" onClick={() => setDetailId(account.userId)}>{account.fullName}</button>
+                      <button type="button" className="break-words text-left font-semibold hover:text-leaf lumi-text-action" onClick={() => setDetailId(account.userId)}>{account.fullName}</button>
                       <p className="truncate text-xs text-ink-soft" title={account.email}>{account.email}</p>
                       <p className="mt-0.5 text-xs text-ink-soft">Đăng nhập: {lastSeenLabel(account.lastLoginAt, now).toLowerCase()}</p>
                     </div>
@@ -375,7 +375,7 @@ function TeacherDrawer({
     <ul className="divide-y divide-line rounded-lg border border-line">
       {classes.map((item) => (
         <li key={item.classId} className="flex items-center justify-between gap-3 px-3 py-2 text-[13px]">
-          <Link className="font-medium text-leaf hover:underline" href={`/admin/classrooms/${item.classId}`}>{item.className}</Link>
+          <Link className="font-medium text-leaf lumi-text-action" href={`/admin/classrooms/${item.classId}`}>{item.className}</Link>
           <span className="text-ink-soft">Năm học {item.schoolYearName}</span>
         </li>
       ))}

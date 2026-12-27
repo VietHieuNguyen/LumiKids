@@ -249,7 +249,7 @@ function AssignmentForm({ api, libraryApi, classroom, focusedChild, initialActiv
             </div>
             <div className="mt-3">
               {target === "GROUP" && (groups.error ? <ErrorBanner message={groups.error} onRetry={groups.reload} /> : !groups.data ? <p role="status">Đang tải nhóm…</p> : groups.data.length === 0 ? (
-                <p className="text-sm text-ink-soft">Lớp chưa có nhóm. <Link className="font-semibold text-leaf underline" href={`/teacher/classrooms/${classroom.classId}?tab=groups`}>Mở quản lý nhóm</Link></p>
+                <p className="text-sm text-ink-soft">Lớp chưa có nhóm. <Link className="font-semibold text-leaf lumi-text-action" href={`/teacher/classrooms/${classroom.classId}?tab=groups`}>Mở quản lý nhóm</Link></p>
               ) : (
                 <div>
                   <label className="asset-label" htmlFor="assignment-group">Nhóm nhận bài</label>

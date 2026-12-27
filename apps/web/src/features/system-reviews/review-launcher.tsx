@@ -114,7 +114,7 @@ function ReviewContent({ role, siteName, close, busy, setBusy }: SavingState & {
             <button type="button" className="system-review-text-button" onClick={() => setSaved(false)}>Chỉnh sửa đánh giá của bạn</button>
           </div>
         ) : result.loading ? <p role="status">Đang tải đánh giá…</p> : result.error ? (
-          <div role="alert">{result.error} <button className="underline" onClick={result.reload}>Thử lại</button></div>
+          <div role="alert">{result.error} <button className="lumi-text-action" onClick={result.reload}>Thử lại</button></div>
         ) : api && result.data && (
           <ReviewForm api={api} mine={result.data.mine} busy={busy} setBusy={setBusy} onSaved={() => { setSaved(true); result.reload(); setRevision((value) => value + 1); }} />
         )}

@@ -14,7 +14,7 @@ export function OtherAgeGames({ items, ageGroup, open }: {
       <summary className="cursor-pointer font-semibold">Trò của nhóm tuổi khác ({others.length})</summary>
       <p className="mt-2 text-ink-soft">
         Trẻ nhận bài thuộc nhóm {ageGroup.minAge}–{ageGroup.maxAge} tuổi nên chưa giao được các trò này.{" "}
-        <Link className="font-semibold text-leaf underline" href="/teacher/games/create">Tạo trò cho nhóm {ageGroup.minAge}–{ageGroup.maxAge} tuổi</Link>
+        <Link className="font-semibold text-leaf lumi-text-action" href="/teacher/games/create">Tạo trò cho nhóm {ageGroup.minAge}–{ageGroup.maxAge} tuổi</Link>
       </p>
       <ul className="mt-2 max-h-60 divide-y divide-line overflow-y-auto">
         {others.map((game) => (

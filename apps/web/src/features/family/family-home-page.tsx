@@ -19,7 +19,7 @@ export function FamilyHomePage() {
   if (!allowed)
     return (
       <Notice>
-        Khu vực này dành cho phụ huynh. <Link className="font-semibold text-leaf underline" href="/account">Về trang của bạn</Link>
+        Khu vực này dành cho phụ huynh. <Link className="font-semibold text-leaf lumi-text-action" href="/account">Về trang của bạn</Link>
       </Notice>
     );
   return <Children key={session.user.userId} api={api} />;

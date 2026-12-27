@@ -162,7 +162,7 @@ export function ResultCount({ shown, total, noun, changed, onReset }: { shown: n
         {shown === total ? `${total} ${noun}` : `${shown} / ${total} ${noun}`}
       </p>
       {changed > 0 && (
-        <button type="button" className="inline-flex min-h-8 items-center font-medium text-ink underline-offset-4 hover:underline" onClick={onReset}>
+        <button type="button" className="inline-flex min-h-8 items-center font-medium text-ink lumi-text-action" onClick={onReset}>
           Xóa {changed} bộ lọc
         </button>
       )}
@@ -414,7 +414,7 @@ export function SelectionBar({ selection, noun, children }: { selection: Selecti
     <div role="region" aria-label={`Thao tác với ${noun} đã chọn`} className="sticky top-2 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-ink/15 bg-cream px-3 py-2 shadow-[0_6px_16px_-12px_rgb(24_56_41/40%)]">
       <p className="mr-1 text-sm font-semibold tabular-nums" aria-live="polite">Đã chọn {selection.count} {noun}</p>
       {!selection.allMatching && selection.matchingCount > selection.count && (
-        <button type="button" disabled={selection.busy} className="inline-flex min-h-8 items-center text-sm font-medium text-leaf underline-offset-4 hover:underline disabled:opacity-60" onClick={selection.selectAllMatching}>
+        <button type="button" disabled={selection.busy} className="inline-flex min-h-8 items-center text-sm font-medium text-leaf lumi-text-action disabled:opacity-60" onClick={selection.selectAllMatching}>
           {selection.busy ? "Đang chọn…" : `Chọn cả ${selection.matchingCount} ${noun} phù hợp`}
         </button>
       )}

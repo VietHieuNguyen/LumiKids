@@ -78,10 +78,10 @@
 .lk-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-family: var(--display); font-size: 26px; font-weight: 800; letter-spacing: -0.01em; justify-self: start; }
 .lk-navLinks { display: flex; gap: 28px; font-size: 14px; font-weight: 500; }
 .lk-navLinks a { padding: 8px 2px; color: var(--ink); opacity: 0.86; transition: opacity 0.2s; }
-.lk-navLinks a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1.5px; }
+.lk-navLinks a:hover { opacity: 1; background-color: color-mix(in srgb, currentColor 9%, transparent); }
 .lk-navRight { white-space: nowrap; display: flex; align-items: center; gap: 18px; justify-self: end; }
 .lk-navLogin { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 500; padding: 0 4px; }
-.lk-navLogin:hover { text-decoration: underline; text-underline-offset: 6px; }
+.lk-navLogin:hover { background-color: color-mix(in srgb, currentColor 9%, transparent); }
 
 .lk-cta {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -339,7 +339,7 @@
 }
 .lk-farewellActions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 22px; }
 .lk-farewellActions .lk-ctaLarge { margin-top: 0; }
-.lk-ghostLink { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.lk-ghostLink { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--ink); text-decoration: none; }
 
 /* Teacher */
 .lk-teacher {
@@ -514,8 +514,8 @@
   border: 1px solid var(--line); background: var(--cream); color: var(--ink); cursor: pointer;
 }
 .lk-demoNote { padding: 0 10px 6px; font-size: 14.5px; color: var(--ink-soft); }
-.lk-demoNote a { font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
-.lk-cardLink:hover { text-decoration: underline; text-underline-offset: 5px; }
+.lk-demoNote a { font-weight: 600; color: var(--ink); text-decoration: none; }
+.lk-cardLink:hover { background-color: color-mix(in srgb, currentColor 9%, transparent); }
 .lk-gamesNote { margin-top: 28px; font-size: 14.5px; color: var(--ink-soft); }
 
 .lk-footer {
@@ -526,10 +526,10 @@
 .lk-footerBrand p { margin-top: 8px; max-width: 420px; color: var(--ink-soft); font-size: 14.5px; }
 .lk-footerLinks { display: flex; flex-wrap: wrap; gap: 8px 26px; font-weight: 500; font-size: 15px; }
 .lk-footerLinks a { min-height: 44px; display: inline-flex; align-items: center; }
-.lk-footerLinks a:hover { text-decoration: underline; text-underline-offset: 5px; }
+.lk-footerLinks a:hover { background-color: color-mix(in srgb, currentColor 9%, transparent); }
 .lk-copyright { grid-column: 1 / -1; font-size: 13px; color: var(--ink-soft); }
 .lk-credits { grid-column: 1 / -1; margin-top: -12px; font-size: 12.5px; color: var(--ink-soft); }
-.lk-credits summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+.lk-credits summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 500; text-decoration: none; }
 .lk-credits p { max-width: 900px; padding-bottom: 8px; }
 
 /* ---------- Family (parents) ---------- */
@@ -667,7 +667,7 @@
 }
 .lk-retryScene {
   display: block; min-height: 44px; margin-top: 12px;
-  font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 4px;
+  font-weight: 600; color: var(--ink); text-decoration: none;
 }
 @media (max-aspect-ratio: 9/10) {
   .lk-root[data-mode="static"] .lk-stage {
@@ -874,3 +874,5 @@
   .lk-demoBar { padding-top: env(safe-area-inset-top); }
   .lk-demoNote { font-size: 13px; line-height: 1.4; }
 }
+
+.lk-ghostLink:hover, .lk-demoNote a:hover, .lk-credits summary:hover, .lk-retryScene:hover { background-color: color-mix(in srgb, currentColor 9%, transparent); }

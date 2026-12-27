@@ -149,8 +149,10 @@
 .system-review-share { display: flex; gap: 9px; align-items: start; margin-bottom: 18px; font-size: 12px; cursor: pointer; }
 .system-review-share input { accent-color: #007469; margin-top: 3px; width: 16px; height: 16px; flex: none; }
 .system-review-share small { display: block; margin-top: 4px; font-size: 11px; color: #6a7d73; line-height: 1.5; }
-.system-review-text-button { color: #006f61; text-decoration: underline; cursor: pointer; min-height: 40px; }
+.system-review-text-button { color: #006f61; text-decoration: none; cursor: pointer; min-height: 40px; }
 .system-review-pagination { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 16px; font-size: 12px; }
 .system-review-pagination button { border: 1px solid #d9e5dd; border-radius: 8px; min-height: 40px; padding: 0 14px; cursor: pointer; }
 .system-review-pagination button:disabled { opacity: .45; cursor: default; }
 .system-review-dialog button:focus-visible { outline: 2px solid #008978; outline-offset: 2px; }
+
+.system-review-text-button:hover { background-color: color-mix(in srgb, currentColor 9%, transparent); }

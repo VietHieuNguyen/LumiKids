@@ -61,7 +61,7 @@ export function GuardianAccountsPage() {
     return (
       <Notice>
         Tài khoản này không quản lý được phụ huynh.{" "}
-        <Link className="font-semibold text-leaf underline" href="/account">Về trang của bạn</Link>
+        <Link className="font-semibold text-leaf lumi-text-action" href="/account">Về trang của bạn</Link>
       </Notice>
     );
   return <Accounts key={session.user.userId} api={api} />;
@@ -223,7 +223,7 @@ function Accounts({ api }: { api: ClassroomApi }) {
                         <div className="flex items-start gap-3">
                           <Initial name={account.fullName} muted={account.status !== "ACTIVE"} />
                           <div className="min-w-0">
-                            <button type="button" className="break-words text-left font-semibold text-ink hover:text-leaf hover:underline" onClick={() => setDetailId(account.userId)}>{account.fullName}</button>
+                            <button type="button" className="break-words text-left font-semibold text-ink hover:text-leaf lumi-text-action" onClick={() => setDetailId(account.userId)}>{account.fullName}</button>
                             <p className="max-w-[240px] truncate text-xs text-ink-soft" title={account.email}>{account.email}</p>
                             <p className="text-xs text-ink-soft">
                               {relationshipLabels[account.relationship]}
@@ -256,7 +256,7 @@ function Accounts({ api }: { api: ClassroomApi }) {
                     <SelectBox checked={selection.has(account.userId)} onChange={() => selection.toggle({ userId: account.userId, fullName: account.fullName, status: account.status })} label={`Chọn ${account.fullName}`} />
                     <Initial name={account.fullName} muted={account.status !== "ACTIVE"} />
                     <div className="min-w-0 flex-1">
-                      <button type="button" className="break-words text-left font-semibold hover:text-leaf hover:underline" onClick={() => setDetailId(account.userId)}>{account.fullName}</button>
+                      <button type="button" className="break-words text-left font-semibold hover:text-leaf lumi-text-action" onClick={() => setDetailId(account.userId)}>{account.fullName}</button>
                       <p className="truncate text-xs text-ink-soft" title={account.email}>{account.email}</p>
                       <p className="mt-0.5 text-xs text-ink-soft">
                         {relationshipLabels[account.relationship]} · Đăng nhập: {lastSeenLabel(account.lastLoginAt, now).toLowerCase()}

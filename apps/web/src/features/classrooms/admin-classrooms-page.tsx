@@ -76,14 +76,14 @@ function AdminClassrooms({ api }: { api: ClassroomApi }) {
       {years.data?.length === 0 && (
         <Panel title="Chưa có năm học">
           <p className="text-sm text-ink-soft">
-            <Link className="font-semibold text-leaf hover:underline" href="/admin/school-years">Tạo năm học</Link> trước khi thêm lớp.
+            <Link className="font-semibold text-leaf lumi-text-action" href="/admin/school-years">Tạo năm học</Link> trước khi thêm lớp.
           </p>
         </Panel>
       )}
       {created && (
         <p role="status" className="mb-4 rounded-lg bg-leaf-soft px-4 py-3 text-sm text-leaf">
           Đã tạo lớp {created.className}.{" "}
-          <Link className="font-semibold underline" href={`/admin/classrooms/${created.classId}`}>Mở lớp để phân công giáo viên</Link>
+          <Link className="font-semibold lumi-text-action" href={`/admin/classrooms/${created.classId}`}>Mở lớp để phân công giáo viên</Link>
         </p>
       )}
 
@@ -164,7 +164,7 @@ function AdminClassrooms({ api }: { api: ClassroomApi }) {
                     {rows.map((item) => (
                       <tr key={item.classId} {...rowLink(`/admin/classrooms/${item.classId}`)} className={`cursor-pointer hover:bg-cream/60 ${item.status === "ARCHIVED" ? "text-ink-soft" : ""}`}>
                         <td className="px-3 py-3">
-                          <Link className="font-semibold text-ink hover:text-leaf hover:underline" href={`/admin/classrooms/${item.classId}`}>{item.className}</Link>
+                          <Link className="font-semibold text-ink hover:text-leaf lumi-text-action" href={`/admin/classrooms/${item.classId}`}>{item.className}</Link>
                         </td>
                         <td className="px-3 py-3">{item.ageGroup.name}</td>
                         <td className="px-3 py-3 text-right tabular-nums">
@@ -188,7 +188,7 @@ function AdminClassrooms({ api }: { api: ClassroomApi }) {
                 {rows.map((item) => (
                   <li key={item.classId} className="flex flex-wrap items-center gap-3 py-3">
                     <div className="min-w-0 flex-1">
-                      <Link className="font-semibold text-ink hover:text-leaf hover:underline" href={`/admin/classrooms/${item.classId}`}>{item.className}</Link>
+                      <Link className="font-semibold text-ink hover:text-leaf lumi-text-action" href={`/admin/classrooms/${item.classId}`}>{item.className}</Link>
                       <p className="text-xs text-ink-soft">{item.ageGroup.name} · {item.childCount} trẻ · {item.teacherCount} giáo viên</p>
                     </div>
                     {item.teacherCount === 0 && item.status === "ACTIVE" && <StatusPill tone="amber">Chưa có giáo viên</StatusPill>}
