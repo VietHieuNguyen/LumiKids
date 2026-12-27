@@ -2,3 +2,5 @@
 
 /.autoheal.json
 /.autoheal.tmp
+
+/gameplay-metrics/*.prom*

@@ -130,3 +130,21 @@ Chạy trong `/opt/lumikids/infra/monitoring` bằng tài khoản triển khai c
 - Sau khi Alertmanager chạy với cấu hình mặc định, dùng `bash enable-telegram.sh` để kiểm tra cấu hình, chuyển thông báo sang chat riêng và bật menu chỉ đọc. Nếu tạo lại volume Alertmanager cần nạp lại token. Menu không nhận lệnh shell.
 - Kiểm tra quyền xem bổ sung bằng `./telegram-access status`. Dùng `add` hoặc `remove` thay cho `status` để cấp hoặc thu hồi quyền của một người xem. Người nhận cảnh báo vẫn là chủ bot.
 - Cài hai tệp `lumikids-autoheal.{service,timer}` vào `~/.config/systemd/user/`, chạy `systemctl --user daemon-reload` rồi `systemctl --user enable --now lumikids-autoheal.timer`. Kiểm tra bằng `systemctl --user list-timers`. Chỉ Web, API và AI được xét khởi động lại sau ba lần liên tiếp báo unhealthy, cách nhau tối thiểu 55 giây. Giới hạn hai lần mỗi giờ cho mỗi dịch vụ, cách nhau ít nhất 15 phút. Không tự khởi động lại PostgreSQL hoặc MinIO.
+
+## Lượt chơi theo loại trò
+
+Dashboard [Lượt chơi](http://127.0.0.1:13001/d/lumi-gameplay) hiển thị số liệu trong 7 ngày gần nhất, tính theo thời điểm kết thúc. Tỷ lệ hoàn thành và bỏ dở dùng chung mẫu số là số phiên COMPLETED cộng ABANDONED. Phiên đang chơi chưa vào mẫu số. ABANDONED có thể bao gồm gián đoạn mạng hoặc mở lượt khác. Không dùng tỷ lệ này để kết luận trẻ chán. Trung vị thời gian lấy activeMs của các phiên hoàn thành có dataCompleteness = COMPLETE, bỏ khoảng tạm nghỉ. Dữ liệu gồm cả phiên trước khi đổi luật chơi.
+
+Trên VPS, đồng bộ các tệp monitoring, tạo thư mục gameplay-metrics cho tài khoản vận hành nếu chưa có. Chạy trong /opt/lumikids/infra/monitoring bằng tài khoản lumikids có quyền Docker. Tên container mặc định là lumikids-prod-postgres-1. Có thể đặt GAMEPLAY_POSTGRES_CONTAINER bằng systemd override khi tên thay đổi.
+
+```bash
+mkdir -p gameplay-metrics ~/.config/systemd/user
+bash gameplay-metrics.sh
+docker compose config -q
+docker compose up -d --no-deps node
+install -m 644 lumikids-gameplay.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now lumikids-gameplay.timer
+```
+
+Timer xuất số liệu mỗi 5 phút qua textfile collector của node-exporter. Truy vấn chỉ đọc, giới hạn 5 giây, chỉ xuất nhãn loại trò. Kiểm tra lumikids_game_snapshot_timestamp_seconds trong Prometheus. Dashboard ẩn các bảng số liệu khi tệp đã cũ từ 15 phút. Dừng bằng `systemctl --user disable --now lumikids-gameplay.timer`. Không mở thêm cổng mạng.
