@@ -179,7 +179,7 @@ describe('Assessment profile read', () => {
     tx.child.findFirst
       .mockResolvedValueOnce({ childId: scope.childId })
       .mockResolvedValueOnce(null);
-    const result = await service.read({ kind: 'admin' }, scope.childId);
+    const result = await service.read({ kind: 'admin' }, scope.childId, undefined, current);
     expect(result.contexts).toEqual(['SCHOOL', 'HOME']);
     expect(snapshots.computeProfile).not.toHaveBeenCalled();
   });
@@ -205,6 +205,8 @@ describe('Assessment profile read', () => {
     const result = await service.read(
       { kind: 'guardian', userId: 'guardian' },
       scope.childId,
+      undefined,
+      current,
     );
     expect(result.contexts).toEqual(['SCHOOL', 'HOME']);
     expect(tx.child.findFirst).toHaveBeenCalledWith(
@@ -309,7 +311,7 @@ describe('Assessment profile read', () => {
     const { tx, service } = fixture();
     tx.childDevelopmentProfile.findMany.mockResolvedValue([]);
     await expect(
-      service.read({ kind: 'child', childId: 'child' }, 'child'),
+      service.read({ kind: 'child', childId: 'child' }, 'child', undefined, current),
     ).resolves.toMatchObject({
       childId: 'child',
       contexts: ['SCHOOL', 'HOME'],
