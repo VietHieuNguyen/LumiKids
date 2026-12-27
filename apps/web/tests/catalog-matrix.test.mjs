@@ -179,3 +179,18 @@ test('practice v2 can vary a full tray with a single requested fruit', async () 
   assert.equal(game.baskets.length, 5);
   for (const i of game.baskets.keys()) assert.equal(answers(quantityBoard(game, i)).length, 1);
 });
+
+test('quantity rounds use the supplied catalog pictures for both the fruit and basket', () => {
+  const content = demoContents.QUANTITY;
+  assert.equal(demoAssetUrls[content.basketAssetId], '/game-demo/basket.webp');
+  assert.equal(demoAssetUrls[content.items[0].assetId], '/game-demo/apple.webp');
+  const assetUrls = {
+    [content.basketAssetId]: 'https://example.test/custom-basket.png',
+    [content.items[0].assetId]: 'https://example.test/custom-fruit.png',
+  };
+  const html = renderToStaticMarkup(createElement(GameRuntime, {
+    content, assetUrls, mode: 'PLAY', practice: { version: 2, difficulty: 'EASY' },
+  }));
+  for (const url of Object.values(assetUrls)) assert.ok(html.includes(url));
+  assert.doesNotMatch(html, /game-demo|child-clay/);
+});

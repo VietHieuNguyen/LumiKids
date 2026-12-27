@@ -31,7 +31,7 @@ export const LANDING_ASSETS = {
   arcticSeaLife: "/models/landing/arctic-sea-life.glb",
   gameImages: {
     shadowMatch: { subject: "/game-demo/cat.svg", shadow: "/game-demo/cat-shadow.svg", other: "/game-demo/dog-shadow.svg" },
-    counting: { item: "/game-demo/apple.svg" },
+    counting: { item: "/game-demo/apple.webp" },
     classification: { red: "/game-demo/ball-red.svg", blue: "/game-demo/ball-blue.svg", basketRed: "/game-demo/basket-red.svg", basketBlue: "/game-demo/basket-blue.svg" },
   },
 } as const;
