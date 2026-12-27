@@ -1,4 +1,4 @@
-import { test, expect, login, childLogin, api, playClock, teacherChildPath, evidence, go, reload } from './support';
+import { test, expect, login, childLogin, api, playClock, startGame, teacherChildPath, evidence, go, reload } from './support';
 import { ids } from './fixtures/data.mjs';
 import { scoringEvidence, sessionEvidence } from './fixtures/evidence.mjs';
 
@@ -105,9 +105,8 @@ test('FAMILY-04 | bìa WebP và ba câu đếm chỉ lưu một kết quả', as
   const page = await browser.newPage({ baseURL });
   try {
     await childLogin(page, 'CNTT2345');
-    const starting = page.waitForResponse(r => r.url().endsWith('/gameplay/sessions') && r.request().method() === 'POST');
-    await go(page, `/child/games/${ids.familyCounting}?assignmentId=${assignment.assignmentId}`);
-    const session = (await (await starting).json()).data;
+    const started = await startGame(page, ids.familyCounting, assignment.assignmentId);
+    const session = (await started.json()).data;
     expect(session.practiceVersion).toBe(2);
     await page.getByText('Bắt đầu', { exact: true }).first().click();
     for (const [index, count] of [2, 1, 3].entries()) {

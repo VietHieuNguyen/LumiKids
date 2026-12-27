@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Page, type Response } from '@playwright/test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -39,18 +39,44 @@ async function pace(times: number[], limit: number) {
 }
 export const paceGeneration = () => pace(generationTimes, 4);
 export const apiURL = 'http://127.0.0.1:4415/api/v1';
-export async function go(page: Page, path: string) {
-  // Wait before issuing requests: delaying a route would spend the browser's real auth deadline.
+async function navigate(page: Page, path: string, action: () => Promise<Response | null>, game = false) {
+  // Rate-limit waits must finish before any Playwright response deadline starts.
   await pace(refreshTimes, 9);
-  const restored = page.waitForResponse(r => r.url().endsWith('/auth/refresh-token') && r.request().method() === 'POST', { timeout: 90_000 });
-  await page.goto(path);
-  await restored;
+  const restored = page.waitForResponse(r =>
+    r.url().endsWith('/auth/refresh-token') && r.request().method() === 'POST'
+  ).then(response => {
+    // A replacement worker has no timestamps for requests made by its predecessor.
+    const remaining = Number(response.headers()['x-ratelimit-remaining']);
+    if (Number.isInteger(remaining) && remaining >= 0 && remaining <= 10) {
+      while (refreshTimes.length < 10 - remaining) refreshTimes.push(Date.now());
+    }
+    const pathname = new URL(path, apiURL).pathname;
+    const anonymous = pathname === '/login' || pathname.startsWith('/child/');
+    const status = response.status();
+    if (status !== 200 && !(anonymous && status === 401)) {
+      throw new Error(`POST /auth/refresh-token failed with HTTP ${status}`);
+    }
+  });
+  const starting = game ? page.waitForResponse(r =>
+    r.url().endsWith('/gameplay/sessions') && r.request().method() === 'POST'
+  ) : undefined;
+  const [, session] = await Promise.all([restored, starting, action()]);
+  return session;
 }
+
+export async function go(page: Page, path: string) {
+  await navigate(page, path, () => page.goto(path));
+}
+
 export async function reload(page: Page) {
-  await pace(refreshTimes, 9);
-  const restored = page.waitForResponse(r => r.url().endsWith('/auth/refresh-token') && r.request().method() === 'POST', { timeout: 90_000 });
-  await page.reload();
-  await restored;
+  await navigate(page, page.url(), () => page.reload());
+}
+
+export async function startGame(page: Page, versionId: string, assignmentId: string) {
+  const path = `/child/games/${versionId}?assignmentId=${assignmentId}`;
+  const session = await navigate(page, path, () => page.goto(path), true);
+  expect(session?.status()).toBe(201);
+  return session!;
 }
 
 export async function login(page: Page, account: string) {
@@ -102,10 +128,7 @@ export async function fixtureCalls(): Promise<{ path: string; requestId: string;
 
 export async function playClock(page: Page, versionId: string, assignmentId: string) {
   try {
-    const starting = page.waitForResponse(r => r.url().endsWith('/gameplay/sessions') && r.request().method() === 'POST', { timeout: 90_000 });
-    await go(page, `/child/games/${versionId}?assignmentId=${assignmentId}`);
-    const started = await starting;
-    expect(started.status()).toBe(201);
+    await startGame(page, versionId, assignmentId);
     await page.getByText('Bắt đầu', { exact: true }).first().click();
     let completed;
     for (let i = 0; i < 5; i++) {
