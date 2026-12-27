@@ -69,3 +69,41 @@ test('sanitized trace preserves actions but removes credentials, network bodies 
     for (const data of entries.values()) assert.doesNotMatch(data.toString(), /private-password|hidden-token|private-cookie/);
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
+
+test('journey waits for the refresh budget before listening for game creation', async t => {
+  const { go, startGame } = await import('./journey/support.ts?budget');
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 100000 });
+  const events = [];
+  const page = {
+    goto: async () => events.push('navigate'),
+    waitForResponse: async match => {
+      const path = ['/auth/refresh-token', '/gameplay/sessions'].find(url =>
+        match({ url: () => url, request: () => ({ method: () => 'POST' }) }));
+      events.push(path);
+      return { status: () => path === '/gameplay/sessions' ? 201 : 200,
+        headers: () => ({ 'x-ratelimit-remaining': '1' }) };
+    },
+  };
+  await go(page, '/family');
+  events.length = 0;
+  const game = startGame(page, 'version', 'assignment');
+  await Promise.resolve();
+  assert.deepEqual(events, []);
+  t.mock.timers.tick(61000);
+  await game;
+  assert.deepEqual(events.slice(0, 2).sort(), ['/auth/refresh-token', '/gameplay/sessions']);
+  assert.equal(events[2], 'navigate');
+});
+
+test('journey accepts anonymous login but reports broken sessions at navigation', async () => {
+  const { go, reload } = await import('./journey/support.ts?auth');
+  let status = 401;
+  const page = {
+    goto: async () => {}, reload: async () => {}, url: () => 'http://localhost/family',
+    waitForResponse: async () => ({ status: () => status, headers: () => ({}) }),
+  };
+  await go(page, '/login?mode=child');
+  await assert.rejects(go(page, '/family'), /401/);
+  status = 429;
+  await assert.rejects(reload(page), /429/);
+});
