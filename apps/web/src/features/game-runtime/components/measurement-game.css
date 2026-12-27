@@ -47,7 +47,7 @@
 .measurement-trash.is-hovered { background: #ffe6aa; border-style: solid; transform: scale(1.08); }
 .measurement-answer-bar { grid-column: 3; justify-self: end; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: clamp(12px, 2vw, 28px); }
 .measurement-answers { display: flex; gap: clamp(8px, 1vw, 16px); }
-.measurement-answers button { font-size: clamp(28px, 3vw, 44px); font-weight: 800; padding: 0; color: #254f38; transition: transform .16s ease, background-color .16s ease, border-color .16s ease; }
+.measurement-answers button { font-size: clamp(28px, 3vw, 44px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; padding: 0; color: #254f38; transition: transform .16s ease, background-color .16s ease, border-color .16s ease; }
 .measurement-answers .is-selected { background: #ffe28e; border-color: #865313; outline: 3px solid #fff; outline-offset: 2px; transform: translateY(-4px); }
 .measurement-answers .is-incorrect { background: #ffe5d9; border-color: #d45d36; color: #9c2f14; animation: measurement-attention .36s ease-in-out 1; }
 @keyframes measurement-attention { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
@@ -106,8 +106,9 @@
   .measurement-footer { grid-template-columns: 1fr auto; gap: 12px; }
   .measurement-answer-bar { grid-column: 1 / -1; grid-row: 2; justify-self: center; gap: 10px; }
   .measurement-tool, .measurement-answers button {
-    width: clamp(44px, 16cqw, 60px); height: clamp(44px, 16cqw, 60px); border-radius: 16px; padding: 6px;
+    width: clamp(44px, 16cqw, 60px); height: clamp(44px, 16cqw, 60px); border-radius: 16px;
   }
+  .measurement-tool { padding: 6px; }
   .measurement-answers { gap: 6px; }
 }
 @container (max-width: 390px) {
