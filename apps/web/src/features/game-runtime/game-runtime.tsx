@@ -11,6 +11,7 @@ import {
 } from "react";
 import {
   gameContentSchema,
+  quantityBoard,
   withLegacyInstruction,
   currentVoiceInstruction,
   voiceInstructionText,
@@ -40,6 +41,8 @@ import { VoiceInstructionButton } from "./components/voice-instruction-button";
 
 export interface GameRuntimeProps extends RuntimeCallbacks {
   content: GameContent;
+  practice?: { version: 1 | 2; difficulty: string };
+  onRest?: (value: boolean) => void;
   assetUrls: ResolvedAssetUrls;
   assetBounds?: Readonly<Record<string, VisualBounds | null>>;
   assetRevisions?: AssetRevisions;
@@ -90,11 +93,13 @@ function useGameFullscreen(defaultExpanded: boolean) {
 }
 
 function GameRun({
-  content,
+  content: original,
+  practice,
+  onRest,
   assetUrls,
   assetBounds,
   assetRevisions,
-  paused = false,
+  paused: unavailable = false,
   mode = "PREVIEW",
   defaultExpanded = false,
   onInteraction,
@@ -108,7 +113,11 @@ function GameRun({
     active: fullscreenActive,
     toggle: toggleFullscreen,
   } = useGameFullscreen(defaultExpanded);
-  const [controller] = useState(() => createGameController(content));
+  const [controller] = useState(() => createGameController(original, {}, undefined, practice));
+  const content = controller.content;
+  const pauseDialog = useRef<HTMLDialogElement>(null);
+  const [resting, setResting] = useState(false);
+  const paused = unavailable || resting;
   const { speak, stop: stopSpeech, isSpeaking, status: speechStatus } = useSpeech();
   const [started, setStarted] = useState(mode === "PREVIEW");
   const [displayedSequence, setDisplayedSequence] = useState<string | null>(
@@ -149,7 +158,7 @@ function GameRun({
         void sound.play().catch(() => {});
         // A short spoken line after the sound, so a child who cannot read still hears the result.
         clearTimeout(feedbackTimer.current);
-        const line = event.result === "CORRECT" ? "Giỏi quá!" : "Chưa đúng rồi, con thử lại nhé.";
+        const line = event.result === "CORRECT" ? ["Giỏi quá!", "Đúng rồi!", "Con làm tốt lắm!"][event.attemptIndex % 3] : "Con thử lại nhé!";
         feedbackTimer.current = setTimeout(() => speak(line), 700);
       }
       onInteraction?.(event);
@@ -275,6 +284,16 @@ function GameRun({
       }
       className={`game-picture-only overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm ${fullscreenActive ? "is-expanded" : ""} ${content.gameType === "CLASSIFICATION" ? "game-runtime-classification" : `game-runtime-playful game-runtime-${content.gameType.toLowerCase()}`}`}
     >
+      {onRest && (
+        <dialog ref={pauseDialog} className="m-auto w-[min(90vw,22rem)] rounded-3xl bg-white p-6 text-center text-ink shadow-xl backdrop:bg-black/50"
+          aria-label="Tạm nghỉ" onClose={() => {setResting(false); onRest(false);}}>
+          <h2 className="font-display text-xl font-bold">Mình nghỉ một chút nhé!</h2>
+          <p className="my-4 text-sm">Nếu về danh sách, lần sau con sẽ chơi lại từ đầu.</p>
+          <button type="button" className="asset-button-primary w-full" onClick={() => pauseDialog.current?.close()}>Chơi tiếp</button>
+          <button type="button" className="asset-button-secondary mt-3 w-full" onClick={() => {pauseDialog.current?.close(); reset();}}>Chơi lại</button>
+          <a className="asset-button-secondary mt-3 w-full" href={completionHref}>Dừng và về danh sách</a>
+        </dialog>
+      )}
       {mode === "PLAY" && state.completed && <GameCompletion continueHref={completionHref} />}
       {mascotEvent && !state.completed && <CorrectAnswerMascot key={mascotEvent.id} result={mascotEvent.result} onDone={dismissMascot} />}
       <header className="border-b border-slate-100 px-5 py-6 sm:px-8">
@@ -301,6 +320,14 @@ function GameRun({
             <button type="button" className="asset-button-primary" style={{ minHeight: 48 }} disabled={paused} onClick={start}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8 4 13 8-13 8Z" /></svg>
               Bắt đầu
+            </button>
+          )}
+          {onRest && started && !state.completed && (
+            <button type="button" aria-label="Tạm nghỉ" title="Tạm nghỉ" className="asset-button-secondary"
+              onClick={() => {dismissMascot(); stopSpeech(); setResting(true); onRest(true); pauseDialog.current?.showModal();}}>
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                <rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/>
+              </svg>
             </button>
           )}
           <VoiceInstructionButton status={speechStatus} disabled={paused || !started || state.completed}
@@ -334,7 +361,7 @@ function GameRun({
               {fullscreenActive ? "Thu nhỏ" : "Toàn màn hình"}
             </span>
           </button>
-          <button
+          {(!onRest || !started || state.completed) && <button
             type="button"
             className="asset-button-secondary"
             aria-label="Chơi lại"
@@ -354,7 +381,7 @@ function GameRun({
               <path d="M3 10a9 9 0 1 1 1 7M3 4v6h6" />
             </svg>
             <span className="sr-only">Chơi lại</span>
-          </button>
+          </button>}
         </div>
         <h2
           id={headingId}
@@ -366,12 +393,22 @@ function GameRun({
           <span className="game-mode-emblem" aria-hidden="true">
             <GameSymbol type={content.gameType} />
           </span>
-          <progress
+          {mode === "PLAY" && progress.total <= 8 && progress.total > 1 ? (
+            <span role="progressbar" aria-label="Tiến độ hoàn thành" aria-valuenow={progress.correct}
+              aria-valuemin={0} aria-valuemax={progress.total} className="flex min-w-0 flex-1 justify-center gap-1">
+              {Array.from({length:progress.total},(_,i) => (
+                <svg key={i} viewBox="0 0 24 24" aria-hidden="true" className="w-6 min-w-0"
+                  fill={i<progress.correct ? "#ffc43b" : "#fff"} stroke={i<progress.correct ? "#a45e06" : "#78978b"} strokeWidth="1.6">
+                  <path d="M12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8Z"/>
+                </svg>
+              ))}
+            </span>
+          ) : <progress
             aria-label="Tiến độ hoàn thành"
             max={progress.total}
             value={progress.correct}
             className="game-progress h-3 flex-1"
-          />
+          />}
           <span className="game-progress-count text-sm font-semibold text-slate-600">
             {progress.correct}/{progress.total}
           </span>
@@ -385,11 +422,11 @@ function GameRun({
           disabled={paused || !started}
           aria-label="Thao tác trò chơi"
           className="min-w-0 px-5 py-6 sm:px-8 disabled:opacity-60"
-          key={content.gameType === "QUANTITY" || content.gameType === "QUANTITY_COMPARISON_CHANGE" || content.gameType === "NON_STANDARD_MEASUREMENT" || content.gameType === "CLOCK_TIME" || content.gameType === "SPATIAL_POSITION" || content.gameType === "TIME_SEQUENCE" ? round : `${round}:${paused}`}
+          key={content.gameType === "QUANTITY" && content.mode === "MERGE" ? `${round}:${progress.correct}` : content.gameType === "QUANTITY" || content.gameType === "QUANTITY_COMPARISON_CHANGE" || content.gameType === "NON_STANDARD_MEASUREMENT" || content.gameType === "CLOCK_TIME" || content.gameType === "SPATIAL_POSITION" || content.gameType === "TIME_SEQUENCE" ? round : `${round}:${unavailable}`}
         >
           {registration.render({
             presentationSeed,
-            content,
+            content: content.gameType === "QUANTITY" ? quantityBoard(content,progress.correct) : content,
             state,
             assetUrls,
             assetBounds,
@@ -435,7 +472,7 @@ export function GameRuntime(props: GameRuntimeProps) {
   // Content changes start a fresh run; changed URL/callback props preserve progress.
   return (
     <GameRun
-      key={JSON.stringify(validation.data)}
+      key={JSON.stringify([validation.data, props.practice])}
       {...props}
       content={validation.data}
     />

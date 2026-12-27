@@ -523,3 +523,29 @@ describe('PATTERN scoring', () => {
     expect(criterionScore(result.criterionPerformance!)).toBeCloseTo(75, 6);
   });
 });
+
+describe('sequential quantity practice', () => {
+  it('scores three baskets as one session and rejects out-of-order confirmations', async () => {
+    const { practiceV2, practiceV1 } = await import('@lumikids/shared');
+    const assetId = asset();
+    const original = gameContentSchema.parse({
+      schemaVersion: 1, gameType: 'QUANTITY', mode: 'MERGE', instruction: 'Con gom hai quả.',
+      items: [{id:'a',assetId},{id:'b',assetId}],
+      baskets: [{id:'one',label:'Giỏ',requirements:[{assetId,count:2}]}],
+      completionRule: 'ALL_BASKETS_FILLED',
+    });
+    const content = practiceV2(original, 'EASY');
+    if (content.gameType !== 'QUANTITY') throw Error('expected quantity');
+    const actions = content.baskets.map(b=>({
+      actionType: 'CONFIRM_QUANTITY_BASKET' as const,sourceId:b.id,
+      itemIds:content.items.slice(0,b.requirements[0].count).map(i=>i.id),
+    }));
+    const events = play(content, actions);
+    expect(replaySession(content, events.slice(0,2)).completed).toBe(false);
+    expect(replaySession(content, events).completed).toBe(true);
+    expect(replaySession(practiceV1(original,'EASY'),events.slice(0,1)).completed).toBe(true);
+    expect(()=>replaySession(content,[{...events[1],attemptIndex:1}])).toThrow();
+    expect(computeSessionPerformance({content,events,criterionCode:null,startedAt,endedAt}).criterionPerformance)
+      .toMatchObject({totalScoredItems:3,firstAttemptCorrectCount:3});
+  });
+});

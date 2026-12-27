@@ -108,10 +108,19 @@ test('FAMILY-04 | bìa WebP và ba câu đếm chỉ lưu một kết quả', as
     const starting = page.waitForResponse(r => r.url().endsWith('/gameplay/sessions') && r.request().method() === 'POST');
     await go(page, `/child/games/${ids.familyCounting}?assignmentId=${assignment.assignmentId}`);
     const session = (await (await starting).json()).data;
-    expect(session.practiceVersion).toBe(1);
+    expect(session.practiceVersion).toBe(2);
     await page.getByText('Bắt đầu', { exact: true }).first().click();
     for (const [index, count] of [2, 1, 3].entries()) {
       await expect(page.locator('.counting-progress')).toHaveText(`Câu ${index + 1}/3`);
+      const progress = page.getByRole('progressbar', { name: 'Tiến độ hoàn thành' });
+      await expect(progress).toHaveAttribute('aria-valuenow', String(index));
+      if (index === 1) {
+        await page.getByRole('button', { name: 'Tạm nghỉ' }).click();
+        const rest = page.getByRole('dialog', { name: 'Tạm nghỉ' });
+        await expect(rest.getByRole('link', { name: 'Dừng và về danh sách' })).toHaveAttribute('href', '/child/games');
+        await rest.getByRole('button', { name: 'Chơi tiếp' }).click();
+        await expect(progress).toHaveAttribute('aria-valuenow', '1');
+      }
       const saved = page.waitForResponse(r => r.url().endsWith('/events') && r.request().method() === 'POST');
       await page.getByRole('button', { name: 'Chọn đáp án ' + count, exact: true }).click();
       const result = (await (await saved).json()).data;
