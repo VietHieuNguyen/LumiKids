@@ -115,8 +115,13 @@ test('FAMILY-04 | bìa WebP và ba câu đếm chỉ lưu một kết quả', as
       const progress = page.getByRole('progressbar', { name: 'Tiến độ hoàn thành' });
       await expect(progress).toHaveAttribute('aria-valuenow', String(index));
       if (index === 1) {
-        for (const [width, height] of [[360, 640], [390, 844], [820, 1180]]) {
+        await page.setViewportSize({ width: 280, height: 490 });
+        await expect(page.getByText('Hiện trò chơi không hỗ trợ trên màn hình này.')).toBeVisible();
+        await expect(page.locator('.game-forest-scene fieldset')).toHaveJSProperty('disabled', true);
+        await expect(page.locator('.game-forest-scene button').first()).toBeDisabled();
+        for (const [width, height] of [[320, 568], [568, 320], [360, 640], [390, 844], [820, 1180]]) {
           await page.setViewportSize({ width, height });
+          await expect(progress).toHaveAttribute('aria-valuenow', '1');
           await expect(progress.locator('svg')).toHaveCount(3);
           for (const star of await progress.locator('svg').all()) {
             await expect(star).toBeInViewport({ ratio: 0.99 });
