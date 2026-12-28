@@ -52,29 +52,30 @@ describe('Auth HTTP contract (offline)', () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
       .useValue({
-        $queryRaw: async (
-          _sql: TemplateStringsArray,
-          subject: string,
-          sessionId?: string | null,
-        ) =>
-          Promise.resolve(
-            subject === userId &&
-              status === 'ACTIVE' &&
-              (!sessionId || (await store.isActive(sessionId, subject)))
-              ? [
-                  {
-                    userId,
-                    fullName: 'Fixture',
-                    email: 'teacher@example.test',
-                    phone: '',
-                    address: '',
-                    status,
-                    roles: [...new Set(roles)],
-                    permissions: [...new Set(permissions)],
-                  },
-                ]
-              : [],
-          ),
+        $queryRaw: async (_sql: TemplateStringsArray, batch: string) => {
+          const requests = JSON.parse(batch) as {
+            idx: number;
+            userId: string;
+            sessionId?: string;
+          }[];
+          const rows = [];
+          for (const { idx, userId: subject, sessionId } of requests) {
+            if (subject !== userId || status !== 'ACTIVE') continue;
+            if (sessionId && !(await store.isActive(sessionId, subject))) continue;
+            rows.push({
+              idx,
+              userId,
+              fullName: 'Fixture',
+              email: 'teacher@example.test',
+              phone: '',
+              address: '',
+              status,
+              roles: [...new Set(roles)],
+              permissions: [...new Set(permissions)],
+            });
+          }
+          return rows;
+        },
         user: {
           // Failed-login counting writes here; the fixture only needs it not to fail.
           update: () => Promise.resolve({ failedLoginCount: 1 }),
