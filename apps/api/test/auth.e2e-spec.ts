@@ -52,7 +52,7 @@ describe('Auth HTTP contract (offline)', () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
       .useValue({
-        $queryRaw: async (_sql: TemplateStringsArray, batch: string) => {
+        rows: async (_sql: TemplateStringsArray, batch: string) => {
           const requests = JSON.parse(batch) as {
             idx: number;
             userId: string;

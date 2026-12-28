@@ -91,10 +91,10 @@ export class UsersService {
     { userId: string; sessionId?: string }, Principal | undefined
   >(async (requests) => {
     const input = requests.map((request, idx) => ({ ...request, idx }));
-    const rows = await this.prisma.$queryRaw<(Principal & { idx: number })[]>`
+    const rows = await this.prisma.rows<Principal & { idx: number }>`
       SELECT q.idx, u."userId", u."fullName", u.email, u.phone, u.address, u.status,
-        COALESCE(array_agg(DISTINCT r.code::text) FILTER (WHERE r.code IS NOT NULL), ARRAY[]::text[]) AS roles,
-        COALESCE(array_agg(DISTINCT p.code::text) FILTER (WHERE p.code IS NOT NULL), ARRAY[]::text[]) AS permissions
+        COALESCE(json_agg(DISTINCT r.code::text) FILTER (WHERE r.code IS NOT NULL), '[]') AS roles,
+        COALESCE(json_agg(DISTINCT p.code::text) FILTER (WHERE p.code IS NOT NULL), '[]') AS permissions
       FROM jsonb_to_recordset(${JSON.stringify(input)}::jsonb)
         AS q(idx int, "userId" uuid, "sessionId" uuid)
       JOIN "User" u ON u."userId" = q."userId" AND u.status = 'ACTIVE'
@@ -112,7 +112,7 @@ export class UsersService {
     const result = Array.from<Principal | undefined>({ length: requests.length });
     for (const { idx, ...account } of rows) result[idx] = account;
     return result;
-  }, 2); // Allow adjacent socket events to share the same authorization query.
+  }, 20); // Coalesce a burst of authenticated requests into one live permission lookup.
 
   toPrincipal(account: Account): Principal {
     return {

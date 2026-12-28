@@ -87,12 +87,13 @@ export class LessonPlansRepository {
 
   // LATERAL applies the page size separately to each owner, even for a shared read.
   private readonly firstPages = batchReads<string, LessonPlanSummaryRow[]>(async (owners) => {
-    type Row = Prisma.LessonPlanGetPayload<{ select: typeof summaryBaseSelect }> & {
-      createdBy: string;
-    };
+    type Row = LessonPlanSummaryRow & { createdBy: string };
     const ids = [...new Set(owners)];
-    const rows = await this.prisma.$queryRaw<Row[]>`
-      SELECT page.*
+    const rows = await this.prisma.rows<Row>`
+      SELECT page.*, CASE WHEN a.name IS NOT NULL THEN json_build_object('name', a.name) END AS "ageGroup",
+             CASE WHEN s.name IS NOT NULL THEN json_build_object('name', s.name) END AS skill,
+             COALESCE((SELECT json_agg(json_build_object('versionId', b."versionId"))
+                       FROM "LessonBlock" b WHERE b."lessonPlanId" = page."lessonPlanId"), '[]') AS blocks
       FROM jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb) AS o(id)
       CROSS JOIN LATERAL (
         SELECT "createdBy", "lessonPlanId", title, topic, "ageGroupId", "skillCode",
@@ -100,10 +101,12 @@ export class LessonPlansRepository {
         FROM "LessonPlan" WHERE "createdBy" = o.id::uuid
         ORDER BY "updatedAt" DESC, "lessonPlanId" ASC LIMIT 50
       ) AS page
+      LEFT JOIN "AgeGroup" a ON a."ageGroupId" = page."ageGroupId"
+      LEFT JOIN "Skill" s ON s."skillCode" = page."skillCode"
       ORDER BY page."updatedAt" DESC, page."lessonPlanId" ASC
     `;
     const lists = new Map<string, LessonPlanSummaryRow[]>();
-    for (const { createdBy, ...plan } of await this.withRelations(rows)) {
+    for (const { createdBy, ...plan } of rows) {
       const list = lists.get(createdBy) ?? [];
       list.push(plan);
       lists.set(createdBy, list);
@@ -196,11 +199,79 @@ export class LessonPlansRepository {
     }));
   }
 
+  // One snapshot for the owner, labels, blocks and games, including archived games.
+  private readonly details = batchReads<
+    { owner: string; plan: string }, LessonPlanRow | null
+  >(async (keys) => {
+    const rows = await this.prisma.rows<LessonPlanRow & { idx: number }>`
+      SELECT q.idx, p."lessonPlanId", p.title, p.topic, p."domainCode", p."activityName", p."subTopic",
+             p."ageGroupId", p."skillCode", p."durationMinutes", p.status, p.revision, p."createdAt",
+             p."updatedAt", p.objectives, p.preparation, p.evaluation, p."sourceLessonPlanId",
+             json_build_object('fullName', u."fullName") AS editor,
+             CASE WHEN a.name IS NOT NULL THEN json_build_object('name', a.name) END AS "ageGroup",
+             CASE WHEN s.name IS NOT NULL THEN json_build_object('name', s.name) END AS skill,
+             COALESCE((
+               SELECT json_agg(json_build_object(
+                 'blockId', b."blockId", 'position', b.position, 'title', b.title,
+                 'instruction', b.instruction, 'durationMinutes', b."durationMinutes",
+                 'versionId', b."versionId", 'version', CASE WHEN v."versionId" IS NOT NULL THEN
+                   json_build_object('versionId', v."versionId", 'versionNumber', v."versionNumber",
+                     'status', v.status, 'gameType', v."gameType", 'activity', json_build_object('name', g.name))
+                 END) ORDER BY b.position)
+               FROM "LessonBlock" b
+               LEFT JOIN "ActivityVersion" v ON v."versionId" = b."versionId"
+               LEFT JOIN "Activity" g ON g."activityId" = v."activityId"
+               WHERE b."lessonPlanId" = p."lessonPlanId"
+             ), '[]') AS blocks
+      FROM jsonb_to_recordset(${JSON.stringify(keys.map((k, idx) => ({ ...k, idx })))}::jsonb)
+        AS q(idx int, owner uuid, plan uuid)
+      JOIN "LessonPlan" p ON p."lessonPlanId" = q.plan AND p."createdBy" = q.owner
+      JOIN "User" u ON u."userId" = p."updatedBy"
+      LEFT JOIN "AgeGroup" a ON a."ageGroupId" = p."ageGroupId"
+      LEFT JOIN "Skill" s ON s."skillCode" = p."skillCode"
+    `;
+    const result = keys.map((): LessonPlanRow | null => null);
+    for (const { idx, ...row } of rows) result[idx] = row;
+    return result;
+  });
+
   find(ownerId: string, lessonPlanId: string) {
-    return this.prisma.lessonPlan.findFirst({
-      where: { lessonPlanId, createdBy: ownerId },
-      select: detailSelect,
-    });
+    return this.details({ owner: ownerId, plan: lessonPlanId });
+  }
+
+  // An empty progression has no game references to validate. Guard the update
+  // with both ownership and revision, and remove old blocks in the same statement.
+  async saveDraft(owner: string, id: string, revision: number, data: LessonPlanData) {
+    if (data.status !== 'DRAFT' || data.blocks.length) throw new Error('Expected a draft without blocks');
+    const [row] = await this.prisma.rows<LessonPlanRow>`
+      WITH saved AS (
+        UPDATE "LessonPlan" AS p SET
+          title = ${data.title}, topic = ${data.topic}, "domainCode" = ${data.domainCode},
+          "activityName" = ${data.activityName}, "subTopic" = ${data.subTopic},
+          "ageGroupId" = ${data.ageGroupId}, "skillCode" = ${data.skillCode},
+          "durationMinutes" = ${data.durationMinutes}, objectives = ${data.objectives},
+          preparation = ${data.preparation}, evaluation = ${data.evaluation},
+          status = 'DRAFT', revision = p.revision + 1, "updatedAt" = clock_timestamp(),
+          "updatedBy" = p."createdBy"
+        WHERE p."createdBy" = ${owner}::uuid AND p."lessonPlanId" = ${id}::uuid
+          AND p.revision = ${revision}::bigint
+          AND (${data.ageGroupId}::text IS NULL OR EXISTS
+              (SELECT 1 FROM "AgeGroup" WHERE "ageGroupId" = ${data.ageGroupId}))
+          AND (${data.skillCode}::text IS NULL OR EXISTS
+              (SELECT 1 FROM "Skill" WHERE "skillCode" = ${data.skillCode}))
+        RETURNING p.*
+      ), cleared AS (
+        DELETE FROM "LessonBlock" b USING saved
+        WHERE b."lessonPlanId" = saved."lessonPlanId"
+      )
+      SELECT p.*, '[]'::json AS blocks, json_build_object('fullName', u."fullName") AS editor,
+             CASE WHEN a.name IS NOT NULL THEN json_build_object('name', a.name) END AS "ageGroup",
+             CASE WHEN s.name IS NOT NULL THEN json_build_object('name', s.name) END AS skill
+      FROM saved p JOIN "User" u ON u."userId" = p."updatedBy"
+      LEFT JOIN "AgeGroup" a ON a."ageGroupId" = p."ageGroupId"
+      LEFT JOIN "Skill" s ON s."skillCode" = p."skillCode"
+    `;
+    return row ?? null;
   }
 
   ageGroupExists(ageGroupId: string) {
@@ -257,7 +328,7 @@ export class LessonPlansRepository {
     const { blocks, ...fields } = data;
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.lessonPlan.updateMany({
-        where: { lessonPlanId, revision },
+        where: { lessonPlanId, createdBy: editorId, revision },
         data: { ...fields, updatedBy: editorId, revision: { increment: 1 } },
       });
       if (updated.count !== 1) return false;

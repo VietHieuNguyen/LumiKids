@@ -36,27 +36,67 @@ function sealChildArgs(
   return next;
 }
 
+// Reuse the adapter's pool and lifecycle. Only for standalone, parameterized
+// statements outside interactive transactions, never for encrypted child fields.
+class SharedPg extends PrismaPg {
+  private pool?: ReturnType<Awaited<ReturnType<PrismaPg['connect']>>['underlyingDriver']>;
+  private readonly names = createStatementNameGenerator();
+  private readonly statements = new WeakMap<TemplateStringsArray, { name: string; text: string }>();
+
+  override async connect(): ReturnType<PrismaPg['connect']> {
+    const adapter = await super.connect();
+    const pool = adapter.underlyingDriver();
+    try {
+      // Reserve a small floor within the existing cap, also during a slot switch.
+      const count = pool.options.min ?? 0;
+      await Promise.all(Array.from({ length: count }, () => pool.query('SELECT 1')));
+      this.pool = pool;
+    } catch (error) {
+      await adapter.dispose();
+      throw error;
+    }
+    return adapter;
+  }
+
+  async rows<T extends object>(parts: TemplateStringsArray, ...values: (string | number | null)[]): Promise<T[]> {
+    if (!this.pool) throw new Error('PostgreSQL pool not initialized');
+    let statement = this.statements.get(parts);
+    if (!statement) {
+      const text = parts.reduce((sql, part, i) => sql + '$' + i + part);
+      const name = this.names({ sql: text });
+      statement = { text, name: name && 'direct_' + name };
+      this.statements.set(parts, statement);
+    }
+    const result = await this.pool.query({ ...statement, values });
+    return result.rows as T[];
+  }
+}
+
 @Injectable()
 export class PrismaService
   extends PrismaClient
   implements OnModuleInit, OnModuleDestroy
 {
+  declare readonly rows: SharedPg['rows'];
+
   constructor(
     @Inject(databaseConfig.KEY) config: ConfigType<typeof databaseConfig>,
     @Inject(childDataConfig.KEY) childData: ConfigType<typeof childDataConfig>,
   ) {
+    const adapter = new SharedPg(
+      {
+        connectionString: config.url,
+        ...(config.poolMax === undefined ? {} : { max: config.poolMax }),
+        min: process.env.NODE_ENV === 'production' ? Math.min(4, config.poolMax ?? 10) : 0,
+        // Store instants consistently even when PostgreSQL inherits a local server timezone.
+        // Calendar projections (school days, usage) explicitly select Asia/Ho_Chi_Minh.
+        options: '-c timezone=UTC',
+        connectionTimeoutMillis: 5000,
+      },
+      { statementNameGenerator: createStatementNameGenerator() },
+    );
     super({
-      adapter: new PrismaPg(
-        {
-          connectionString: config.url,
-          ...(config.poolMax === undefined ? {} : { max: config.poolMax }),
-          // Store instants consistently even when PostgreSQL inherits a local server timezone.
-          // Calendar projections (school days, usage) explicitly select Asia/Ho_Chi_Minh.
-          options: '-c timezone=UTC',
-          connectionTimeoutMillis: 5000,
-        },
-        { statementNameGenerator: createStatementNameGenerator() },
-      ),
+      adapter,
       errorFormat: 'minimal',
       log: [],
     });
@@ -94,6 +134,7 @@ export class PrismaService
     });
     // Nest calls the lifecycle hooks on the object this constructor returns; carry them over.
     Object.assign(extended, {
+      rows: adapter.rows.bind(adapter),
       onModuleInit: this.onModuleInit.bind(extended),
       onModuleDestroy: this.onModuleDestroy.bind(extended),
       checkConnection: this.checkConnection.bind(extended),

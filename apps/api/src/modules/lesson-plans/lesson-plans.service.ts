@@ -137,6 +137,15 @@ export class LessonPlansService {
 
   /** Full save with conflict detection: a stale `revision` means someone saved in between (AC-04). */
   async save(teacher: Principal, lessonPlanId: string, input: SaveData): Promise<LessonPlan> {
+    if (input.status === 'DRAFT' && input.blocks.length === 0 &&
+        (input.skillCode === null || SKILL_CODES.has(input.skillCode)) &&
+        Number.isSafeInteger(input.revision)) {
+      const draft = await this.repository.saveDraft(
+        teacher.userId, lessonPlanId, input.revision, LessonPlansService.toData(input, 'DRAFT'),
+      );
+      if (draft) return detail(draft);
+      // A failed predicate made no change. Resolve the specific domain error below.
+    }
     const current = await this.requireOwn(teacher, lessonPlanId);
     if (current.revision !== input.revision) throw new ApiProblem('LESSON_PLAN_CONFLICT');
     const kept = new Set(current.blocks.flatMap((block) => (block.versionId ? [block.versionId] : [])));

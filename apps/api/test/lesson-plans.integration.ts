@@ -84,6 +84,39 @@ describe.skipIf(!url)('Lesson and notification transactions on dedicated Postgre
     });
     expect(await plans.detail(actor, id)).toEqual(complete);
   });
+  it('clears a draft atomically and returns the same owner-scoped view as reopening it', async () => {
+    const plan = await plans.create(actor, createLessonPlanSchema.parse({
+      title: 'Initial', blocks: [{ title: 'Remove me' }],
+    }));
+    const id = plan.lessonPlanId;
+    const other = { userId: randomUUID() } as never;
+    const input = saveLessonPlanSchema.parse({
+      title: "Bé đếm 'quả'", revision: plan.revision, status: 'DRAFT',
+      ageGroupId: 'AGE_5_6', skillCode: '15', durationMinutes: 25,
+    });
+    await expect(plans.save(other, id, input)).rejects.toMatchObject({ publicCode: 'LESSON_PLAN_NOT_FOUND' });
+    await expect(plans.save(actor, id, { ...input, ageGroupId: 'missing' }))
+      .rejects.toMatchObject({ publicCode: 'AGE_GROUP_INVALID' });
+    await expect(plans.save(actor, id, { ...input, skillCode: '18' }))
+      .rejects.toMatchObject({ publicCode: 'LESSON_PLAN_INCOMPLETE' });
+    expect(await plans.detail(actor, id)).toEqual(plan);
+    const attempts = await Promise.allSettled([plans.save(actor, id, input), plans.save(actor, id, input)]);
+    const result = attempts.find((x) => x.status === 'fulfilled');
+    expect(attempts.find((x) => x.status === 'rejected')).toMatchObject({
+      reason: { publicCode: 'LESSON_PLAN_CONFLICT' },
+    });
+    expect(result?.value).toMatchObject({ title: input.title, revision: plan.revision + 1, blocks: [] });
+    const [mine] = await Promise.all([
+      plans.detail(actor, id),
+      expect(plans.detail(other, id)).rejects.toMatchObject({ publicCode: 'LESSON_PLAN_NOT_FOUND' }),
+    ]);
+    expect(mine).toEqual(result?.value);
+    const reset = await plans.save(actor, id, {
+      ...input, revision: mine.revision, ageGroupId: null, skillCode: null,
+    });
+    expect(reset).toMatchObject({ ageGroupName: null, skillName: null });
+    expect(reset).toEqual(await plans.detail(actor, id));
+  });
   it('commits exactly one revision with matching blocks under concurrent saves', async () => {
     const draft = await plans.create(actor, createLessonPlanSchema.parse({ title: 'Start' }));
     const results = await Promise.allSettled(

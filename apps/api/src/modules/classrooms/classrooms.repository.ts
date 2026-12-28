@@ -214,10 +214,11 @@ export class ClassroomsRepository {
         userId: string;
         yearCreatedAt: Date;
       };
-    const rows = await this.prisma.$queryRaw<Row[]>`
+    const rows = await this.prisma.rows<Row>`
       SELECT ct."userId", c."classId", c."className", c.status, c."schoolYearId",
         c."ageGroupId", c."createdAt", c."updatedAt",
-        y.name, y."startDate", y."endDate", y."createdAt" AS "yearCreatedAt",
+        y.name, y."startDate"::timestamp AT TIME ZONE 'UTC' AS "startDate",
+        y."endDate"::timestamp AT TIME ZONE 'UTC' AS "endDate", y."createdAt" AS "yearCreatedAt",
         row_to_json(a) AS "ageGroup",
         json_build_object(
           'teachers', (SELECT count(*) FROM "ClassroomTeacher" t WHERE t."classId" = c."classId"),
