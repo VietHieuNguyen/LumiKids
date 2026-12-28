@@ -137,12 +137,46 @@ describe.skipIf(!url)(
       await db.user.deleteMany({ where: { userId: { in: [owner, other] } } });
       await db.onModuleDestroy();
     });
+    it('separates concurrent lists, repeated owners and individual first-page limits', async () => {
+      const ids = [other, owner, randomUUID(), owner];
+      const lists = await Promise.all(ids.map(async (teacherUserId) => {
+        const [classes, lessons] = await Promise.all([
+          rooms.listClassrooms({ teacherUserId }),
+          plans.list(teacherUserId, { search: '' }),
+        ]);
+        return { classes: classes.map((room) => room.classId), lessons };
+      }));
+      expect(lists[0].classes).toEqual([classes[2]]);
+      expect(lists[0].lessons.map((p) => p.title)).toEqual(['Fruit foreign']);
+      expect(lists[1].classes).toEqual(classes.slice(0, 2));
+      expect(lists[1].lessons).toHaveLength(50);
+      expect(lists[1].lessons.every((p) => !p.title.includes('foreign'))).toBe(true);
+      expect(lists[2]).toEqual({ classes: [], lessons: [] });
+      expect(lists[3]).toEqual(lists[1]);
+    });
     it('returns empty lists for an unrelated owner', async () => {
       const stranger = randomUUID();
       expect(await rooms.listClassrooms({ teacherUserId: stranger })).toEqual(
         [],
       );
       expect(await plans.list(stranger, { search: '' })).toEqual([]);
+    });
+    it('keeps shared classes and counts all teachers without exposing unrelated classes', async () => {
+      const link = { classId: classes[0], userId: other };
+      await db.classroomTeacher.create({ data: link });
+      try {
+        const [mine, theirs] = await Promise.all([
+          rooms.listClassrooms({ teacherUserId: owner }),
+          rooms.listClassrooms({ teacherUserId: other }),
+        ]);
+        expect(mine.map((room) => room.classId)).toEqual([classes[0], classes[1]]);
+        expect(theirs.map((room) => room.classId)).toEqual([classes[0], classes[2]]);
+        expect(mine[0]._count).toEqual({ teachers: 2, enrollments: 1 });
+        expect(theirs[0]).toEqual(mine[0]);
+      } finally {
+        await db.classroomTeacher.deleteMany({ where: link });
+      }
+      expect(await rooms.listClassrooms({ teacherUserId: other })).toHaveLength(1);
     });
     it('preserves classroom relations, dates, counts, ordering and teacher scope', async () => {
       const expected = await db.classroom.findMany({

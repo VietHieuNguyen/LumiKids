@@ -4,6 +4,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { batchReads } from '../../prisma/read-batch.js';
 import type { Principal } from '../../common/security/principal.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { subject } from '@casl/ability';
@@ -78,29 +79,40 @@ export class UsersService {
     userId: string,
     sessionId?: string,
   ): Promise<Principal> {
-    // One database round trip, including current roles and permissions. Do not cache authorization.
-    const rows = await this.prisma.$queryRaw<Principal[]>`
-      SELECT u."userId", u."fullName", u.email, u.phone, u.address, u.status,
-        COALESCE(array_agg(DISTINCT r.code::text) FILTER (WHERE r.code IS NOT NULL), ARRAY[]::text[]) AS roles,
-        COALESCE(array_agg(DISTINCT p.code::text) FILTER (WHERE p.code IS NOT NULL), ARRAY[]::text[]) AS permissions
-      FROM "User" u
-      LEFT JOIN "UserRole" ur ON ur."userId" = u."userId"
-      LEFT JOIN "Role" r ON r."roleId" = ur."roleId"
-      LEFT JOIN "RolePermission" rp ON rp."roleId" = r."roleId"
-      LEFT JOIN "Permission" p ON p."permissionId" = rp."permissionId"
-      WHERE u."userId" = ${userId}::uuid AND u.status = 'ACTIVE'
-        AND (${sessionId ?? null}::uuid IS NULL OR EXISTS (
-          SELECT 1 FROM "AuthSession" s
-          WHERE s."sessionId" = ${sessionId ?? null}::uuid AND s."userId" = u."userId"
-            AND s."revokedAt" IS NULL AND s."expiresAt" > CURRENT_TIMESTAMP
-        ))
-      GROUP BY u."userId"
-    `;
-    const account = rows[0];
+    const account = await this.readPrincipal({ userId, sessionId });
     if (!account)
       throw new UnauthorizedException('Authentication is required.');
     return account;
   }
+
+  // Match each session to its own user, including when one user has several sessions.
+  // Every batch reads current permissions, revocation and expiration from PostgreSQL.
+  private readonly readPrincipal = batchReads<
+    { userId: string; sessionId?: string }, Principal | undefined
+  >(async (requests) => {
+    const input = requests.map((request, idx) => ({ ...request, idx }));
+    const rows = await this.prisma.$queryRaw<(Principal & { idx: number })[]>`
+      SELECT q.idx, u."userId", u."fullName", u.email, u.phone, u.address, u.status,
+        COALESCE(array_agg(DISTINCT r.code::text) FILTER (WHERE r.code IS NOT NULL), ARRAY[]::text[]) AS roles,
+        COALESCE(array_agg(DISTINCT p.code::text) FILTER (WHERE p.code IS NOT NULL), ARRAY[]::text[]) AS permissions
+      FROM jsonb_to_recordset(${JSON.stringify(input)}::jsonb)
+        AS q(idx int, "userId" uuid, "sessionId" uuid)
+      JOIN "User" u ON u."userId" = q."userId" AND u.status = 'ACTIVE'
+      LEFT JOIN "UserRole" ur ON ur."userId" = u."userId"
+      LEFT JOIN "Role" r ON r."roleId" = ur."roleId"
+      LEFT JOIN "RolePermission" rp ON rp."roleId" = r."roleId"
+      LEFT JOIN "Permission" p ON p."permissionId" = rp."permissionId"
+      WHERE q."sessionId" IS NULL OR EXISTS (
+          SELECT 1 FROM "AuthSession" s
+          WHERE s."sessionId" = q."sessionId" AND s."userId" = u."userId"
+            AND s."revokedAt" IS NULL AND s."expiresAt" > CURRENT_TIMESTAMP
+        )
+      GROUP BY q.idx, u."userId"
+    `;
+    const result = Array.from<Principal | undefined>({ length: requests.length });
+    for (const { idx, ...account } of rows) result[idx] = account;
+    return result;
+  }, 2); // Allow adjacent socket events to share the same authorization query.
 
   toPrincipal(account: Account): Principal {
     return {

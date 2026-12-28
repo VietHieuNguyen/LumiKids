@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { batchReads } from '../../prisma/read-batch.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { LessonPlanStatus } from '../../generated/prisma/enums.js';
 
@@ -84,6 +85,32 @@ export interface LessonPlanData {
 export class LessonPlansRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  // LATERAL applies the page size separately to each owner, even for a shared read.
+  private readonly firstPages = batchReads<string, LessonPlanSummaryRow[]>(async (owners) => {
+    type Row = Prisma.LessonPlanGetPayload<{ select: typeof summaryBaseSelect }> & {
+      createdBy: string;
+    };
+    const ids = [...new Set(owners)];
+    const rows = await this.prisma.$queryRaw<Row[]>`
+      SELECT page.*
+      FROM jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb) AS o(id)
+      CROSS JOIN LATERAL (
+        SELECT "createdBy", "lessonPlanId", title, topic, "ageGroupId", "skillCode",
+               "durationMinutes", status, revision, "createdAt", "updatedAt"
+        FROM "LessonPlan" WHERE "createdBy" = o.id::uuid
+        ORDER BY "updatedAt" DESC, "lessonPlanId" ASC LIMIT 50
+      ) AS page
+      ORDER BY page."updatedAt" DESC, page."lessonPlanId" ASC
+    `;
+    const lists = new Map<string, LessonPlanSummaryRow[]>();
+    for (const { createdBy, ...plan } of await this.withRelations(rows)) {
+      const list = lists.get(createdBy) ?? [];
+      list.push(plan);
+      lists.set(createdBy, list);
+    }
+    return owners.map((owner) => lists.get(owner) ?? []);
+  });
+
   async list(
     ownerId: string,
     filter: {
@@ -94,6 +121,8 @@ export class LessonPlansRepository {
       skillCode?: string;
     },
   ) {
+    if (!filter.after && !filter.search && !filter.status && !filter.ageGroupId && !filter.skillCode)
+      return this.firstPages(ownerId.toLowerCase());
     const rows = await this.prisma.lessonPlan.findMany({
       where: {
         createdBy: ownerId,
@@ -116,6 +145,10 @@ export class LessonPlansRepository {
         ? { cursor: { lessonPlanId: filter.after }, skip: 1 }
         : {}),
     });
+    return this.withRelations(rows);
+  }
+
+  private async withRelations<T extends Prisma.LessonPlanGetPayload<{ select: typeof summaryBaseSelect }>>(rows: T[]) {
     if (!rows.length) return [];
     const ageIds = [
       ...new Set(

@@ -87,6 +87,27 @@ describe.skipIf(!testUrl)(
       },
     );
 
+    it('isolates concurrent sessions and checks revocation again on the next read', async () => {
+      const users = new UsersService(prisma);
+      const { sessionId } = await sessions.create(
+        userId, newRefreshToken(), new Date(Date.now() + 60000),
+      );
+      const results = await Promise.allSettled([
+        users.requireActivePrincipal(userId, randomUUID()),
+        users.requireActivePrincipal(userId, sessionId),
+        users.requireActivePrincipal(randomUUID(), sessionId),
+        users.requireActivePrincipal(userId),
+      ]);
+      expect(results.map((r) => r.status)).toEqual([
+        'rejected', 'fulfilled', 'rejected', 'fulfilled',
+      ]);
+      await prisma.authSession.update({
+        where: { sessionId }, data: { revokedAt: new Date() },
+      });
+      await expect(users.requireActivePrincipal(userId, sessionId)).rejects.toThrow(
+        'Authentication is required.',
+      );
+    });
     it('rejects an active session belonging to another user', async () => {
       const other = await prisma.user.create({
         data: {

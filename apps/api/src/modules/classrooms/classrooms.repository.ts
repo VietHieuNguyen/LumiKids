@@ -4,6 +4,7 @@ import { ApiProblem } from '../../common/http/api-problem.js';
 import { Injectable } from '@nestjs/common';
 import { teacherPlayEnrollment } from './teacher-play-access.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { batchReads } from '../../prisma/read-batch.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { adminWordFilters } from '../../common/admin/word-search.js';
 import type { Gender } from '../../generated/prisma/enums.js';
@@ -205,11 +206,50 @@ export class ClassroomsRepository {
 
   // ---------- Classrooms ----------
 
+  private readonly teacherLists = batchReads<string, ClassroomSummaryRow[]>(async (ids) => {
+    // Bind a single list so burst size does not change the prepared statement.
+    // Keep dates as native columns and count all teachers, not just those requesting a list.
+    type Row = Omit<ClassroomSummaryRow, 'schoolYear'> &
+      Omit<ClassroomSummaryRow['schoolYear'], 'createdAt'> & {
+        userId: string;
+        yearCreatedAt: Date;
+      };
+    const rows = await this.prisma.$queryRaw<Row[]>`
+      SELECT ct."userId", c."classId", c."className", c.status, c."schoolYearId",
+        c."ageGroupId", c."createdAt", c."updatedAt",
+        y.name, y."startDate", y."endDate", y."createdAt" AS "yearCreatedAt",
+        row_to_json(a) AS "ageGroup",
+        json_build_object(
+          'teachers', (SELECT count(*) FROM "ClassroomTeacher" t WHERE t."classId" = c."classId"),
+          'enrollments', (SELECT count(*) FROM "ClassroomEnrollment" e
+                          WHERE e."classId" = c."classId" AND e."endedAt" IS NULL)
+        ) AS "_count"
+      FROM jsonb_array_elements_text(${JSON.stringify([...new Set(ids)])}::jsonb) AS requested(id)
+      JOIN "ClassroomTeacher" ct ON ct."userId" = requested.id::uuid
+      JOIN "Classroom" c ON c."classId" = ct."classId"
+      JOIN "SchoolYear" y ON y."schoolYearId" = c."schoolYearId"
+      JOIN "AgeGroup" a ON a."ageGroupId" = c."ageGroupId"
+      ORDER BY y."startDate" DESC, c."className" ASC
+    `;
+    const lists = new Map<string, ClassroomSummaryRow[]>();
+    for (const { userId, name, startDate, endDate, yearCreatedAt, ...room } of rows) {
+      const schoolYear = {
+        schoolYearId: room.schoolYearId, name, startDate, endDate, createdAt: yearCreatedAt,
+      };
+      const list = lists.get(userId) ?? [];
+      list.push({ ...room, schoolYear });
+      lists.set(userId, list);
+    }
+    return ids.map((id) => lists.get(id) ?? []);
+  });
+
   async listClassrooms(filter: {
     schoolYearId?: string;
     status?: 'ACTIVE' | 'ARCHIVED';
     teacherUserId?: string;
   }) {
+    if (filter.teacherUserId && !filter.schoolYearId && !filter.status)
+      return this.teacherLists(filter.teacherUserId.toLowerCase());
     const rows = await this.prisma.classroom.findMany({
       where: {
         schoolYearId: filter.schoolYearId,
