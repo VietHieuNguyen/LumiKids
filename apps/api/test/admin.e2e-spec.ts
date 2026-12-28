@@ -72,6 +72,7 @@ describe('Admin HTTP contract (offline; services mocked)', () => {
     update: vi.fn(() => Promise.resolve({})),
   };
   const site = {
+    getFresh: vi.fn(() => Promise.resolve({ siteName: 'Updated' })),
     get: vi.fn(() => Promise.resolve({ siteName: 'LumiKids' })),
     update: vi.fn(() => Promise.resolve({})),
     replaceLogo: vi.fn(() => Promise.resolve({})),
@@ -473,6 +474,12 @@ describe('Admin HTTP contract (offline; services mocked)', () => {
       .send({ siteName: 'Hoa Sen' })
       .expect(403);
     actor = admin;
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/site-settings')
+      .auth(await token(), { type: 'bearer' })
+      .expect('Cache-Control', 'no-store')
+      .expect(200);
+    expect(site.getFresh).toHaveBeenCalledTimes(1);
     for (const body of [
       {},
       { siteName: '' },

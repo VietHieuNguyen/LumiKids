@@ -56,12 +56,31 @@ export class SiteSettingsService {
     private readonly storage: StorageService,
   ) {}
 
-  async get(): Promise<SiteSettings> {
+  // Cache only public branding. Other API instances may be stale for at most 5s.
+  private publicRead?: { expiresAt: number; result: Promise<SiteSettings> };
+
+  get(): Promise<SiteSettings> {
+    const now = performance.now();
+    if (this.publicRead && now < this.publicRead.expiresAt)
+      return this.publicRead.result;
+
+    // Share the pending lookup too. A stale failure must not evict a newer read.
+    const result = this.getFresh().catch((error: unknown) => {
+      if (this.publicRead?.result === result) this.publicRead = undefined;
+      throw error;
+    });
+    this.publicRead = { expiresAt: now + 5000, result };
+    return result;
+  }
+
+  async getFresh(): Promise<SiteSettings> {
     return view(await this.repository.find());
   }
 
   async update(input: UpdateSiteSettingsInput): Promise<SiteSettings> {
-    return view(await this.repository.save(input));
+    const saved = await this.repository.save(input);
+    this.publicRead = undefined;
+    return view(saved);
   }
 
   /** Stores a new logo, then removes the old file; the content type comes from the bytes, not the client. */
@@ -85,6 +104,7 @@ export class SiteSettingsService {
       logoObjectKey: key,
       logoMimeType: file.mimetype,
     });
+    this.publicRead = undefined;
     await this.removeQuietly(previous);
     return view(saved);
   }
@@ -95,6 +115,7 @@ export class SiteSettingsService {
       logoObjectKey: null,
       logoMimeType: null,
     });
+    this.publicRead = undefined;
     await this.removeQuietly(previous);
     return view(saved);
   }

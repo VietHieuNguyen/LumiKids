@@ -58,7 +58,7 @@ export class AdminSiteSettingsController {
   @Get()
   @Header('Cache-Control', 'no-store')
   get() {
-    return this.settings.get();
+    return this.settings.getFresh();
   }
 
   @Patch()

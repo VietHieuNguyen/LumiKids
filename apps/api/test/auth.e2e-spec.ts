@@ -230,6 +230,24 @@ describe('Auth HTTP contract (offline)', () => {
   it('rejects a missing access token', async () => {
     await request(app.getHttpServer()).get('/api/v1/auth/me').expect(401);
   });
+  it('reuses a prepared key while verifying every request', async () => {
+    const token = dataOf(await login().expect(200)).accessToken;
+    const verify = vi.spyOn(JwtService.prototype, 'verifyAsync');
+    try {
+      for (let i = 0; i < 2; i++) {
+        await request(app.getHttpServer())
+          .get('/api/v1/auth/me')
+          .auth(token, { type: 'bearer' })
+          .expect(200);
+      }
+      expect(verify).toHaveBeenCalledTimes(2);
+      const key = verify.mock.calls[0][1]?.secret;
+      expect(typeof key).toBe('object');
+      expect(verify.mock.calls[1][1]?.secret === key).toBe(true);
+    } finally {
+      verify.mockRestore();
+    }
+  });
   it('rejects expired, sessionless, incorrectly signed and incorrectly typed JWTs', async () => {
     const jwt = new JwtService();
     for (const variant of [

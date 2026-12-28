@@ -1,3 +1,4 @@
+import { createSecretKey, type KeyObject } from 'node:crypto';
 import {
   ForbiddenException,
   Inject,
@@ -26,6 +27,8 @@ const claimsSchema = z.object({
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
+  private readonly verificationKey: KeyObject;
+
   constructor(
     private readonly reflector: Reflector,
     private readonly jwt: JwtService,
@@ -33,7 +36,9 @@ export class JwtAuthGuard implements CanActivate {
     private readonly children: ChildAuthService,
     @Inject(authConfig.KEY)
     private readonly config: ConfigType<typeof authConfig>,
-  ) {}
+  ) {
+    this.verificationKey = createSecretKey(Buffer.from(config.secret, 'utf8'));
+  }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (
@@ -51,7 +56,7 @@ export class JwtAuthGuard implements CanActivate {
     let claims: z.infer<typeof claimsSchema>;
     try {
       const payload: unknown = await this.jwt.verifyAsync(match[1], {
-        secret: this.config.secret,
+        secret: this.verificationKey,
         algorithms: ['HS256'],
         issuer: this.config.issuer,
         audience: this.config.audience,

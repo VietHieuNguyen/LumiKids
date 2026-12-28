@@ -108,3 +108,55 @@ describe('SiteSettingsService', () => {
     await expect(service.logo()).rejects.toThrow();
   });
 });
+
+describe('public branding reads', () => {
+  it('shares a burst of reads and expires stale data from other instances', async () => {
+    vi.useFakeTimers();
+    try {
+      const { service, repository } = setup();
+      const find = vi.spyOn(repository, 'find');
+      await Promise.all(Array.from({ length: 50 }, () => service.get()));
+      await repository.save({ siteName: 'Updated elsewhere' });
+      expect((await service.get()).siteName).toBe('LumiKids');
+      expect(find).toHaveBeenCalledTimes(1);
+      expect((await service.getFresh()).siteName).toBe('Updated elsewhere');
+      vi.advanceTimersByTime(5000);
+      expect((await service.get()).siteName).toBe('Updated elsewhere');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('invalidates public settings on every successful branding change', async () => {
+    const { service } = setup();
+    await service.get();
+    await service.update({ landingScene: 'ARCTIC' });
+    expect((await service.get()).landingScene).toBe('ARCTIC');
+    await service.replaceLogo(png());
+    expect((await service.get()).logoPath).not.toBeNull();
+    await service.removeLogo();
+    expect((await service.get()).logoPath).toBeNull();
+  });
+
+  it('allows retry after a failed read', async () => {
+    const { service, repository } = setup();
+    vi.spyOn(repository, 'find').mockRejectedValueOnce(new Error('unavailable'));
+    await expect(service.get()).rejects.toThrow('unavailable');
+    await expect(service.get()).resolves.toMatchObject({ siteName: 'LumiKids' });
+  });
+
+  it('does not let a pending read overwrite newer settings', async () => {
+    const { service, repository } = setup();
+    let finish!: (row: SiteSettingRow | null) => void;
+    const stale = new Promise<SiteSettingRow | null>((resolve) => {
+      finish = resolve;
+    });
+    vi.spyOn(repository, 'find').mockReturnValueOnce(stale);
+    const pending = service.get();
+    await service.update({ landingScene: 'ARCTIC' });
+    expect((await service.get()).landingScene).toBe('ARCTIC');
+    finish(null);
+    await pending;
+    expect((await service.get()).landingScene).toBe('ARCTIC');
+  });
+});
